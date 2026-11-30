@@ -3,6 +3,15 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Atelier Orage</title>
+<script>
+// Langue : ?lang=… dans l'adresse, sinon celle choisie sur le portfolio (même site, même stockage), sinon celle du navigateur
+(function () {
+  var l = null;
+  try { l = new URLSearchParams(location.search).get('lang'); if (l !== 'fr' && l !== 'en') l = localStorage.getItem('portfolio-lang'); } catch (e) {}
+  if (l !== 'fr' && l !== 'en') l = /^fr\b/i.test(navigator.language || 'fr') ? 'fr' : 'en';
+  document.documentElement.lang = l;
+})();
+</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -140,6 +149,8 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 
 .recap { border-top: 1px solid var(--line); padding: 14px 20px calc(16px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 10px; }
 .recap h2 { margin: 0; font-family: var(--f-display); font-size: 15px; font-weight: 600; letter-spacing: .04em; display: flex; justify-content: space-between; }
+.recap-actions { display: flex; gap: 14px; align-items: baseline; }
+.recap h2 #share { color: var(--accent); }
 .recap h2 button { border: 0; background: none; color: var(--muted); font-family: var(--f-body); font-size: 12px; text-decoration: underline; padding: 0; }
 .recap ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
 .recap li { font-size: 12px; padding: 4px 9px; border-radius: 99px; background: var(--panel-2); border: 1px solid var(--line); display: flex; gap: 6px; align-items: center; }
@@ -256,66 +267,66 @@ body.game-over-on .touchpad, body.game-over-on .drive-bar { visibility: hidden; 
 
 <div class="app">
   <div class="stage" id="stage">
-    <canvas id="view" aria-label="Voiture en 3D : glissez pour tourner autour, molette pour zoomer"></canvas>
-    <div class="loading" id="loading">PRÉPARATION DE L'ATELIER</div>
+    <canvas id="view" aria-label="Voiture en 3D : glissez pour tourner autour, molette pour zoomer" data-en-label="3D car: drag to orbit, scroll to zoom"></canvas>
+    <div class="loading" id="loading" data-en="PREPARING THE WORKSHOP">PRÉPARATION DE L'ATELIER</div>
     <div class="hud-top">
       <div class="badge-brand">
         <span class="maker">ORAGE</span>
         <h1 id="model-name">GT-1</h1>
         <span class="edition" id="edition">Édition Atelier</span>
       </div>
-      <div class="specs" id="specs" aria-label="Fiche technique (fictive)">
+      <div class="specs" id="specs" aria-label="Fiche technique (fictive)" data-en-label="Spec sheet (fictional)">
         <div><b>620</b><span>ch</span></div>
         <div><b>3,1 s</b><span>0-100 km/h</span></div>
         <div><b>1 390</b><span>kg</span></div>
       </div>
     </div>
-    <div class="hud-bottom" role="toolbar" aria-label="Vues">
-      <button class="chipbtn view on" data-view="trois">3/4 avant</button>
-      <button class="chipbtn view" data-view="profil">Profil</button>
-      <button class="chipbtn view" data-view="arriere">Arrière</button>
-      <button class="chipbtn view" data-view="jante">Jante</button>
-      <button class="chipbtn view" data-view="dessus">Dessus</button>
-      <button class="chipbtn view" data-view="habitacle">Habitacle</button>
+    <div class="hud-bottom" role="toolbar" aria-label="Vues" data-en-label="Views">
+      <button class="chipbtn view on" data-view="trois" data-en="3/4 front">3/4 avant</button>
+      <button class="chipbtn view" data-view="profil" data-en="Side">Profil</button>
+      <button class="chipbtn view" data-view="arriere" data-en="Rear">Arrière</button>
+      <button class="chipbtn view" data-view="jante" data-en="Wheel">Jante</button>
+      <button class="chipbtn view" data-view="dessus" data-en="Top">Dessus</button>
+      <button class="chipbtn view" data-view="habitacle" data-en="Cabin">Habitacle</button>
       <span class="sep" aria-hidden="true"></span>
-      <button class="chipbtn toggle" id="spin" aria-pressed="false">Rotation</button>
-      <button class="chipbtn drive" id="drive-btn">Essai routier</button>
+      <button class="chipbtn toggle" id="spin" aria-pressed="false" data-en="Spin">Rotation</button>
+      <button class="chipbtn drive" id="drive-btn" data-en="Test drive">Essai routier</button>
     </div>
-    <div class="hint">Glisser pour tourner · molette pour zoomer</div>
+    <div class="hint" data-en="Drag to orbit · scroll to zoom">Glisser pour tourner · molette pour zoomer</div>
     <div class="drive-hud" id="drive-hud" hidden>
       <div class="speedo">
         <b id="d-speed">0</b><span>km/h</span>
         <small id="d-dist">0,0 km</small>
-        <em id="d-terrain" hidden>Hors route</em>
+        <em id="d-terrain" hidden data-en="Off road">Hors route</em>
       </div>
       <div class="drive-help">
-        <span><kbd>Z</kbd><kbd>↑</kbd> accélérer</span>
-        <span><kbd>S</kbd><kbd>↓</kbd> freiner</span>
-        <span><kbd>Q</kbd><kbd>D</kbd> tourner</span>
-        <span><kbd>Espace</kbd> frein à main (drift)</span>
-        <span><kbd>Clic droit</kbd> + glisser : regarder autour</span>
-        <span><kbd>P</kbd> pilote auto</span>
-        <span><kbd>C</kbd> caméra</span>
-        <span><kbd>Échap</kbd> retour</span>
+        <span data-en="<kbd>W</kbd><kbd>↑</kbd> accelerate"><kbd>Z</kbd><kbd>↑</kbd> accélérer</span>
+        <span data-en="<kbd>S</kbd><kbd>↓</kbd> brake"><kbd>S</kbd><kbd>↓</kbd> freiner</span>
+        <span data-en="<kbd>A</kbd><kbd>D</kbd> steer"><kbd>Q</kbd><kbd>D</kbd> tourner</span>
+        <span data-en="<kbd>Space</kbd> handbrake (drift)"><kbd>Espace</kbd> frein à main (drift)</span>
+        <span data-en="<kbd>Right-click</kbd> + drag: look around"><kbd>Clic droit</kbd> + glisser : regarder autour</span>
+        <span data-en="<kbd>P</kbd> autopilot"><kbd>P</kbd> pilote auto</span>
+        <span data-en="<kbd>C</kbd> camera"><kbd>C</kbd> caméra</span>
+        <span data-en="<kbd>Esc</kbd> back"><kbd>Échap</kbd> retour</span>
       </div>
       <div class="touchpad">
-        <button data-touch="left" aria-label="Tourner à gauche">◀</button>
-        <button data-touch="right" aria-label="Tourner à droite">▶</button>
-        <button data-touch="hb" class="hb">Frein à main</button>
-        <button data-touch="brake">Frein</button>
-        <button data-touch="gas">Gaz</button>
+        <button data-touch="left" aria-label="Tourner à gauche" data-en-label="Steer left">◀</button>
+        <button data-touch="right" aria-label="Tourner à droite" data-en-label="Steer right">▶</button>
+        <button data-touch="hb" class="hb" data-en="Handbrake">Frein à main</button>
+        <button data-touch="brake" data-en="Brake">Frein</button>
+        <button data-touch="gas" data-en="Gas">Gaz</button>
       </div>
       <button class="drive-menu-btn" id="d-menu" aria-expanded="false" aria-controls="d-bar"><span aria-hidden="true">☰</span>Menu</button>
-      <div class="drive-bar" id="d-bar" role="toolbar" aria-label="Essai routier">
-        <button class="chipbtn toggle" id="d-auto" aria-pressed="false">Pilote auto</button>
-        <button class="chipbtn" id="d-cam">Caméra : Poursuite</button>
+      <div class="drive-bar" id="d-bar" role="toolbar" aria-label="Essai routier" data-en-label="Test drive">
+        <button class="chipbtn toggle" id="d-auto" aria-pressed="false" data-en="Autopilot">Pilote auto</button>
+        <button class="chipbtn" id="d-cam" data-en="Camera: Chase">Caméra : Poursuite</button>
         <span class="sep" aria-hidden="true"></span>
-        <button class="chipbtn" data-time="jour">Jour</button>
-        <button class="chipbtn on" data-time="soir">Coucher</button>
-        <button class="chipbtn" data-time="nuit">Nuit</button>
+        <button class="chipbtn" data-time="jour" data-en="Day">Jour</button>
+        <button class="chipbtn on" data-time="soir" data-en="Sunset">Coucher</button>
+        <button class="chipbtn" data-time="nuit" data-en="Night">Nuit</button>
         <span class="sep" aria-hidden="true"></span>
-        <button class="chipbtn toggle on" id="d-sound">Son</button>
-        <button class="chipbtn exit" id="d-exit">Retour à l'atelier</button>
+        <button class="chipbtn toggle on" id="d-sound" data-en="Sound">Son</button>
+        <button class="chipbtn exit" id="d-exit" data-en="Exit">Retour à l'atelier</button>
       </div>
       <div class="game-over" id="d-over" role="dialog" aria-modal="true" aria-labelledby="d-over-title" hidden>
         <div class="go-card">
@@ -323,44 +334,44 @@ body.game-over-on .touchpad, body.game-over-on .drive-bar { visibility: hidden; 
           <h2 id="d-over-title">Accident !</h2>
           <p id="d-over-msg"></p>
           <div class="go-stats">
-            <div><b id="d-over-dist">0 m</b><span>parcourus</span></div>
-            <div><b id="d-over-best">0 m</b><span>record</span></div>
+            <div><b id="d-over-dist">0 m</b><span data-en="driven">parcourus</span></div>
+            <div><b id="d-over-best">0 m</b><span data-en="best">record</span></div>
           </div>
           <div class="go-actions">
-            <button class="chipbtn drive" id="d-retry">Recommencer</button>
-            <button class="chipbtn exit" id="d-over-exit">Retour à l'atelier</button>
+            <button class="chipbtn drive" id="d-retry" data-en="Try again">Recommencer</button>
+            <button class="chipbtn exit" id="d-over-exit" data-en="Back to the workshop">Retour à l'atelier</button>
           </div>
-          <div class="go-hint">Entrée pour recommencer · Échap pour quitter</div>
+          <div class="go-hint" data-en="Enter to try again · Esc to quit">Entrée pour recommencer · Échap pour quitter</div>
         </div>
       </div>
     </div>
   </div>
 
-  <aside class="panel" aria-label="Atelier de personnalisation">
+  <aside class="panel" aria-label="Atelier de personnalisation" data-en-label="Customization workshop">
     <div class="tabs" role="tablist">
-      <button class="tab" role="tab" aria-selected="true" data-tab="peinture" id="tab-peinture">Peinture</button>
-      <button class="tab" role="tab" aria-selected="false" data-tab="pieces" id="tab-pieces">Pièces</button>
-      <button class="tab" role="tab" aria-selected="false" data-tab="interieur" id="tab-interieur">Intérieur</button>
-      <button class="tab" role="tab" aria-selected="false" data-tab="gravure" id="tab-gravure">Gravure</button>
-      <button class="tab" role="tab" aria-selected="false" data-tab="ambiance" id="tab-ambiance">Ambiance</button>
+      <button class="tab" role="tab" aria-selected="true" data-tab="peinture" id="tab-peinture" data-en="Paint">Peinture</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="pieces" id="tab-pieces" data-en="Parts">Pièces</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="interieur" id="tab-interieur" data-en="Interior">Intérieur</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="gravure" id="tab-gravure" data-en="Decals">Gravure</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="ambiance" id="tab-ambiance" data-en="Scene">Ambiance</button>
     </div>
 
     <!-- PEINTURE -->
     <div class="pane" data-pane="peinture" role="tabpanel" aria-labelledby="tab-peinture">
       <div class="group">
-        <h2>Modèle</h2>
+        <h2 data-en="Model">Modèle</h2>
         <div class="seg" id="model"></div>
       </div>
       <div class="group">
-        <h2>Carrosserie <em id="paint-name"></em></h2>
+        <h2><span data-en="Body color">Carrosserie</span> <em id="paint-name"></em></h2>
         <div class="swatches" id="paint-swatches"></div>
       </div>
       <div class="group">
-        <h2>Finition</h2>
+        <h2 data-en="Finish">Finition</h2>
         <div class="seg" id="finish"></div>
       </div>
       <div class="group">
-        <h2>Toit et rétroviseurs</h2>
+        <h2 data-en="Roof and mirrors">Toit et rétroviseurs</h2>
         <div class="seg" id="roof"></div>
       </div>
     </div>
@@ -368,23 +379,23 @@ body.game-over-on .touchpad, body.game-over-on .drive-bar { visibility: hidden; 
     <!-- PIÈCES -->
     <div class="pane" data-pane="pieces" role="tabpanel" aria-labelledby="tab-pieces" hidden>
       <div class="group">
-        <h2>Jantes 20 pouces</h2>
+        <h2 data-en="20-inch wheels">Jantes 20 pouces</h2>
         <div class="seg" id="rim-design"></div>
       </div>
       <div class="group">
-        <h2>Finition des jantes</h2>
+        <h2 data-en="Wheel finish">Finition des jantes</h2>
         <div class="seg" id="rim-finish"></div>
       </div>
       <div class="group">
-        <h2>Étriers de frein <em id="caliper-name"></em></h2>
+        <h2><span data-en="Brake calipers">Étriers de frein</span> <em id="caliper-name"></em></h2>
         <div class="swatches" id="caliper-swatches"></div>
       </div>
       <div class="group">
-        <h2>Aileron</h2>
+        <h2 data-en="Rear wing">Aileron</h2>
         <div class="seg" id="wing"></div>
       </div>
       <div class="group">
-        <h2>Vitrage</h2>
+        <h2 data-en="Windows">Vitrage</h2>
         <div class="seg" id="glass"></div>
       </div>
     </div>
@@ -393,36 +404,36 @@ body.game-over-on .touchpad, body.game-over-on .drive-bar { visibility: hidden; 
     <!-- INTÉRIEUR -->
     <div class="pane" data-pane="interieur" role="tabpanel" aria-labelledby="tab-interieur" hidden>
       <div class="group">
-        <h2>Volant</h2>
+        <h2 data-en="Steering wheel">Volant</h2>
         <div class="seg" id="steer"></div>
       </div>
       <div class="group">
-        <h2>Sièges</h2>
+        <h2 data-en="Seats">Sièges</h2>
         <div class="seg" id="seat"></div>
       </div>
       <div class="group">
-        <h2>Sellerie <em id="upholstery-name"></em></h2>
+        <h2><span data-en="Upholstery">Sellerie</span> <em id="upholstery-name"></em></h2>
         <div class="swatches" id="upholstery"></div>
       </div>
       <div class="group">
-        <h2>Inserts</h2>
+        <h2 data-en="Trim">Inserts</h2>
         <div class="seg" id="insert"></div>
       </div>
     </div>
 
     <div class="pane" data-pane="gravure" role="tabpanel" aria-labelledby="tab-gravure" hidden>
       <div class="group">
-        <h2>Plaque d'immatriculation</h2>
+        <h2 data-en="License plate">Plaque d'immatriculation</h2>
         <div class="field">
-          <label for="plate">9 caractères maximum</label>
+          <label for="plate" data-en="9 characters max">9 caractères maximum</label>
           <input type="text" id="plate" maxlength="9" autocomplete="off" spellcheck="false">
         </div>
         <div class="plate-preview" aria-hidden="true"><span>OR</span><span id="plate-preview">OR-426-GE</span></div>
       </div>
       <div class="group">
-        <h2>Inscription sur les portières</h2>
+        <h2 data-en="Door lettering">Inscription sur les portières</h2>
         <div class="field">
-          <label for="side-text">14 caractères maximum, vide pour aucune</label>
+          <label for="side-text" data-en="14 characters max, leave empty for none">14 caractères maximum, vide pour aucune</label>
           <input type="text" id="side-text" maxlength="14" autocomplete="off" spellcheck="false">
         </div>
         <div class="seg" id="side-style"></div>
@@ -433,18 +444,18 @@ body.game-over-on .touchpad, body.game-over-on .drive-bar { visibility: hidden; 
     <!-- AMBIANCE -->
     <div class="pane" data-pane="ambiance" role="tabpanel" aria-labelledby="tab-ambiance" hidden>
       <div class="group">
-        <h2>Lieu de présentation</h2>
+        <h2 data-en="Location">Lieu de présentation</h2>
         <div class="seg" id="env"></div>
       </div>
       <div class="group">
-        <h2>Éclairage</h2>
-        <div class="toggle-row"><b>Phares allumés</b><button class="switch" id="lights" role="switch" aria-checked="false" aria-label="Phares allumés"></button></div>
-        <div class="toggle-row"><b>Rotation automatique</b><button class="switch" id="spin2" role="switch" aria-checked="false" aria-label="Rotation automatique"></button></div>
+        <h2 data-en="Lighting">Éclairage</h2>
+        <div class="toggle-row"><b data-en="Headlights on">Phares allumés</b><button class="switch" id="lights" role="switch" aria-checked="false" aria-label="Phares allumés" data-en-label="Headlights on"></button></div>
+        <div class="toggle-row"><b data-en="Auto spin">Rotation automatique</b><button class="switch" id="spin2" role="switch" aria-checked="false" aria-label="Rotation automatique" data-en-label="Auto spin"></button></div>
       </div>
     </div>
 
     <div class="recap">
-      <h2><span id="recap-title">Votre Orage GT-1</span> <button id="reset">Configuration d'usine</button></h2>
+      <h2><span id="recap-title">Votre Orage GT-1</span> <span class="recap-actions"><button id="share" data-en="Share">Partager</button><button id="reset" data-en="Factory settings">Configuration d'usine</button></span></h2>
       <ul id="recap"></ul>
     </div>
   </aside>
@@ -562,6 +573,33 @@ const INSERTS = [
   { id: 'bois', name: 'Bois', sub: 'noyer' },
 ];
 
+// Version anglaise du catalogue : [nom, détail] par identifiant
+const EN = document.documentElement.lang === 'en';
+const tr = (fr, en) => (EN ? en : fr);
+const LOCALE = EN ? 'en-US' : 'fr-FR';
+if (EN) {
+  const T = (list, map) => list.forEach(it => { const t = map[it.id]; if (t) { it.name = t[0]; if (t[1] !== undefined) it.sub = t[1]; } });
+  T(PAINTS, { glacier: ['Glacier White'], onyx: ['Onyx Black'], titane: ['Titanium Grey'], piment: ['Chili Red'], volcan: ['Volcano Orange'],
+    solaire: ['Solar Yellow'], foret: ['Forest Green'], lagon: ['Lagoon Green'], abysse: ['Abyss Blue'], electrique: ['Electric Blue'], nebuleuse: ['Nebula Purple'] });
+  T(FINISHES, { metal: ['Metallic', 'gloss clear coat'], mate: ['Matte', 'satin'], nacre: ['Pearl', 'deep shimmer'], chrome: ['Chrome', 'mirror'], carbone: ['Carbon', 'tinted'] });
+  T(ROOFS, { body: ['Body color'], noir: ['Gloss black'], carbone: ['Exposed carbon'] });
+  T(RIMS, { etoile: ['Star', '5 double spokes'], rayons: ['Spokes', '12 thin spokes'], turbine: ['Turbine', 'finned disc'] });
+  T(RIM_FINISHES, { argent: ['Silver'], noir: ['Matte black'], bronze: ['Bronze'], chrome: ['Chrome'] });
+  T(CALIPERS, { rouge: ['Red'], jaune: ['Yellow'], bleu: ['Blue'], vert: ['Green'], orange: ['Orange'], noir: ['Black'] });
+  T(WINGS, { none: ['None', 'clean lines'], lip: ['Lip spoiler', 'subtle'], gt: ['GT wing', 'max downforce'] });
+  T(GLASS, { clair: ['Clear'], teinte: ['Tinted'], miroir: ['Mirror'] });
+  T(SIDE_STYLES, { sport: ['Sport'], script: ['Script'], pochoir: ['Stencil'] });
+  T(SIDE_COLORS, { blanc: ['White'], noir: ['Black'], or: ['Gold'], rouge: ['Red'], argent: ['Silver'], bleu: ['Blue'] });
+  T(MODELS, { gt: ['GT-1', 'sport coupé'], volt: ['Volt', 'electric SUV'] });
+  MODELS[0].specs = [['620', 'hp'], ['3.1 s', '0-100 km/h'], ['1,390', 'kg']];
+  MODELS[1].specs = [['780', 'hp'], ['3.5 s', '0-100 km/h'], ['2,150', 'kg']];
+  T(ENVS, { studio: ['Studio', 'soft light'], neon: ['Neon night', 'parking lot'], sunset: ['Sunset', 'desert'] });
+  T(STEERS, { rond: ['Sport', 'round, 3 spokes'], course: ['Racing', 'flat-bottom, marker'], yoke: ['Yoke', 'half wheel'] });
+  T(SEATS, { baquet: ['Bucket', 'racing, harness'], sport: ['Sport', 'separate headrest'], confort: ['Comfort', 'contrast stitching'] });
+  T(UPHOLSTERY, { noir: ['Black'], cognac: ['Cognac'], rouge: ['Red'], creme: ['Cream'], marine: ['Midnight blue'], gris: ['Pearl grey'] });
+  T(INSERTS, { carbone: ['Carbon', 'woven'], alu: ['Aluminum', 'brushed'], bois: ['Wood', 'walnut'] });
+}
+
 const DEFAULT = {
   model: 'gt', paint: 'volcan', custom: null, finish: 'metal', roof: 'noir',
   rim: 'etoile', rimFinish: 'noir', caliper: 'jaune', wing: 'lip', glass: 'teinte',
@@ -572,16 +610,55 @@ const DEFAULT = {
 const KEY = 'atelier-orage-config';
 let C = Object.assign({}, DEFAULT);
 try { const saved = JSON.parse(localStorage.getItem(KEY)); if (saved) C = Object.assign({}, DEFAULT, saved); } catch (e) {}
+
+// Lien de partage : les réglages qui diffèrent de la configuration d'usine, en JSON encodé base64url dans l'ancre #c=…
+const b64enc = str => btoa(String.fromCharCode(...new TextEncoder().encode(str))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const b64dec = str => new TextDecoder().decode(Uint8Array.from(atob(str.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)));
+function readSharedConfig() {
+  const m = location.hash.match(/^#c=([\w-]+)$/);
+  if (!m) return null;
+  try {
+    const raw = JSON.parse(b64dec(m[1])), out = {};
+    // on ne garde que les clés connues, avec le bon type (les identifiants inconnus retombent sur le premier choix via byId)
+    Object.keys(DEFAULT).forEach(k => {
+      const v = raw[k];
+      if (v === undefined) return;
+      if (k === 'custom') { if (typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v)) out.custom = v; return; }
+      if (typeof v !== typeof DEFAULT[k]) return;
+      if (k === 'plate') out.plate = v.toUpperCase().replace(/[^A-Z0-9\- ]/g, '').slice(0, 9);
+      else if (k === 'sideText') out.sideText = v.slice(0, 14);
+      else out[k] = typeof v === 'string' ? v.slice(0, 24) : v;
+    });
+    return out;
+  } catch (e) { return null; }
+}
+function shareURL() {
+  const diff = {};
+  Object.keys(DEFAULT).forEach(k => { if (k !== 'spin' && C[k] !== DEFAULT[k]) diff[k] = C[k]; });
+  const url = new URL(location.href);
+  url.searchParams.delete('lang'); // le destinataire voit le site dans sa propre langue
+  url.hash = 'c=' + b64enc(JSON.stringify(diff));
+  return url.href;
+}
+const sharedConfig = readSharedConfig();
+if (sharedConfig) {
+  C = Object.assign({}, DEFAULT, sharedConfig);
+  history.replaceState(null, '', location.pathname + location.search); // l'ancre ne réimpose pas la config au rechargement
+}
 function persist() { try { localStorage.setItem(KEY, JSON.stringify(C)); } catch (e) {} }
 
 const $ = id => document.getElementById(id);
+if (EN) {
+  document.querySelectorAll('[data-en]').forEach(el => { el.innerHTML = el.dataset.en; });
+  document.querySelectorAll('[data-en-label]').forEach(el => el.setAttribute('aria-label', el.dataset.enLabel));
+}
 const byId = (list, id) => list.find(x => x.id === id) || list[0];
 const paintHex = () => C.paint === 'custom' && C.custom ? C.custom : byId(PAINTS, C.paint).hex;
 
 /* =====================================================
    RENDU
 ===================================================== */
-if (typeof THREE === 'undefined') { $('loading').textContent = 'Three.js n’a pas pu se charger.'; return; }
+if (typeof THREE === 'undefined') { $('loading').textContent = tr('Three.js n’a pas pu se charger.', 'Three.js failed to load.'); return; }
 
 const canvas = $('view');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: false });
@@ -1427,7 +1504,7 @@ function applyModel() {
   beams.forEach((b, i) => { const sd = i ? 1 : -1; b.position.set(L.beam[0], L.beam[1], sd * L.beam[2]); b.target.position.set(8, 0, sd * 0.9); });
   CLIP_LOCAL = tubPlanes(TUBS[id]); updateCabinClip();
   $('model-name').textContent = info.name;
-  $('recap-title').textContent = `Votre Orage ${info.name}`;
+  $('recap-title').textContent = tr(`Votre Orage ${info.name}`, `Your Orage ${info.name}`);
   $('specs').innerHTML = info.specs.map(([v, u]) => `<div><b>${v}</b><span>${u}</span></div>`).join('');
   $('wing').closest('.group').hidden = id !== 'gt'; // l'aileron n'existe que sur le coupé
 }
@@ -1488,10 +1565,10 @@ function swatches(el, list, current, onPick, opts = {}) {
   if (opts.custom) {
     const w = document.createElement('label');
     w.className = 'sw custom' + (current === 'custom' ? ' on' : '');
-    w.title = 'Couleur sur mesure';
+    w.title = tr('Couleur sur mesure', 'Custom color');
     const inp = document.createElement('input');
     inp.type = 'color'; inp.id = 'custom-color'; inp.value = C.custom || '#e2531d';
-    inp.setAttribute('aria-label', 'Couleur sur mesure');
+    inp.setAttribute('aria-label', tr('Couleur sur mesure', 'Custom color'));
     inp.oninput = () => { C.custom = inp.value; C.paint = 'custom'; applyAll('paint'); };
     w.appendChild(inp);
     el.appendChild(w);
@@ -1512,7 +1589,7 @@ const set = (k, changed) => v => { C[k] = v; applyAll(changed || k); };
 
 function renderUI() {
   if (!document.activeElement || document.activeElement.id !== 'custom-color') swatches($('paint-swatches'), PAINTS, C.paint, set('paint', 'paint'), { custom: true });
-  $('paint-name').textContent = C.paint === 'custom' ? 'Sur mesure ' + (C.custom || '').toUpperCase() : byId(PAINTS, C.paint).name;
+  $('paint-name').textContent = C.paint === 'custom' ? tr('Sur mesure ', 'Custom ') + (C.custom || '').toUpperCase() : byId(PAINTS, C.paint).name;
   options($('model'), MODELS, modelId(), set('model', 'model'));
   options($('finish'), FINISHES, C.finish, set('finish', 'paint'));
   options($('roof'), ROOFS, C.roof, set('roof', 'paint'));
@@ -1535,21 +1612,24 @@ function renderUI() {
   $('plate-preview').textContent = (C.plate || ' ').toUpperCase();
 
   const finish = byId(FINISHES, C.finish).name;
-  const paintName = C.paint === 'custom' ? 'Teinte sur mesure' : byId(PAINTS, C.paint).name;
+  const paintName = C.paint === 'custom' ? tr('Teinte sur mesure', 'Custom color') : byId(PAINTS, C.paint).name;
   $('edition').textContent = `${paintName} · ${finish}`;
   const items = [
     [null, `Orage ${byId(MODELS, modelId()).name}`],
-    [paintHex(), `${paintName} ${finish.toLowerCase()}`],
-    [null, `Toit ${byId(ROOFS, C.roof).name.toLowerCase()}`],
-    [byId(RIM_FINISHES, C.rimFinish).color, `Jantes ${byId(RIMS, C.rim).name} ${byId(RIM_FINISHES, C.rimFinish).name.toLowerCase()}`],
-    [byId(CALIPERS, C.caliper).hex, `Étriers ${byId(CALIPERS, C.caliper).name.toLowerCase()}`],
+    [paintHex(), tr(`${paintName} ${finish.toLowerCase()}`, `${paintName}, ${finish.toLowerCase()}`)],
+    [null, tr(`Toit ${byId(ROOFS, C.roof).name.toLowerCase()}`, `Roof: ${byId(ROOFS, C.roof).name.toLowerCase()}`)],
+    [byId(RIM_FINISHES, C.rimFinish).color, tr(`Jantes ${byId(RIMS, C.rim).name} ${byId(RIM_FINISHES, C.rimFinish).name.toLowerCase()}`,
+                                               `${byId(RIMS, C.rim).name} wheels, ${byId(RIM_FINISHES, C.rimFinish).name.toLowerCase()}`)],
+    [byId(CALIPERS, C.caliper).hex, tr(`Étriers ${byId(CALIPERS, C.caliper).name.toLowerCase()}`, `${byId(CALIPERS, C.caliper).name} calipers`)],
     ...(modelId() === 'gt' ? [[null, byId(WINGS, C.wing).name]] : []),
-    [null, `Vitrage ${byId(GLASS, C.glass).name.toLowerCase()}`],
-    [null, `Plaque ${(C.plate || '—').toUpperCase()}`],
-    [byId(UPHOLSTERY, C.upholstery).hex, `Intérieur ${byId(UPHOLSTERY, C.upholstery).name.toLowerCase()}, ${byId(INSERTS, C.insert).name.toLowerCase()}`],
-    [null, `Volant ${byId(STEERS, C.steer).name.toLowerCase()} · sièges ${byId(SEATS, C.seat).name.toLowerCase()}`],
+    [null, tr(`Vitrage ${byId(GLASS, C.glass).name.toLowerCase()}`, `${byId(GLASS, C.glass).name} windows`)],
+    [null, tr('Plaque ', 'Plate ') + (C.plate || '—').toUpperCase()],
+    [byId(UPHOLSTERY, C.upholstery).hex, tr(`Intérieur ${byId(UPHOLSTERY, C.upholstery).name.toLowerCase()}, ${byId(INSERTS, C.insert).name.toLowerCase()}`,
+                                            `${byId(UPHOLSTERY, C.upholstery).name} interior, ${byId(INSERTS, C.insert).name.toLowerCase()} trim`)],
+    [null, tr(`Volant ${byId(STEERS, C.steer).name.toLowerCase()} · sièges ${byId(SEATS, C.seat).name.toLowerCase()}`,
+              `${byId(STEERS, C.steer).name} wheel · ${byId(SEATS, C.seat).name.toLowerCase()} seats`)],
   ];
-  if (C.sideText) items.push([byId(SIDE_COLORS, C.sideColor).hex, `« ${C.sideText} »`]);
+  if (C.sideText) items.push([byId(SIDE_COLORS, C.sideColor).hex, tr(`« ${C.sideText} »`, `“${C.sideText}”`)]);
   const ul = $('recap'); ul.innerHTML = '';
   items.forEach(([c, t]) => {
     const li = document.createElement('li');
@@ -1564,6 +1644,16 @@ $('side-text').addEventListener('input', e => { C.sideText = e.target.value.slic
 $('lights').onclick = () => { C.lights = !C.lights; applyAll('lights'); };
 $('spin2').onclick = $('spin').onclick = () => { C.spin = !C.spin; applyAll('spin'); };
 $('reset').onclick = () => { C = Object.assign({}, DEFAULT, { env: C.env }); applyAll(); };
+$('share').onclick = async () => {
+  const url = shareURL(), btn = $('share');
+  let copied = false;
+  try { await navigator.clipboard.writeText(url); copied = true; } catch (e) {}
+  // presse-papiers refusé (ancien navigateur, cadre sans permission) : on affiche le lien à copier
+  if (!copied) { window.prompt(tr('Copiez ce lien :', 'Copy this link:'), url); return; }
+  btn.textContent = tr('Lien copié !', 'Link copied!');
+  clearTimeout(btn._reset);
+  btn._reset = setTimeout(() => { btn.textContent = tr('Partager', 'Share'); }, 2000);
+};
 
 // Onglets
 document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => {
@@ -2111,7 +2201,7 @@ function setMuted(m) {
   D.muted = m;
   if (D.audio) D.audio.master.gain.setTargetAtTime(m ? 0 : 0.6, D.audio.ac.currentTime, .1);
   $('d-sound').classList.toggle('on', !m);
-  $('d-sound').textContent = m ? 'Son coupé' : 'Son';
+  $('d-sound').textContent = m ? tr('Son coupé', 'Muted') : tr('Son', 'Sound');
 }
 
 // Entrer / sortir
@@ -2120,6 +2210,7 @@ function placeOnStart() {
   const p = D.pts[3], [rx, rz] = rightOf(p);
   D.pos.set(p.x + rx * LANE, p.y, p.z + rz * LANE);
   D.yaw = p.th; D.v = 14; D.steer = 0; D.dist = 0; D.y = p.y; D.slip = 0;
+  clearSkids();
   D.look.yaw = 0; D.look.pitch = 0;
 }
 function enterDrive() {
@@ -2206,8 +2297,8 @@ canvas.addEventListener('pointerup', endLook);
 canvas.addEventListener('pointercancel', endLook);
 
 function setAuto(a) { D.auto = a; $('d-auto').classList.toggle('on', a); $('d-auto').setAttribute('aria-pressed', a); }
-const CAM_NAMES = ['Poursuite', 'Cinéma', 'Capot', 'Intérieur'];
-function cycleCam() { D.camMode = (D.camMode + 1) % CAM_NAMES.length; D.camPos = null; D.look.yaw = 0; D.look.pitch = 0; $('d-cam').textContent = 'Caméra : ' + CAM_NAMES[D.camMode]; }
+const CAM_NAMES = EN ? ['Chase', 'Cinematic', 'Hood', 'Interior'] : ['Poursuite', 'Cinéma', 'Capot', 'Intérieur'];
+function cycleCam() { D.camMode = (D.camMode + 1) % CAM_NAMES.length; D.camPos = null; D.look.yaw = 0; D.look.pitch = 0; $('d-cam').textContent = tr('Caméra : ', 'Camera: ') + CAM_NAMES[D.camMode]; }
 
 // Traînées d'air : des points fixes dans le décor, étirés dans le sens de la marche selon la vitesse.
 // On les dépasse comme le paysage, ce qui donne l'impression de vitesse sans bouger la caméra.
@@ -2244,7 +2335,7 @@ const CAR_LEN = 4.7, CAR_WID = 1.95; // gabarit pour les accrochages
 // Fin de partie : un choc franc avec une autre voiture, ou plus de OFFROAD_MAX secondes hors de la route
 const OFFROAD_MAX = 4, CRASH_SPEED = 5; // s ; vitesse de rapprochement (m/s, ~18 km/h) au-delà de laquelle c'est un accident
 const RECORD_KEY = 'atelier-orage-record';
-const fmtDist = d => d < 1000 ? Math.round(d) + ' m' : (d / 1000).toLocaleString('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' km';
+const fmtDist = d => d < 1000 ? Math.round(d) + ' m' : (d / 1000).toLocaleString(LOCALE, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' km';
 function gameOver(reason) {
   if (D.over) return;
   D.over = reason;
@@ -2253,9 +2344,10 @@ function gameOver(reason) {
   try { best = +localStorage.getItem(RECORD_KEY) || 0; } catch (e) {}
   const record = D.dist > best && D.dist > 50;
   if (D.dist > best) { best = D.dist; try { localStorage.setItem(RECORD_KEY, String(Math.round(best))); } catch (e) {} }
-  $('d-over-title').textContent = reason === 'crash' ? 'Accident !' : 'Sortie de route';
-  $('d-over-msg').innerHTML = (reason === 'crash' ? 'Vous avez percuté une autre voiture.' : `Plus de ${OFFROAD_MAX} secondes hors de la route.`)
-    + (record ? ' <strong>Nouveau record !</strong>' : '');
+  $('d-over-title').textContent = reason === 'crash' ? tr('Accident !', 'Crash!') : tr('Sortie de route', 'Off the road');
+  $('d-over-msg').innerHTML = (reason === 'crash' ? tr('Vous avez percuté une autre voiture.', 'You hit another car.')
+    : tr(`Plus de ${OFFROAD_MAX} secondes hors de la route.`, `More than ${OFFROAD_MAX} seconds off the road.`))
+    + (record ? ' <strong>' + tr('Nouveau record !', 'New record!') + '</strong>' : '');
   $('d-over-dist').textContent = fmtDist(D.dist);
   $('d-over-best').textContent = fmtDist(best);
   $('d-over').classList.toggle('crash', reason === 'crash');
@@ -2278,6 +2370,7 @@ function retryDrive() {
   D.idx = i;
   D.pos.set(p.x + rx * LANE, p.y, p.z + rz * LANE);
   D.yaw = p.th; D.v = 8; D.steer = 0; D.dist = 0; D.y = p.y; D.pitch = 0; D.slip = 0;
+  clearSkids();
   D.camPos = null;
   startAudio(); setMuted(D.muted);
 }
@@ -2410,6 +2503,89 @@ function collideTraffic() {
   }
 }
 
+/* ---------- Traces de pneus et fumée (roues arrière, en dérive ou au frein à main) ---------- */
+// Traces : un seul maillage de quadrilatères au sol, rempli comme un tampon circulaire (les plus anciennes sont réutilisées).
+const SKID_MAX = 900;
+const skidGeo = new THREE.BufferGeometry();
+skidGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(SKID_MAX * 18), 3));
+const skidMesh = new THREE.Mesh(skidGeo, new THREE.MeshBasicMaterial({
+  color: 0x0c0c0c, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide,
+  polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+}));
+skidMesh.frustumCulled = false; skidMesh.renderOrder = 1;
+D.scene.add(skidMesh);
+let skidHead = 0, skidPrev = [null, null];
+const skidP = new THREE.Vector3();
+function addSkid(w, p, halfW) {
+  const prev = skidPrev[w];
+  if (prev && prev.distanceToSquared(p) < 0.0025) return; // moins de 5 cm : on attend d'avoir avancé
+  skidPrev[w] = p.clone();
+  if (!prev) return;
+  const dx = p.x - prev.x, dz = p.z - prev.z, len = Math.hypot(dx, dz);
+  if (len > 3) return; // saut (retour au départ…) : pas de trait
+  const nx = -dz / len * halfW, nz = dx / len * halfW;
+  skidGeo.attributes.position.array.set([
+    prev.x + nx, prev.y, prev.z + nz, prev.x - nx, prev.y, prev.z - nz, p.x + nx, p.y, p.z + nz,
+    prev.x - nx, prev.y, prev.z - nz, p.x - nx, p.y, p.z - nz, p.x + nx, p.y, p.z + nz,
+  ], skidHead * 18);
+  skidHead = (skidHead + 1) % SKID_MAX;
+  skidGeo.attributes.position.needsUpdate = true;
+}
+// Fumée : sprites qui grossissent, montent et s'estompent
+const smokeTex = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, 'rgba(255,255,255,.9)'); gr.addColorStop(.5, 'rgba(255,255,255,.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+  return new THREE.CanvasTexture(c);
+})();
+const smoke = Array.from({ length: 48 }, () => {
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: smokeTex, color: 0xd9d9d9, transparent: true, opacity: 0, depthWrite: false }));
+  sp.visible = false; sp.userData = { life: 0, max: 1, vx: 0, vz: 0 };
+  D.scene.add(sp);
+  return sp;
+});
+let smokeNext = 0, smokeAcc = 0;
+function puff(p, vx, vz) {
+  const sp = smoke[smokeNext]; smokeNext = (smokeNext + 1) % smoke.length;
+  sp.position.set(p.x, p.y + 0.25, p.z); sp.scale.setScalar(0.6); sp.visible = true;
+  Object.assign(sp.userData, { life: 0, max: 0.9 + Math.random() * 0.6, vx, vz });
+}
+function updateSmoke(dt) {
+  smoke.forEach(sp => {
+    if (!sp.visible) return;
+    const u = sp.userData, k = (u.life += dt) / u.max;
+    if (k >= 1) { sp.visible = false; return; }
+    sp.position.x += u.vx * dt; sp.position.z += u.vz * dt; sp.position.y += 0.6 * dt;
+    sp.scale.setScalar(0.6 + k * 2.6);
+    sp.material.opacity = 0.42 * (1 - k) * Math.min(1, k * 6);
+  });
+}
+function clearSkids() {
+  skidGeo.attributes.position.array.fill(0); skidGeo.attributes.position.needsUpdate = true;
+  skidHead = 0; skidPrev = [null, null]; smokeAcc = 0;
+  smoke.forEach(sp => { sp.visible = false; });
+}
+function updateSkids(dt, hb, offroad) {
+  const skidding = D.v > 4 && (Math.abs(D.slip) > 0.16 || hb);
+  const lw = MODEL_LAYOUT[modelId()].wheels;
+  for (let w = 0; w < 2; w++) {
+    if (!skidding) { skidPrev[w] = null; continue; }
+    skidP.set(lw.rx, 0.04, (w ? -1 : 1) * lw.z); car.localToWorld(skidP);
+    addSkid(w, skidP, 0.12 * lw.s);
+  }
+  // fumée seulement sur l'asphalte, d'autant plus dense que la glisse est forte
+  if (skidding && !offroad) {
+    smokeAcc += dt * (8 + Math.abs(D.slip) * 30);
+    while (smokeAcc > 1) {
+      smokeAcc--;
+      skidP.set(lw.rx - 0.2, 0.05, (Math.random() < .5 ? -1 : 1) * lw.z); car.localToWorld(skidP);
+      puff(skidP, moveV.x * D.v * 0.15, moveV.z * D.v * 0.15);
+    }
+  }
+  updateSmoke(dt);
+}
+
 // Physique simple et détendue
 const fwd = new THREE.Vector3(), moveV = new THREE.Vector3(), tmpV = new THREE.Vector3(), lookV = new THREE.Vector3();
 function updateDrive(dt) {
@@ -2510,6 +2686,7 @@ function updateDrive(dt) {
 
   // caméra
   car.updateMatrixWorld();
+  updateSkids(dt, hb, offroad);
   // 0 poursuite · 1 cinéma · 2 capot · 3 intérieur (place du conducteur, première personne)
   const lay = MODEL_LAYOUT[modelId()], cab = lay.cabin;
   const offs = [[-7.6, 2.7, 0], [-3.2, 1.0, 5.4], lay.hood, [EYE[0] + cab[0], EYE[1] + cab[1], EYE[2]]][D.camMode];
@@ -2562,11 +2739,11 @@ function updateDrive(dt) {
   // volant qui suit la direction, compteur numérique de la planche de bord
   steerSpin.rotation.x = -D.steer * 1.6;
   drawCluster(Math.abs(D.v) * 3.6);
-  $('d-dist').textContent = D.dist < 1000 ? Math.round(D.dist) + ' m parcourus' : (D.dist / 1000).toLocaleString('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' km parcourus';
+  $('d-dist').textContent = fmtDist(D.dist) + tr(' parcourus', ' driven');
   $('d-terrain').hidden = !offroad;
   if (offroad) {
     const left = Math.max(0, Math.ceil(OFFROAD_MAX - D.offT));
-    $('d-terrain').textContent = `Hors route · revenez sur la route (${left} s)`;
+    $('d-terrain').textContent = tr(`Hors route · revenez sur la route (${left} s)`, `Off road · get back on the road (${left} s)`);
     $('d-terrain').classList.toggle('warn', D.offT > OFFROAD_MAX / 2);
   }
   updateAudio(throttle, offroad);
