@@ -201,6 +201,7 @@ body.game-over-on .touchpad, body.game-over-on .drive-bar { visibility: hidden; 
     display: grid; grid-template-columns: 64px 64px 1fr 72px 72px; gap: 10px;
   }
   .touchpad button { height: 64px; border-radius: 16px; border: 1px solid rgba(255,255,255,.25); background: rgba(12,14,17,.45); color: #fff; font-weight: 700; font-size: 16px; touch-action: none; }
+  .touchpad .hb { justify-self: end; width: 96px; font-size: 13px; line-height: 1.15; }
   .touchpad button.on { background: rgba(233, 215, 176, .8); color: var(--accent-ink); }
   .touchpad { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
   .drive-menu-btn {
@@ -291,14 +292,16 @@ body.game-over-on .touchpad, body.game-over-on .drive-bar { visibility: hidden; 
         <span><kbd>Z</kbd><kbd>↑</kbd> accélérer</span>
         <span><kbd>S</kbd><kbd>↓</kbd> freiner</span>
         <span><kbd>Q</kbd><kbd>D</kbd> tourner</span>
-        <span><kbd>Espace</kbd> pilote auto</span>
+        <span><kbd>Espace</kbd> frein à main (drift)</span>
+        <span><kbd>Clic droit</kbd> + glisser : regarder autour</span>
+        <span><kbd>P</kbd> pilote auto</span>
         <span><kbd>C</kbd> caméra</span>
         <span><kbd>Échap</kbd> retour</span>
       </div>
       <div class="touchpad">
         <button data-touch="left" aria-label="Tourner à gauche">◀</button>
         <button data-touch="right" aria-label="Tourner à droite">▶</button>
-        <span></span>
+        <button data-touch="hb" class="hb">Frein à main</button>
         <button data-touch="brake">Frein</button>
         <button data-touch="gas">Gaz</button>
       </div>
@@ -1630,6 +1633,10 @@ const D = {
   on: false, scene: new THREE.Scene(), cam: new THREE.PerspectiveCamera(58, 1, 0.3, 1500),
   pts: [], grid: new Map(), roads: new Map(), tiles: new Map(), dirty: new Set(),
   idx: 0, pos: new THREE.Vector3(), yaw: 0, v: 0, steer: 0, dist: 0, y: 0,
+  // slip : angle entre la caisse (yaw) et la trajectoire (yaw - slip), non nul en dérive
+  slip: 0,
+  // regard libre au clic droit : décalage de la caméra par rapport à sa position normale
+  look: { yaw: 0, pitch: 0, drag: false, idle: 0 },
   auto: false, over: null, offT: 0, camMode: 0, time: 'soir', keys: {}, touch: {}, audio: null, muted: false, envs: {}, bgs: {},
 };
 
@@ -2075,16 +2082,20 @@ function startAudio() {
     const ns = ac.createBufferSource(), bp = ac.createBiquadFilter(), wg = ac.createGain();
     ns.buffer = buf; ns.loop = true; bp.type = 'bandpass'; bp.frequency.value = 700; bp.Q.value = .5; wg.gain.value = 0;
     ns.connect(bp); bp.connect(wg); wg.connect(master); ns.start();
+    // crissement des pneus en dérive : même bruit, filtré plus aigu et plus étroit
+    const sk = ac.createBufferSource(), skf = ac.createBiquadFilter(), skg = ac.createGain();
+    sk.buffer = buf; sk.loop = true; skf.type = 'bandpass'; skf.frequency.value = 1700; skf.Q.value = 6; skg.gain.value = 0;
+    sk.connect(skf); skf.connect(skg); skg.connect(master); sk.start();
     const pad = ac.createGain(); pad.gain.value = 0.02; pad.connect(master);
     const padLp = ac.createBiquadFilter(); padLp.type = 'lowpass'; padLp.frequency.value = 900; padLp.connect(pad);
     const chords = [[220, 261.63, 329.63, 392], [174.61, 220, 261.63, 329.63], [196, 246.94, 293.66, 369.99], [164.81, 196, 246.94, 293.66]];
     const voices = chords[0].map(f => { const o = ac.createOscillator(); o.type = 'sine'; o.frequency.value = f; const g = ac.createGain(); g.gain.value = .25; o.connect(g); g.connect(padLp); o.start(); return o; });
     let ci = 0;
     const step = () => { ci = (ci + 1) % chords.length; voices.forEach((o, k) => o.frequency.setTargetAtTime(chords[ci][k], ac.currentTime, 1.2)); };
-    D.audio = { ac, master, o1, o2, lp, eg, wg, timer: setInterval(step, 8000) };
+    D.audio = { ac, master, o1, o2, lp, eg, wg, skf, skg, timer: setInterval(step, 8000) };
   } catch (e) { D.audio = null; }
 }
-function updateAudio(throttle) {
+function updateAudio(throttle, offroad) {
   const A = D.audio; if (!A) return;
   const v = Math.abs(D.v), t = A.ac.currentTime;
   const f = 38 + (v % 18) * 3.2 + v * 0.9 + throttle * 6;
@@ -2092,6 +2103,9 @@ function updateAudio(throttle) {
   A.lp.frequency.setTargetAtTime(220 + v * 22 + throttle * 200, t, .1);
   A.eg.gain.setTargetAtTime(0.03 + throttle * 0.03, t, .2);
   A.wg.gain.setTargetAtTime(Math.min(.22, v * v * 0.00011), t, .3);
+  const skid = offroad ? 0 : Math.max(0, Math.abs(D.slip) - 0.1) * Math.min(1, v / 15);
+  A.skg.gain.setTargetAtTime(Math.min(0.16, skid * 0.35), t, .05);
+  A.skf.frequency.setTargetAtTime(1500 + Math.min(600, v * 12), t, .1);
 }
 function setMuted(m) {
   D.muted = m;
@@ -2105,7 +2119,8 @@ function placeOnStart() {
   D.idx = 3;
   const p = D.pts[3], [rx, rz] = rightOf(p);
   D.pos.set(p.x + rx * LANE, p.y, p.z + rz * LANE);
-  D.yaw = p.th; D.v = 14; D.steer = 0; D.dist = 0; D.y = p.y;
+  D.yaw = p.th; D.v = 14; D.steer = 0; D.dist = 0; D.y = p.y; D.slip = 0;
+  D.look.yaw = 0; D.look.pitch = 0;
 }
 function enterDrive() {
   if (D.on) return;
@@ -2159,7 +2174,7 @@ window.addEventListener('keydown', e => {
   if (e.repeat) return;
   if (e.code === 'Escape') return exitDrive();
   if (D.over) { if (e.code === 'Enter' || e.code === 'KeyR') { e.preventDefault(); retryDrive(); } return; }
-  if (e.code === 'Space') return setAuto(!D.auto);
+  if (e.code === 'KeyP') return setAuto(!D.auto);
   if (e.code === 'KeyC') return cycleCam();
   if (e.code === 'KeyM') return setMuted(!D.muted);
   D.keys[e.code] = true;
@@ -2167,9 +2182,32 @@ window.addEventListener('keydown', e => {
 window.addEventListener('keyup', e => { D.keys[e.code] = false; });
 window.addEventListener('blur', () => { D.keys = {}; });
 
+// Clic droit maintenu + glisser : on tourne la caméra autour de la voiture (vue intérieure : on tourne la tête).
+// Une fois le bouton relâché, la vue revient doucement derrière la voiture si elle roule.
+canvas.addEventListener('contextmenu', e => { if (D.on) e.preventDefault(); });
+canvas.addEventListener('pointerdown', e => {
+  if (!D.on || D.over || e.button !== 2) return;
+  D.look.drag = true; D.look.idle = 0;
+  canvas.setPointerCapture(e.pointerId);
+  canvas.style.cursor = 'grabbing';
+});
+canvas.addEventListener('pointermove', e => {
+  if (!D.look.drag) return;
+  D.look.yaw -= e.movementX * 0.006;
+  D.look.pitch = Math.max(-1.1, Math.min(0.9, D.look.pitch - e.movementY * 0.004));
+});
+function endLook(e) {
+  if (!D.look.drag) return;
+  D.look.drag = false;
+  canvas.style.cursor = '';
+  try { canvas.releasePointerCapture(e.pointerId); } catch (err) {}
+}
+canvas.addEventListener('pointerup', endLook);
+canvas.addEventListener('pointercancel', endLook);
+
 function setAuto(a) { D.auto = a; $('d-auto').classList.toggle('on', a); $('d-auto').setAttribute('aria-pressed', a); }
 const CAM_NAMES = ['Poursuite', 'Cinéma', 'Capot', 'Intérieur'];
-function cycleCam() { D.camMode = (D.camMode + 1) % CAM_NAMES.length; D.camPos = null; $('d-cam').textContent = 'Caméra : ' + CAM_NAMES[D.camMode]; }
+function cycleCam() { D.camMode = (D.camMode + 1) % CAM_NAMES.length; D.camPos = null; D.look.yaw = 0; D.look.pitch = 0; $('d-cam').textContent = 'Caméra : ' + CAM_NAMES[D.camMode]; }
 
 // Traînées d'air : des points fixes dans le décor, étirés dans le sens de la marche selon la vitesse.
 // On les dépasse comme le paysage, ce qui donne l'impression de vitesse sans bouger la caméra.
@@ -2239,7 +2277,7 @@ function retryDrive() {
   const i = Math.max(3, D.idx), p = D.pts[i], [rx, rz] = rightOf(p);
   D.idx = i;
   D.pos.set(p.x + rx * LANE, p.y, p.z + rz * LANE);
-  D.yaw = p.th; D.v = 8; D.steer = 0; D.dist = 0; D.y = p.y; D.pitch = 0;
+  D.yaw = p.th; D.v = 8; D.steer = 0; D.dist = 0; D.y = p.y; D.pitch = 0; D.slip = 0;
   D.camPos = null;
   startAudio(); setMuted(D.muted);
 }
@@ -2373,14 +2411,15 @@ function collideTraffic() {
 }
 
 // Physique simple et détendue
-const fwd = new THREE.Vector3(), tmpV = new THREE.Vector3(), lookV = new THREE.Vector3();
+const fwd = new THREE.Vector3(), moveV = new THREE.Vector3(), tmpV = new THREE.Vector3(), lookV = new THREE.Vector3();
 function updateDrive(dt) {
   const k = D.keys, T = D.touch;
   let throttle = (k.KeyW || k.ArrowUp || T.gas) ? 1 : 0;
   let brake = (k.KeyS || k.ArrowDown || T.brake) ? 1 : 0;
   let steerIn = ((k.KeyA || k.ArrowLeft || T.left) ? 1 : 0) - ((k.KeyD || k.ArrowRight || T.right) ? 1 : 0);
+  const hbKey = !!(k.Space || T.hb);
 
-  if (D.auto && !brake) {
+  if (D.auto && !brake && !hbKey) {
     // vise un point de la voie de droite, d'autant plus loin qu'on roule vite
     const ahead = Math.max(2, Math.round((7 + Math.abs(D.v) * 0.75) / SEG));
     const look = Math.min(D.pts.length - 2, D.idx + ahead);
@@ -2414,14 +2453,32 @@ function updateDrive(dt) {
   if (D.offT > OFFROAD_MAX) gameOver('offroad');
   let acc = throttle * 6.5 - brake * (D.v > 0 ? 24 : 3) - 0.03 * D.v - 0.0011 * D.v * Math.abs(D.v);
   if (offroad) acc -= Math.sign(D.v) * (1.8 + Math.abs(D.v) * 0.06);
+  // frein à main : roues arrière bloquées (freinage modéré) ; en dérive, les pneus qui glissent freinent aussi
+  if (hbKey && D.v > 0) acc -= 6;
+  if (D.v > 0) acc -= Math.abs(Math.sin(D.slip)) * D.v * 0.35;
   D.v = Math.max(-6, Math.min(56, D.v + acc * dt));
   if (!throttle && !brake && Math.abs(D.v) < 0.3) D.v = 0;
 
   D.steer += (steerIn - D.steer) * Math.min(1, dt * 4);
   const yawRate = D.steer * D.v * 0.06 / (1 + Math.abs(D.v) * 0.025); // braquage suffisant pour les épingles (rayon 22 m)
-  D.yaw += yawRate * dt;
+  // Dérive : la caisse tourne (yaw) et la trajectoire (yaw - slip) la rattrape selon l'adhérence.
+  // Adhérence normale : quelques degrés de glisse seulement. Frein à main : l'arrière décroche,
+  // la caisse pivote plus vite que la trajectoire. Une fois lâché, la glisse se résorbe, plus lentement
+  // si l'on garde les gaz (on tient la dérive) ; contre-braquer redresse la caisse.
+  const hb = hbKey && D.v > 4;
+  const drifting = Math.abs(D.slip) > 0.25;
+  const turn = yawRate * (hb ? 1.8 : 1);
+  D.yaw += turn * dt;
+  if (D.v > 2) {
+    D.slip += turn * dt;
+    const grip = (hb ? 1.2 : drifting ? (throttle ? 1.6 : 3) : 9) * (offroad ? 0.7 : 1);
+    D.slip -= D.slip * Math.min(1, grip * dt);
+  } else D.slip -= D.slip * Math.min(1, dt * 6);
+  D.slip = Math.max(-1.2, Math.min(1.2, D.slip));
   fwd.set(Math.cos(D.yaw), 0, -Math.sin(D.yaw));
-  D.pos.addScaledVector(fwd, D.v * dt);
+  const head = D.yaw - D.slip;
+  moveV.set(Math.cos(head), 0, -Math.sin(head));
+  D.pos.addScaledVector(moveV, D.v * dt);
   D.dist += Math.abs(D.v) * dt;
   collideTraffic();
 
@@ -2460,10 +2517,33 @@ function updateDrive(dt) {
   // La caméra est placée à chaque image à la même distance de la voiture, sans retard ni élargissement
   // du champ de vision : elle ne recule plus quand on accélère. Poursuite et cinéma ne suivent que le cap
   // (pas le tangage ni le roulis), pour ne pas secouer la vue sur les bosses ; la vue capot suit tout.
-  const cy = Math.cos(D.yaw), sy = Math.sin(D.yaw), cp = car.position;
+  // en dérive, poursuite et cinéma restent en partie alignées sur la trajectoire : on voit la voiture de travers
+  const camYaw = D.yaw - D.slip * 0.6;
+  const cy = Math.cos(camYaw), sy = Math.sin(camYaw), cp = car.position;
   const yawToWorld = (v, o) => v.set(cp.x + o[0] * cy + o[2] * sy, cp.y + o[1], cp.z - o[0] * sy + o[2] * cy);
-  if (D.camMode >= 2) { tmpV.set(...offs); car.localToWorld(tmpV); lookV.set(...looks); car.localToWorld(lookV); }
-  else { yawToWorld(tmpV, offs); yawToWorld(lookV, looks); }
+  // regard libre : retour automatique derrière la voiture 1,2 s après avoir relâché le clic droit (si elle roule)
+  const L = D.look;
+  L.idle = L.drag ? 0 : L.idle + dt;
+  L.yaw = Math.atan2(Math.sin(L.yaw), Math.cos(L.yaw));
+  if (!L.drag && L.idle > 1.2 && Math.abs(D.v) > 3) { const r = Math.min(1, dt * 2.5); L.yaw -= L.yaw * r; L.pitch -= L.pitch * r; }
+  if (D.camMode >= 2) {
+    if (D.camMode === 3) L.yaw = Math.max(-2.4, Math.min(2.4, L.yaw)); // on ne tourne pas la tête à 360°
+    L.pitch = Math.max(-0.7, Math.min(0.9, L.pitch));
+    tmpV.set(...offs); car.localToWorld(tmpV); lookV.set(...looks); car.localToWorld(lookV);
+  } else {
+    let o = offs, lk = looks;
+    if (L.yaw || L.pitch) {
+      // orbite autour d'un pivot au-dessus de la voiture ; le point visé tourne avec la caméra
+      const P = 1.0, dx = offs[0], dy = offs[1] - P, dz = offs[2];
+      const h = Math.hypot(dx, dz), rad = Math.hypot(h, dy), base = Math.atan2(dy, h);
+      const elev = Math.max(0.03, Math.min(1.35, base - L.pitch));
+      L.pitch = base - elev;
+      const az = Math.atan2(dz, dx) + L.yaw, ca = Math.cos(L.yaw), sa = Math.sin(L.yaw);
+      o = [Math.cos(az) * Math.cos(elev) * rad, P + Math.sin(elev) * rad, Math.sin(az) * Math.cos(elev) * rad];
+      lk = [looks[0] * ca - looks[2] * sa, looks[1], looks[0] * sa + looks[2] * ca];
+    }
+    yawToWorld(tmpV, o); yawToWorld(lookV, lk);
+  }
   D.camPos = tmpV.clone();
   const ground = sample(D.camPos.x, D.camPos.z).y + 0.6;
   if (D.camPos.y < ground) D.camPos.y = ground;
@@ -2475,7 +2555,8 @@ function updateDrive(dt) {
   const near = D.camMode === 3 ? 0.06 : 0.3, fov = D.camMode === 3 ? 62 : 58;
   if (D.cam.near !== near || D.cam.fov !== fov) { D.cam.near = near; D.cam.fov = fov; D.cam.updateProjectionMatrix(); }
   D.cam.lookAt(lookV);
-  updateStreaks(fwd.x, fwd.z);
+  if (D.camMode >= 2 && (L.yaw || L.pitch)) { D.cam.rotateY(L.yaw); D.cam.rotateX(L.pitch); }
+  updateStreaks(moveV.x, moveV.z);
 
   $('d-speed').textContent = Math.round(Math.abs(D.v) * 3.6);
   // volant qui suit la direction, compteur numérique de la planche de bord
@@ -2488,7 +2569,7 @@ function updateDrive(dt) {
     $('d-terrain').textContent = `Hors route · revenez sur la route (${left} s)`;
     $('d-terrain').classList.toggle('warn', D.offT > OFFROAD_MAX / 2);
   }
-  updateAudio(throttle);
+  updateAudio(throttle, offroad);
 }
 
 $('drive-btn').addEventListener('click', enterDrive);

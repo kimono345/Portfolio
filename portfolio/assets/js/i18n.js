@@ -159,7 +159,9 @@ const I18N_EN = {
             url.searchParams.delete('lang');
             // sans localStorage (navigation privée stricte…), la langue passe par l'URL
             try { localStorage.setItem('portfolio-lang', b.dataset.langSet); } catch (e) { url.searchParams.set('lang', b.dataset.langSet); }
-            location.replace(url.href);
+            // même adresse (cas d'une ancre #about…) : replace() ne ferait que défiler jusqu'à l'ancre, sans recharger
+            if (url.href === location.href) location.reload();
+            else location.replace(url.href);
         });
     });
 })();
