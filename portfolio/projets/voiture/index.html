@@ -171,6 +171,11 @@ body.driving .stage { height: 100%; }
 .speedo b { font-family: var(--f-display); font-weight: 700; font-size: clamp(48px, 7vw, 76px); line-height: 1; font-variant-numeric: tabular-nums; }
 .speedo span { font-family: var(--f-display); font-size: 16px; letter-spacing: .1em; opacity: .85; }
 .speedo small { grid-column: 1 / -1; font-size: 14px; opacity: .85; font-variant-numeric: tabular-nums; }
+.speedo .rpm { display: flex; align-items: center; gap: 8px; margin: 4px 0 2px; opacity: 1; }
+.speedo .rpm i { display: block; width: 130px; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .22); overflow: hidden; }
+.speedo .rpm i span { display: block; height: 100%; width: 0; background: #fff; border-radius: 3px; transition: width .06s linear; }
+.speedo .rpm i span.red { background: #ff4a3a; }
+.speedo .rpm #d-gear { font-size: 18px; font-weight: 700; letter-spacing: 0; min-width: 1ch; }
 .speedo em { grid-column: 1 / -1; justify-self: start; margin-top: 6px; font-style: normal; font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 99px; background: rgba(200, 80, 40, .85); text-shadow: none; }
 .drive-help {
   position: absolute; right: max(20px, env(safe-area-inset-right, 0px)); top: calc(18px + env(safe-area-inset-top, 0px));
@@ -300,6 +305,7 @@ body.game-over-on .touchpad, body.game-over-on .drive-bar { visibility: hidden; 
     <div class="drive-hud" id="drive-hud" hidden>
       <div class="speedo">
         <b id="d-speed">0</b><span>km/h</span>
+        <small class="rpm" aria-hidden="true"><i><span id="d-rpm-fill"></span></i><span id="d-gear">1</span></small>
         <small id="d-dist">0,0 km</small>
         <em id="d-terrain" hidden data-en="Off road">Hors route</em>
       </div>
@@ -3065,49 +3071,227 @@ function cycleSeason() {
   applySeason();
 }
 
-// Son : moteur doux, vent et nappe d'accords (démarre au clic sur « Essai routier »)
+/* ---------- Son ----------
+   Tout est synthétisé en direct (Web Audio), sans fichier. Le moteur suit un vrai régime : la vitesse et le
+   rapport engagé donnent les tours/minute, une boîte automatique passe les rapports (coupure d'allumage
+   pendant le passage). La note de base est la fréquence d'allumage (tr/min / 60 × cylindres / 2) jouée par
+   une onde riche en harmoniques propre à l'architecture : V8 « cross-plane » au grondement irrégulier
+   (demi-ordre marqué), V12 aigu et lisse, flat-6 nasal, moteur électrique qui siffle. Par-dessus : bruit de
+   combustion pulsé, distorsion qui monte avec la charge, résonance d'échappement, sifflement et décharge
+   du turbo, pétarades au lever de pied. En vue intérieure, le tout est étouffé par l'habitacle. */
+const ENGINES = {
+  // cyl : cylindres ; idle / red : ralenti et zone rouge (tr/min) ; gears : démultiplications ; fam : timbre ;
+  // turbo : présence du turbo (0 à 1) ; crackle : pétarades ; flutter : « chuchotement » de wastegate (F40)
+  gt:        { cyl: 8,  idle: 950,  red: 7800, fam: 'v8',    turbo: 0.6, crackle: 0.8, gears: [3.3, 2.3, 1.75, 1.38, 1.12, 0.93, 0.78] },
+  gto:       { cyl: 8,  idle: 1000, red: 7800, fam: 'v8',    turbo: 0.8, crackle: 0.6, gears: [3.0, 1.95, 1.42, 1.1, 0.88] },
+  f40:       { cyl: 8,  idle: 1050, red: 7750, fam: 'v8',    turbo: 1,   crackle: 1,   flutter: true, raw: 1, gears: [3.0, 1.95, 1.42, 1.1, 0.88] },
+  roma:      { cyl: 8,  idle: 900,  red: 7500, fam: 'v8',    turbo: 0.5, crackle: 0.5, gears: [3.6, 2.6, 1.95, 1.5, 1.2, 1.0, 0.85, 0.72] },
+  laferrari: { cyl: 12, idle: 1000, red: 9250, fam: 'v12',   turbo: 0,   crackle: 0.5, hybrid: true, gears: [3.1, 2.2, 1.68, 1.35, 1.12, 0.95, 0.8] },
+  s812:      { cyl: 12, idle: 1000, red: 8900, fam: 'v12',   turbo: 0,   crackle: 0.6, gears: [3.1, 2.2, 1.68, 1.35, 1.12, 0.95, 0.8] },
+  puro:      { cyl: 12, idle: 950,  red: 8250, fam: 'v12',   turbo: 0,   crackle: 0.4, gears: [3.6, 2.6, 1.95, 1.5, 1.2, 1.0, 0.85, 0.72] },
+  turbo:     { cyl: 6,  idle: 900,  red: 6800, fam: 'flat6', turbo: 1,   crackle: 0.3, lag: 1.6, gears: [2.25, 1.3, 0.89, 0.63] },
+  volt:      { ev: true },
+};
+// onde du moteur : harmoniques de la fréquence d'allumage, phases fixes mais irrégulières (son « pulsé »)
+function engineWave(ac, fam, half) {
+  const N = 48, re = new Float32Array(N), im = new Float32Array(N);
+  for (let n = 1; n < N; n++) {
+    let a = 1 / Math.pow(n, half ? 1.1 : fam === 'v12' ? 1.05 : 0.9);
+    if (!half && fam === 'v12' && n % 2 === 0) a *= 1.7;        // V12 : harmoniques paires, cri métallique
+    if (!half && fam === 'flat6' && n % 3 === 0) a *= 1.9;      // flat-6 : nasal
+    if (!half && fam === 'v8' && (n === 2 || n === 3)) a *= 1.4;
+    const ph = hash1(n * 7.31 + (half ? 3 : 0) + fam.length) * Math.PI * 2;
+    re[n] = a * Math.cos(ph); im[n] = a * Math.sin(ph);
+  }
+  return ac.createPeriodicWave(re, im);
+}
+// tampon de bruit blanc et petits sons préparés une fois (détonation, décharge de turbo, choc)
+function noiseBuffer(ac, sec, shape) {
+  const b = ac.createBuffer(1, Math.floor(ac.sampleRate * sec), ac.sampleRate), d = b.getChannelData(0);
+  let lp = 0;
+  for (let i = 0; i < d.length; i++) { const t = i / ac.sampleRate; lp += ((Math.random() * 2 - 1) - lp) * 0.35; d[i] = shape ? shape(t, Math.random() * 2 - 1, lp) : Math.random() * 2 - 1; }
+  return b;
+}
 function startAudio() {
   try {
-    if (D.audio) { D.audio.ac.resume(); return; }
+    if (D.audio) { D.audio.ac.resume(); setEngine(modelId()); return; }
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
-    const ac = new AC(), master = ac.createGain();
-    master.gain.value = D.muted ? 0 : 0.6; master.connect(ac.destination);
-    const o1 = ac.createOscillator(), o2 = ac.createOscillator(), lp = ac.createBiquadFilter(), eg = ac.createGain();
-    o1.type = 'sawtooth'; o2.type = 'triangle'; lp.type = 'lowpass'; lp.frequency.value = 300; eg.gain.value = 0.045;
-    o1.connect(lp); o2.connect(lp); lp.connect(eg); eg.connect(master); o1.start(); o2.start();
-    const buf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate), ch = buf.getChannelData(0);
-    for (let i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1;
-    const ns = ac.createBufferSource(), bp = ac.createBiquadFilter(), wg = ac.createGain();
-    ns.buffer = buf; ns.loop = true; bp.type = 'bandpass'; bp.frequency.value = 700; bp.Q.value = .5; wg.gain.value = 0;
-    ns.connect(bp); bp.connect(wg); wg.connect(master); ns.start();
-    // crissement des pneus en dérive : même bruit, filtré plus aigu et plus étroit
-    const sk = ac.createBufferSource(), skf = ac.createBiquadFilter(), skg = ac.createGain();
-    sk.buffer = buf; sk.loop = true; skf.type = 'bandpass'; skf.frequency.value = 1700; skf.Q.value = 6; skg.gain.value = 0;
-    sk.connect(skf); skf.connect(skg); skg.connect(master); sk.start();
-    const pad = ac.createGain(); pad.gain.value = 0.02; pad.connect(master);
-    const padLp = ac.createBiquadFilter(); padLp.type = 'lowpass'; padLp.frequency.value = 900; padLp.connect(pad);
+    const ac = new AC(), master = ac.createGain(), comp = ac.createDynamicsCompressor();
+    master.gain.value = D.muted ? 0 : 0.7;
+    comp.threshold.value = -14; comp.knee.value = 10; comp.ratio.value = 4; comp.attack.value = 0.004; comp.release.value = 0.2;
+    comp.connect(master); master.connect(ac.destination);
+    // habitacle : passe-bas sur tout ce qui vient de dehors (moteur, vent, pneus)
+    const cabin = ac.createBiquadFilter(); cabin.type = 'lowpass'; cabin.frequency.value = 18000; cabin.Q.value = 0.5; cabin.connect(comp);
+    const noise = noiseBuffer(ac, 2);
+    const src = (buf, loop = true) => { const s = ac.createBufferSource(); s.buffer = buf; s.loop = loop; return s; };
+    const filt = (type, f, q = 1) => { const b = ac.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; return b; };
+    const gain = v => { const g = ac.createGain(); g.gain.value = v; return g; };
+
+    // --- moteur thermique ---
+    const eng = ac.createOscillator(), half = ac.createOscillator(), halfG = gain(0.4);
+    const drive = gain(1), shaper = ac.createWaveShaper(), engLp = filt('lowpass', 1200, 0.7), exhaust = filt('peaking', 180, 1.2), engG = gain(0);
+    const curve = new Float32Array(1024); for (let i = 0; i < 1024; i++) { const x = i / 511.5 - 1; curve[i] = Math.tanh(x * 2.2) / Math.tanh(2.2); }
+    shaper.curve = curve; shaper.oversample = '2x'; exhaust.gain.value = 6;
+    eng.connect(drive); half.connect(halfG); halfG.connect(drive);
+    drive.connect(shaper); shaper.connect(engLp); engLp.connect(exhaust); exhaust.connect(engG); engG.connect(cabin);
+    // bruit de combustion pulsé au rythme de l'allumage
+    const comb = src(noise), combBp = filt('bandpass', 900, 0.8), combAm = gain(0), am = ac.createOscillator(), amDepth = gain(0);
+    am.type = 'square'; comb.connect(combBp); combBp.connect(combAm); combAm.connect(engLp); am.connect(amDepth); amDepth.connect(combAm.gain);
+    // sifflement mécanique (distribution, boîte) et turbo
+    const whine = ac.createOscillator(), whineG = gain(0); whine.type = 'sine'; whine.connect(whineG); whineG.connect(cabin);
+    const turbo = ac.createOscillator(), turboG = gain(0); turbo.type = 'sine'; turbo.connect(turboG); turboG.connect(cabin);
+    // --- moteur électrique (Volt) : deux tons proches qui battent, sifflement d'onduleur aigu ---
+    const ev1 = ac.createOscillator(), ev2 = ac.createOscillator(), ev3 = ac.createOscillator(), evG = gain(0), ev3G = gain(0.12);
+    ev1.type = 'sine'; ev2.type = 'triangle'; ev3.type = 'sine';
+    ev1.connect(evG); ev2.connect(evG); ev3.connect(ev3G); ev3G.connect(evG); evG.connect(cabin);
+    // --- vent, roulement, pneus, gravier ---
+    const wind = src(noise), windBp = filt('bandpass', 600, 0.4), windG = gain(0); wind.connect(windBp); windBp.connect(windG); windG.connect(cabin);
+    const roll = src(noise), rollLp = filt('lowpass', 140, 0.7), rollG = gain(0); roll.connect(rollLp); rollLp.connect(rollG); rollG.connect(cabin);
+    const sk = src(noise), skf = filt('bandpass', 1100, 9), skf2 = filt('bandpass', 2400, 3), skg = gain(0), skg2 = gain(0);
+    sk.connect(skf); sk.connect(skf2); skf.connect(skg); skf2.connect(skg2); skg.connect(cabin); skg2.connect(cabin);
+    const grav = src(noise), gravBp = filt('bandpass', 1800, 0.9), gravLp = filt('lowpass', 260, 0.8), gravG = gain(0), gravG2 = gain(0);
+    grav.connect(gravBp); grav.connect(gravLp); gravBp.connect(gravG); gravLp.connect(gravG2); gravG.connect(cabin); gravG2.connect(cabin);
+    [eng, half, am, whine, turbo, ev1, ev2, ev3].forEach(o => o.start());
+    [comb, wind, roll, sk, grav].forEach(s => s.start());
+
+    // --- nappe d'accords (ambiance, hors habitacle) ---
+    const pad = gain(0.016); pad.connect(master);
+    const padLp = filt('lowpass', 900); padLp.connect(pad);
     const chords = [[220, 261.63, 329.63, 392], [174.61, 220, 261.63, 329.63], [196, 246.94, 293.66, 369.99], [164.81, 196, 246.94, 293.66]];
-    const voices = chords[0].map(f => { const o = ac.createOscillator(); o.type = 'sine'; o.frequency.value = f; const g = ac.createGain(); g.gain.value = .25; o.connect(g); g.connect(padLp); o.start(); return o; });
+    const voices = chords[0].map(f => { const o = ac.createOscillator(); o.type = 'sine'; o.frequency.value = f; const g = gain(.25); o.connect(g); g.connect(padLp); o.start(); return o; });
     let ci = 0;
     const step = () => { ci = (ci + 1) % chords.length; voices.forEach((o, k) => o.frequency.setTargetAtTime(chords[ci][k], ac.currentTime, 1.2)); };
-    D.audio = { ac, master, o1, o2, lp, eg, wg, skf, skg, timer: setInterval(step, 8000) };
-  } catch (e) { D.audio = null; }
+
+    // sons ponctuels
+    const popBuf = noiseBuffer(ac, 0.09, (t, w) => (w * 0.7 + Math.sin(t * 2 * Math.PI * 70) * 0.8) * Math.exp(-t * 55));
+    const bovBuf = noiseBuffer(ac, 0.5, (t, w) => w * Math.min(1, t * 40) * Math.exp(-t * 7));
+    const hitBuf = noiseBuffer(ac, 0.7, (t, w, lp) => (lp * 1.4 + Math.sin(t * 2 * Math.PI * (55 - t * 30)) * 0.9 * Math.exp(-t * 6)) * Math.exp(-t * 5));
+    D.audio = {
+      ac, master, cabin, eng, half, halfG, drive, engLp, exhaust, engG, combBp, combAm, am, amDepth, whine, whineG, turbo, turboG,
+      ev1, ev2, ev3, evG, windBp, windG, rollG, skf, skg, skg2, gravG, gravG2, popBuf, bovBuf, hitBuf,
+      timer: setInterval(step, 8000), last: ac.currentTime,
+      E: null, rpm: 0, gear: 0, shiftT: 0, load: 0, boost: 0, prevLoad: 0, popT: 0,
+    };
+    setEngine(modelId());
+  } catch (e) { console.error(e); D.audio = null; }
 }
-function updateAudio(throttle, offroad) {
+// règle le moteur selon la voiture (à chaque départ d'essai routier)
+function setEngine(id) {
   const A = D.audio; if (!A) return;
-  const v = Math.abs(D.v), t = A.ac.currentTime;
-  const f = 38 + (v % 18) * 3.2 + v * 0.9 + throttle * 6;
-  A.o1.frequency.setTargetAtTime(f, t, .08); A.o2.frequency.setTargetAtTime(f * .5, t, .08);
-  A.lp.frequency.setTargetAtTime(220 + v * 22 + throttle * 200, t, .1);
-  A.eg.gain.setTargetAtTime(0.03 + throttle * 0.03, t, .2);
-  A.wg.gain.setTargetAtTime(Math.min(.22, v * v * 0.00011), t, .3);
+  const E = ENGINES[id] || ENGINES.gt;
+  A.E = E; A.gear = -1; A.rpm = E.ev ? 0 : E.idle * 0.4; // rapport choisi à la première mise à jour A.boost = 0; A.shiftT = 0;
+  if (!E.ev) {
+    A.eng.setPeriodicWave(engineWave(A.ac, E.fam, false));
+    A.half.setPeriodicWave(engineWave(A.ac, E.fam, true));
+    A.halfBase = E.fam === 'v8' ? 0.55 : E.fam === 'flat6' ? 0.35 : 0.12;
+    A.exhaust.frequency.value = E.fam === 'v12' ? 420 : E.fam === 'flat6' ? 260 : 150;
+    A.combBp.frequency.value = E.fam === 'v12' ? 1600 : 1000;
+    // rapport final : la vitesse maxi du jeu (~200 km/h) tombe vers 88 % de la zone rouge en dernier rapport
+    E.k = E.k || 0.88 * E.red / (56 * E.gears[E.gears.length - 1]);
+  }
+  A.evG.gain.value = 0; A.engG.gain.value = 0;
+}
+// petit son ponctuel (détonation, décharge, choc)
+function playBuf(buf, when, vol, rate = 1, filter = null) {
+  const A = D.audio; if (!A) return;
+  const s = A.ac.createBufferSource(), g = A.ac.createGain();
+  s.buffer = buf; s.playbackRate.value = rate; g.gain.value = vol;
+  if (filter) { s.connect(filter); filter.connect(g); } else s.connect(g);
+  g.connect(A.cabin); s.start(when);
+}
+function playImpact() { const A = D.audio; if (A) playBuf(A.hitBuf, A.ac.currentTime, 0.9, 0.9 + Math.random() * 0.2); }
+function updateAudio(throttle, offroad) {
+  const A = D.audio; if (!A || !A.E) return;
+  const ac = A.ac, t = ac.currentTime, dt = Math.min(0.1, Math.max(0.001, t - A.last)), E = A.E, v = Math.abs(D.v);
+  A.last = t;
+  // étouffement par l'habitacle en vue intérieure
+  A.cabin.frequency.setTargetAtTime(D.camMode === 3 ? 1500 : D.camMode === 2 ? 7000 : 18000, t, 0.15);
+  // vent, roulement, pneus, gravier
+  A.windG.gain.setTargetAtTime(Math.min(0.2, v * v * 0.0001), t, 0.3);
+  A.windBp.frequency.setTargetAtTime(400 + v * 14, t, 0.3);
+  A.rollG.gain.setTargetAtTime(offroad ? 0 : Math.min(0.12, v * 0.004), t, 0.2);
   const skid = offroad ? 0 : Math.max(0, Math.abs(D.slip) - 0.1) * Math.min(1, v / 15);
-  A.skg.gain.setTargetAtTime(Math.min(0.16, skid * 0.35), t, .05);
-  A.skf.frequency.setTargetAtTime(1500 + Math.min(600, v * 12), t, .1);
+  A.skg.gain.setTargetAtTime(Math.min(0.14, skid * 0.32), t, 0.05);
+  A.skg2.gain.setTargetAtTime(Math.min(0.07, skid * 0.15), t, 0.05);
+  A.skf.frequency.setTargetAtTime(950 + Math.min(500, v * 8) + Math.sin(t * 23) * 40, t, 0.05);
+  A.gravG.gain.setTargetAtTime(offroad ? Math.min(0.12, v * 0.006) : 0, t, 0.1);
+  A.gravG2.gain.setTargetAtTime(offroad ? Math.min(0.3, v * 0.015) : 0, t, 0.1);
+
+  if (E.ev) { // moteur électrique : ton proportionnel à la vitesse, plus fort à l'accélération
+    const f = 60 + v * 14;
+    A.ev1.frequency.setTargetAtTime(f, t, 0.05); A.ev2.frequency.setTargetAtTime(f * 2.02, t, 0.05); A.ev3.frequency.setTargetAtTime(2600 + v * 90, t, 0.05);
+    A.evG.gain.setTargetAtTime(0.012 + throttle * 0.075 * Math.min(1, 0.3 + v / 20) + Math.min(0.03, v * 0.0009), t, 0.08);
+    A.engG.gain.setTargetAtTime(0, t, 0.05); A.whineG.gain.setTargetAtTime(0, t, 0.05); A.turboG.gain.setTargetAtTime(0, t, 0.05);
+    setGearHud('D', Math.min(1, v / 56));
+    return;
+  }
+  // --- boîte automatique ---
+  const G = E.gears, last = G.length - 1;
+  const rpmIn = g => v * G[g] * E.k;
+  if (A.gear < 0) { A.gear = 0; while (A.gear < last && rpmIn(A.gear) > E.red * 0.6) A.gear++; A.rpm = Math.max(E.idle, rpmIn(A.gear)); }
+  if (A.shiftT > 0) A.shiftT -= dt;
+  else if (A.gear < last && rpmIn(A.gear) > E.red * 0.95 && throttle > 0.2) { A.gear++; A.shiftT = 0.14; shiftPops(A, E, t); }
+  else if (A.gear < last && rpmIn(A.gear) > E.red * 0.68 && throttle <= 0.2) { A.gear++; A.shiftT = 0.1; } // en roulant sans accélérer : rapport plus long
+  else if (A.gear > 0 && rpmIn(A.gear - 1) < E.red * (throttle > 0.5 ? 0.82 : 0.6) && rpmIn(A.gear) < E.red * (throttle > 0.5 ? 0.55 : 0.32)) A.gear--;
+  // régime : embrayage qui patine au démarrage (premier rapport, basse vitesse), sinon lié aux roues
+  const wheelRpm = rpmIn(A.gear), clutchRpm = E.idle + throttle * E.red * 0.38;
+  let target = A.gear === 0 && wheelRpm < clutchRpm ? clutchRpm * 0.6 + Math.max(wheelRpm, E.idle) * 0.4 : Math.max(E.idle, wheelRpm);
+  if (D.v < -0.5) target = E.idle + Math.abs(D.v) * 260; // marche arrière
+  target = Math.min(target, E.red * 1.02);
+  A.rpm += (target - A.rpm) * Math.min(1, dt * (target > A.rpm ? 9 : 6));
+  // charge : gaz enfoncés (coupée pendant le passage de rapport), lissée
+  const loadTarget = A.shiftT > 0 ? 0 : throttle;
+  A.load += (loadTarget - A.load) * Math.min(1, dt * (loadTarget > A.load ? 10 : 14));
+  const r = A.rpm / E.red, L = A.load, raw = E.raw || 0;
+  const fire = A.rpm / 60 * E.cyl / 2;
+  A.eng.frequency.setTargetAtTime(fire, t, 0.02);
+  A.half.frequency.setTargetAtTime(fire / 2 * (1 + Math.sin(t * 9) * 0.004), t, 0.02);
+  A.halfG.gain.setTargetAtTime(A.halfBase * (1 - 0.55 * r), t, 0.05); // le grondement s'efface à haut régime
+  A.am.frequency.setTargetAtTime(fire, t, 0.02);
+  // timbre : plus brillant et plus saturé sous charge et à haut régime
+  A.drive.gain.setTargetAtTime(0.5 + L * (1.6 + raw) + r * 0.8, t, 0.04);
+  A.engLp.frequency.setTargetAtTime(380 + r * (E.fam === 'v12' ? 5200 : 3400) * (0.35 + L * 0.65) + L * 600, t, 0.04);
+  A.engG.gain.setTargetAtTime(0.05 + L * 0.09 + r * 0.05, t, 0.04);
+  A.combAm.gain.setTargetAtTime(0.02 + L * 0.06 * (1 + raw), t, 0.05);
+  A.amDepth.gain.setTargetAtTime(0.02 + L * 0.06, t, 0.05);
+  A.combBp.frequency.setTargetAtTime((E.fam === 'v12' ? 1300 : 800) + r * 2200, t, 0.05);
+  A.whine.frequency.setTargetAtTime(fire * 3.7, t, 0.03);
+  A.whineG.gain.setTargetAtTime((0.004 + r * 0.01) * (E.hybrid ? 2.5 : 1), t, 0.1);
+  // turbo : la pression monte avec retard, siffle, puis se décharge au lever de pied
+  if (E.turbo) {
+    const bt = L * Math.pow(Math.min(1, r * 1.3), 1.5);
+    A.boost += (bt - A.boost) * Math.min(1, dt * (bt > A.boost ? 1.4 / (E.lag || 1) : 6));
+    A.turbo.frequency.setTargetAtTime(1600 + A.boost * 4800, t, 0.05);
+    A.turboG.gain.setTargetAtTime(A.boost * 0.022 * E.turbo, t, 0.05);
+  }
+  // lever de pied : décharge du turbo, chuchotement de wastegate, pétarades
+  const lifted = A.prevLoad > 0.55 && L < 0.25;
+  if (lifted && E.turbo && A.boost > 0.35) {
+    const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 1.2;
+    bp.frequency.setValueAtTime(3200, t); bp.frequency.exponentialRampToValueAtTime(700, t + 0.4);
+    playBuf(A.bovBuf, t, 0.16 * E.turbo * A.boost, 1, bp);
+    if (E.flutter) for (let i = 0; i < 6; i++) playBuf(A.popBuf, t + 0.05 + i * 0.045, 0.05, 2.4);
+    A.boost *= 0.3;
+  }
+  if (lifted && r > 0.45) for (let i = 0, n = Math.round(1 + E.crackle * 5); i < n; i++) playBuf(A.popBuf, t + 0.04 + Math.random() * 0.7, (0.08 + Math.random() * 0.14) * E.crackle, 0.7 + Math.random() * 0.6);
+  // crépitements en décélération à haut régime
+  if (L < 0.1 && r > 0.5 && Math.random() < dt * 6 * E.crackle * (r - 0.4)) playBuf(A.popBuf, t, (0.04 + Math.random() * 0.08) * E.crackle, 0.8 + Math.random() * 0.8);
+  A.prevLoad = L;
+  setGearHud(D.v < -0.5 ? 'R' : String(A.gear + 1), r);
+}
+// au passage d'un rapport : claquement d'échappement sur les voitures sportives
+function shiftPops(A, E, t) { if (E.crackle > 0.4) playBuf(A.popBuf, t + 0.02, 0.12 * E.crackle, 0.9); }
+// compte-tours et rapport engagé à côté de la vitesse
+let hudGear = '';
+function setGearHud(g, r) {
+  if (g !== hudGear) { hudGear = g; $('d-gear').textContent = g; }
+  const fill = $('d-rpm-fill');
+  fill.style.width = Math.round(Math.min(1, r) * 100) + '%';
+  fill.classList.toggle('red', r > 0.9);
 }
 function setMuted(m) {
   D.muted = m;
-  if (D.audio) D.audio.master.gain.setTargetAtTime(m ? 0 : 0.6, D.audio.ac.currentTime, .1);
+  if (D.audio) D.audio.master.gain.setTargetAtTime(m ? 0 : 0.7, D.audio.ac.currentTime, .1);
   $('d-sound').classList.toggle('on', !m);
   $('d-sound').textContent = m ? tr('Son coupé', 'Muted') : tr('Son', 'Sound');
 }
@@ -3251,6 +3435,7 @@ const fmtDist = d => d < 1000 ? Math.round(d) + ' m' : (d / 1000).toLocaleString
 function gameOver(reason) {
   if (D.over) return;
   D.over = reason;
+  if (reason === 'crash') playImpact();
   D.keys = {}; D.touch = {}; document.querySelectorAll('[data-touch]').forEach(b => b.classList.remove('on'));
   let best = 0;
   try { best = +localStorage.getItem(RECORD_KEY) || 0; } catch (e) {}
@@ -3411,6 +3596,8 @@ function collideTraffic() {
     // choc franc (voiture en face, ou rattrapée trop vite) : fin de partie ; simple frottement sinon
     const closing = t.dir > 0 ? Math.abs(D.v - t.v) : Math.abs(D.v) + t.v;
     if (closing > CRASH_SPEED) { gameOver('crash'); return; }
+    const A = D.audio; // accrochage : frottement de tôle, pas plus d'un toutes les 0,4 s
+    if (A && A.ac.currentTime - (A.scrapeT || 0) > 0.4) { A.scrapeT = A.ac.currentTime; playBuf(A.hitBuf, A.ac.currentTime, 0.25, 1.6); }
     if (pa < ps) { D.pos.x -= fx * Math.sign(along) * pa; D.pos.z -= fz * Math.sign(along) * pa; }
     else { D.pos.x -= rx * Math.sign(side) * ps; D.pos.z -= rz * Math.sign(side) * ps; }
     D.v = t.dir > 0 && along > 0 ? Math.min(D.v, t.v * 0.8) : D.v * 0.3;
