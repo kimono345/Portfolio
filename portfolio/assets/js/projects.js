@@ -61,11 +61,11 @@ const PROJECTS = [
         id: 'orage', name: 'Atelier Orage', category: '3D · Configurateur & conduite',
         icon: 'car', filters: ['web', 'jeu'],
         short: 'Configurateur 3D d’une voiture de sport, avec un mode essai routier jouable.',
-        desc: "Configurateur automobile 3D de l'Orage GT-1, une sportive fictive entièrement modélisée en code (aucun modèle 3D importé). Peinture en 11 teintes ou couleur libre, 5 finitions (métallisée, mate, nacrée, chrome, carbone) rendue avec un vernis réaliste et des reflets d'environnement, jantes, étriers, aileron, vitrage, plaque d'immatriculation et inscription personnalisées sur les portières, lieux et éclairages de présentation, vues caméra. Le mode « Essai routier » permet de conduire la voiture au clavier ou au tactile, avec frein à main pour drifter (traces de pneus et fumée), caméra libre au clic droit, pilote automatique, cycle jour / coucher de soleil / nuit et son moteur synthétisé. La configuration est sauvegardée dans le navigateur et se partage par un simple lien. Un seul fichier HTML, en Three.js.",
+        desc: "Configurateur automobile 3D de l'Orage GT-1, une sportive fictive entièrement modélisée en code (aucun modèle 3D importé). Peinture en 11 teintes ou couleur libre, 5 finitions (métallisée, mate, nacrée, chrome, carbone) rendue avec un vernis réaliste et des reflets d'environnement, jantes, étriers, aileron, vitrage, plaque d'immatriculation et inscription personnalisées sur les portières, lieux et éclairages de présentation, vues caméra. Le mode « Essai routier » permet de conduire la voiture au clavier ou au tactile, avec frein à main pour drifter (traces de pneus et fumée), caméra libre au clic droit, pilote automatique, 5 cartes (été, printemps, automne, hiver avec route glissante, désert), cycle jour / coucher de soleil / nuit et son moteur synthétisé. La configuration est sauvegardée dans le navigateur et se partage par un simple lien. Un seul fichier HTML, en Three.js.",
         tags: ['Three.js', 'JavaScript', 'WebGL', 'Canvas API', 'Web Audio', 'localStorage'],
         image: 'assets/img/projects/orange.webp?v=202610201003',
-        preview: 'projets/voiture/index.html?v=202611301700',
-        demo: 'projets/voiture/index.html?v=202611301700', github: '',
+        preview: 'projets/voiture/index.html?v=202611301800',
+        demo: 'projets/voiture/index.html?v=202611301800', github: '',
         color: 0x1f5fff, glow: 0x8fd0ff, type: 'ice', size: 1.5, orbit: 52, speed: 0.037
     },
     {
@@ -126,7 +126,7 @@ const PROJECTS_EN = {
     orage: {
         name: 'Atelier Orage', category: '3D · Configurator & driving',
         short: 'A 3D configurator for a sports car, with a drivable test-drive mode.',
-        desc: "3D car configurator for the Orage GT-1, a fictional sports car modeled entirely in code (no imported 3D model). Paint in 11 colors or any custom color, 5 finishes (metallic, matte, pearl, chrome, carbon) rendered with a realistic clear coat and environment reflections, wheels, brake calipers, spoiler, windows, license plate and custom lettering on the doors, showroom locations and lighting, camera views. The “Test drive” mode lets you drive the car with the keyboard or touch controls, with a handbrake for drifting (with skid marks and tire smoke), a free-look camera on right-click, autopilot, a day / sunset / night cycle and a synthesized engine sound. The configuration is saved in the browser and can be shared with a simple link. A single HTML file, built with Three.js, in French and English."
+        desc: "3D car configurator for the Orage GT-1, a fictional sports car modeled entirely in code (no imported 3D model). Paint in 11 colors or any custom color, 5 finishes (metallic, matte, pearl, chrome, carbon) rendered with a realistic clear coat and environment reflections, wheels, brake calipers, spoiler, windows, license plate and custom lettering on the doors, showroom locations and lighting, camera views. The “Test drive” mode lets you drive the car with the keyboard or touch controls, with a handbrake for drifting (with skid marks and tire smoke), a free-look camera on right-click, autopilot, 5 maps (summer, spring, autumn, winter with a slippery road, desert), a day / sunset / night cycle and a synthesized engine sound. The configuration is saved in the browser and can be shared with a simple link. A single HTML file, built with Three.js, in French and English."
     },
     echeance: {
         category: 'Web application · Productivity',

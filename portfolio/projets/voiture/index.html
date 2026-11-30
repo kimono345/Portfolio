@@ -325,6 +325,8 @@ body.game-over-on .touchpad, body.game-over-on .drive-bar { visibility: hidden; 
         <button class="chipbtn on" data-time="soir" data-en="Sunset">Coucher</button>
         <button class="chipbtn" data-time="nuit" data-en="Night">Nuit</button>
         <span class="sep" aria-hidden="true"></span>
+        <button class="chipbtn" id="d-season" data-en="Map: Summer">Carte : Été</button>
+        <span class="sep" aria-hidden="true"></span>
         <button class="chipbtn toggle on" id="d-sound" data-en="Sound">Son</button>
         <button class="chipbtn exit" id="d-exit" data-en="Exit">Retour à l'atelier</button>
       </div>
@@ -1901,9 +1903,61 @@ const trunkGeo = new THREE.CylinderGeometry(0.22, 0.3, 2, 6); trunkGeo.translate
 const leafGeo = new THREE.ConeGeometry(1.9, 6, 7); leafGeo.translate(0, 3, 0);
 const rockGeo = new THREE.DodecahedronGeometry(1, 0);
 const SHARED = new Set([trunkGeo, leafGeo, rockGeo, postGeo, reflGeo, bushGeo]);
-const GRASS_A = new THREE.Color(0x6f8f3a).convertSRGBToLinear(), GRASS_B = new THREE.Color(0xa7a64e).convertSRGBToLinear(),
-      GRASS_C = new THREE.Color(0x3f6a33).convertSRGBToLinear(), DIRT = new THREE.Color(0x7d725e).convertSRGBToLinear();
-const LEAF_COLS = [0x2f5a2c, 0x3d6b30, 0x24472a, 0x4f7a34, 0x6b7f2e].map(h => new THREE.Color(h).convertSRGBToLinear());
+// Feuillus (printemps, automne) : boule de feuillage sur tronc ; désert : cactus (fût + deux bras), sans tronc séparé
+const roundLeafGeo = new THREE.IcosahedronGeometry(2.1, 0); roundLeafGeo.translate(0, 3.4, 0);
+function mergeGeos(list) { // fusion simple (positions + normales) de géométries déjà placées
+  const parts = list.map(g => g.index ? g.toNonIndexed() : g);
+  const out = new THREE.BufferGeometry();
+  ['position', 'normal'].forEach(a => {
+    const arr = new Float32Array(parts.reduce((n, g) => n + g.attributes[a].array.length, 0));
+    let o = 0; parts.forEach(g => { arr.set(g.attributes[a].array, o); o += g.attributes[a].array.length; });
+    out.setAttribute(a, new THREE.BufferAttribute(arr, 3));
+  });
+  return out;
+}
+const cactusGeo = (() => {
+  const body = new THREE.CylinderGeometry(0.42, 0.48, 4.2, 8); body.translate(0, 2.1, 0);
+  const armL = new THREE.CylinderGeometry(0.26, 0.28, 1.6, 7); armL.translate(-0.95, 2.6, 0);
+  const elbL = new THREE.CylinderGeometry(0.26, 0.26, 0.8, 7); elbL.rotateZ(Math.PI / 2); elbL.translate(-0.55, 1.95, 0);
+  const armR = new THREE.CylinderGeometry(0.24, 0.26, 1.2, 7); armR.translate(0.9, 3.0, 0);
+  const elbR = new THREE.CylinderGeometry(0.24, 0.24, 0.7, 7); elbR.rotateZ(Math.PI / 2); elbR.translate(0.52, 2.5, 0);
+  return mergeGeos([body, armL, elbL, armR, elbR]);
+})();
+SHARED.add(roundLeafGeo); SHARED.add(cactusGeo);
+
+/* ---------- Cartes : palette du sol, arbres, ciel, particules et adhérence ---------- */
+const lin = h => new THREE.Color(h).convertSRGBToLinear();
+const SEASONS = {
+  ete: { fr: 'Été', en: 'Summer', tree: 'pine', density: 1, rocks: 5, grip: 1,
+    ground: [0x6f8f3a, 0xa7a64e, 0x3f6a33, 0x7d725e], leaves: [0x2f5a2c, 0x3d6b30, 0x24472a, 0x4f7a34, 0x6b7f2e], bushes: null,
+    shoulder: 0x8f8676, rock: 0x8b8a86, road: 0xffffff, hemiGround: 0x4a6b3a, tint: null, mount: null, fx: null },
+  printemps: { fr: 'Printemps', en: 'Spring', tree: 'round', density: 0.9, rocks: 4, grip: 1,
+    ground: [0x7fb446, 0xb9c95a, 0x4f8a3a, 0x7d725e], leaves: [0xf2a7c3, 0xf7d3e0, 0xf1ece4, 0x8cc65a, 0x6fb04a], bushes: [0x6fb04a, 0x8cc65a, 0x4f8a3a, 0xf2a7c3],
+    shoulder: 0x8f8676, rock: 0x8b8a86, road: 0xffffff, hemiGround: 0x5a8a3a, tint: null, mount: [0x6f8f6a, 0.25],
+    fx: { color: 0xffc3d9, size: 0.2, count: 0.4, fall: 0.9, sway: 1.4, wind: 0.6 } },
+  automne: { fr: 'Automne', en: 'Autumn', tree: 'round', density: 0.95, rocks: 5, grip: 0.92,
+    ground: [0x8a8a3a, 0xb98a45, 0x5e6a33, 0x6e5a44], leaves: [0xd9772b, 0xc0392b, 0xe8b23a, 0x9b4a1f, 0x7a8a3a], bushes: [0xb5652a, 0x8a5a2a, 0xc79a3a],
+    shoulder: 0x857a68, rock: 0x86807a, road: 0xf4efe8, hemiGround: 0x6a5530, tint: [0xf0c48a, 0.12], mount: [0x8a5a3a, 0.2],
+    fx: { color: 0xd9772b, size: 0.3, count: 0.35, fall: 1.4, sway: 1.2, wind: 1.0 } },
+  hiver: { fr: 'Hiver', en: 'Winter', tree: 'pine', density: 1, rocks: 4, grip: 0.55,
+    ground: [0xe9eef2, 0xffffff, 0xcfd9e0, 0xb2b8be], leaves: [0xdfe8ee, 0xc9d6dc, 0x4d6a5a, 0xeef3f6, 0x6d8a78], bushes: [0xeef3f6, 0xdfe8ee, 0xcfd9e0],
+    shoulder: 0xdfe4e8, rock: 0x9aa0a6, road: 0xc9d1d9, hemiGround: 0xb8c4cc, tint: [0xe6eef5, 0.35], mount: [0xf2f6f9, 0.6],
+    fx: { color: 0xffffff, size: 0.22, count: 1, fall: 2.4, sway: 0.6, wind: 0.4 } },
+  desert: { fr: 'Désert', en: 'Desert', tree: 'cactus', density: 0.22, rocks: 12, grip: 0.9,
+    ground: [0xd9b98a, 0xe8cf9e, 0xc49a6a, 0xb98a5e], leaves: [0x4f7a3a, 0x5f8a45, 0x3f6a33], bushes: [0xa08a55, 0x8a7a4a, 0xb59a62],
+    shoulder: 0xc9a77c, rock: 0xa0583a, road: 0xf0e2cc, hemiGround: 0x9a7a50, tint: [0xf0c890, 0.25], mount: [0xb5653d, 0.5],
+    fx: { color: 0xe2c79a, size: 0.12, count: 0.3, fall: 0.15, sway: 2, wind: 4 } },
+};
+const SEASON_ORDER = ['ete', 'printemps', 'automne', 'hiver', 'desert'];
+Object.values(SEASONS).forEach(S => {
+  S.cols = S.ground.map(lin);           // herbe A, herbe B, herbe C, terre des bas-côtés
+  S.leafCols = S.leaves.map(lin);
+  S.bushCols = (S.bushes || S.leaves).map(lin);
+});
+const SEASON_KEY = 'atelier-orage-carte';
+try { const sv = localStorage.getItem(SEASON_KEY); if (SEASONS[sv]) D.season = sv; } catch (e) {}
+if (!SEASONS[D.season]) D.season = 'ete';
+const SEASON = () => SEASONS[D.season];
 
 // ---------- Chaussée + bas-côtés (par tronçons de ROAD_CHUNK points) ----------
 function ribbon(rows, mat) {
@@ -1953,6 +2007,7 @@ function buildRoad(ci) {
 
 // ---------- Tuiles de terrain + végétation ----------
 function buildTile(tx, tz) {
+  const S = SEASON();
   const x0 = tx * TILE, z0 = tz * TILE, step = TILE / RES, N = RES + 1, W = N + 2;
   const segs = segmentsIn(x0 - NEAR, z0 - NEAR, x0 + TILE + NEAR, z0 + TILE + NEAR);
   // hauteurs sur une grille élargie d'un sommet : les normales sont continues d'une tuile à l'autre
@@ -1970,8 +2025,8 @@ function buildTile(tx, tz) {
     uv.set([x / 5, z / 5], k * 2); // texture d'herbe répétée tous les 5 m (coordonnées monde : pas de raccord visible)
     n.set(-(H[g + 1] - H[g - 1]) / (2 * step), 1, -(H[g + W] - H[g - W]) / (2 * step)).normalize();
     nor.set([n.x, n.y, n.z], k * 3);
-    c.copy(GRASS_C).lerp(GRASS_A, noise2(x * 0.05, z * 0.05)).lerp(GRASS_B, smooth(2, 18, hills(x, z)) * .7);
-    c.lerp(DIRT, 1 - smooth(6.5, 9.5, dist[g])); // terre battue le long des bas-côtés
+    c.copy(S.cols[2]).lerp(S.cols[0], noise2(x * 0.05, z * 0.05)).lerp(S.cols[1], smooth(2, 18, hills(x, z)) * .7);
+    c.lerp(S.cols[3], 1 - smooth(6.5, 9.5, dist[g])); // terre battue (ou neige tassée) le long des bas-côtés
     col.set([c.r, c.g, c.b], k * 3);
   }
   const idx = [];
@@ -1996,29 +2051,35 @@ function buildTile(tx, tz) {
   const trees = [], rocks = [];
   for (let k = 0; k < 34; k++) {
     const x = x0 + rnd() * TILE, z = z0 + rnd() * TILE, s = 0.7 + rnd() * 0.9, keep = rnd(), rot = rnd(), sy = rnd(), sl = rnd(), ci = rnd();
-    if (keep > noise2(x * 0.015 + 7, z * 0.015 + 3) * 1.15 - 0.12) continue; // densité en bosquets
+    if (keep > (noise2(x * 0.015 + 7, z * 0.015 + 3) * 1.15 - 0.12) * S.density) continue; // densité en bosquets (clairsemée au désert)
     const near = nearestOn(segs, x, z, NEAR);
     if (near && near.d < 8.5 + 1.9 * s * 1.3) continue; // le feuillage ne doit pas déborder sur la route
     trees.push({ x, z, s, y: groundAt(x, z, near), rot, sy, sl, ci });
   }
-  for (let k = 0; k < 5; k++) {
+  for (let k = 0; k < S.rocks; k++) {
     const x = x0 + rnd() * TILE, z = z0 + rnd() * TILE, s = 0.4 + rnd() * 1.6, a = rnd(), b = rnd(), cRot = rnd();
     const near = nearestOn(segs, x, z, NEAR);
     if (near && near.d < 7 + s * 1.2) continue;
     rocks.push({ x, z, s, y: groundAt(x, z, near), a, b, cRot });
   }
   if (trees.length) {
-    const trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, trees.length), leaves = new THREE.InstancedMesh(leafGeo, leafMat, trees.length);
+    const cactus = S.tree === 'cactus';
+    const crown = cactus ? cactusGeo : S.tree === 'round' ? roundLeafGeo : leafGeo;
+    const trunks = cactus ? null : new THREE.InstancedMesh(trunkGeo, trunkMat, trees.length), leaves = new THREE.InstancedMesh(crown, leafMat, trees.length);
     trees.forEach((t, k) => {
       q.setFromAxisAngle(up, t.rot * 6.28);
-      m4.compose(ps.set(t.x, t.y - 0.35 * t.s, t.z), q, sc.set(t.s, t.s * (0.9 + t.sy * 0.5), t.s));
-      trunks.setMatrixAt(k, m4);
-      m4.compose(ps.set(t.x, t.y + 1.2 * t.s, t.z), q, sc.set(t.s, t.s * (0.8 + t.sl * 0.6), t.s));
+      if (trunks) {
+        m4.compose(ps.set(t.x, t.y - 0.35 * t.s, t.z), q, sc.set(t.s, t.s * (0.9 + t.sy * 0.5), t.s));
+        trunks.setMatrixAt(k, m4);
+      }
+      if (cactus) m4.compose(ps.set(t.x, t.y - 0.2, t.z), q, sc.set(t.s * 0.9, t.s * (0.7 + t.sl * 0.6), t.s * 0.9));
+      else m4.compose(ps.set(t.x, t.y + 1.2 * t.s, t.z), q, sc.set(t.s, t.s * (0.8 + t.sl * 0.6), t.s));
       leaves.setMatrixAt(k, m4);
-      leaves.setColorAt(k, LEAF_COLS[Math.floor(t.ci * LEAF_COLS.length)]);
+      leaves.setColorAt(k, S.leafCols[Math.floor(t.ci * S.leafCols.length)]);
     });
-    trunks.castShadow = leaves.castShadow = true;
-    grp.add(trunks, leaves);
+    leaves.castShadow = true;
+    if (trunks) { trunks.castShadow = true; grp.add(trunks); }
+    grp.add(leaves);
   }
   // Buissons bas le long de la route (entre 7,5 et 22 m de l'axe) : repères de vitesse au ras du sol
   const bushes = [];
@@ -2033,7 +2094,7 @@ function buildTile(tx, tz) {
     bushes.forEach((b, k) => {
       m4.compose(ps.set(b.x, b.y + 0.15 * b.s, b.z), q.identity(), sc.set(b.s * 1.3, b.s * (0.55 + b.sq * 0.3), b.s * 1.3));
       mesh.setMatrixAt(k, m4);
-      mesh.setColorAt(k, LEAF_COLS[Math.floor(b.ci * LEAF_COLS.length)]);
+      mesh.setColorAt(k, S.bushCols[Math.floor(b.ci * S.bushCols.length)]);
     });
     grp.add(mesh);
   }
@@ -2138,16 +2199,21 @@ const TIMES = {
   nuit: { name: 'Nuit', top: '#03050d', hor: '#17213a', fog: 0x0d1322, sun: 0x9fb4e6, sunI: 0.28, sunDir: [0.3, 1, -0.4], hemi: [0x34406a, 0x0a0c10, .25], exp: 1.15, mount: 0x141a2a, night: true },
 };
 function applyTime() {
-  const T = TIMES[D.time];
-  if (!D.bgs[D.time]) D.bgs[D.time] = bgTexture([[0, T.top], [.55, T.hor], [1, T.hor]]);
-  if (!D.envs[D.time]) D.envs[D.time] = gradientEnv(T.top, T.hor, '#2a3320');
-  D.scene.background = D.bgs[D.time];
-  D.scene.environment = D.envs[D.time];
-  D.scene.fog = new THREE.Fog(new THREE.Color(T.fog).convertSRGBToLinear(), T.night ? 30 : 60, Math.min(T.night ? 300 : 1e3, VIEW * TILE - 20)); // le bord du terrain disparaît dans le brouillard
+  const T = TIMES[D.time], S = SEASON(), key = D.time + '-' + D.season;
+  // la carte teinte l'horizon et le brouillard (blanc bleuté en hiver, ocre au désert…)
+  const mix = (hex, k) => S.tint ? '#' + new THREE.Color(hex).lerp(new THREE.Color(S.tint[0]), S.tint[1] * k).getHexString() : '#' + new THREE.Color(hex).getHexString();
+  const hor = mix(T.hor, T.night ? 0.25 : 1), fog = mix(T.fog, T.night ? 0.25 : 1);
+  if (!D.bgs[key]) D.bgs[key] = bgTexture([[0, T.top], [.55, hor], [1, hor]]);
+  if (!D.envs[key]) D.envs[key] = gradientEnv(T.top, hor, '#' + new THREE.Color(S.hemiGround).multiplyScalar(0.45).getHexString());
+  D.scene.background = D.bgs[key];
+  D.scene.environment = D.envs[key];
+  D.scene.fog = new THREE.Fog(new THREE.Color(fog).convertSRGBToLinear(), T.night ? 30 : 60, Math.min(T.night ? 300 : 1e3, VIEW * TILE - 20)); // le bord du terrain disparaît dans le brouillard
   dSun.color.set(T.sun); dSun.intensity = T.sunI;
   SUN_DIR.set(...T.sunDir).normalize();
-  dHemi.color.set(T.hemi[0]); dHemi.groundColor.set(T.hemi[1]); dHemi.intensity = T.hemi[2];
-  mountains.children[0].material.color.set(T.mount).convertSRGBToLinear();
+  dHemi.color.set(T.hemi[0]); dHemi.groundColor.set(T.hemi[1]).lerp(new THREE.Color(S.hemiGround), T.night ? 0.2 : 0.6); dHemi.intensity = T.hemi[2];
+  const mc = new THREE.Color(T.mount);
+  if (S.mount) mc.lerp(new THREE.Color(S.mount[0]), S.mount[1] * (T.night ? 0.35 : 1)); // sommets enneigés, roches rouges…
+  mountains.children[0].material.color.copy(mc).convertSRGBToLinear();
   renderer.toneMappingExposure = T.exp;
   [M.paint, M.roof, M.rim, M.chrome, M.glass, M.carbon, M.disc].forEach(m => { m.envMapIntensity = T.night ? .5 : .9; });
   const lightsOn = T.night || C.lights;
@@ -2155,6 +2221,65 @@ function applyTime() {
   M.tail.emissiveIntensity = lightsOn ? 2.4 : 0.55;
   beams.forEach(b => { b.intensity = lightsOn ? 3.2 : 0; b.distance = 60; b.angle = 0.5; });
   document.querySelectorAll('[data-time]').forEach(b => b.classList.toggle('on', b.dataset.time === D.time));
+}
+
+// Particules météo : un nuage de points dans une boîte qui suit la caméra (les points reviennent par le côté opposé)
+const WX_N = 1400, WX_BOX = [70, 26, 70];
+const wxGeo = new THREE.BufferGeometry();
+const wxPos = new Float32Array(WX_N * 3), wxPhase = Float32Array.from({ length: WX_N }, () => Math.random() * 6.28);
+for (let i = 0; i < WX_N; i++) wxPos.set([(Math.random() - .5) * WX_BOX[0], (Math.random() - .5) * WX_BOX[1], (Math.random() - .5) * WX_BOX[2]], i * 3);
+wxGeo.setAttribute('position', new THREE.BufferAttribute(wxPos, 3));
+const wxMat = new THREE.PointsMaterial({ size: 0.2, transparent: true, depthWrite: false, map: smokeTexFor(), alphaTest: 0.02 });
+function smokeTexFor() {
+  const c = document.createElement('canvas'); c.width = c.height = 32;
+  const g = c.getContext('2d'), gr = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+  gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.6, 'rgba(255,255,255,.8)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 32, 32);
+  return new THREE.CanvasTexture(c);
+}
+const wx = new THREE.Points(wxGeo, wxMat);
+wx.frustumCulled = false;
+D.scene.add(wx);
+let wxTime = 0;
+function updateWeather(dt) {
+  const fx = SEASON().fx;
+  wx.visible = !!fx;
+  if (!fx) return;
+  wxTime += dt;
+  const cp = D.cam.position, n = Math.floor(WX_N * fx.count);
+  for (let i = 0; i < n; i++) {
+    const o = i * 3, ph = wxPhase[i];
+    wxPos[o] += (fx.wind + Math.sin(wxTime * 1.3 + ph) * fx.sway) * dt;
+    wxPos[o + 1] -= fx.fall * (0.7 + (ph % 1) * 0.6) * dt;
+    wxPos[o + 2] += Math.cos(wxTime * 1.1 + ph * 1.7) * fx.sway * dt;
+    // ramène chaque point dans la boîte centrée sur la caméra
+    for (let a = 0; a < 3; a++) {
+      const half = WX_BOX[a] / 2, c = a === 0 ? cp.x : a === 1 ? cp.y : cp.z;
+      let r = wxPos[o + a] - c;
+      if (r < -half || r > half) { r = ((r + half) % WX_BOX[a] + WX_BOX[a]) % WX_BOX[a] - half; wxPos[o + a] = c + r; }
+    }
+  }
+  wxGeo.setDrawRange(0, n);
+  wxGeo.attributes.position.needsUpdate = true;
+}
+function seasonLabel() { const S = SEASON(); $('d-season').textContent = tr('Carte : ', 'Map: ') + (EN ? S.en : S.fr); }
+function applySeason() {
+  const S = SEASON();
+  shoulderMat.color.set(S.shoulder).convertSRGBToLinear();
+  rockMat.color.set(S.rock).convertSRGBToLinear();
+  roadMat.color.set(S.road); // teinte multipliée à la texture : route plus claire (sel, neige) en hiver
+  if (S.fx) { wxMat.color.set(S.fx.color); wxMat.size = S.fx.size; }
+  // le terrain déjà construit est refait d'un coup avec la nouvelle palette
+  for (const g of D.tiles.values()) disposeGroup(g);
+  D.tiles.clear(); D.dirty.clear();
+  if (D.on) manageChunks();
+  applyTime();
+  seasonLabel();
+  try { localStorage.setItem(SEASON_KEY, D.season); } catch (e) {}
+}
+function cycleSeason() {
+  D.season = SEASON_ORDER[(SEASON_ORDER.indexOf(D.season) + 1) % SEASON_ORDER.length];
+  applySeason();
 }
 
 // Son : moteur doux, vent et nappe d'accords (démarre au clic sur « Essai routier »)
@@ -2228,7 +2353,7 @@ function enterDrive() {
   placeOnStart();
   clearTraffic();
   manageChunks();
-  applyTime();
+  applySeason();
   resize();
   D.camPos = null;
   startAudio();
@@ -2610,7 +2735,7 @@ function updateDrive(dt) {
       const dth = D.pts[j + 1].th - D.pts[j].th;
       curve = Math.max(curve, Math.abs(Math.atan2(Math.sin(dth), Math.cos(dth))) / SEG);
     }
-    let vMax = Math.max(7, Math.min(24, Math.sqrt(4 / Math.max(curve, 1e-4))));
+    let vMax = Math.max(7, Math.min(24, Math.sqrt(4 * SEASON().grip / Math.max(curve, 1e-4)))); // plus prudent sur la neige
     // suit la voiture de devant (même sens) en gardant une distance de sécurité, sans la doubler
     for (const t of D.traffic) {
       if (t.dir < 0) continue;
@@ -2627,7 +2752,8 @@ function updateDrive(dt) {
   // compte à rebours hors piste (il se recharge deux fois plus vite une fois revenu sur la route)
   D.offT = offroad ? (D.offT || 0) + dt : Math.max(0, (D.offT || 0) - dt * 2);
   if (D.offT > OFFROAD_MAX) gameOver('offroad');
-  let acc = throttle * 6.5 - brake * (D.v > 0 ? 24 : 3) - 0.03 * D.v - 0.0011 * D.v * Math.abs(D.v);
+  const G = SEASON().grip; // 1 sur route sèche, 0,55 sur la neige
+  let acc = throttle * 6.5 * Math.min(1, 0.4 + G) - brake * (D.v > 0 ? 24 * G : 3) - 0.03 * D.v - 0.0011 * D.v * Math.abs(D.v);
   if (offroad) acc -= Math.sign(D.v) * (1.8 + Math.abs(D.v) * 0.06);
   // frein à main : roues arrière bloquées (freinage modéré) ; en dérive, les pneus qui glissent freinent aussi
   if (hbKey && D.v > 0) acc -= 6;
@@ -2647,7 +2773,7 @@ function updateDrive(dt) {
   D.yaw += turn * dt;
   if (D.v > 2) {
     D.slip += turn * dt;
-    const grip = (hb ? 1.2 : drifting ? (throttle ? 1.6 : 3) : 9) * (offroad ? 0.7 : 1);
+    const grip = (hb ? 1.2 : drifting ? (throttle ? 1.6 : 3) : 9) * (offroad ? 0.7 : 1) * G;
     D.slip -= D.slip * Math.min(1, grip * dt);
   } else D.slip -= D.slip * Math.min(1, dt * 6);
   D.slip = Math.max(-1.2, Math.min(1.2, D.slip));
@@ -2734,6 +2860,7 @@ function updateDrive(dt) {
   D.cam.lookAt(lookV);
   if (D.camMode >= 2 && (L.yaw || L.pitch)) { D.cam.rotateY(L.yaw); D.cam.rotateX(L.pitch); }
   updateStreaks(moveV.x, moveV.z);
+  updateWeather(dt);
 
   $('d-speed').textContent = Math.round(Math.abs(D.v) * 3.6);
   // volant qui suit la direction, compteur numérique de la planche de bord
@@ -2760,6 +2887,7 @@ canvas.addEventListener('pointerdown', () => { if (D.on) setDriveMenu(false); })
 $('d-over-exit').addEventListener('click', exitDrive);
 $('d-auto').addEventListener('click', () => setAuto(!D.auto));
 $('d-cam').addEventListener('click', cycleCam);
+$('d-season').addEventListener('click', cycleSeason);
 $('d-sound').addEventListener('click', () => setMuted(!D.muted));
 document.querySelectorAll('[data-time]').forEach(b => b.addEventListener('click', () => { D.time = b.dataset.time; applyTime(); }));
 document.querySelectorAll('[data-touch]').forEach(b => {
