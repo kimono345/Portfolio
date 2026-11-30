@@ -25,6 +25,11 @@ Dépose ici les modèles téléchargés sur Sketchfab.
 
 | Fichier | Modèle | Auteur | Licence |
 | --- | --- | --- | --- |
-| `1985_ferrari_288_gto.glb` | 1985 Ferrari 288 GTO | Ddiaz Design (Sketchfab) | CC BY-NC-SA 4.0, voir `license.txt` |
+| `1985_ferrari_288_gto.glb` | 1985 Ferrari 288 GTO | Ddiaz Design (Sketchfab) | CC BY-NC-SA 4.0, voir `1985_ferrari_288_gto.license.txt` |
+| `free_1975_porsche_911_930_turbo.glb` | 1975 Porsche 911 (930) Turbo | Lionsharp Studios (Sketchfab) | CC BY 4.0, voir `free_1975_porsche_911_930_turbo.license.txt` |
 
-La 288 GTO est le 3e choix de « Modèle » dans l'atelier. Le crédit de l'auteur s'affiche sous le nom de la voiture quand elle est choisie.
+Ce sont les choix « 288 GTO » et « 911 Turbo » du sélecteur de modèle de l'atelier. Le crédit de l'auteur s'affiche sous le nom de la voiture quand elle est choisie.
+
+## Ajouter un modèle
+
+Dans `index.html`, ajoute une entrée à `MODELS` (nom, marque, fiche technique), à `MODEL_LAYOUT` (caméras capot et intérieur, phares) et à `IMPORTED` : fichier, longueur réelle, crédit, noms des matériaux de peinture et de vitres, et comment trouver les roues.

@@ -69,7 +69,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 .badge-brand .edition { font-size: 14px; }
 .specs { display: flex; gap: 18px; text-align: right; }
 .specs div { display: flex; flex-direction: column; }
-.specs b { font-family: var(--f-display); font-weight: 600; font-size: 20px; font-variant-numeric: tabular-nums; }
+.specs b { white-space: nowrap; font-family: var(--f-display); font-weight: 600; font-size: 20px; font-variant-numeric: tabular-nums; }
 .specs span { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; }
 
 .hud-bottom {
@@ -277,7 +277,7 @@ body.game-over-on .touchpad, body.game-over-on .drive-bar { visibility: hidden; 
         <span class="maker" id="model-maker">ORAGE</span>
         <h1 id="model-name">GT-1</h1>
         <span class="edition" id="edition">Édition Atelier</span>
-        <div class="credit" id="model-credit" hidden data-en="3D model <a href=&quot;https://sketchfab.com/3d-models/1985-ferrari-288-gto-db4c6e1b648c410582135ba70729f0b6&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;>“1985 Ferrari 288 GTO”</a> by <a href=&quot;https://sketchfab.com/ddiaz-design&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;>Ddiaz Design</a>, <a href=&quot;https://creativecommons.org/licenses/by-nc-sa/4.0/&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;>CC BY-NC-SA 4.0</a>">Modèle 3D <a href="https://sketchfab.com/3d-models/1985-ferrari-288-gto-db4c6e1b648c410582135ba70729f0b6" target="_blank" rel="noopener">« 1985 Ferrari 288 GTO »</a> par <a href="https://sketchfab.com/ddiaz-design" target="_blank" rel="noopener">Ddiaz Design</a>, <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.fr" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a></div>
+        <div class="credit" id="model-credit" hidden></div>
       </div>
       <div class="specs" id="specs" aria-label="Fiche technique (fictive)" data-en-label="Spec sheet (fictional)">
         <div><b>620</b><span>ch</span></div>
@@ -409,7 +409,7 @@ body.game-over-on .touchpad, body.game-over-on .drive-bar { visibility: hidden; 
     <!-- GRAVURE -->
     <!-- INTÉRIEUR -->
     <div class="pane" data-pane="interieur" role="tabpanel" aria-labelledby="tab-interieur" hidden>
-      <p class="model-note" hidden data-en="The 288 GTO keeps the parts of the original model: these settings apply to the Orage models.">La 288 GTO garde les pièces du modèle d'origine : ces réglages concernent les modèles Orage.</p>
+      <p class="model-note" hidden data-en="Imported models keep their original parts: these settings apply to the Orage models.">Les modèles importés gardent leurs pièces d'origine : ces réglages concernent les modèles Orage.</p>
       <div class="group">
         <h2 data-en="Steering wheel">Volant</h2>
         <div class="seg" id="steer"></div>
@@ -429,7 +429,7 @@ body.game-over-on .touchpad, body.game-over-on .drive-bar { visibility: hidden; 
     </div>
 
     <div class="pane" data-pane="gravure" role="tabpanel" aria-labelledby="tab-gravure" hidden>
-      <p class="model-note" hidden data-en="The 288 GTO keeps the parts of the original model: these settings apply to the Orage models.">La 288 GTO garde les pièces du modèle d'origine : ces réglages concernent les modèles Orage.</p>
+      <p class="model-note" hidden data-en="Imported models keep their original parts: these settings apply to the Orage models.">Les modèles importés gardent leurs pièces d'origine : ces réglages concernent les modèles Orage.</p>
       <div class="group">
         <h2 data-en="License plate">Plaque d'immatriculation</h2>
         <div class="field">
@@ -549,8 +549,9 @@ const SIDE_COLORS = [
 const MODELS = [
   { id: 'gt', name: 'GT-1', sub: 'coupé sport', specs: [['620', 'ch'], ['3,1 s', '0-100 km/h'], ['1 390', 'kg']] },
   { id: 'volt', name: 'Volt', sub: 'SUV électrique', specs: [['780', 'ch'], ['3,5 s', '0-100 km/h'], ['2 150', 'kg']] },
-  // modèle 3D importé de Sketchfab (voir GTO plus bas) : chiffres de la vraie voiture
+  // modèles 3D importés de Sketchfab (voir IMPORTED plus bas) : chiffres des vraies voitures
   { id: 'gto', name: '288 GTO', sub: 'Ferrari 1985', brand: 'Ferrari', specs: [['400', 'ch'], ['4,9 s', '0-100 km/h'], ['1 160', 'kg']] },
+  { id: 'turbo', name: '911 Turbo', sub: 'Porsche 1975', brand: 'Porsche', specs: [['260', 'ch'], ['5,5 s', '0-100 km/h'], ['1 140', 'kg']] },
 ];
 const ENVS = [
   { id: 'studio', name: 'Studio', sub: 'lumière douce' },
@@ -604,6 +605,7 @@ if (EN) {
   MODELS[0].specs = [['620', 'hp'], ['3.1 s', '0-100 km/h'], ['1,390', 'kg']];
   MODELS[1].specs = [['780', 'hp'], ['3.5 s', '0-100 km/h'], ['2,150', 'kg']];
   MODELS[2].specs = [['400', 'hp'], ['4.9 s', '0-100 km/h'], ['1,160', 'kg']];
+  MODELS[3].specs = [['260', 'hp'], ['5.5 s', '0-100 km/h'], ['1,140', 'kg']];
   T(ENVS, { studio: ['Studio', 'soft light'], neon: ['Neon night', 'parking lot'], sunset: ['Sunset', 'desert'] });
   T(STEERS, { rond: ['Sport', 'round, 3 spokes'], course: ['Racing', 'flat-bottom, marker'], yoke: ['Yoke', 'half wheel'] });
   T(SEATS, { baquet: ['Bucket', 'racing, harness'], sport: ['Sport', 'separate headrest'], confort: ['Comfort', 'contrast stitching'] });
@@ -694,6 +696,21 @@ controls.maxDistance = 13;
 controls.maxPolarAngle = Math.PI / 2 - 0.04;
 controls.autoRotateSpeed = 1.4;
 const pmrem = new THREE.PMREMGenerator(renderer);
+
+/* ---------- Qualité adaptative ----------
+   Si l'affichage passe sous ~45 images/s, on baisse la définition du rendu (jusqu'à la moitié de celle de
+   l'écran, 0,6 au moins) ; quand tout redevient fluide quelques secondes, on la remonte par petits pas. */
+const PR_MAX = Math.min(window.devicePixelRatio, 2), PR_MIN = Math.max(0.6, PR_MAX * 0.5);
+const Q = { pr: PR_MAX, acc: 0, n: 0, good: 0 };
+function adaptQuality(dt) {
+  Q.acc += dt; Q.n++;
+  if (Q.acc < 1) return;
+  const avg = Q.acc / Q.n; Q.acc = 0; Q.n = 0;
+  let pr = Q.pr;
+  if (avg > 1 / 45) { pr = Math.max(PR_MIN, pr - (avg > 1 / 30 ? 0.25 : 0.1)); Q.good = 0; }
+  else if (avg < 1 / 57 && ++Q.good >= 3) { pr = Math.min(PR_MAX, pr + 0.1); Q.good = 0; }
+  if (Math.abs(pr - Q.pr) > 1e-3) { Q.pr = pr; renderer.setPixelRatio(pr); }
+}
 
 function resize() {
   const r = $('stage').getBoundingClientRect();
@@ -1260,16 +1277,22 @@ const tubeAlong = (pts, r, mat) => {
 const MODEL_LAYOUT = {
   gt: { wheels: { fx: FRONT_X, rx: REAR_X, z: 0.80, y: WHEEL_Y, s: 1 }, plate: [-2.392, 0.58], decal: [0.02, 0.56, W / 2 + 0.004], beam: [2.3, 0.66, 0.56], cabin: [0, 0, 0], hood: [0.55, 1.3, 0] },
   volt: { wheels: { fx: VOLT.FX, rx: VOLT.RX, z: 0.80, y: 0.42, s: 0.42 / 0.366 }, plate: [-2.506, 0.62], decal: [0, 0.68, VOLT.W / 2 + 0.004], beam: [2.46, 0.67, 0.56], cabin: [0.10, 0.18, 0], hood: [1.0, 1.42, 0] },
-  // roues : valeurs remplacées par les positions mesurées dans le modèle une fois chargé (setupGTO)
+  // modèles importés : roues remplacées par les positions mesurées une fois le fichier chargé (setupImported)
   gto: { wheels: { fx: 1.12, rx: -1.34, z: 0.76, y: 0.33, s: 0.33 / 0.366 }, plate: [-2.1, 0.5], decal: [0, 0.5, 0.96], beam: [2.0, 0.55, 0.6], cabin: [0.12, -0.12, 0], hood: [0.45, 1.22, 0] },
+  turbo: { wheels: { fx: 1.2, rx: -1.15, z: 0.78, y: 0.4, s: 0.4 / 0.366 }, plate: [-2.1, 0.5], decal: [0, 0.5, 0.96], beam: [2.0, 0.66, 0.6], cabin: [0.30, 0.17, 0], hood: [0.5, 1.5, 0] },
 };
-// la 288 GTO n'est affichée qu'une fois son fichier chargé : en attendant, l'atelier montre la GT-1
-const modelId = () => (C.model === 'gto' && GTO.state === 'ready' ? 'gto' : C.model === 'volt' ? 'volt' : 'gt');
+// un modèle importé n'est affiché qu'une fois son fichier chargé : en attendant, l'atelier montre la GT-1
+const modelId = () => {
+  const imp = IMPORTED[C.model];
+  if (imp) return imp.state === 'ready' ? C.model : 'gt';
+  return C.model === 'volt' ? 'volt' : 'gt';
+};
 // pick : pièce correspondante (la voiture du joueur, ou une copie de la circulation)
 function placeModel(id, pick = o => o) {
   const L = MODEL_LAYOUT[id], wl = L.wheels;
-  const own = id !== 'gto'; // la 288 GTO garde ses propres roues, son intérieur, et ne prend ni plaque ni inscription
-  pick(gtGroup).visible = id === 'gt'; pick(suvGroup).visible = id === 'volt'; pick(gtoGroup).visible = !own;
+  const own = !IMPORTED[id]; // un modèle importé garde ses propres roues, son intérieur, et ne prend ni plaque ni inscription
+  pick(gtGroup).visible = id === 'gt'; pick(suvGroup).visible = id === 'volt';
+  Object.keys(IMPORTED).forEach(k => { pick(IMPORTED[k].group).visible = id === k; });
   pick(interiorRoot).visible = pick(plateMesh).visible = pick(decalR).visible = pick(decalL).visible = own;
   wheels.forEach((w, i) => { const p = pick(w), sl = wheelSlots[i]; p.visible = own; p.position.set(sl.x > 0 ? wl.fx : wl.rx, wl.y, sl.side * wl.z); p.scale.setScalar(wl.s); });
   pick(plateMesh).position.set(L.plate[0], L.plate[1], 0);
@@ -1278,80 +1301,106 @@ function placeModel(id, pick = o => o) {
   pick(interiorRoot).position.set(...L.cabin);
 }
 
-/* ---------- Ferrari 288 GTO : modèle Sketchfab chargé à la demande ----------
-   « 1985 Ferrari 288 GTO » par Ddiaz Design, licence CC BY-NC-SA 4.0 (crédit affiché dans l'atelier).
-   Le fichier glTF (16 Mo) n'est téléchargé que si l'on choisit ce modèle. Il garde son intérieur et ses
-   jantes d'origine ; la peinture (teinte et finition), les étriers et le vitrage suivent le configurateur. */
-const gtoGroup = new THREE.Group(); gtoGroup.visible = false; car.add(gtoGroup);
-const GTO = { url: 'modeles/1985_ferrari_288_gto.glb', state: 'idle', pct: 0, wheels: [], lights: [], r: 0.33 };
-const GTO_LEN = 4.29; // longueur de la vraie voiture, en mètres
+/* ---------- Modèles Sketchfab (glTF), chargés à la demande ----------
+   Chaque fichier n'est téléchargé que si l'on choisit ce modèle. Il garde son intérieur et ses jantes
+   d'origine ; la peinture (teinte et finition), les étriers et le vitrage suivent le configurateur.
+   Pour chaque modèle : quels matériaux sont la peinture, les vitres, etc., et comment trouver les roues. */
+const IMPORTED = {
+  gto: {
+    url: 'modeles/1985_ferrari_288_gto.glb', len: 4.29, // longueur de la vraie voiture, en mètres
+    credit: { title: '1985 Ferrari 288 GTO', url: 'https://sketchfab.com/3d-models/1985-ferrari-288-gto-db4c6e1b648c410582135ba70729f0b6',
+              author: 'Ddiaz Design', authorUrl: 'https://sketchfab.com/ddiaz-design', license: 'CC BY-NC-SA 4.0', licenseUrl: 'https://creativecommons.org/licenses/by-nc-sa/4.0/' },
+    paint: /Paint/, glass: /Window_Material/, caliper: /Calliper/, lightMat: /LightA/, hideNode: /WindowInside/,
+    findWheels: root => { const out = []; root.traverse(o => { if (/^3DWheel[ _](Front|Rear)[ _][LR]$/.test(o.name)) out.push(o); }); return out; },
+    steerParts: root => { const out = []; root.traverse(o => { if (/^Calliper[ _](Front|Rear)[ _][LR]/.test(o.name)) out.push(o); }); return out; },
+  },
+  turbo: {
+    url: 'modeles/free_1975_porsche_911_930_turbo.glb', len: 4.29,
+    credit: { title: 'FREE 1975 Porsche 911 (930) Turbo', url: 'https://sketchfab.com/3d-models/free-1975-porsche-911-930-turbo-8568d9d14a994b9cae59499f0dbed21e',
+              author: 'Lionsharp Studios', authorUrl: 'https://sketchfab.com/lionsharp', license: 'CC BY 4.0', licenseUrl: 'https://creativecommons.org/licenses/by/4.0/' },
+    // material_0 : plan d'ombre de la présentation Sketchfab (l'atelier a la sienne)
+    paint: /^paint$/, glass: /^glass$/, hideMat: /^material_0$/,
+    // planche de bord, volant, joints : noir absolu dans le fichier, éclairci pour que les formes se lisent
+    tint: { black: 0x1c1c1e },
+    // chaque roue est un nœud qui porte le pneu et la jante ; une petite pièce de jante (valve) est à part
+    findWheels: root => { const out = []; root.traverse(o => { if (o.isMesh && o.material.name === '930_tire' && !out.includes(o.parent)) out.push(o.parent); }); return out; },
+    spinParts: root => { const out = []; root.traverse(o => { if (o.isMesh && o.material.name === '930_rim') out.push(o); }); return out; },
+  },
+};
+Object.entries(IMPORTED).forEach(([id, imp]) => {
+  Object.assign(imp, { id, state: 'idle', pct: 0, wheels: [], lightMats: [], r: 0.33, group: new THREE.Group() });
+  imp.group.visible = false; car.add(imp.group);
+});
 function loadScript(src) {
   return new Promise((ok, ko) => { const el = document.createElement('script'); el.src = src; el.onload = ok; el.onerror = ko; document.head.appendChild(el); });
 }
-function loadGTO() {
-  if (GTO.state === 'loading' || GTO.state === 'ready') return;
-  GTO.state = 'loading'; GTO.pct = 0; renderModels();
+function loadImported(imp) {
+  if (imp.state === 'loading' || imp.state === 'ready') return;
+  imp.state = 'loading'; imp.pct = 0; renderModels();
   (THREE.GLTFLoader ? Promise.resolve() : loadScript('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js'))
-    .then(() => new Promise((ok, ko) => new THREE.GLTFLoader().load(GTO.url, ok, e => {
+    .then(() => new Promise((ok, ko) => new THREE.GLTFLoader().load(imp.url, ok, e => {
       const pct = e.total ? Math.floor(e.loaded / e.total * 100) : 0;
-      if (pct !== GTO.pct) { GTO.pct = pct; renderModels(); }
+      if (pct !== imp.pct) { imp.pct = pct; renderModels(); }
     }, ko)))
-    .then(gltf => { setupGTO(gltf.scene); GTO.state = 'ready'; })
-    .catch(err => { console.error(err); GTO.state = 'error'; if (C.model === 'gto') C.model = 'gt'; })
+    .then(gltf => { setupImported(imp, gltf.scene); imp.state = 'ready'; })
+    .catch(err => { console.error(err); imp.state = 'error'; if (C.model === imp.id) C.model = 'gt'; })
     .then(() => applyAll('model'));
 }
-function setupGTO(root) {
+function setupImported(imp, root) {
   const meshes = [];
   root.traverse(o => { if (o.isMesh) meshes.push(o); });
-  // Calculs dans un groupe isolé (rig), au repère neutre : ses coordonnées « monde » sont celles de la voiture
-  const rig = new THREE.Group(), fix = new THREE.Group();
+  const boxOf = list => { const b = new THREE.Box3(); list.forEach(o => b.expandByObject(o)); return b; };
+  const paint = meshes.filter(o => imp.paint.test(o.material.name));
+  const wheelNodes = imp.findWheels(root);
+  // Calculs dans un groupe isolé (rig), au repère neutre : ses coordonnées « monde » sont celles de la voiture.
+  // Les modèles Sketchfab ont l'avant vers +z : on le tourne vers +x comme les autres. La caisse (peinture)
+  // donne la longueur réelle et le centre ; le bas des roues donne le sol.
+  const rig = new THREE.Group(), fix = new THREE.Group(), c = new THREE.Vector3();
   rig.add(fix); fix.add(root);
-  const box = new THREE.Box3(), c = new THREE.Vector3(), tail = new THREE.Vector3();
+  fix.rotation.y = Math.PI / 2;
   rig.updateMatrixWorld(true);
-  // l'avant vers +x comme les autres modèles : on oriente l'axe feux arrière (verre rouge) → centre
-  box.setFromObject(root).getCenter(c);
-  const red = meshes.find(m => m.material.name === 'red_glass');
-  if (red) { new THREE.Box3().setFromObject(red).getCenter(tail); fix.rotation.y = Math.atan2(c.z - tail.z, c.x - tail.x); }
-  // longueur réelle, puis centrée et posée au sol
+  fix.scale.setScalar(imp.len / boxOf(paint).getSize(c).x);
   rig.updateMatrixWorld(true);
-  fix.scale.setScalar(GTO_LEN / box.setFromObject(root).getSize(c).x);
-  rig.updateMatrixWorld(true);
-  box.setFromObject(root).getCenter(c);
-  fix.position.set(-c.x, -box.min.y, -c.z);
+  boxOf(paint).getCenter(c);
+  fix.position.set(-c.x, -boxOf(wheelNodes).min.y, -c.z);
   rig.updateMatrixWorld(true);
 
   meshes.forEach(o => {
     const n = o.material.name;
-    o.castShadow = o.receiveShadow = true;
-    if (n.includes('Paint')) o.material = M.paint;
-    else if (n.includes('Window_Material')) { o.material = M.glass; o.castShadow = false; o.renderOrder = 2; if (o.name.includes('WindowInside')) o.visible = false; }
-    else if (n.includes('Calliper')) o.material = M.caliper;
-    else if (/glass/i.test(n)) o.castShadow = false;
+    // Ombres : seule la caisse et les roues en projettent (le modèle compte ~250 000 triangles, redessinés
+    // pour la carte d'ombre à chaque image) ; aucune pièce n'en reçoit, ce qui allège beaucoup la vue intérieure,
+    // où l'habitacle remplit tout l'écran.
+    o.castShadow = false; o.receiveShadow = false;
+    if (imp.paint.test(n)) { o.material = M.paint; o.castShadow = true; }
+    else if (imp.glass.test(n)) { o.material = M.glass; o.renderOrder = 2; }
+    else if (imp.caliper && imp.caliper.test(n)) o.material = M.caliper;
+    else if (/glass|refraction/i.test(n)) {}
     // grilles, logos, moteur : découpés par la transparence de leur texture plutôt que triés comme du verre
     else if (o.material.transparent) Object.assign(o.material, { transparent: false, alphaTest: 0.5, depthWrite: true });
-    if (n.includes('LightA')) GTO.lights.push(o.material);
+    if ((imp.hideMat && imp.hideMat.test(n)) || (imp.hideNode && imp.hideNode.test(o.name))) o.visible = false;
+    if (imp.lightMat && imp.lightMat.test(n)) imp.lightMats.push(o.material);
+    if (imp.tint && imp.tint[n] !== undefined) o.material.color.set(imp.tint[n]).convertSRGBToLinear();
   });
 
   // Roues : chacune dans un pivot de braquage (avec son étrier) et un pivot de rotation, centrés sur la roue
-  const wheelNodes = [], calipers = [], p = new THREE.Vector3();
-  root.traverse(o => {
-    if (/^3DWheel[ _](Front|Rear)[ _][LR]$/.test(o.name)) wheelNodes.push(o);
-    else if (/^Calliper[ _](Front|Rear)[ _][LR]/.test(o.name)) calipers.push(o);
-  });
+  const p = new THREE.Vector3(), inWheel = o => { for (let q = o; q; q = q.parent) if (wheelNodes.includes(q)) return true; return false; };
+  const steerParts = imp.steerParts ? imp.steerParts(root) : [];
+  const spinParts = imp.spinParts ? imp.spinParts(root).filter(o => !inWheel(o)) : [];
   wheelNodes.forEach(wn => {
     const wb = new THREE.Box3().setFromObject(wn), wc = wb.getCenter(new THREE.Vector3());
     const steer = new THREE.Group(), spin = new THREE.Group();
     steer.position.copy(wc); rig.add(steer); steer.add(spin);
     rig.updateMatrixWorld(true);
     spin.attach(wn);
-    const cal = calipers.find(k => k.getWorldPosition(p).distanceTo(wc) < 0.6);
-    if (cal) steer.attach(cal);
-    GTO.wheels.push({ steer, spin, front: wc.x > 0 });
-    GTO.r = (wb.max.y - wb.min.y) / 2;
+    wn.traverse(o => { if (o.isMesh && !imp.glass.test(o.material.name)) o.castShadow = true; });
+    steerParts.filter(k => k.getWorldPosition(p).distanceTo(wc) < 0.6).forEach(k => steer.attach(k));
+    spinParts.filter(k => new THREE.Box3().setFromObject(k).getCenter(p).distanceTo(wc) < 0.6).forEach(k => spin.attach(k));
+    imp.wheels.push({ steer, spin, front: wc.x > 0 });
+    imp.r = (wb.max.y - wb.min.y) / 2;
   });
-  const fr = GTO.wheels.find(w => w.front), rr = GTO.wheels.find(w => !w.front), L = MODEL_LAYOUT.gto.wheels;
-  if (fr && rr) Object.assign(L, { fx: fr.steer.position.x, rx: rr.steer.position.x, z: Math.abs(rr.steer.position.z), y: GTO.r, s: GTO.r / 0.366 });
-  gtoGroup.add(rig);
+  const fr = imp.wheels.find(w => w.front), rr = imp.wheels.find(w => !w.front), L = MODEL_LAYOUT[imp.id].wheels;
+  if (fr && rr) Object.assign(L, { fx: fr.steer.position.x, rx: rr.steer.position.x, z: Math.abs(rr.steer.position.z), y: imp.r, s: imp.r / 0.366 });
+  imp.group.add(rig);
 }
 
 // Roues
@@ -1592,11 +1641,11 @@ function setFinish(mat, finish, hex) {
 }
 function applyModel() {
   const id = modelId(), L = MODEL_LAYOUT[id], info = byId(MODELS, id);
-  if (C.model === 'gto' && GTO.state !== 'ready') loadGTO();
+  if (IMPORTED[C.model] && IMPORTED[C.model].state !== 'ready') loadImported(IMPORTED[C.model]);
   placeModel(id);
   beams.forEach((b, i) => { const sd = i ? 1 : -1; b.position.set(L.beam[0], L.beam[1], sd * L.beam[2]); b.target.position.set(8, 0, sd * 0.9); });
-  const gto = id === 'gto';
-  // baignoire d'habitacle : creusée dans la caisse des modèles Orage seulement (la 288 GTO a son propre intérieur)
+  const imp = IMPORTED[id], gto = !!imp;
+  // baignoire d'habitacle : creusée dans la caisse des modèles Orage seulement (un modèle importé a son propre intérieur)
   if (TUBS[id]) { CLIP_LOCAL = tubPlanes(TUBS[id]); updateCabinClip(); }
   if ((M.paint.clippingPlanes === null) !== gto) { M.paint.clippingPlanes = gto ? null : CLIP_WORLD; M.paint.needsUpdate = true; }
   const brand = info.brand || 'Orage';
@@ -1605,11 +1654,16 @@ function applyModel() {
   $('recap-title').textContent = tr(`Votre ${brand} ${info.name}`, `Your ${brand} ${info.name}`);
   $('specs').innerHTML = info.specs.map(([v, u]) => `<div><b>${v}</b><span>${u}</span></div>`).join('');
   $('wing').closest('.group').hidden = id !== 'gt'; // l'aileron n'existe que sur le coupé
-  // options sans objet sur la 288 GTO : toit, jantes, intérieur, plaque et inscriptions
+  // options sans objet sur un modèle importé : toit, jantes, intérieur, plaque et inscriptions
   ['roof', 'rim-design', 'rim-finish', 'steer', 'seat', 'upholstery', 'insert', 'plate', 'side-text'].forEach(k => { $(k).closest('.group').hidden = gto; });
+  $('caliper-swatches').closest('.group').hidden = gto && !imp.caliper; // la 911 n'a pas d'étriers séparés dans son modèle
   document.querySelectorAll('.model-note').forEach(n => { n.hidden = !gto; });
   document.querySelector('.view[data-view="habitacle"]').hidden = gto; // pas d'écorché : on ne peut pas ôter son toit
   $('model-credit').hidden = !gto;
+  if (imp) {
+    const k = imp.credit, a = (href, text) => `<a href="${href}" target="_blank" rel="noopener">${text}</a>`;
+    $('model-credit').innerHTML = tr('Modèle 3D ', '3D model ') + a(k.url, tr(`« ${k.title} »`, `“${k.title}”`)) + tr(' par ', ' by ') + a(k.authorUrl, k.author) + ', ' + a(k.licenseUrl, k.license);
+  }
   if (gto && (cabinView || (tween && tween.toFov > 40))) goView('trois');
 }
 function applyAll(changed) {
@@ -1641,7 +1695,7 @@ function applyAll(changed) {
 
   M.head.emissiveIntensity = C.lights ? 3.2 : 0.45;
   M.tail.emissiveIntensity = C.lights ? 2.4 : 0.55;
-  GTO.lights.forEach(m => { m.emissiveIntensity = C.lights ? 2.5 : 1; });
+  Object.values(IMPORTED).forEach(imp => imp.lightMats.forEach(m => { m.emissiveIntensity = C.lights ? 2.5 : 1; }));
   beams.forEach(b => { b.intensity = C.lights ? (C.env === 'studio' ? 1.4 : 3) : 0; });
 
   controls.autoRotate = C.spin && !cabinView;
@@ -1692,12 +1746,15 @@ function options(el, list, current, onPick) {
 }
 const set = (k, changed) => v => { C[k] = v; applyAll(changed || k); };
 
-// choix du modèle ; la 288 GTO affiche l'avancement de son téléchargement
+// choix du modèle ; un modèle importé affiche l'avancement de son téléchargement
 function renderModels() {
-  const g = byId(MODELS, 'gto');
-  g.subBase = g.subBase || g.sub;
-  g.sub = GTO.state === 'loading' ? tr(`chargement… ${GTO.pct} %`, `loading… ${GTO.pct}%`) : GTO.state === 'error' ? tr('échec du chargement', 'failed to load') : g.subBase;
-  options($('model'), MODELS, C.model === 'gto' && GTO.state === 'loading' ? 'gto' : modelId(), set('model', 'model'));
+  Object.values(IMPORTED).forEach(imp => {
+    const g = byId(MODELS, imp.id);
+    g.subBase = g.subBase || g.sub;
+    g.sub = imp.state === 'loading' ? tr(`chargement… ${imp.pct} %`, `loading… ${imp.pct}%`) : imp.state === 'error' ? tr('échec du chargement', 'failed to load') : g.subBase;
+  });
+  const loading = IMPORTED[C.model] && IMPORTED[C.model].state === 'loading';
+  options($('model'), MODELS, loading ? C.model : modelId(), set('model', 'model'));
 }
 function renderUI() {
   if (!document.activeElement || document.activeElement.id !== 'custom-color') swatches($('paint-swatches'), PAINTS, C.paint, set('paint', 'paint'), { custom: true });
@@ -1726,14 +1783,14 @@ function renderUI() {
   const finish = byId(FINISHES, C.finish).name;
   const paintName = C.paint === 'custom' ? tr('Teinte sur mesure', 'Custom color') : byId(PAINTS, C.paint).name;
   $('edition').textContent = `${paintName} · ${finish}`;
-  const gto = modelId() === 'gto', info = byId(MODELS, modelId());
+  const gto = !!IMPORTED[modelId()], info = byId(MODELS, modelId());
   const items = [
     [null, `${info.brand || 'Orage'} ${info.name}`],
     [paintHex(), tr(`${paintName} ${finish.toLowerCase()}`, `${paintName}, ${finish.toLowerCase()}`)],
     ...(gto ? [] : [[null, tr(`Toit ${byId(ROOFS, C.roof).name.toLowerCase()}`, `Roof: ${byId(ROOFS, C.roof).name.toLowerCase()}`)]]),
     ...(gto ? [] : [[byId(RIM_FINISHES, C.rimFinish).color, tr(`Jantes ${byId(RIMS, C.rim).name} ${byId(RIM_FINISHES, C.rimFinish).name.toLowerCase()}`,
                                                `${byId(RIMS, C.rim).name} wheels, ${byId(RIM_FINISHES, C.rimFinish).name.toLowerCase()}`)]]),
-    [byId(CALIPERS, C.caliper).hex, tr(`Étriers ${byId(CALIPERS, C.caliper).name.toLowerCase()}`, `${byId(CALIPERS, C.caliper).name} calipers`)],
+    ...(gto && !IMPORTED[modelId()].caliper ? [] : [[byId(CALIPERS, C.caliper).hex, tr(`Étriers ${byId(CALIPERS, C.caliper).name.toLowerCase()}`, `${byId(CALIPERS, C.caliper).name} calipers`)]]),
     ...(modelId() === 'gt' ? [[null, byId(WINGS, C.wing).name]] : []),
     [null, tr(`Vitrage ${byId(GLASS, C.glass).name.toLowerCase()}`, `${byId(GLASS, C.glass).name} windows`)],
   ];
@@ -1775,7 +1832,7 @@ document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () =>
   document.querySelectorAll('.tab').forEach(x => x.setAttribute('aria-selected', x === t));
   document.querySelectorAll('.pane').forEach(p => { p.hidden = p.dataset.pane !== t.dataset.tab; });
   // l'onglet Intérieur place la caméra au volant ; en le quittant, on ressort de la voiture
-  if (t.dataset.tab === 'interieur' && modelId() !== 'gto') goView('habitacle');
+  if (t.dataset.tab === 'interieur' && !IMPORTED[modelId()]) goView('habitacle');
   else if (cabinView || (tween && tween.toFov > 40)) goView('trois');
 }));
 
@@ -2489,7 +2546,7 @@ function exitDrive() {
   clearTraffic();
   car.position.set(0, 0, 0); car.rotation.set(0, 0, 0); car.rotation.order = 'XYZ';
   wheels.forEach((w, k) => { w.rotation.set(0, wheelSlots[k].side < 0 ? Math.PI : 0, 0); });
-  GTO.wheels.forEach(w => { w.spin.rotation.z = 0; w.steer.rotation.y = 0; });
+  Object.values(IMPORTED).forEach(imp => imp.wheels.forEach(w => { w.spin.rotation.z = 0; w.steer.rotation.y = 0; }));
   steerSpin.rotation.x = 0; drawCluster(0);
   scene.add(car);
   if (cabinView) setCutaway(true); // de retour dans l'atelier en vue Habitacle
@@ -2657,7 +2714,8 @@ function makeTrafficCar() {
   const myWing = counterpart(wingGroup);
   buildWing(myWing, pickOne(WINGS).id);
   myWing.traverse(o => { if (o.geometry) own.push(o.geometry); });
-  const gtoCopy = counterpart(gtoGroup); gtoCopy.parent.remove(gtoCopy); // en dernier : les chemins d'indices ne servent plus
+  // pas de copie des modèles importés ; en dernier : les chemins d'indices ne servent plus
+  Object.values(IMPORTED).map(imp => counterpart(imp.group)).forEach(o => o.parent.remove(o));
 
   // pas de phares projetés ni d'inscription sur les portières ; matériaux propres à cette voiture
   const drop = [];
@@ -2921,9 +2979,10 @@ function updateDrive(dt) {
     w.rotation.z += sl.side > 0 ? -spin : spin;
     w.rotation.y = (sl.side < 0 ? Math.PI : 0) + (sl.x > 0 ? D.steer * 0.42 : 0);
   });
-  if (gtoGroup.visible) {
-    const sg = D.v * dt / GTO.r;
-    GTO.wheels.forEach(w => { w.spin.rotation.z -= sg; if (w.front) w.steer.rotation.y = D.steer * 0.42; });
+  const imp = IMPORTED[modelId()];
+  if (imp) {
+    const sg = D.v * dt / imp.r;
+    imp.wheels.forEach(w => { w.spin.rotation.z -= sg; if (w.front) w.steer.rotation.y = D.steer * 0.42; });
   }
 
   manageChunks();
@@ -3025,6 +3084,7 @@ const clock = new THREE.Clock();
 function loop() {
   requestAnimationFrame(loop);
   const dt = Math.min(clock.getDelta(), 0.05);
+  adaptQuality(dt);
   if (tween) {
     tween.t = Math.min(1, tween.t + dt / 1.1);
     const e = tween.t < .5 ? 4 * tween.t ** 3 : 1 - Math.pow(-2 * tween.t + 2, 3) / 2;
