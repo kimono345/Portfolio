@@ -775,6 +775,214 @@ const car = new THREE.Group();
 scene.add(car);
 const W = 1.9;
 
+/* ---------- Carrosseries Orage, modélisées en volume ----------
+   La caisse est une suite de sections transversales (des superellipses : flancs bombés, épaules arrondies,
+   bas plus carré) le long de la voiture ; leur hauteur, leur largeur et leur forme suivent des courbes
+   tracées à la main (profil et vue de dessus). On y ajoute les ailes (bourrelet et bosse au-dessus des roues),
+   les extrémités arrondies et les passages de roue, creusés dans la surface. Tout le reste (phares, feux,
+   calandre, joints de portières, inscriptions) est fait de « patchs » qui épousent la surface : mêmes
+   coordonnées (x le long de la voiture, t autour de la section), décalés de quelques mm vers l'extérieur.
+   t = 0 : dessous (au centre), 0,25 : flanc droit (z > 0), 0,5 : dessus, 0,75 : flanc gauche. */
+function spline(pts) { // Catmull-Rom (Hermite) sur des points [x, valeur] triés par x croissant
+  const n = pts.length;
+  return x => {
+    if (x <= pts[0][0]) return pts[0][1];
+    if (x >= pts[n - 1][0]) return pts[n - 1][1];
+    let i = 0; while (x > pts[i + 1][0]) i++;
+    const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(n - 1, i + 2)], h = p2[0] - p1[0];
+    const m1 = (p2[1] - p0[1]) / (p2[0] - p0[0]) * h, m2 = (p3[1] - p1[1]) / (p3[0] - p1[0]) * h;
+    const t = (x - p1[0]) / h, t2 = t * t, t3 = t2 * t;
+    return (2 * t3 - 3 * t2 + 1) * p1[1] + (t3 - 2 * t2 + t) * m1 + (-2 * t3 + 3 * t2) * p2[1] + (t3 - t2) * m2;
+  };
+}
+const spow = (v, e) => Math.sign(v) * Math.pow(Math.abs(v), e);
+const gauss = (x, w) => Math.exp(-(x / w) * (x / w));
+const sstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+function makeBody(S) {
+  const top = spline(S.top), mid = spline(S.mid), bot = spline(S.bot), hw = spline(S.hw);
+  // point de la surface (sans les passages de roue)
+  function raw(x, t, out) {
+    const th = t * Math.PI * 2 - Math.PI / 2, c = Math.cos(th), s = Math.sin(th);
+    const T = top(x), Mi = mid(x), B = bot(x);
+    let z = hw(x) * spow(c, 2 / (s >= 0 ? S.nU : S.nL));
+    let y = s >= 0 ? Mi + (T - Mi) * Math.pow(s, 2 / S.nU) : Mi - (Mi - B) * Math.pow(-s, 2 / S.nL);
+    S.arches.forEach(a => {
+      const g = gauss(x - a.x, a.spread || 0.6);
+      z += Math.sign(c) * Math.abs(c) * a.flare * g * (1 - sstep(Mi, T, y) * 0.6);   // ailes élargies
+      if (s > 0) y += a.rise * g * Math.pow(Math.abs(c), 0.7) * s;                    // bosse au-dessus des roues
+    });
+    // extrémités : sections resserrées (coins arrondis en vue de dessus, face presque verticale)
+    const ef = Math.max(0, (x - (S.x1 - S.rF)) / S.rF), er = Math.max(0, ((S.x0 + S.rR) - x) / S.rR);
+    const e = Math.min(1, Math.max(ef, er));
+    if (e > 0) {
+      const yc = (T + B) / 2 + (ef > er ? S.noseY || 0 : S.tailY || 0);
+      z *= Math.pow(1 - Math.pow(e, ef > er ? S.pF : S.pR), 1 / (ef > er ? S.pF : S.pR));
+      y = yc + (y - yc) * Math.pow(1 - Math.pow(e, 6), 1 / 6);
+    }
+    return out.set(x, y, z);
+  }
+  // passages de roue : demi-cercle au-dessus de l'axe, fente verticale en dessous, sur les flancs seulement
+  function carve(p) {
+    S.arches.forEach(a => {
+      if (Math.abs(p.z) < S.zIn) return;
+      const dx = p.x - a.x, dy = p.y - a.y;
+      if (dy >= 0) { const d = Math.hypot(dx, dy); if (d < a.r) { const k = d > 1e-4 ? a.r / d : 0; p.x = a.x + (d > 1e-4 ? dx * k : 0); p.y = a.y + (d > 1e-4 ? dy * k : a.r); } }
+      else if (Math.abs(dx) < a.r) p.x = a.x + Math.sign(dx || 1) * a.r;
+    });
+    return p;
+  }
+  const P = (x, t, out = new THREE.Vector3()) => carve(raw(x, ((t % 1) + 1) % 1, out));
+  // normale extérieure (différences finies)
+  const tmpA = new THREE.Vector3(), tmpB = new THREE.Vector3(), tmpC = new THREE.Vector3(), tmpD = new THREE.Vector3();
+  function N(x, t, out = new THREE.Vector3()) {
+    const dx = 0.004, dt = 0.002;
+    P(x + dx, t, tmpA).sub(P(x - dx, t, tmpB));
+    P(x, t + dt, tmpC).sub(P(x, t - dt, tmpD));
+    out.crossVectors(tmpC, tmpA).normalize();
+    const p = P(x, t, tmpB), yc = (top(x) + bot(x)) / 2;
+    if (out.y * (p.y - yc) + out.z * p.z + out.x * (x - (S.x0 + S.x1) / 2) * 0.2 < 0) out.negate();
+    return out;
+  }
+  // t du flanc droit (0..0,5) dont la hauteur vaut y, à l'abscisse x
+  function sideT(x, y) {
+    let a = 0.01, b = 0.49;
+    for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (raw(x, m, tmpA).y < y) a = m; else b = m; }
+    return (a + b) / 2;
+  }
+  // hauteur de la surface de dessus à la demi-largeur z (pour poser la bulle vitrée)
+  function yAt(x, z) {
+    let a = 0.26, b = 0.5;
+    for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (raw(x, m, tmpA).z > z) a = m; else b = m; }
+    return raw(x, (a + b) / 2, tmpA).y;
+  }
+  // maillage : NX stations le long de x (resserrées aux extrémités), NT points par section
+  const NX = S.nx || 150, NT = S.nt || 96, pos = [], idx = [];
+  const xs = [];
+  for (let i = 0; i <= NX; i++) { const u = i / NX; xs.push(S.x0 + (S.x1 - S.x0) * (u - Math.sin(u * Math.PI * 2) * 0.06)); }
+  const v = new THREE.Vector3(), rp = [];
+  xs.forEach(x => { for (let j = 0; j < NT; j++) { raw(x, j / NT, v); rp.push(v.clone()); carve(v); pos.push(v.x, v.y, v.z); } });
+  // dans un passage de roue (avant creusement) : ces facettes sont retirées, la roue est à découvert
+  const inArch = p => Math.abs(p.z) >= S.zIn && S.arches.some(a => { const dx = p.x - a.x, dy = p.y - a.y; return dy >= 0 ? Math.hypot(dx, dy) < a.r : Math.abs(dx) < a.r; });
+  const ctr = new THREE.Vector3();
+  for (let i = 0; i < NX; i++) for (let j = 0; j < NT; j++) {
+    const a = i * NT + j, b = i * NT + (j + 1) % NT, c = a + NT, d = b + NT;
+    ctr.copy(rp[a]).add(rp[b]).add(rp[c]).add(rp[d]).multiplyScalar(0.25);
+    if (inArch(ctr)) continue;
+    idx.push(a, c, b, b, c, d); // faces tournées vers l'extérieur
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setIndex(idx); geo.computeVertexNormals();
+  // patch épousant la surface : f(a, b) -> [x, t] pour a, b dans [0, 1] ; uv = (a, b)
+  function patch(f, na, nb, off, mat, flip = false) {
+    const pp = [], uv = [], ii = [], p = new THREE.Vector3(), n = new THREE.Vector3();
+    for (let i = 0; i <= na; i++) for (let j = 0; j <= nb; j++) {
+      const [x, t] = f(i / na, j / nb);
+      P(x, t, p); N(x, t, n); p.addScaledVector(n, off);
+      pp.push(p.x, p.y, p.z); uv.push(i / na, j / nb);
+    }
+    for (let i = 0; i < na; i++) for (let j = 0; j < nb; j++) {
+      const a = i * (nb + 1) + j, b = a + 1, c = a + nb + 1, d = c + 1;
+      if (flip) ii.push(a, b, c, b, d, c); else ii.push(a, c, b, b, c, d);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pp, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    g.setIndex(ii); g.computeVertexNormals();
+    // les faces doivent regarder vers l'extérieur : on retourne le patch si sa normale moyenne pointe vers l'intérieur
+    const nn = g.attributes.normal, [x0, t0] = f(0.5, 0.5); N(x0, t0, n);
+    let dot = 0; for (let k = 0; k < nn.count; k++) dot += nn.getX(k) * n.x + nn.getY(k) * n.y + nn.getZ(k) * n.z;
+    if (dot < 0) { const arr = g.index.array; for (let k = 0; k < arr.length; k += 3) { const tmp = arr[k + 1]; arr[k + 1] = arr[k + 2]; arr[k + 2] = tmp; } g.computeVertexNormals(); }
+    const m = new THREE.Mesh(g, mat); m.receiveShadow = true;
+    return m;
+  }
+  // (x, t) du point de la face avant (end = 1) ou arrière (end = -1) situé en (z, y) vu de face :
+  // la section s'y resserre vers son centre ; on cherche par dichotomie le resserrement qui passe par le point
+  function endXT(end, z, y) {
+    const r = end > 0 ? S.rF : S.rR, p = end > 0 ? S.pF : S.pR, xOf = e => end > 0 ? S.x1 - r + r * e : S.x0 + r - r * e;
+    let lo = 0, hi = 1, zz = 0, yy = 0, n = S.nU, Mi = 0, hh = 1, W = 1;
+    for (let i = 0; i < 32; i++) {
+      const e = (lo + hi) / 2, x = xOf(e), T = top(x), B = bot(x); Mi = mid(x); W = hw(x);
+      const yc = (T + B) / 2 + (end > 0 ? S.noseY || 0 : S.tailY || 0);
+      const kz = Math.pow(1 - Math.pow(e, p), 1 / p), ky = Math.pow(1 - Math.pow(e, 6), 1 / 6);
+      zz = z / Math.max(kz, 1e-4); yy = yc + (y - yc) / Math.max(ky, 1e-4);
+      n = yy >= Mi ? S.nU : S.nL; hh = yy >= Mi ? T - Mi : Mi - B;
+      const inside = Math.pow(Math.abs(zz) / W, n) + Math.pow(Math.abs(yy - Mi) / hh, n) <= 1;
+      if (inside) lo = e; else hi = e;
+    }
+    const c = spow(zz / W, n / 2), sn = spow((yy - Mi) / hh, n / 2), th = Math.atan2(sn, c);
+    return [xOf((lo + hi) / 2), (th + Math.PI / 2) / (Math.PI * 2)];
+  }
+  const endMap = (end, fzy, na, nb, off, mat) => patch((a, b) => { const [z, y] = fzy(a, b); return endXT(end, z, y); }, na, nb, off, mat);
+  // bande sur le flanc entre deux hauteurs (side = 1 droite, -1 gauche)
+  // patch sur le flanc donné en (x, y) : fxy(a, b) -> [x, y]
+  const sideMap = (fxy, na, nb, off, mat, side) => patch((a, b) => { const [x, y] = fxy(a, b), t = sideT(x, y); return [x, side > 0 ? t : 1 - t]; }, na, nb, off, mat);
+  const sidePatch = (xa, xb, ya, yb, off, mat, side, na = 40, nb = 6) =>
+    patch((a, b) => { const x = xa + (xb - xa) * a, t = sideT(x, ya + (yb - ya) * b); return [x, side > 0 ? t : 1 - t]; }, na, nb, off, mat);
+  return { S, P, N, raw, sideT, yAt, geo, patch, sidePatch, sideMap, endMap, endXT, top, mid, bot, hw };
+}
+// Bulle vitrée : sections en arc (le haut rentre vers l'intérieur) posées sur la caisse, de la base du pare-brise
+// à celle de la lunette ; un seul maillage, trois matériaux selon la zone : vitres, montants et toit, joints.
+function makeGreenhouse(body, G) {
+  const top = spline(G.top), zb = spline(G.base), NX = 90, NU = 40, n = G.n || 3;
+  const pos = [], groups = [[], [], []], v = new THREE.Vector3(); // 0 vitre, 1 montants / toit, 2 joint noir
+  const xs = []; for (let i = 0; i <= NX; i++) xs.push(G.x0 + (G.x1 - G.x0) * i / NX);
+  const at = (x, u, out) => {
+    const w = zb(x), yb = body.yAt(x, w) - 0.012, h = Math.max(yb, top(x)), th = Math.PI * (1 - u), c = Math.cos(th), s = Math.sin(th);
+    return out.set(x, yb + (h - yb) * Math.pow(s, 2 / n), w * spow(c, 2 / n) * (1 - G.tumble * Math.pow(s, 2)));
+  };
+  xs.forEach(x => { for (let j = 0; j <= NU; j++) { at(x, j / NU, v); pos.push(v.x, v.y, v.z); } });
+  const zone = (x, u) => {
+    const e = Math.min(u, 1 - u); // 0 au bas des vitres, 0,5 au milieu du toit
+    if (e < 0.025) return 2;
+    if (e > 0.17 && e < 0.26) return 1;                                         // montants de pare-brise, arceaux de toit, montants arrière
+    if (e >= 0.26) return x > G.roof[0] && x < G.roof[1] && !G.glassRoof ? 1 : 0; // toit plein ou toit en verre
+    if (x < G.side[0] || x > G.side[1]) return 1;                               // custode (panneau aveugle derrière les vitres)
+    if (Math.abs(x - G.bPillar) < 0.045) return 1;                              // montant central
+    return 0;
+  };
+  for (let i = 0; i < NX; i++) for (let j = 0; j < NU; j++) {
+    const a = i * (NU + 1) + j, b = a + 1, c = a + NU + 1, d = c + 1;
+    groups[zone((xs[i] + xs[i + 1]) / 2, (j + 0.5) / NU)].push(a, b, c, b, d, c);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  const all = groups[0].concat(groups[1], groups[2]);
+  geo.setIndex(all);
+  geo.addGroup(0, groups[0].length, 0); geo.addGroup(groups[0].length, groups[1].length, 1); geo.addGroup(groups[0].length + groups[1].length, groups[2].length, 2);
+  geo.computeVertexNormals();
+  // faces vers l'extérieur : sinon on inverse l'ordre des triangles
+  const nrm = geo.attributes.normal, k = Math.floor(NX / 2) * (NU + 1) + Math.floor(NU / 2);
+  if (nrm.getY(k) < 0) { const arr = geo.index.array; for (let q = 0; q < arr.length; q += 3) { const tmp = arr[q + 1]; arr[q + 1] = arr[q + 2]; arr[q + 2] = tmp; } geo.computeVertexNormals(); }
+  const m = new THREE.Mesh(geo, [M.glass, M.roof, M.trim]);
+  m.renderOrder = 2; m.castShadow = true;
+  return { mesh: m, at, top, zb };
+}
+// doublure noire d'un passage de roue (demi-cylindre, de l'intérieur du passage jusqu'au flanc)
+const linerMat = new THREE.MeshStandardMaterial({ color: 0x0b0b0c, roughness: .9, metalness: 0, side: THREE.DoubleSide });
+function archLiners(body, parent) {
+  body.S.arches.forEach(a => {
+    const zOut = body.hw(a.x) + a.flare * 0.5 - 0.01, len = zOut - body.S.zIn + 0.02;
+    [-1, 1].forEach(sd => {
+      const g = new THREE.CylinderGeometry(a.r - 0.004, a.r - 0.004, len, 32, 1, true, Math.PI / 2 - 0.08, Math.PI + 0.16); // moitié haute
+      g.rotateX(Math.PI / 2);
+      const m = new THREE.Mesh(g, linerMat);
+      m.position.set(a.x, a.y, sd * (body.S.zIn - 0.01 + len / 2)); m.receiveShadow = true;
+      parent.add(m);
+      const back = new THREE.Mesh(new THREE.CircleGeometry(a.r, 32, 0, Math.PI), linerMat); // fond du passage
+      back.position.set(a.x, a.y, sd * (body.S.zIn - 0.01)); parent.add(back);
+    });
+  });
+}
+// rétroviseur : coque profilée (couleur du toit) sur un bras, miroir tourné vers l'arrière
+function sideMirror(parent, x, y, z, sd) {
+  const shell = new THREE.Mesh(new THREE.SphereGeometry(0.1, 24, 14), M.roof);
+  shell.scale.set(0.85, 0.55, 1.05); shell.position.set(x, y, z); shell.castShadow = true; parent.add(shell);
+  const arm = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.025, 0.12), M.trim);
+  arm.position.set(x + 0.01, y - 0.03, z - sd * 0.1); parent.add(arm);
+  const glass = new THREE.Mesh(new THREE.CircleGeometry(0.085, 24), M.chrome);
+  glass.scale.set(1, 0.6, 1); glass.position.set(x - 0.075, y, z); glass.rotation.y = -Math.PI / 2; parent.add(glass);
+}
 function extrude(shape, width, bevel, mat, curve = 24) {
   const depth = width - 2 * bevel.t;
   const g = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: true, bevelThickness: bevel.t, bevelSize: bevel.s, bevelSegments: bevel.n || 6, curveSegments: curve });
@@ -784,63 +992,7 @@ function extrude(shape, width, bevel, mat, curve = 24) {
   m.castShadow = true; m.receiveShadow = true;
   return m;
 }
-const ARCH_R = 0.56, WHEEL_Y = 0.36, FRONT_X = 1.42, REAR_X = -1.38;
-
-// Profil latéral de la caisse (vu de côté, l'avant vers +x)
-const bodyShape = new THREE.Shape();
-bodyShape.moveTo(2.18, 0.30);
-bodyShape.quadraticCurveTo(2.32, 0.34, 2.30, 0.50);
-bodyShape.quadraticCurveTo(2.27, 0.62, 2.08, 0.67);
-bodyShape.quadraticCurveTo(1.60, 0.78, 1.06, 0.86);
-bodyShape.lineTo(-1.40, 0.90);
-bodyShape.quadraticCurveTo(-1.95, 0.93, -2.14, 0.94);
-bodyShape.quadraticCurveTo(-2.26, 0.92, -2.26, 0.78);
-bodyShape.lineTo(-2.24, 0.44);
-bodyShape.quadraticCurveTo(-2.22, 0.30, -2.08, 0.28);
-bodyShape.lineTo(REAR_X - ARCH_R, 0.28);
-bodyShape.absarc(REAR_X, WHEEL_Y, ARCH_R, Math.PI, 0, true);
-bodyShape.lineTo(FRONT_X - ARCH_R, 0.28);
-bodyShape.absarc(FRONT_X, WHEEL_Y, ARCH_R, Math.PI, 0, true);
-bodyShape.lineTo(2.18, 0.30);
-const body = extrude(bodyShape, W, { t: 0.14, s: 0.10, n: 7 }, M.paint, 32);
-car.add(body);
-
-// Habitacle vitré
-const cabin = new THREE.CurvePath();
-cabin.add(new THREE.QuadraticBezierCurve(new THREE.Vector2(1.10, 0.88), new THREE.Vector2(0.65, 1.10), new THREE.Vector2(0.20, 1.20)));
-cabin.add(new THREE.QuadraticBezierCurve(new THREE.Vector2(0.20, 1.20), new THREE.Vector2(-0.40, 1.27), new THREE.Vector2(-0.82, 1.20)));
-cabin.add(new THREE.QuadraticBezierCurve(new THREE.Vector2(-0.82, 1.20), new THREE.Vector2(-1.30, 1.06), new THREE.Vector2(-1.72, 0.92)));
-const cabinPts = cabin.getPoints(30);
-const glassShape = new THREE.Shape(cabinPts.concat([new THREE.Vector2(-1.72, 0.86), new THREE.Vector2(1.10, 0.84)]));
-const glassMesh = extrude(glassShape, 1.46, { t: 0.07, s: 0.05, n: 5 }, M.glass);
-glassMesh.castShadow = false;
-glassMesh.renderOrder = 2;
-car.add(glassMesh);
-
-// Toit (panneau posé sur le vitrage)
-const roofTop = cabinPts.filter(p => p.x < 0.36 && p.x > -0.95);
-const roofShape = new THREE.Shape(roofTop.map(p => new THREE.Vector2(p.x, p.y + 0.075)).concat(roofTop.slice().reverse().map(p => new THREE.Vector2(p.x, p.y + 0.03))));
-const roofMesh = extrude(roofShape, 1.42, { t: 0.03, s: 0.02, n: 3 }, M.roof);
-car.add(roofMesh);
-
-// Montants de pare-brise et lunette (peints comme le toit)
-function pillar(x1, y1, x2, y2, z) {
-  const len = Math.hypot(x2 - x1, y2 - y1);
-  const m = new THREE.Mesh(new THREE.BoxGeometry(len, 0.05, 0.06), M.roof);
-  m.position.set((x1 + x2) / 2, (y1 + y2) / 2, z);
-  m.rotation.z = Math.atan2(y2 - y1, x2 - x1);
-  m.castShadow = true;
-  return m;
-}
-// pièces masquées dans la vue « Habitacle » de l'atelier (écorché : toit et vitres retirés pour voir l'intérieur)
-const CUTAWAY = [glassMesh, roofMesh];
-[-1, 1].forEach(s => {
-  const front = pillar(1.12, 0.92, 0.30, 1.23, s * 0.74), rear = pillar(-0.86, 1.24, -1.70, 0.96, s * 0.74);
-  car.add(front, rear);
-  CUTAWAY.push(front, rear);
-});
-
-// Bas de caisse, lame avant, diffuseur, calandre
+const ARCH_R = 0.43, WHEEL_Y = 0.36, FRONT_X = 1.42, REAR_X = -1.38;
 const add = (geo, mat, x, y, z, rx = 0, ry = 0, rz = 0) => {
   const m = new THREE.Mesh(geo, mat);
   m.position.set(x, y, z); m.rotation.set(rx, ry, rz);
@@ -848,33 +1000,70 @@ const add = (geo, mat, x, y, z, rx = 0, ry = 0, rz = 0) => {
   car.add(m);
   return m;
 };
-add(new THREE.BoxGeometry(3.9, 0.14, 1.62), M.trim, 0, 0.27, 0);
-add(new THREE.BoxGeometry(0.22, 0.025, 1.70), M.carbon, 2.30, 0.20, 0);
-[-1, 1].forEach(s => add(new THREE.BoxGeometry(1.86, 0.09, 0.07), M.carbon, 0.02, 0.22, s * 0.94));
-add(new THREE.BoxGeometry(0.34, 0.14, 1.34), M.trim, -2.24, 0.27, 0);
-for (let i = -2; i <= 2; i++) add(new THREE.BoxGeometry(0.30, 0.12, 0.02), M.carbon, -2.28, 0.27, i * 0.26);
-add(new THREE.BoxGeometry(0.06, 0.13, 1.0), M.trim, 2.385, 0.44, 0);
-[-1, 1].forEach(s => add(new THREE.BoxGeometry(0.05, 0.16, 0.26), M.trim, 2.36, 0.40, s * 0.68));
+// Profil du haut de la bulle vitrée (le ciel de toit de l'intérieur le suit aussi)
+const cabin = new THREE.CurvePath();
+cabin.add(new THREE.QuadraticBezierCurve(new THREE.Vector2(1.10, 0.88), new THREE.Vector2(0.65, 1.10), new THREE.Vector2(0.20, 1.20)));
+cabin.add(new THREE.QuadraticBezierCurve(new THREE.Vector2(0.20, 1.20), new THREE.Vector2(-0.40, 1.27), new THREE.Vector2(-0.82, 1.20)));
+cabin.add(new THREE.QuadraticBezierCurve(new THREE.Vector2(-0.82, 1.20), new THREE.Vector2(-1.30, 1.06), new THREE.Vector2(-1.72, 0.92)));
+const cabinPts = cabin.getPoints(30);
+// points [x, y] croissants et sans doublons (les jonctions de courbes répètent un point), prolongés sous la caisse
+const profileOf = (pts, before, after) => {
+  const out = [before];
+  pts.map(p => [p.x, p.y]).sort((a, b) => a[0] - b[0]).forEach(p => { if (p[0] - out[out.length - 1][0] > 1e-3) out.push(p); });
+  out.push(after);
+  return out;
+};
 
-// Optiques
-const heads = [];
-[-1, 1].forEach(s => {
-  heads.push(add(new THREE.BoxGeometry(0.30, 0.035, 0.46), M.head, 2.25, 0.665, s * 0.56, 0, s * -0.12, -0.32));
+/* ---------- Coupé GT-1 ---------- */
+const GT = makeBody({
+  x0: -2.27, x1: 2.33, rR: 0.26, rF: 0.42, pR: 4, pF: 2.6, nU: 3.2, nL: 5, zIn: 0.6, noseY: -0.04,
+  bot: [[-2.27, 0.36], [-1.95, 0.29], [-1.2, 0.27], [1.9, 0.26], [2.33, 0.29]],
+  mid: [[-2.27, 0.66], [-1.5, 0.64], [0, 0.62], [1.4, 0.6], [2.0, 0.54], [2.33, 0.46]],
+  top: [[-2.27, 0.92], [-2.0, 0.96], [-1.4, 0.95], [-0.6, 0.94], [0.6, 0.92], [1.1, 0.86], [1.6, 0.78], [2.0, 0.69], [2.33, 0.58]],
+  hw: [[-2.27, 0.86], [-1.9, 0.91], [-1.3, 0.92], [-0.6, 0.88], [0.2, 0.87], [0.9, 0.88], [1.5, 0.9], [2.0, 0.87], [2.33, 0.78]],
+  arches: [{ x: FRONT_X, y: WHEEL_Y, r: ARCH_R, flare: 0.04, rise: 0.09, spread: 0.55 }, { x: REAR_X, y: WHEEL_Y, r: ARCH_R, flare: 0.07, rise: 0.06, spread: 0.65 }],
 });
-add(new THREE.BoxGeometry(0.03, 0.045, 1.64), M.tail, -2.375, 0.86, 0);
-[-1, 1].forEach(s => add(new THREE.BoxGeometry(0.03, 0.09, 0.22), M.tail, -2.375, 0.80, s * 0.74));
-
-// Échappements
-[-1, 1].forEach(s => {
-  const ex = add(new THREE.CylinderGeometry(0.055, 0.055, 0.16, 24, 1, true), M.chrome, -2.38, 0.30, s * 0.34, 0, 0, Math.PI / 2);
-  ex.material = M.chrome;
-  add(new THREE.CircleGeometry(0.045, 20), M.trim, -2.42, 0.30, s * 0.34, 0, -Math.PI / 2, 0);
+const gtBody = new THREE.Mesh(GT.geo, M.paint); gtBody.castShadow = gtBody.receiveShadow = true; car.add(gtBody);
+archLiners(GT, car);
+const gtGreen = makeGreenhouse(GT, {
+  x0: -1.98, x1: 1.34, top: profileOf(cabinPts, [-1.98, 0.8], [1.34, 0.76]), base: [[-2, 0.7], [-1, 0.74], [0.4, 0.74], [1.34, 0.7]],
+  tumble: 0.1, n: 5, roof: [-0.95, 0.24], side: [-1.22, 1.2], bPillar: -0.66,
 });
-
-// Rétroviseurs
+car.add(gtGreen.mesh);
+// pièces masquées dans la vue « Habitacle » de l'atelier (écorché : toit et vitres retirés pour voir l'intérieur)
+const CUTAWAY = [gtGreen.mesh];
+(() => {
+  const B = GT, S = B.S, strip = (x0, x1, t0, t1, off, mat, na = 24, nb = 4) => [1, -1].map(sd =>
+    car.add(B.patch((a, b) => [x0 + (x1 - x0) * a, sd > 0 ? t0 + (t1 - t0) * b : 1 - (t0 + (t1 - t0) * b)], na, nb, off, mat)));
+  // phares : boîtier sombre et lame LED effilés, qui remontent vers l'aile
+  [1, -1].forEach(sd => {
+    const f = (a, b, w) => { const x = S.x1 - 0.36 + a * 0.3, t = 0.30 + a * 0.06 + (b - 0.5) * w; return [x, sd > 0 ? t : 1 - t]; };
+    car.add(B.patch((a, b) => f(a, b, 0.05), 24, 4, 0.003, M.trim));
+    car.add(B.patch((a, b) => f(0.08 + a * 0.84, b, 0.012), 24, 2, 0.006, M.head));
+  });
+  // feux arrière : bandeau sur toute la largeur de la face arrière, sous l'arête du coffre
+  car.add(B.endMap(-1, (a, b) => [(a - 0.5) * 1.62, 0.78 + b * 0.07], 60, 3, 0.004, M.trim));
+  car.add(B.endMap(-1, (a, b) => [(a - 0.5) * 1.56, 0.805 + b * 0.02], 60, 2, 0.008, M.tail));
+  // bouclier avant : grande prise d'air basse ; arrière : diffuseur sombre sous la plaque
+  car.add(B.endMap(1, (a, b) => [(a - 0.5) * 1.2, 0.3 + b * 0.13], 40, 4, 0.004, M.trim));
+  strip(S.x1 - 0.34, S.x1 - 0.12, 0.17, 0.215, 0.003, M.trim, 12, 4);
+  car.add(B.endMap(-1, (a, b) => [(a - 0.5) * 1.5, 0.37 + b * 0.12], 40, 4, 0.004, M.trim));
+  // bas de caisse en carbone, joints des portières, poignées
+  [1, -1].forEach(sd => {
+    const y0 = S.bot[2][1];
+    car.add(B.sidePatch(REAR_X + ARCH_R + 0.04, FRONT_X - ARCH_R - 0.04, y0 + 0.01, y0 + 0.085, 0.004, M.carbon, sd, 40, 4));
+    [0.98, -0.72].forEach(x => car.add(B.sidePatch(x - 0.004, x + 0.004, 0.36, 0.86, 0.002, M.trim, sd, 2, 16)));
+    car.add(B.sidePatch(-0.62, -0.46, 0.79, 0.808, 0.004, M.chrome, sd, 6, 2));
+    car.add(B.sidePatch(-1.1, -0.86, 0.55, 0.7, 0.003, M.trim, sd, 10, 6)); // prise d'air latérale (moteur central arrière)
+  });
+})();
+// lame avant, diffuseur (ailettes), échappements, rétroviseurs
+add(new THREE.BoxGeometry(0.12, 0.018, 1.4), M.carbon, GT.S.x1 - 0.2, 0.25, 0);
+for (let i = -2; i <= 2; i++) add(new THREE.BoxGeometry(0.28, 0.08, 0.012), M.carbon, GT.S.x0 + 0.12, 0.33, i * 0.24);
 [-1, 1].forEach(s => {
-  add(new THREE.BoxGeometry(0.06, 0.035, 0.12), M.trim, 0.98, 0.98, s * 0.90);
-  add(new THREE.BoxGeometry(0.15, 0.09, 0.13), M.roof, 0.96, 1.01, s * 0.99);
+  add(new THREE.CylinderGeometry(0.05, 0.05, 0.14, 24, 1, true), M.chrome, GT.S.x0 + 0.04, 0.36, s * 0.38, 0, 0, Math.PI / 2);
+  add(new THREE.CircleGeometry(0.042, 20), M.trim, GT.S.x0 - 0.02, 0.36, s * 0.38, 0, -Math.PI / 2, 0);
+  sideMirror(car, 0.92, 0.95, s * (GT.hw(0.92) + 0.06), s);
 });
 
 /* ---------- Modèles : coupé GT-1 (gtGroup) et SUV Volt (suvGroup, plus bas) ----------
@@ -974,6 +1163,7 @@ const TUBS = {
   gt: { x0: -0.80, x1: 0.82, z: 0.74, y: FLOOR, top: 0.968 },
   volt: { x0: -0.85, x1: 0.92, z: 0.74, y: FLOOR + 0.12, top: 1.105 }, // SUV : plancher et ceinture plus hauts
 };
+TUBS.gt.top = GT.yAt(0, TUBS.gt.z) - 0.005;
 const tubPlanes = t => [
   new THREE.Plane(new THREE.Vector3(-1, 0, 0), t.x0), new THREE.Plane(new THREE.Vector3(1, 0, 0), -t.x1),
   new THREE.Plane(new THREE.Vector3(0, 0, -1), -t.z), new THREE.Plane(new THREE.Vector3(0, 0, 1), -t.z),
@@ -1031,7 +1221,7 @@ buildShell(TUBS.gt, gtGroup);
   // ciel de toit : jusqu'au haut du pare-brise seulement (plus en avant, il descendrait devant les yeux)
   const top = cabinPts.filter(p => p.x < 0.28 && p.x > -1.1);
   const hl = new THREE.Shape(top.map(p => new THREE.Vector2(p.x, p.y - 0.012)).concat(top.slice().reverse().map(p => new THREE.Vector2(p.x, p.y - 0.03))));
-  const hg = new THREE.ExtrudeGeometry(hl, { depth: 1.34, bevelEnabled: false }); hg.translate(0, 0, -0.67);
+  const hg = new THREE.ExtrudeGeometry(hl, { depth: 1.0, bevelEnabled: false }); hg.translate(0, 0, -0.5);
   const headliner = new THREE.Mesh(hg, M.headliner); gtGroup.add(headliner); CUTAWAY.push(headliner);
   soft(0.025, 0.045, 0.18, M.trim, 0.28, 1.16, 0, 0, 0.01, gtGroup);                     // rétroviseur intérieur
   const mirror = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.034), M.chrome); mirror.position.set(0.266, 1.16, 0); mirror.rotation.y = -Math.PI / 2; gtGroup.add(mirror);
@@ -1112,14 +1302,15 @@ function applyInterior() {
   M.insert.needsUpdate = true;
 }
 
-// Aileron
+// Aileron ; le becquet est une lèvre en carbone posée sur l'arête du coffre (géométrie calculée une fois)
+const LIP_GEO = GT.patch((a, b) => [GT.S.x0 + 0.1 + b * 0.16, 0.37 + a * 0.26], 40, 4, 0.012, null).geometry;
 const wingGroup = new THREE.Group();
 gtGroup.add(wingGroup);
 // target / type : par défaut l'aileron de la voiture configurée ; la circulation s'en sert pour ses propres voitures
 function buildWing(target = wingGroup, type = C.wing) {
   target.clear();
   const mk = (geo, mat, x, y, z, rz = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.z = rz; m.castShadow = true; target.add(m); };
-  if (type === 'lip') mk(new THREE.BoxGeometry(0.22, 0.04, 1.78), M.carbon, -2.24, 1.06, 0, 0.18);
+  if (type === 'lip') { const m = new THREE.Mesh(LIP_GEO, M.carbon); m.castShadow = true; target.add(m); } // lèvre qui épouse l'arête du coffre
   if (type === 'gt') {
     mk(new THREE.BoxGeometry(0.40, 0.035, 1.84), M.carbon, -1.98, 1.36, 0, 0.1);
     [-1, 1].forEach(s => {
@@ -1131,15 +1322,11 @@ function buildWing(target = wingGroup, type = C.wing) {
 }
 
 /* ---------- SUV « Volt » (crossover électrique) ----------
-   Même principe que le coupé : un profil latéral extrudé, puis déformé (flancs qui rentrent vers le haut,
-   nez et poupe pincés) ; bulle vitrée teintée façon toit en verre, bandeaux LED avant et arrière. */
+   Même construction en volume que le coupé : caisse haute, capot court et plongeant, toit fuyant ;
+   toit en verre teinté, bandeaux LED avant et arrière, protections noires autour des roues et en bas de caisse. */
 const suvGroup = new THREE.Group(); suvGroup.visible = false; car.add(suvGroup);
-const VOLT = { W: 1.94, FX: 1.47, RX: -1.47, ARCH: 0.56, AY: 0.42 };
+const VOLT = { W: 1.94, FX: 1.47, RX: -1.47, ARCH: 0.5, AY: 0.42 };
 const v2 = (x, y) => new THREE.Vector2(x, y);
-// facteur appliqué à z : rentrée des flancs au-dessus de la ceinture, pincement aux extrémités
-const voltSquash = (x, y) => (1 - 0.10 * Math.pow(Math.max(0, y - 0.75) / 0.38, 2))
-  * (1 - (x > 1.8 ? 0.18 * Math.pow((x - 1.8) / 0.65, 2) : x < -1.85 ? 0.12 * Math.pow((-1.85 - x) / 0.6, 2) : 0));
-const ghSquash = (x, y) => (1 - 0.2 * Math.min(1.2, Math.max(0, (y - 1.05) / 0.45))) * (x < -1.6 ? 1 - 0.10 * Math.pow((-1.6 - x) / 0.66, 2) : 1);
 // normales lissées entre facettes voisines (au-delà de ~45° l'arête reste vive)
 function smoothNormals(geo, crease = 0.8) {
   const pos = geo.attributes.position, n = pos.count, fn = new Float32Array(n * 3), groups = new Map();
@@ -1163,124 +1350,85 @@ function smoothNormals(geo, crease = 0.8) {
   }));
   geo.setAttribute('normal', new THREE.BufferAttribute(out, 3));
 }
-function squashGeo(geo, f) {
-  const pos = geo.attributes.position;
-  for (let i = 0; i < pos.count; i++) pos.setZ(i, pos.getZ(i) * f(pos.getX(i), pos.getY(i)));
-  smoothNormals(geo);
-}
 const addTo = (parent, geo, mat, x, y, z, rx = 0, ry = 0, rz = 0) => {
   const m = new THREE.Mesh(geo, mat);
   m.position.set(x, y, z); m.rotation.set(rx, ry, rz);
   m.castShadow = true; m.receiveShadow = true;
   parent.add(m); return m;
 };
-const tubeAlong = (pts, r, mat) => {
-  const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), Math.max(8, pts.length * 3), r, 6, false), mat);
-  m.castShadow = true; suvGroup.add(m); return m;
-};
+const VB = makeBody({
+  x0: -2.46, x1: 2.47, rR: 0.3, rF: 0.46, pR: 4, pF: 2.8, nU: 3.4, nL: 6, zIn: 0.58, noseY: -0.02,
+  bot: [[-2.46, 0.44], [-2.15, 0.34], [-1.4, 0.32], [1.6, 0.32], [2.2, 0.35], [2.47, 0.4]],
+  mid: [[-2.46, 0.8], [-1.5, 0.78], [0, 0.76], [1.5, 0.74], [2.47, 0.66]],
+  top: [[-2.46, 1.04], [-2.2, 1.1], [-1.5, 1.1], [0, 1.09], [1.2, 1.04], [1.7, 0.97], [2.15, 0.88], [2.47, 0.76]],
+  hw: [[-2.46, 0.84], [-2.0, 0.94], [-1.4, 0.95], [-0.6, 0.93], [0.3, 0.93], [1.0, 0.93], [1.6, 0.94], [2.1, 0.9], [2.47, 0.8]],
+  arches: [{ x: VOLT.FX, y: VOLT.AY, r: VOLT.ARCH, flare: 0.03, rise: 0.05, spread: 0.6 }, { x: VOLT.RX, y: VOLT.AY, r: VOLT.ARCH, flare: 0.04, rise: 0.05, spread: 0.6 }],
+});
 (() => {
-  const { FX, RX, ARCH, AY } = VOLT;
-  // Caisse : capot plongeant, ceinture haute et presque droite, poupe courte
-  const s = new THREE.Shape();
-  s.moveTo(2.30, 0.30);
-  s.quadraticCurveTo(2.44, 0.31, 2.45, 0.50);
-  s.quadraticCurveTo(2.46, 0.68, 2.30, 0.76);
-  s.quadraticCurveTo(1.80, 0.93, 1.25, 1.00);
-  s.lineTo(-1.50, 1.07);
-  s.quadraticCurveTo(-2.20, 1.09, -2.36, 1.00);
-  s.quadraticCurveTo(-2.44, 0.95, -2.44, 0.80);
-  s.lineTo(-2.42, 0.45);
-  s.quadraticCurveTo(-2.40, 0.30, -2.20, 0.30);
-  s.lineTo(RX - ARCH, 0.30); s.absarc(RX, AY, ARCH, Math.PI, 0, true); s.lineTo(RX + ARCH, 0.30);
-  s.lineTo(FX - ARCH, 0.30); s.absarc(FX, AY, ARCH, Math.PI, 0, true); s.lineTo(FX + ARCH, 0.30);
-  s.lineTo(2.30, 0.30);
-  const body = extrude(s, VOLT.W, { t: 0.12, s: 0.07, n: 6 }, M.paint, 28);
-  squashGeo(body.geometry, voltSquash);
-  suvGroup.add(body);
-
-  // Bulle vitrée (pare-brise, toit en verre, lunette en pente douce)
+  const B = VB, S = B.S, P = p => suvGroup.add(p);
+  const body = new THREE.Mesh(B.geo, M.paint); body.castShadow = body.receiveShadow = true; suvGroup.add(body);
+  archLiners(B, suvGroup);
+  // bulle : pare-brise, toit en verre (cadre noir), lunette en pente douce
   const top = new THREE.CurvePath();
   top.add(new THREE.QuadraticBezierCurve(v2(1.30, 1.02), v2(0.75, 1.32), v2(0.20, 1.53)));
   top.add(new THREE.QuadraticBezierCurve(v2(0.20, 1.53), v2(-0.50, 1.63), v2(-1.25, 1.56)));
   top.add(new THREE.QuadraticBezierCurve(v2(-1.25, 1.56), v2(-1.92, 1.44), v2(-2.26, 1.12)));
-  const pts = top.getPoints(24);
-  const glass = extrude(new THREE.Shape(pts.concat([v2(-2.26, 1.02), v2(1.30, 1.02)])), 1.62, { t: 0.06, s: 0.04, n: 4 }, M.glass);
-  squashGeo(glass.geometry, ghSquash);
-  glass.castShadow = false; glass.renderOrder = 2;
-  suvGroup.add(glass); CUTAWAY.push(glass);
-  const roofY = x => { for (let i = 1; i < pts.length; i++) if (pts[i].x <= x) { const p = pts[i - 1], q = pts[i], t = (x - p.x) / (q.x - p.x || 1); return p.y + (q.y - p.y) * t; } return 1.1; };
-
-  // Encadrement noir des vitres (montants, arceau de toit, ceinture) : suit l'option « Toit et rétroviseurs »
-  [-1, 1].forEach(sd => {
-    const zAt = (x, y, o = 0) => sd * (0.79 * ghSquash(x, y) + o);
-    const frame = [];
-    for (let i = 0; i < pts.length; i++) {
-      const p = pts[i], q = pts[Math.min(pts.length - 1, i + 1)], r = pts[Math.max(0, i - 1)];
-      if (p.y < 1.10) continue;
-      const tx = q.x - r.x, ty = q.y - r.y, l = Math.hypot(tx, ty) || 1;
-      const x = p.x + ty / l * 0.02, y = p.y - tx / l * 0.02;
-      frame.push(new THREE.Vector3(x, y, zAt(x, y)));
-    }
-    CUTAWAY.push(tubeAlong(frame, 0.03, M.roof));
-    const belt = []; for (let x = 1.12; x >= -2.16; x -= 0.24) belt.push(new THREE.Vector3(x, 1.115, zAt(x, 1.115, 0.012)));
-    tubeAlong(belt, 0.016, M.trim);
-    const bTop = roofY(-0.12) - 0.01;
-    CUTAWAY.push(tubeAlong([new THREE.Vector3(-0.12, 1.11, zAt(-0.12, 1.11, 0.01)), new THREE.Vector3(-0.12, (1.11 + bTop) / 2, zAt(-0.12, (1.11 + bTop) / 2, 0.01)), new THREE.Vector3(-0.12, bTop, zAt(-0.12, bTop, 0.01))], 0.036, M.roof));
+  const gh = makeGreenhouse(B, {
+    x0: -2.38, x1: 1.46, top: profileOf(top.getPoints(24), [-2.38, 1.0], [1.46, 0.98]), base: [[-2.4, 0.74], [-1.8, 0.8], [0.6, 0.8], [1.46, 0.76]],
+    tumble: 0.1, n: 5, roof: [-1.35, 0.22], side: [-2.0, 1.28], bPillar: -0.12, glassRoof: true,
   });
+  suvGroup.add(gh.mesh); CUTAWAY.push(gh.mesh);
 
-  // Signature lumineuse : bandeau LED sur toute la largeur, optiques effilées aux extrémités
-  addTo(suvGroup, new THREE.BoxGeometry(0.03, 0.055, 1.36), M.trim, 2.476, 0.668, 0, 0, 0, 0.46).castShadow = false; // bandeau noir qui porte le LED
-  addTo(suvGroup, new THREE.BoxGeometry(0.03, 0.018, 1.24), M.head, 2.484, 0.672, 0, 0, 0, 0.46).castShadow = false;
-  [-1, 1].forEach(sd => addTo(suvGroup, new THREE.BoxGeometry(0.03, 0.045, 0.26), M.head, 2.462, 0.66, sd * 0.60, 0, sd * -0.30, 0.46).castShadow = false);
-  addTo(suvGroup, new THREE.BoxGeometry(0.03, 0.028, 1.36), M.tail, -2.500, 0.89, 0, 0, 0, -0.15).castShadow = false;
-  [-1, 1].forEach(sd => addTo(suvGroup, new THREE.BoxGeometry(0.03, 0.07, 0.26), M.tail, -2.49, 0.865, sd * 0.62, 0, sd * 0.25, -0.15).castShadow = false);
-
-  // Bouclier : prise d'air basse, lame, diffuseur, soubassement
-  addTo(suvGroup, new THREE.BoxGeometry(0.06, 0.10, 1.00), M.trim, 2.47, 0.40, 0);
-  addTo(suvGroup, new THREE.BoxGeometry(0.14, 0.02, 1.50), M.trim, 2.38, 0.24, 0);
-  addTo(suvGroup, new THREE.BoxGeometry(0.10, 0.12, 1.30), M.trim, -2.475, 0.34, 0);
-  addTo(suvGroup, new THREE.BoxGeometry(4.3, 0.12, 1.28), M.trim, 0, 0.27, 0);
-
-  // Protections noires : passages de roue et bas de caisse
-  [-1, 1].forEach(sd => {
-    [FX, RX].forEach(x => {
-      const flare = addTo(suvGroup, new THREE.TorusGeometry(0.585, 0.05, 6, 28, Math.PI), M.trim, x, AY, sd * 0.952);
-      flare.scale.z = 0.7;
-      [-1, 1].forEach(e => addTo(suvGroup, new THREE.BoxGeometry(0.10, 0.12, 0.035), M.trim, x + e * 0.585, 0.36, sd * 0.955));
-    });
-    addTo(suvGroup, new THREE.BoxGeometry(1.80, 0.15, 0.04), M.trim, 0, 0.37, sd * 0.965);
-  });
-
-  // Rétroviseurs (coques couleur caisse), poignées affleurantes, découpes des portières
-  [-1, 1].forEach(sd => {
-    addTo(suvGroup, new THREE.BoxGeometry(0.10, 0.03, 0.12), M.trim, 1.14, 1.10, sd * 0.90);
-    const shellM = addTo(suvGroup, new THREE.SphereGeometry(0.1, 20, 12), M.paint, 1.10, 1.14, sd * 1.02);
-    shellM.scale.set(0.9, 0.55, 1.0);
-    addTo(suvGroup, new THREE.BoxGeometry(0.004, 0.07, 0.15), M.chrome, 1.012, 1.14, sd * 1.03).castShadow = false;
-    const side = (x, y, o = 0.001) => sd * (VOLT.W / 2 * voltSquash(x, y) + o);
-    [0.38, -0.62].forEach(x => addTo(suvGroup, new THREE.BoxGeometry(0.16, 0.022, 0.008), M.trim, x, 0.93, side(x, 0.93, 0.002), -sd * 0.24, 0, 0).castShadow = false);
-    const seam = path => { const m = tubeAlong(path.map(([x, y]) => new THREE.Vector3(x, y, side(x, y))), 0.0035, M.trim); m.castShadow = false; };
-    seam([[0.84, 0.44], [0.84, 0.75], [0.85, 1.06]]);
-    seam([[-0.10, 0.44], [-0.10, 0.75], [-0.10, 1.07]]);
-    seam([[-0.84, 0.44], [-0.84, 0.78], [-0.95, 0.95], [-1.10, 1.07]]);
+  // signature lumineuse : bandeau LED avant sur toute la largeur, feux arrière en bandeau
+  P(B.patch((a, b) => [S.x1 - 0.17 + b * 0.05, 0.32 + a * 0.36], 48, 3, 0.003, M.trim));
+  P(B.patch((a, b) => [S.x1 - 0.155 + b * 0.012, 0.325 + a * 0.35], 48, 2, 0.006, M.head));
+  P(B.endMap(-1, (a, b) => [(a - 0.5) * 1.66, 0.9 + b * 0.07], 60, 3, 0.004, M.trim));
+  P(B.endMap(-1, (a, b) => [(a - 0.5) * 1.6, 0.925 + b * 0.022], 60, 2, 0.008, M.tail));
+  // bouclier : prise d'air basse et soubassement sombres
+  P(B.patch((a, b) => [S.x1 - 0.22 + b * 0.21, -0.12 + a * 0.24], 30, 6, 0.003, M.trim));
+  P(B.endMap(-1, (a, b) => [(a - 0.5) * 1.5, 0.45 + b * 0.14], 40, 4, 0.004, M.trim));
+  // protections noires : passages de roue et bas de caisse ; joints des portières, poignées affleurantes
+  [1, -1].forEach(sd => {
+    [VOLT.FX, VOLT.RX].forEach(x => P(B.sideMap((a, b) => {
+      const ph = -0.12 + a * (Math.PI + 0.24), r = VOLT.ARCH + 0.004 + b * 0.075;
+      return [x + Math.cos(ph) * r, VOLT.AY + Math.sin(ph) * r];
+    }, 40, 3, 0.006, M.trim, sd)));
+    P(B.sidePatch(VOLT.RX + VOLT.ARCH + 0.02, VOLT.FX - VOLT.ARCH - 0.02, 0.34, 0.5, 0.005, M.trim, sd, 40, 4));
+    [0.86, -0.1, -0.98].forEach(x => P(B.sidePatch(x - 0.004, x + 0.004, 0.5, 1.02, 0.002, M.trim, sd, 2, 16)));
+    [0.4, -0.6].forEach(x => P(B.sidePatch(x - 0.08, x + 0.08, 0.93, 0.945, 0.004, M.trim, sd, 6, 2)));
+    sideMirror(suvGroup, 1.12, 1.12, sd * (B.hw(1.12) + 0.07), sd);
   });
 
   // Habitacle du SUV : baignoire plus haute, cache sombre à la base du pare-brise, banquette arrière
+  TUBS.volt.top = B.yAt(0, TUBS.volt.z) - 0.005;
   buildShell(TUBS.volt, suvGroup);
   const cowl = addTo(suvGroup, new THREE.PlaneGeometry(0.28, 1.50), M.dash, 1.06, 1.095, 0, -Math.PI / 2, 0); cowl.castShadow = false;
-  [-1, 1].forEach(sd => { const sill = addTo(suvGroup, new THREE.PlaneGeometry(TUBS.volt.x1 - TUBS.volt.x0, 0.09), M.dash, (TUBS.volt.x0 + TUBS.volt.x1) / 2, TUBS.volt.top + 0.004, sd * 0.785, -Math.PI / 2, 0, 0); sill.castShadow = false; });
-  const deck = addTo(suvGroup, new THREE.PlaneGeometry(2.24 + TUBS.volt.x0, 1.56), M.dash, (TUBS.volt.x0 - 2.24) / 2, 1.14, 0, -Math.PI / 2, 0); deck.castShadow = false;
+  const deck = addTo(suvGroup, new THREE.PlaneGeometry(2.24 + TUBS.volt.x0, 1.5), M.dash, (TUBS.volt.x0 - 2.24) / 2, 1.12, 0, -Math.PI / 2, 0); deck.castShadow = false;
   soft(0.42, 0.09, 1.36, M.seatMain, -1.18, 1.185, 0, 0, 0.03, suvGroup);
   soft(0.10, 0.30, 1.36, M.seatMain, -1.48, 1.31, 0, 0.25, 0.03, suvGroup);
-  CUTAWAY.push(soft(0.22, 0.02, 1.30, M.headliner, 0.08, 1.515, 0, 0, 0.008, suvGroup));
+  CUTAWAY.push(soft(0.22, 0.02, 1.20, M.headliner, 0.08, 1.50, 0, 0, 0.008, suvGroup));
   CUTAWAY.push(soft(0.025, 0.05, 0.20, M.trim, 0.20, 1.44, 0, 0, 0.01, suvGroup));
   const mir = new THREE.Mesh(new THREE.PlaneGeometry(0.18, 0.038), M.chrome); mir.position.set(0.186, 1.44, 0); mir.rotation.y = -Math.PI / 2; suvGroup.add(mir); CUTAWAY.push(mir);
 })();
+// Inscriptions latérales épousant le flanc, propres à chaque modèle (côté gauche : texte dans l'autre sens)
+const DECAL_GEO = {};
+function decalGeoFor(id) {
+  if (!DECAL_GEO[id]) {
+    const B = id === 'volt' ? VB : GT, a = B.S.arches, xa = a[1].x + a[1].r + 0.06, xb = a[0].x - a[0].r - 0.06, h = (xb - xa) / 4, yc = id === 'volt' ? 0.7 : 0.58;
+    const mk = sd => {
+      const g = B.sidePatch(xa, xb, yc - h / 2, yc + h / 2, 0.004, null, sd, 60, 14).geometry, uv = g.attributes.uv;
+      if (sd < 0) for (let i = 0; i < uv.count; i++) uv.setX(i, 1 - uv.getX(i));
+      return g;
+    };
+    DECAL_GEO[id] = { r: mk(1), l: mk(-1) };
+  }
+  return DECAL_GEO[id];
+}
 
 // Ce qui change d'un modèle à l'autre : roues (empattement, taille), plaque, inscriptions, habitacle, caméras
 const MODEL_LAYOUT = {
-  gt: { wheels: { fx: FRONT_X, rx: REAR_X, z: 0.80, y: WHEEL_Y, s: 1 }, plate: [-2.392, 0.58], decal: [0.02, 0.56, W / 2 + 0.004], beam: [2.3, 0.66, 0.56], cabin: [0, 0, 0], hood: [0.55, 1.3, 0] },
-  volt: { wheels: { fx: VOLT.FX, rx: VOLT.RX, z: 0.80, y: 0.42, s: 0.42 / 0.366 }, plate: [-2.506, 0.62], decal: [0, 0.68, VOLT.W / 2 + 0.004], beam: [2.46, 0.67, 0.56], cabin: [0.10, 0.18, 0], hood: [1.0, 1.42, 0] },
+  gt: { wheels: { fx: FRONT_X, rx: REAR_X, z: 0.80, y: WHEEL_Y, s: 1 }, plate: [GT.S.x0 - 0.008, 0.58], decal: [0, 0, 0], beam: [2.3, 0.66, 0.56], cabin: [0, 0, 0], hood: [0.55, 1.3, 0] },
+  volt: { wheels: { fx: VOLT.FX, rx: VOLT.RX, z: 0.80, y: 0.42, s: 0.42 / 0.366 }, plate: [VB.S.x0 - 0.008, 0.64], decal: [0, 0, 0], beam: [2.46, 0.67, 0.56], cabin: [0.10, 0.18, 0], hood: [1.0, 1.42, 0] },
   // modèles importés : roues remplacées par les positions mesurées une fois le fichier chargé (setupImported)
   gto: { wheels: { fx: 1.12, rx: -1.34, z: 0.76, y: 0.33, s: 0.33 / 0.366 }, plate: [-2.1, 0.5], decal: [0, 0.5, 0.96], beam: [2.0, 0.55, 0.6], cabin: [0.12, -0.12, 0], hood: [0.45, 1.22, 0] },
   f40: { wheels: { fx: 1.2, rx: -1.3, z: 0.78, y: 0.33, s: 0.9 }, plate: [-2.1, 0.5], decal: [0, 0.5, 0.96], beam: [2.0, 0.55, 0.6], cabin: [0.12, -0.12, 0], hood: [0.45, 1.22, 0] },
@@ -1305,8 +1453,11 @@ function placeModel(id, pick = o => o) {
   pick(interiorRoot).visible = pick(plateMesh).visible = pick(decalR).visible = pick(decalL).visible = own;
   wheels.forEach((w, i) => { const p = pick(w), sl = wheelSlots[i]; p.visible = own; p.position.set(sl.x > 0 ? wl.fx : wl.rx, wl.y, sl.side * wl.z); p.scale.setScalar(wl.s); });
   pick(plateMesh).position.set(L.plate[0], L.plate[1], 0);
-  pick(decalR).position.set(L.decal[0], L.decal[1], L.decal[2]);
-  pick(decalL).position.set(L.decal[0], L.decal[1], -L.decal[2]);
+  if (own) {
+    const dg = decalGeoFor(id);
+    pick(decalR).geometry = dg.r; pick(decalL).geometry = dg.l;
+    pick(decalR).position.set(0, 0, 0); pick(decalL).position.set(0, 0, 0); pick(decalL).rotation.set(0, 0, 0);
+  }
   pick(interiorRoot).position.set(...L.cabin);
 }
 

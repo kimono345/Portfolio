@@ -64,8 +64,8 @@ const PROJECTS = [
         desc: "Configurateur automobile 3D de neuf voitures : l'Orage GT-1 et le SUV Volt, deux modèles fictifs entièrement modélisés en code, et sept modèles importés de Sketchfab, de la Porsche 911 Turbo de 1975 aux Ferrari 288 GTO, F40, LaFerrari, 812 Superfast, Roma et Purosangue (fichiers glTF chargés seulement quand on les choisit, pièces fusionnées pour rester fluide, roues et volant animés, peinture personnalisable). La définition du rendu s'adapte toute seule pour rester fluide. Peinture en 11 teintes ou couleur libre, 5 finitions (métallisée, mate, nacrée, chrome, carbone) rendue avec un vernis réaliste et des reflets d'environnement, jantes, étriers, aileron, vitrage, plaque d'immatriculation et inscription personnalisées sur les portières, lieux et éclairages de présentation, vues caméra. Le mode « Essai routier » permet de conduire la voiture au clavier ou au tactile, avec frein à main pour drifter (traces de pneus et fumée), caméra libre au clic droit, pilote automatique, 5 cartes (été, printemps, automne, hiver avec route glissante, désert), cycle jour / coucher de soleil / nuit et son moteur synthétisé. La configuration est sauvegardée dans le navigateur et se partage par un simple lien. Un seul fichier HTML, en Three.js.",
         tags: ['Three.js', 'JavaScript', 'WebGL', 'Canvas API', 'Web Audio', 'localStorage'],
         image: 'assets/img/projects/orange.webp?v=202610201003',
-        preview: 'projets/voiture/index.html?v=202611302300',
-        demo: 'projets/voiture/index.html?v=202611302300', github: '',
+        preview: 'projets/voiture/index.html?v=202612010030',
+        demo: 'projets/voiture/index.html?v=202612010030', github: '',
         color: 0x1f5fff, glow: 0x8fd0ff, type: 'ice', size: 1.5, orbit: 52, speed: 0.037
     },
     {
