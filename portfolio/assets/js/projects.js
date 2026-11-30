@@ -92,10 +92,61 @@ const PROJECTS = [
     }
 ];
 
+// ====================================================
+// VERSION ANGLAISE (appliquée si le site est en anglais, voir i18n.js)
+// Seuls les champs listés remplacent ceux du projet français.
+// ====================================================
+const PROJECTS_EN = {
+    greenscore: {
+        name: 'GreenScore Web', category: 'University project · BUT year 3',
+        short: 'Browser extension that measures the carbon footprint of the web pages you visit.',
+        desc: "Group project (Computer Science degree, 2026-2027): a Firefox / Chrome extension that measures the energy use and carbon footprint of the websites you visit, with a web dashboard app. We took over an existing project and improved it: more accurate calculations, data anonymization and leaner storage."
+    },
+    ocr: {
+        name: 'OCR Archiving', category: 'Work-study · Burographic',
+        short: 'Document archiving module with OCR and an Outlook add-in.',
+        desc: "Internal document archiving module with text recognition (OCR), built during my work-study at Burographic. An 8-table MySQL database and a Microsoft Outlook add-in to import attachments directly, with real-time client search and on-the-fly client creation.",
+        tags: ['MySQL', 'OCR', 'Outlook add-in', 'JavaScript']
+    },
+    devis: {
+        category: 'SaaS · Personal project',
+        short: 'Quote and invoice generator for French tradespeople.',
+        desc: "SaaS for creating quotes and invoices for French tradespeople, with VAT calculation, company logo and email delivery. PHP / MySQL backend with PDO, JWT authentication with refresh token rotation, vanilla JavaScript frontend. A free plan limited to 5 documents and a Pro plan (logo, email delivery, unlimited documents), dashboard, client list, automatic numbering and PDF export. The demo above simulates the API in your browser: a sample account is already filled in, everything is saved locally, and upgrading to Pro and sending emails are simulated. The app itself is in French."
+    },
+    grind: {
+        category: 'Video game · 3D FPS',
+        short: 'Wave-survival FPS built with Three.js, playable in the browser and on PC.',
+        desc: "Arena FPS where you survive waves of increasingly tough enemies, bosses included. 8 playable classes (The Bulwark, The Lookout, The Specter…), each with its own weapons, ultimate and skill tree, random wave events, saved progression and an interface in French and English. No external assets: all geometry is procedural and sounds are synthesized live (Web Audio). Around 18,000 lines of modular JavaScript, bundled with Vite and packaged as a Windows app with Electron. The demo above is the web version: click inside the game to capture the mouse, Esc to release it."
+    },
+    pokedb: {
+        category: 'Web application',
+        short: 'French-language Pokémon encyclopedia built on PokéAPI.',
+        desc: "A French-language Pokémon encyclopedia built on PokéAPI v2: infinite scrolling, stats, weakness calculator, evolution chains, regional forms (Alola, Galar, Hisui, Paldea), Mega Evolutions and Gigantamax, moves, abilities and items. French names are served from a static JSON cache to avoid one API call per card."
+    },
+    orage: {
+        name: 'Atelier Orage', category: '3D · Configurator & driving',
+        short: 'A 3D configurator for a sports car, with a drivable test-drive mode.',
+        desc: "3D car configurator for the Orage GT-1, a fictional sports car modeled entirely in code (no imported 3D model). Paint in 11 colors or any custom color, 5 finishes (metallic, matte, pearl, chrome, carbon) rendered with a realistic clear coat and environment reflections, wheels, brake calipers, spoiler, windows, license plate and custom lettering on the doors, showroom locations and lighting, camera views. The “Test drive” mode lets you drive the car with the keyboard or touch controls, with autopilot, a day / sunset / night cycle and a synthesized engine sound. The configuration is saved in the browser. A single HTML file, built with Three.js. The interface is in French."
+    },
+    echeance: {
+        category: 'Web application · Productivity',
+        short: 'Column-based task board to track projects, deadlines and reminders.',
+        desc: "A task board (kanban) designed to track your projects day to day. On first launch, you pick a profile (developer, freelancer, creator) that sets up the right columns, or build your own board with 2 to 8 columns; you can have several boards. Each task has a client, a priority, a due date, a reminder, a point weight, checklist steps and notes. Progress is computed as a weighted percentage, overdue and upcoming tasks stand out, and a panel gathers current reminders. Mouse drag and drop, long press with vibration on mobile, one column at a time on small screens. No account: everything is saved in the browser. A single HTML file, in vanilla JavaScript. The interface is in French."
+    },
+    alien: {
+        name: 'Alien Fleet', category: '3D · Three.js scene (BUT)',
+        short: 'Three.js space scene: animated saucers, motherships and a battle station.',
+        desc: "3D scene made in a Three.js class (Computer Science degree): an alien fleet built entirely from basic shapes (spheres, cylinders, tori) and object groups. A squadron of saucers moves forward projecting tractor beams, a mega-ship carries saucers it can drop, and four gyroscope motherships orbit a huge battle station. Keyboard controls: Space to charge and fire the cannons, arrows to move the mothership, & (the 1 key on a French keyboard) to drop a saucer, R to reset. Free mouse camera and camera settings (field of view, near and far planes) in a lil-gui panel."
+    }
+};
+if (typeof LANG !== 'undefined' && LANG === 'en') {
+    PROJECTS.forEach(p => { if (PROJECTS_EN[p.id]) Object.assign(p, PROJECTS_EN[p.id]); });
+}
+
 // Filtres de la grille « Projets Récents »
 const PROJECT_FILTERS = [
-    { key: 'all', label: 'Tous' },
-    { key: 'web', label: 'Applications web' },
-    { key: 'jeu', label: 'Jeux' },
-    { key: 'parcours', label: 'Études & alternance' }
+    { key: 'all', label: tr('Tous', 'All') },
+    { key: 'web', label: tr('Applications web', 'Web apps') },
+    { key: 'jeu', label: tr('Jeux', 'Games') },
+    { key: 'parcours', label: tr('Études & alternance', 'Studies & work-study') }
 ];

@@ -367,7 +367,7 @@ function initSolarSystem() {
     const pauseBtn = document.getElementById('solar-pause');
     pauseBtn.addEventListener('click', () => {
         paused = !paused;
-        pauseBtn.querySelector('span').textContent = paused ? 'Relancer les orbites' : 'Figer les orbites';
+        pauseBtn.querySelector('span').textContent = paused ? tr('Relancer les orbites', 'Resume orbits') : tr('Figer les orbites', 'Freeze orbits');
     });
 
     // Raccourcis (et navigation mobile)
@@ -383,7 +383,7 @@ function initSolarSystem() {
         if (pl.p.preview) {
             const live = document.createElement('span');
             live.className = 'text-[9px] font-bold uppercase tracking-wider text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 rounded-full px-1.5 py-0.5';
-            live.textContent = 'Démo';
+            live.textContent = tr('Démo', 'Demo');
             b.appendChild(live);
         }
         b.addEventListener('click', () => {

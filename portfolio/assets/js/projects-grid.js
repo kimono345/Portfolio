@@ -41,7 +41,7 @@
         if (p.image) {
             const shot = el('img', 'absolute inset-0 w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-700');
             shot.src = p.image;
-            shot.alt = `Capture d'écran de ${p.name}`;
+            shot.alt = tr(`Capture d'écran de ${p.name}`, `Screenshot of ${p.name}`);
             shot.loading = 'lazy';
             const shade = el('div', 'absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent pointer-events-none');
             // l'icône devient une petite pastille en bas à gauche
@@ -52,7 +52,7 @@
         }
         if (p.preview) {
             const live = el('span', 'absolute top-4 right-4 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-emerald-400 bg-black/60 backdrop-blur-md border border-emerald-500/30 rounded-full px-2.5 py-1');
-            live.append(el('span', 'w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse'), document.createTextNode('Démo jouable'));
+            live.append(el('span', 'w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse'), document.createTextNode(tr('Démo jouable', 'Playable demo')));
             head.appendChild(live);
         }
         head.addEventListener('click', () => openProjectModal(p));
@@ -73,12 +73,12 @@
 
         const actions = el('div', 'flex items-center justify-between pt-3 border-t border-brand-border/50 text-xs font-semibold');
         const open = el('button', 'text-white hover:text-brand-gold flex items-center gap-1.5 transition-colors');
-        open.append(icon(p.preview ? 'play' : 'info', 'w-4 h-4 text-brand-gold'), el('span', '', p.preview ? 'Lancer la démo' : 'Aperçu rapide'));
+        open.append(icon(p.preview ? 'play' : 'info', 'w-4 h-4 text-brand-gold'), el('span', '', p.preview ? tr('Lancer la démo', 'Launch demo') : tr('Aperçu rapide', 'Quick look')));
         open.addEventListener('click', () => openProjectModal(p));
         const links = el('div', 'flex items-center gap-3');
-        if (p.github) links.appendChild(iconLink(p.github, 'github', 'Code source'));
-        if (p.download) links.appendChild(iconLink(p.download, 'download', 'Télécharger pour Windows'));
-        if (p.demo) links.appendChild(iconLink(p.demo, 'external-link', 'Ouvrir le projet'));
+        if (p.github) links.appendChild(iconLink(p.github, 'github', tr('Code source', 'Source code')));
+        if (p.download) links.appendChild(iconLink(p.download, 'download', tr('Télécharger pour Windows', 'Download for Windows')));
+        if (p.demo) links.appendChild(iconLink(p.demo, 'external-link', tr('Ouvrir le projet', 'Open project')));
         actions.append(open, links);
 
         bottom.append(tags, actions);
@@ -149,31 +149,35 @@
     let techPill = null;
     function clearTechPill() { if (techPill) { techPill.remove(); techPill = null; } }
 
-    function filterByTech(skill) {
+    function filterByTech(skill, label = skill) {
         const ids = projectsUsing(skill).map(p => p.id);
         filtersEl.querySelectorAll('.filter-btn').forEach(b => { b.className = `${BTN} ${OFF}`; });
         clearTechPill();
         techPill = el('button', 'tech-pill px-4 py-2 rounded-lg text-xs font-semibold tracking-wider uppercase flex items-center gap-2');
-        techPill.title = 'Retirer le filtre';
-        techPill.append(el('span', '', `${skill} · ${ids.length} projet${ids.length > 1 ? 's' : ''}`), icon('x', 'w-3.5 h-3.5'));
+        techPill.title = tr('Retirer le filtre', 'Clear filter');
+        techPill.append(el('span', '', `${label} · ${ids.length} ${tr('projet', 'project')}${ids.length > 1 ? 's' : ''}`), icon('x', 'w-3.5 h-3.5'));
         techPill.addEventListener('click', () => applyFilter('all'));
         filtersEl.appendChild(techPill);
         if (window.lucide) lucide.createIcons();
         showCards(card => ids.includes(card.dataset.id));
     }
 
-    // Les compétences utilisées dans au moins un projet deviennent cliquables
+    // Les compétences utilisées dans au moins un projet deviennent cliquables.
+    // data-skill garde le nom français (clé de SKILL_MATCH) quand le texte affiché est traduit.
     document.querySelectorAll('#skills .tag').forEach(chip => {
-        const skill = chip.textContent.trim();
+        const label = chip.textContent.trim();
+        const skill = chip.dataset.skill || label;
         const count = projectsUsing(skill).length;
         if (!count) return;
         const b = el('button', chip.className + ' skill-link');
         b.type = 'button';
-        b.title = `Voir ${count > 1 ? 'les ' + count + ' projets' : 'le projet'} en ${skill}`;
-        b.append(document.createTextNode(skill), el('span', 'skill-count', String(count)));
+        b.title = count > 1
+            ? tr(`Voir les ${count} projets en ${label}`, `See the ${count} projects using ${label}`)
+            : tr(`Voir le projet en ${label}`, `See the project using ${label}`);
+        b.append(document.createTextNode(label), el('span', 'skill-count', String(count)));
         b.addEventListener('click', () => {
             if (typeof ProjectsView !== 'undefined') ProjectsView.show('grid');
-            filterByTech(skill);
+            filterByTech(skill, label);
             document.getElementById('projects').scrollIntoView({ behavior: 'smooth', block: 'start' });
         });
         chip.replaceWith(b);
