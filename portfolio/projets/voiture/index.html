@@ -1311,6 +1311,9 @@ const IMPORTED = {
     credit: { title: '1985 Ferrari 288 GTO', url: 'https://sketchfab.com/3d-models/1985-ferrari-288-gto-db4c6e1b648c410582135ba70729f0b6',
               author: 'Ddiaz Design', authorUrl: 'https://sketchfab.com/ddiaz-design', license: 'CC BY-NC-SA 4.0', licenseUrl: 'https://creativecommons.org/licenses/by-nc-sa/4.0/' },
     paint: /Paint/, glass: /Window_Material/, caliper: /Calliper/, lightMat: /LightA/, hideNode: /WindowInside/,
+    // volant : fondu dans le maillage de l'habitacle ; ses pièces (jante, moyeu, branches) sont celles qui tiennent
+    // entièrement dans cette boîte, en mètres, dans le repère d'origine du fichier (avant mise à l'échelle)
+    steeringWheel: { mat: /InteriorA/, box: [[0.13, 0.52, 0.38], [0.50, 0.86, 0.536]], unit: 0.01 },
     findWheels: root => { const out = []; root.traverse(o => { if (/^3DWheel[ _](Front|Rear)[ _][LR]$/.test(o.name)) out.push(o); }); return out; },
     steerParts: root => { const out = []; root.traverse(o => { if (/^Calliper[ _](Front|Rear)[ _][LR]/.test(o.name)) out.push(o); }); return out; },
   },
@@ -1328,7 +1331,7 @@ const IMPORTED = {
   },
 };
 Object.entries(IMPORTED).forEach(([id, imp]) => {
-  Object.assign(imp, { id, state: 'idle', pct: 0, wheels: [], lightMats: [], r: 0.33, group: new THREE.Group() });
+  Object.assign(imp, { id, state: 'idle', pct: 0, wheels: [], lightMats: [], r: 0.33, group: new THREE.Group(), steerWheel: null });
   imp.group.visible = false; car.add(imp.group);
 });
 function loadScript(src) {
@@ -1346,7 +1349,52 @@ function loadImported(imp) {
     .catch(err => { console.error(err); imp.state = 'error'; if (C.model === imp.id) C.model = 'gt'; })
     .then(() => applyAll('model'));
 }
+// Sépare d'un maillage les pièces (groupes de triangles reliés) entièrement contenues dans une boîte, exprimée
+// dans le repère de root ; elles forment un nouveau maillage, au même endroit, qu'on pourra faire tourner.
+function extractParts(mesh, root, box) {
+  const g = mesh.geometry, pos = g.attributes.position, idx = g.index && g.index.array;
+  if (!idx) return null;
+  const n = pos.count, par = new Int32Array(n);
+  for (let i = 0; i < n; i++) par[i] = i;
+  const find = a => { while (par[a] !== a) { par[a] = par[par[a]]; a = par[a]; } return a; };
+  for (let t = 0; t < idx.length; t += 3) { const a = find(idx[t]); par[find(idx[t + 1])] = a; par[find(idx[t + 2])] = a; }
+  root.updateMatrixWorld(true);
+  const toRoot = new THREE.Matrix4().copy(root.matrixWorld).invert().multiply(mesh.matrixWorld);
+  const out = new Uint8Array(n), v = new THREE.Vector3();
+  for (let i = 0; i < n; i++) if (!box.containsPoint(v.fromBufferAttribute(pos, i).applyMatrix4(toRoot))) out[find(i)] = 1;
+  const keep = [], part = [];
+  for (let t = 0; t < idx.length; t += 3) (out[find(idx[t])] ? keep : part).push(idx[t], idx[t + 1], idx[t + 2]);
+  if (!part.length) return null;
+  const pg = g.clone(); pg.setIndex(part); g.setIndex(keep);
+  const pm = new THREE.Mesh(pg, mesh.material);
+  pm.position.copy(mesh.position); pm.quaternion.copy(mesh.quaternion); pm.scale.copy(mesh.scale);
+  mesh.parent.add(pm);
+  return pm;
+}
+// Axe d'un volant : la direction où ses sommets s'étalent le moins (plus petite valeur propre de leur covariance)
+function thinAxis(geo, matrix) {
+  const pos = geo.attributes.position, used = new Set(geo.index.array), v = new THREE.Vector3(), m = new THREE.Vector3();
+  const pts = [];
+  used.forEach(i => { pts.push(v.fromBufferAttribute(pos, i).applyMatrix4(matrix).clone()); });
+  pts.forEach(p => m.add(p)); m.divideScalar(pts.length);
+  const C = [0, 0, 0, 0, 0, 0]; // xx xy xz yy yz zz
+  pts.forEach(p => { const x = p.x - m.x, y = p.y - m.y, z = p.z - m.z; C[0] += x * x; C[1] += x * y; C[2] += x * z; C[3] += y * y; C[4] += y * z; C[5] += z * z; });
+  // itération de la puissance sur (trace·I − C) : converge vers le vecteur propre de la plus petite valeur propre de C
+  const tr = C[0] + C[3] + C[5], a = new THREE.Vector3(0.3, 0.5, 0.8).normalize(), b = new THREE.Vector3();
+  for (let k = 0; k < 60; k++) {
+    b.set(tr * a.x - (C[0] * a.x + C[1] * a.y + C[2] * a.z), tr * a.y - (C[1] * a.x + C[3] * a.y + C[4] * a.z), tr * a.z - (C[2] * a.x + C[4] * a.y + C[5] * a.z));
+    a.copy(b.normalize());
+  }
+  return a;
+}
 function setupImported(imp, root) {
+  // volant à isoler avant toute transformation (sa boîte est donnée dans le repère d'origine du fichier)
+  let wheelPart = null;
+  const SW = imp.steeringWheel;
+  if (SW) {
+    const box = new THREE.Box3(new THREE.Vector3(...SW.box[0]).multiplyScalar(SW.unit), new THREE.Vector3(...SW.box[1]).multiplyScalar(SW.unit));
+    root.traverse(o => { if (!wheelPart && o.isMesh && SW.mat.test(o.material.name)) wheelPart = extractParts(o, root, box); });
+  }
   const meshes = [];
   root.traverse(o => { if (o.isMesh) meshes.push(o); });
   const boxOf = list => { const b = new THREE.Box3(); list.forEach(o => b.expandByObject(o)); return b; };
@@ -1382,14 +1430,31 @@ function setupImported(imp, root) {
     if (imp.tint && imp.tint[n] !== undefined) o.material.color.set(imp.tint[n]).convertSRGBToLinear();
   });
 
-  // Roues : chacune dans un pivot de braquage (avec son étrier) et un pivot de rotation, centrés sur la roue
+  // Roues : chacune dans un pivot de braquage (avec son étrier), un pivot d'inclinaison et un pivot de rotation.
+  // Le pivot d'inclinaison aligne la rotation sur l'axe propre de la roue : sur certains modèles (la 911),
+  // les roues ont du carrossage et du pincement, et tourner autour de l'axe de la voiture les ferait voiler.
   const p = new THREE.Vector3(), inWheel = o => { for (let q = o; q; q = q.parent) if (wheelNodes.includes(q)) return true; return false; };
   const steerParts = imp.steerParts ? imp.steerParts(root) : [];
   const spinParts = imp.spinParts ? imp.spinParts(root).filter(o => !inWheel(o)) : [];
+  const Z = new THREE.Vector3(0, 0, 1), sz = new THREE.Vector3();
   wheelNodes.forEach(wn => {
-    const wb = new THREE.Box3().setFromObject(wn), wc = wb.getCenter(new THREE.Vector3());
-    const steer = new THREE.Group(), spin = new THREE.Group();
-    steer.position.copy(wc); rig.add(steer); steer.add(spin);
+    const wb = new THREE.Box3().setFromObject(wn);
+    // la plus grosse pièce de la roue (le pneu) : son axe est sa dimension la plus mince, son centre est sur l'axe
+    let big = null, bigSize = 0;
+    wn.traverse(o => {
+      if (!o.isMesh) return;
+      o.geometry.computeBoundingBox();
+      const d = o.geometry.boundingBox.getSize(sz).length();
+      if (d > bigSize) { big = o; bigSize = d; }
+    });
+    const gb = big.geometry.boundingBox; gb.getSize(sz);
+    const k = sz.x <= sz.y && sz.x <= sz.z ? 0 : sz.y <= sz.z ? 1 : 2;
+    const axle = new THREE.Vector3().setComponent(k, 1).transformDirection(big.matrixWorld);
+    if (axle.z < 0) axle.negate(); // même sens pour toutes : la roue roule vers l'avant quand on tourne en -z
+    const wc = gb.getCenter(new THREE.Vector3()).applyMatrix4(big.matrixWorld);
+    const steer = new THREE.Group(), tilt = new THREE.Group(), spin = new THREE.Group();
+    tilt.quaternion.setFromUnitVectors(Z, axle);
+    steer.position.copy(wc); rig.add(steer); steer.add(tilt); tilt.add(spin);
     rig.updateMatrixWorld(true);
     spin.attach(wn);
     wn.traverse(o => { if (o.isMesh && !imp.glass.test(o.material.name)) o.castShadow = true; });
@@ -1400,6 +1465,22 @@ function setupImported(imp, root) {
   });
   const fr = imp.wheels.find(w => w.front), rr = imp.wheels.find(w => !w.front), L = MODEL_LAYOUT[imp.id].wheels;
   if (fr && rr) Object.assign(L, { fx: fr.steer.position.x, rx: rr.steer.position.x, z: Math.abs(rr.steer.position.z), y: imp.r, s: imp.r / 0.366 });
+  // Volant : pivot au centre de la jante, son axe z le long de la colonne, tourné vers le conducteur
+  if (wheelPart) {
+    rig.updateMatrixWorld(true);
+    // centre de la jante : boîte de ses seuls sommets (la géométrie copiée garde ceux de tout l'habitacle)
+    const wpos = wheelPart.geometry.attributes.position, wbox = new THREE.Box3(), q = new THREE.Vector3();
+    new Set(wheelPart.geometry.index.array).forEach(i => wbox.expandByPoint(q.fromBufferAttribute(wpos, i).applyMatrix4(wheelPart.matrixWorld)));
+    const center = wbox.getCenter(new THREE.Vector3());
+    const axis = thinAxis(wheelPart.geometry, wheelPart.matrixWorld);
+    if (axis.x > 0) axis.negate();
+    const pivot = new THREE.Group();
+    pivot.position.copy(center);
+    pivot.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), axis);
+    rig.add(pivot); rig.updateMatrixWorld(true);
+    pivot.attach(wheelPart);
+    imp.steerWheel = { pivot, base: pivot.quaternion.clone() };
+  }
   imp.group.add(rig);
 }
 
@@ -2546,7 +2627,10 @@ function exitDrive() {
   clearTraffic();
   car.position.set(0, 0, 0); car.rotation.set(0, 0, 0); car.rotation.order = 'XYZ';
   wheels.forEach((w, k) => { w.rotation.set(0, wheelSlots[k].side < 0 ? Math.PI : 0, 0); });
-  Object.values(IMPORTED).forEach(imp => imp.wheels.forEach(w => { w.spin.rotation.z = 0; w.steer.rotation.y = 0; }));
+  Object.values(IMPORTED).forEach(imp => {
+    imp.wheels.forEach(w => { w.spin.rotation.z = 0; w.steer.rotation.y = 0; });
+    if (imp.steerWheel) imp.steerWheel.pivot.quaternion.copy(imp.steerWheel.base);
+  });
   steerSpin.rotation.x = 0; drawCluster(0);
   scene.add(car);
   if (cabinView) setCutaway(true); // de retour dans l'atelier en vue Habitacle
@@ -2889,6 +2973,7 @@ function updateSkids(dt, hb, offroad) {
 }
 
 // Physique simple et détendue
+const steerQ = new THREE.Quaternion(), AXIS_Z = new THREE.Vector3(0, 0, 1);
 const fwd = new THREE.Vector3(), moveV = new THREE.Vector3(), tmpV = new THREE.Vector3(), lookV = new THREE.Vector3();
 function updateDrive(dt) {
   const k = D.keys, T = D.touch;
@@ -2983,6 +3068,8 @@ function updateDrive(dt) {
   if (imp) {
     const sg = D.v * dt / imp.r;
     imp.wheels.forEach(w => { w.spin.rotation.z -= sg; if (w.front) w.steer.rotation.y = D.steer * 0.42; });
+    // volant : ~140° à fond de braquage, dans le sens inverse des aiguilles d'une montre pour tourner à gauche
+    if (imp.steerWheel) imp.steerWheel.pivot.quaternion.copy(imp.steerWheel.base).multiply(steerQ.setFromAxisAngle(AXIS_Z, D.steer * 2.4));
   }
 
   manageChunks();
