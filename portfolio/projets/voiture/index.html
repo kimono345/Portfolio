@@ -1904,7 +1904,7 @@ const leafGeo = new THREE.ConeGeometry(1.9, 6, 7); leafGeo.translate(0, 3, 0);
 const rockGeo = new THREE.DodecahedronGeometry(1, 0);
 const SHARED = new Set([trunkGeo, leafGeo, rockGeo, postGeo, reflGeo, bushGeo]);
 // Feuillus (printemps, automne) : boule de feuillage sur tronc ; désert : cactus (fût + deux bras), sans tronc séparé
-const roundLeafGeo = new THREE.IcosahedronGeometry(2.1, 0); roundLeafGeo.translate(0, 3.4, 0);
+const roundLeafGeo = new THREE.IcosahedronGeometry(2.1, 0); roundLeafGeo.translate(0, 2.1, 0); // bas de la boule à y = 0
 function mergeGeos(list) { // fusion simple (positions + normales) de géométries déjà placées
   const parts = list.map(g => g.index ? g.toNonIndexed() : g);
   const out = new THREE.BufferGeometry();
@@ -2068,12 +2068,15 @@ function buildTile(tx, tz) {
     const trunks = cactus ? null : new THREE.InstancedMesh(trunkGeo, trunkMat, trees.length), leaves = new THREE.InstancedMesh(crown, leafMat, trees.length);
     trees.forEach((t, k) => {
       q.setFromAxisAngle(up, t.rot * 6.28);
+      const trunkSy = t.s * (0.9 + t.sy * 0.5), crownSy = t.s * (0.8 + t.sl * 0.6);
       if (trunks) {
-        m4.compose(ps.set(t.x, t.y - 0.35 * t.s, t.z), q, sc.set(t.s, t.s * (0.9 + t.sy * 0.5), t.s));
+        m4.compose(ps.set(t.x, t.y - 0.35 * t.s, t.z), q, sc.set(t.s, trunkSy, t.s));
         trunks.setMatrixAt(k, m4);
       }
       if (cactus) m4.compose(ps.set(t.x, t.y - 0.2, t.z), q, sc.set(t.s * 0.9, t.s * (0.7 + t.sl * 0.6), t.s * 0.9));
-      else m4.compose(ps.set(t.x, t.y + 1.2 * t.s, t.z), q, sc.set(t.s, t.s * (0.8 + t.sl * 0.6), t.s));
+      // feuillus : la boule est posée sur le haut du tronc (qui y entre sur ~40 % de sa hauteur), quelles que soient les deux tailles
+      else if (S.tree === 'round') m4.compose(ps.set(t.x, t.y - 0.35 * t.s + 2 * trunkSy - 1.7 * crownSy, t.z), q, sc.set(t.s, crownSy, t.s));
+      else m4.compose(ps.set(t.x, t.y + 1.2 * t.s, t.z), q, sc.set(t.s, crownSy, t.s));
       leaves.setMatrixAt(k, m4);
       leaves.setColorAt(k, S.leafCols[Math.floor(t.ci * S.leafCols.length)]);
     });
