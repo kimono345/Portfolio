@@ -551,6 +551,11 @@ const MODELS = [
   { id: 'volt', name: 'Volt', sub: 'SUV électrique', specs: [['780', 'ch'], ['3,5 s', '0-100 km/h'], ['2 150', 'kg']] },
   // modèles 3D importés de Sketchfab (voir IMPORTED plus bas) : chiffres des vraies voitures
   { id: 'gto', name: '288 GTO', sub: 'Ferrari 1985', brand: 'Ferrari', specs: [['400', 'ch'], ['4,9 s', '0-100 km/h'], ['1 160', 'kg']] },
+  { id: 'f40', name: 'F40', sub: 'Ferrari 1987', brand: 'Ferrari', specs: [['478', 'ch'], ['4,1 s', '0-100 km/h'], ['1 100', 'kg']] },
+  { id: 'laferrari', name: 'LaFerrari', sub: 'Ferrari 2014', brand: 'Ferrari', specs: [['963', 'ch'], ['2,6 s', '0-100 km/h'], ['1 585', 'kg']] },
+  { id: 's812', name: '812 Superfast', sub: 'Ferrari 2018', brand: 'Ferrari', specs: [['800', 'ch'], ['2,9 s', '0-100 km/h'], ['1 630', 'kg']] },
+  { id: 'roma', name: 'Roma', sub: 'Ferrari 2020', brand: 'Ferrari', specs: [['620', 'ch'], ['3,4 s', '0-100 km/h'], ['1 570', 'kg']] },
+  { id: 'puro', name: 'Purosangue', sub: 'Ferrari 2023', brand: 'Ferrari', specs: [['725', 'ch'], ['3,3 s', '0-100 km/h'], ['2 033', 'kg']] },
   { id: 'turbo', name: '911 Turbo', sub: 'Porsche 1975', brand: 'Porsche', specs: [['260', 'ch'], ['5,5 s', '0-100 km/h'], ['1 140', 'kg']] },
 ];
 const ENVS = [
@@ -602,10 +607,8 @@ if (EN) {
   T(SIDE_STYLES, { sport: ['Sport'], script: ['Script'], pochoir: ['Stencil'] });
   T(SIDE_COLORS, { blanc: ['White'], noir: ['Black'], or: ['Gold'], rouge: ['Red'], argent: ['Silver'], bleu: ['Blue'] });
   T(MODELS, { gt: ['GT-1', 'sport coupé'], volt: ['Volt', 'electric SUV'] });
-  MODELS[0].specs = [['620', 'hp'], ['3.1 s', '0-100 km/h'], ['1,390', 'kg']];
-  MODELS[1].specs = [['780', 'hp'], ['3.5 s', '0-100 km/h'], ['2,150', 'kg']];
-  MODELS[2].specs = [['400', 'hp'], ['4.9 s', '0-100 km/h'], ['1,160', 'kg']];
-  MODELS[3].specs = [['260', 'hp'], ['5.5 s', '0-100 km/h'], ['1,140', 'kg']];
+  // fiches en anglais : séparateur de milliers « , » et décimale « . »
+  MODELS.forEach(m => { m.specs = m.specs.map(([v, u]) => [v.replace(/(\d) (\d{3})/, '$1,$2').replace(/(\d),(\d) s/, '$1.$2 s'), u === 'ch' ? 'hp' : u]); });
   T(ENVS, { studio: ['Studio', 'soft light'], neon: ['Neon night', 'parking lot'], sunset: ['Sunset', 'desert'] });
   T(STEERS, { rond: ['Sport', 'round, 3 spokes'], course: ['Racing', 'flat-bottom, marker'], yoke: ['Yoke', 'half wheel'] });
   T(SEATS, { baquet: ['Bucket', 'racing, harness'], sport: ['Sport', 'separate headrest'], confort: ['Comfort', 'contrast stitching'] });
@@ -1279,6 +1282,11 @@ const MODEL_LAYOUT = {
   volt: { wheels: { fx: VOLT.FX, rx: VOLT.RX, z: 0.80, y: 0.42, s: 0.42 / 0.366 }, plate: [-2.506, 0.62], decal: [0, 0.68, VOLT.W / 2 + 0.004], beam: [2.46, 0.67, 0.56], cabin: [0.10, 0.18, 0], hood: [1.0, 1.42, 0] },
   // modèles importés : roues remplacées par les positions mesurées une fois le fichier chargé (setupImported)
   gto: { wheels: { fx: 1.12, rx: -1.34, z: 0.76, y: 0.33, s: 0.33 / 0.366 }, plate: [-2.1, 0.5], decal: [0, 0.5, 0.96], beam: [2.0, 0.55, 0.6], cabin: [0.12, -0.12, 0], hood: [0.45, 1.22, 0] },
+  f40: { wheels: { fx: 1.2, rx: -1.3, z: 0.78, y: 0.33, s: 0.9 }, plate: [-2.1, 0.5], decal: [0, 0.5, 0.96], beam: [2.0, 0.55, 0.6], cabin: [0.12, -0.12, 0], hood: [0.45, 1.22, 0] },
+  laferrari: { wheels: { fx: 1.3, rx: -1.35, z: 0.8, y: 0.35, s: 0.95 }, plate: [-2.1, 0.5], decal: [0, 0.5, 0.96], beam: [2.0, 0.55, 0.6], cabin: [0.12, -0.12, 0], hood: [0.45, 1.22, 0] },
+  s812: { wheels: { fx: 1.45, rx: -1.3, z: 0.82, y: 0.35, s: 0.95 }, plate: [-2.1, 0.5], decal: [0, 0.5, 0.96], beam: [2.0, 0.55, 0.6], cabin: [0.12, -0.12, 0], hood: [0.45, 1.22, 0] },
+  roma: { wheels: { fx: 1.4, rx: -1.3, z: 0.82, y: 0.35, s: 0.95 }, plate: [-2.1, 0.5], decal: [0, 0.5, 0.96], beam: [2.0, 0.55, 0.6], cabin: [0.12, -0.12, 0], hood: [0.45, 1.22, 0] },
+  puro: { wheels: { fx: 1.5, rx: -1.5, z: 0.85, y: 0.4, s: 1.1 }, plate: [-2.1, 0.5], decal: [0, 0.5, 0.96], beam: [2.0, 0.55, 0.6], cabin: [0.12, -0.12, 0], hood: [0.45, 1.22, 0] },
   turbo: { wheels: { fx: 1.2, rx: -1.15, z: 0.78, y: 0.4, s: 0.4 / 0.366 }, plate: [-2.1, 0.5], decal: [0, 0.5, 0.96], beam: [2.0, 0.66, 0.6], cabin: [0.30, 0.17, 0], hood: [0.5, 1.5, 0] },
 };
 // un modèle importé n'est affiché qu'une fois son fichier chargé : en attendant, l'atelier montre la GT-1
@@ -1304,30 +1312,66 @@ function placeModel(id, pick = o => o) {
 /* ---------- Modèles Sketchfab (glTF), chargés à la demande ----------
    Chaque fichier n'est téléchargé que si l'on choisit ce modèle. Il garde son intérieur et ses jantes
    d'origine ; la peinture (teinte et finition), les étriers et le vitrage suivent le configurateur.
-   Pour chaque modèle : quels matériaux sont la peinture, les vitres, etc., et comment trouver les roues. */
+   Pour chaque modèle : quels matériaux sont la peinture, les vitres, etc., où sont les roues et le volant. */
+const DDIAZ = { author: 'Ddiaz Design', authorUrl: 'https://sketchfab.com/ddiaz-design' };
+const CC_BY = { license: 'CC BY 4.0', licenseUrl: 'https://creativecommons.org/licenses/by/4.0/' };
+const CC_BY_NC_SA = { license: 'CC BY-NC-SA 4.0', licenseUrl: 'https://creativecommons.org/licenses/by-nc-sa/4.0/' };
+// Les modèles de Ddiaz Design sont organisés de la même façon : roues sous un nœud « Wheel1A_3D… »,
+// étriers sous des nœuds « Calliper… », vitres intérieures en double (masquées)
+const DDIAZ_PARTS = { paint: /Paint_Material/, glass: /Window_Material/, hideMat: /WindowInside/, hideNode: /WindowInside/, lightMat: /LightA_Material/, wheelRoot: /^Wheel1A_3D/, caliperNode: /Calliper/ };
+// Volant : fondu dans le maillage de l'habitacle ; ses pièces (jante, branches, moyeu) sont celles qui tiennent
+// entièrement dans cette boîte, en mètres, dans le repère d'origine du fichier (où 1 unité = 1 cm)
+const wheelBox = (lo, hi, mat = /InteriorA_Material/) => ({ mat, box: [lo, hi], unit: 0.01 });
 const IMPORTED = {
   gto: {
     url: 'modeles/1985_ferrari_288_gto.glb', len: 4.29, // longueur de la vraie voiture, en mètres
-    credit: { title: '1985 Ferrari 288 GTO', url: 'https://sketchfab.com/3d-models/1985-ferrari-288-gto-db4c6e1b648c410582135ba70729f0b6',
-              author: 'Ddiaz Design', authorUrl: 'https://sketchfab.com/ddiaz-design', license: 'CC BY-NC-SA 4.0', licenseUrl: 'https://creativecommons.org/licenses/by-nc-sa/4.0/' },
-    paint: /Paint/, glass: /Window_Material/, caliper: /Calliper/, lightMat: /LightA/, hideNode: /WindowInside/,
-    // volant : fondu dans le maillage de l'habitacle ; ses pièces (jante, moyeu, branches) sont celles qui tiennent
-    // entièrement dans cette boîte, en mètres, dans le repère d'origine du fichier (avant mise à l'échelle)
-    steeringWheel: { mat: /InteriorA/, box: [[0.13, 0.52, 0.38], [0.50, 0.86, 0.536]], unit: 0.01 },
-    findWheels: root => { const out = []; root.traverse(o => { if (/^3DWheel[ _](Front|Rear)[ _][LR]$/.test(o.name)) out.push(o); }); return out; },
-    steerParts: root => { const out = []; root.traverse(o => { if (/^Calliper[ _](Front|Rear)[ _][LR]/.test(o.name)) out.push(o); }); return out; },
+    credit: { title: '1985 Ferrari 288 GTO', url: 'https://sketchfab.com/3d-models/1985-ferrari-288-gto-db4c6e1b648c410582135ba70729f0b6', ...DDIAZ, ...CC_BY_NC_SA },
+    ...DDIAZ_PARTS, caliper: /Calliper/,
+    steeringWheel: wheelBox([0.13, 0.52, 0.38], [0.50, 0.86, 0.536]),
+  },
+  f40: {
+    url: 'modeles/1987_ferrari_f40.glb', len: 4.358,
+    credit: { title: '1987 Ferrari F40', url: 'https://sketchfab.com/3d-models/1987-ferrari-f40-80b0cdeb364b4223a006f3be12f16dc4', ...DDIAZ, ...CC_BY },
+    ...DDIAZ_PARTS, caliper: /CalliperGloss/,
+    steeringWheel: wheelBox([0.13, 0.54, 0.38], [0.50, 0.86, 0.595]),
+  },
+  laferrari: {
+    url: 'modeles/2014_ferrari_laferrari.glb', len: 4.702,
+    credit: { title: '2014 Ferrari LaFerrari', url: 'https://sketchfab.com/3d-models/2014-ferrari-laferrari-8b46fa49718647de846387ef4c1e95b3', ...DDIAZ, ...CC_BY_NC_SA },
+    // fichier d'une autre génération : matériaux nommés autrement
+    paint: /^uv1MAT_Carpaint_Red1$/, glass: /^uv1MAT_Glass1$/, lightMat: /^uv1MAT_Light1$/, caliper: /^Color_Caliper$/,
+    wheelRoot: /^Wheel1A_3D/, caliperNode: /Calliper/,
+    // habitacle très simplifié, sans volant séparable : position des yeux du conducteur donnée à la main
+    // (en mètres, repère d'origine du fichier où 1 unité = 1 cm, comme les boîtes des volants)
+    eye: [0.33, 0.92, 0.05],
+  },
+  s812: {
+    url: 'modeles/2018_ferrari_812_superfast.glb', len: 4.657,
+    credit: { title: '2018 Ferrari 812 Superfast', url: 'https://sketchfab.com/3d-models/2018-ferrari-812-superfast-6716d40cad6c4f7db9c42e2db3a94ce3', ...DDIAZ, ...CC_BY_NC_SA },
+    ...DDIAZ_PARTS, // pas d'étriers séparés dans ce fichier
+    steeringWheel: wheelBox([0.21, 0.63, -0.17], [0.59, 0.985, 0.01]),
+  },
+  roma: {
+    url: 'modeles/2020_ferrari_roma.glb', len: 4.656,
+    credit: { title: '2020 Ferrari Roma', url: 'https://sketchfab.com/3d-models/2020-ferrari-roma-cbc0c13c0fb54fc8bbfa79a9ff99e3aa', ...DDIAZ, ...CC_BY },
+    ...DDIAZ_PARTS, caliper: /CalliperGloss/,
+    steeringWheel: wheelBox([0.19, 0.62, -0.06], [0.56, 1.0, 0.11]),
+  },
+  puro: {
+    url: 'modeles/2023_ferrari_purosangue.glb', len: 4.973,
+    credit: { title: '2023 Ferrari Purosangue', url: 'https://sketchfab.com/3d-models/2023-ferrari-purosangue-541dc84c37174356a7b0efd44904593d', ...DDIAZ, ...CC_BY_NC_SA },
+    ...DDIAZ_PARTS, caliper: /CalliperA_Zone/,
+    steeringWheel: wheelBox([0.21, 0.86, 0.08], [0.59, 1.18, 0.26]),
   },
   turbo: {
     url: 'modeles/free_1975_porsche_911_930_turbo.glb', len: 4.29,
     credit: { title: 'FREE 1975 Porsche 911 (930) Turbo', url: 'https://sketchfab.com/3d-models/free-1975-porsche-911-930-turbo-8568d9d14a994b9cae59499f0dbed21e',
-              author: 'Lionsharp Studios', authorUrl: 'https://sketchfab.com/lionsharp', license: 'CC BY 4.0', licenseUrl: 'https://creativecommons.org/licenses/by/4.0/' },
+              author: 'Lionsharp Studios', authorUrl: 'https://sketchfab.com/lionsharp', ...CC_BY },
     // material_0 : plan d'ombre de la présentation Sketchfab (l'atelier a la sienne)
     paint: /^paint$/, glass: /^glass$/, hideMat: /^material_0$/,
-    // planche de bord, volant, joints : noir absolu dans le fichier, éclairci pour que les formes se lisent
+    // planche de bord, joints : noir absolu dans le fichier, éclairci pour que les formes se lisent
     tint: { black: 0x1c1c1e },
-    // chaque roue est un nœud qui porte le pneu et la jante ; une petite pièce de jante (valve) est à part
-    findWheels: root => { const out = []; root.traverse(o => { if (o.isMesh && o.material.name === '930_tire' && !out.includes(o.parent)) out.push(o.parent); }); return out; },
-    spinParts: root => { const out = []; root.traverse(o => { if (o.isMesh && o.material.name === '930_rim') out.push(o); }); return out; },
+    wheelMat: /^930_(tire|rim)$/, // pneus et jantes (pas de volant dans ce modèle gratuit)
   },
 };
 Object.entries(IMPORTED).forEach(([id, imp]) => {
@@ -1371,11 +1415,21 @@ function extractParts(mesh, root, box) {
   mesh.parent.add(pm);
   return pm;
 }
-// Axe d'un volant : la direction où ses sommets s'étalent le moins (plus petite valeur propre de leur covariance)
-function thinAxis(geo, matrix) {
-  const pos = geo.attributes.position, used = new Set(geo.index.array), v = new THREE.Vector3(), m = new THREE.Vector3();
-  const pts = [];
-  used.forEach(i => { pts.push(v.fromBufferAttribute(pos, i).applyMatrix4(matrix).clone()); });
+// Sommets (repère de la voiture) des maillages d'une liste ; « step » n'en garde qu'un sur step
+function pointsOf(list, step = 1) {
+  const pts = [], v = new THREE.Vector3();
+  list.forEach(m => {
+    const pos = m.geometry.attributes.position;
+    const used = m.geometry.index ? [...new Set(m.geometry.index.array)] : null; // la géométrie peut garder des sommets inutilisés
+    const n = used ? used.length : pos.count;
+    for (let k = 0; k < n; k += step) pts.push(v.fromBufferAttribute(pos, used ? used[k] : k).applyMatrix4(m.matrixWorld).clone());
+  });
+  return pts;
+}
+// Axe d'un objet plat et rond (roue, volant) : la direction où ses points s'étalent le moins
+// (plus petite valeur propre de leur covariance)
+function thinAxis(pts) {
+  const m = new THREE.Vector3();
   pts.forEach(p => m.add(p)); m.divideScalar(pts.length);
   const C = [0, 0, 0, 0, 0, 0]; // xx xy xz yy yz zz
   pts.forEach(p => { const x = p.x - m.x, y = p.y - m.y, z = p.z - m.z; C[0] += x * x; C[1] += x * y; C[2] += x * z; C[3] += y * y; C[4] += y * z; C[5] += z * z; });
@@ -1387,6 +1441,67 @@ function thinAxis(geo, matrix) {
   }
   return a;
 }
+// Fusionne des géométries (chacune avec sa matrice) en une seule : un seul appel de dessin au lieu de centaines
+function mergeParts(parts) {
+  const has = name => parts.every(p => p.geo.attributes[name]);
+  const hasN = has('normal'), hasUV = has('uv'), hasUV2 = has('uv2'), hasT = has('tangent'), hasC = has('color');
+  const cSize = hasC ? parts[0].geo.attributes.color.itemSize : 3;
+  let nv = 0, ni = 0;
+  parts.forEach(({ geo }) => { nv += geo.attributes.position.count; ni += geo.index ? geo.index.count : geo.attributes.position.count; });
+  const P = new Float32Array(nv * 3), N = hasN && new Float32Array(nv * 3), U = hasUV && new Float32Array(nv * 2),
+        U2 = hasUV2 && new Float32Array(nv * 2), T = hasT && new Float32Array(nv * 4), Cc = hasC && new Float32Array(nv * cSize);
+  const I = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni);
+  const v = new THREE.Vector3(), nm = new THREE.Matrix3(), m3 = new THREE.Matrix3();
+  let vo = 0, io = 0;
+  parts.forEach(({ geo, matrix }) => {
+    const A = geo.attributes, pos = A.position, cnt = pos.count;
+    nm.getNormalMatrix(matrix); m3.setFromMatrix4(matrix);
+    for (let i = 0; i < cnt; i++) {
+      const o = vo + i;
+      v.fromBufferAttribute(pos, i).applyMatrix4(matrix); P[o * 3] = v.x; P[o * 3 + 1] = v.y; P[o * 3 + 2] = v.z;
+      if (N) { v.fromBufferAttribute(A.normal, i).applyMatrix3(nm).normalize(); N[o * 3] = v.x; N[o * 3 + 1] = v.y; N[o * 3 + 2] = v.z; }
+      if (U) { U[o * 2] = A.uv.getX(i); U[o * 2 + 1] = A.uv.getY(i); }
+      if (U2) { U2[o * 2] = A.uv2.getX(i); U2[o * 2 + 1] = A.uv2.getY(i); }
+      if (T) { v.fromBufferAttribute(A.tangent, i).applyMatrix3(m3).normalize(); T[o * 4] = v.x; T[o * 4 + 1] = v.y; T[o * 4 + 2] = v.z; T[o * 4 + 3] = A.tangent.getW(i); }
+      if (Cc) for (let c = 0; c < cSize; c++) Cc[o * cSize + c] = A.color.getComponent ? A.color.getComponent(i, c) : A.color.array[i * cSize + c];
+    }
+    const flip = matrix.determinant() < 0; // pièce en miroir : on retourne les triangles pour garder leur face avant
+    const idx = geo.index, count = idx ? idx.count : cnt;
+    for (let k = 0; k < count; k += 3) {
+      const a = idx ? idx.getX(k) : k, b = idx ? idx.getX(k + 1) : k + 1, c = idx ? idx.getX(k + 2) : k + 2;
+      I[io + k] = vo + a; I[io + k + 1] = vo + (flip ? c : b); I[io + k + 2] = vo + (flip ? b : c);
+    }
+    vo += cnt; io += count;
+  });
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(P, 3));
+  if (N) g.setAttribute('normal', new THREE.BufferAttribute(N, 3));
+  if (U) g.setAttribute('uv', new THREE.BufferAttribute(U, 2));
+  if (U2) g.setAttribute('uv2', new THREE.BufferAttribute(U2, 2));
+  if (T) g.setAttribute('tangent', new THREE.BufferAttribute(T, 4));
+  if (Cc) g.setAttribute('color', new THREE.BufferAttribute(Cc, cSize));
+  g.setIndex(new THREE.BufferAttribute(I, 1));
+  g.computeBoundingSphere();
+  return g;
+}
+// Range une liste de maillages dans target, fusionnés par matériau (les matrices monde doivent être à jour)
+function mergeInto(list, target) {
+  const inv = new THREE.Matrix4().copy(target.matrixWorld).invert();
+  const byKey = new Map();
+  list.forEach(m => {
+    if (m.isSkinnedMesh || m.morphTargetInfluences) { target.attach(m); return; }
+    const k = m.material.uuid + '|' + m.castShadow + '|' + m.renderOrder;
+    if (!byKey.has(k)) byKey.set(k, []);
+    byKey.get(k).push(m);
+  });
+  byKey.forEach(items => {
+    const geo = mergeParts(items.map(m => ({ geo: m.geometry, matrix: new THREE.Matrix4().multiplyMatrices(inv, m.matrixWorld) })));
+    const merged = new THREE.Mesh(geo, items[0].material);
+    merged.castShadow = items[0].castShadow; merged.receiveShadow = false; merged.renderOrder = items[0].renderOrder;
+    target.add(merged);
+    items.forEach(m => { if (m.parent) m.parent.remove(m); });
+  });
+}
 function setupImported(imp, root) {
   // volant à isoler avant toute transformation (sa boîte est donnée dans le repère d'origine du fichier)
   let wheelPart = null;
@@ -1396,10 +1511,25 @@ function setupImported(imp, root) {
     root.traverse(o => { if (!wheelPart && o.isMesh && SW.mat.test(o.material.name)) wheelPart = extractParts(o, root, box); });
   }
   const meshes = [];
-  root.traverse(o => { if (o.isMesh) meshes.push(o); });
-  const boxOf = list => { const b = new THREE.Box3(); list.forEach(o => b.expandByObject(o)); return b; };
+  root.traverse(o => { if (o.isMesh && o !== wheelPart) meshes.push(o); });
+  // boîte exacte, sommet par sommet : Box3.expandByObject (Three.js r128) transforme la boîte de chaque géométrie,
+  // trop grande pour une pièce inclinée (les roues carrossées de la 911 descendaient sous le sol : voiture surélevée)
+  const boxOf = list => {
+    const b = new THREE.Box3(), v = new THREE.Vector3();
+    list.forEach(m => {
+      const pos = m.geometry.attributes.position;
+      for (let i = 0; i < pos.count; i++) b.expandByPoint(v.fromBufferAttribute(pos, i).applyMatrix4(m.matrixWorld));
+    });
+    return b;
+  };
+  const below = (o, re) => { for (let q = o.parent; q; q = q.parent) if (re.test(q.name)) return true; return false; };
+  // pièces de roues (qui tournent) et d'étriers (qui ne font que braquer)
+  const wheelMeshes = [], caliperMeshes = [];
+  meshes.forEach(m => {
+    if (imp.caliperNode && below(m, imp.caliperNode)) caliperMeshes.push(m);
+    else if ((imp.wheelRoot && below(m, imp.wheelRoot)) || (imp.wheelMat && imp.wheelMat.test(m.material.name))) wheelMeshes.push(m);
+  });
   const paint = meshes.filter(o => imp.paint.test(o.material.name));
-  const wheelNodes = imp.findWheels(root);
   // Calculs dans un groupe isolé (rig), au repère neutre : ses coordonnées « monde » sont celles de la voiture.
   // Les modèles Sketchfab ont l'avant vers +z : on le tourne vers +x comme les autres. La caisse (peinture)
   // donne la longueur réelle et le centre ; le bas des roues donne le sol.
@@ -1410,12 +1540,14 @@ function setupImported(imp, root) {
   fix.scale.setScalar(imp.len / boxOf(paint).getSize(c).x);
   rig.updateMatrixWorld(true);
   boxOf(paint).getCenter(c);
-  fix.position.set(-c.x, -boxOf(wheelNodes).min.y, -c.z);
+  fix.position.set(-c.x, -boxOf(wheelMeshes).min.y, -c.z);
   rig.updateMatrixWorld(true);
+  const body = boxOf(paint);
 
+  const hidden = new Set();
   meshes.forEach(o => {
     const n = o.material.name;
-    // Ombres : seule la caisse et les roues en projettent (le modèle compte ~250 000 triangles, redessinés
+    // Ombres : seules la caisse et les roues en projettent (le modèle compte jusqu'à ~250 000 triangles, redessinés
     // pour la carte d'ombre à chaque image) ; aucune pièce n'en reçoit, ce qui allège beaucoup la vue intérieure,
     // où l'habitacle remplit tout l'écran.
     o.castShadow = false; o.receiveShadow = false;
@@ -1425,62 +1557,71 @@ function setupImported(imp, root) {
     else if (/glass|refraction/i.test(n)) {}
     // grilles, logos, moteur : découpés par la transparence de leur texture plutôt que triés comme du verre
     else if (o.material.transparent) Object.assign(o.material, { transparent: false, alphaTest: 0.5, depthWrite: true });
-    if ((imp.hideMat && imp.hideMat.test(n)) || (imp.hideNode && imp.hideNode.test(o.name))) o.visible = false;
-    if (imp.lightMat && imp.lightMat.test(n)) imp.lightMats.push(o.material);
+    if ((imp.hideMat && imp.hideMat.test(n)) || (imp.hideNode && imp.hideNode.test(o.name))) hidden.add(o);
+    if (imp.lightMat && imp.lightMat.test(n) && !imp.lightMats.includes(o.material)) imp.lightMats.push(o.material);
     if (imp.tint && imp.tint[n] !== undefined) o.material.color.set(imp.tint[n]).convertSRGBToLinear();
   });
+  hidden.forEach(o => o.parent.remove(o));
 
-  // Roues : chacune dans un pivot de braquage (avec son étrier), un pivot d'inclinaison et un pivot de rotation.
-  // Le pivot d'inclinaison aligne la rotation sur l'axe propre de la roue : sur certains modèles (la 911),
-  // les roues ont du carrossage et du pincement, et tourner autour de l'axe de la voiture les ferait voiler.
-  const p = new THREE.Vector3(), inWheel = o => { for (let q = o; q; q = q.parent) if (wheelNodes.includes(q)) return true; return false; };
-  const steerParts = imp.steerParts ? imp.steerParts(root) : [];
-  const spinParts = imp.spinParts ? imp.spinParts(root).filter(o => !inWheel(o)) : [];
-  const Z = new THREE.Vector3(0, 0, 1), sz = new THREE.Vector3();
-  wheelNodes.forEach(wn => {
-    const wb = new THREE.Box3().setFromObject(wn);
-    // la plus grosse pièce de la roue (le pneu) : son axe est sa dimension la plus mince, son centre est sur l'axe
-    let big = null, bigSize = 0;
-    wn.traverse(o => {
-      if (!o.isMesh) return;
-      o.geometry.computeBoundingBox();
-      const d = o.geometry.boundingBox.getSize(sz).length();
-      if (d > bigSize) { big = o; bigSize = d; }
-    });
-    const gb = big.geometry.boundingBox; gb.getSize(sz);
-    const k = sz.x <= sz.y && sz.x <= sz.z ? 0 : sz.y <= sz.z ? 1 : 2;
-    const axle = new THREE.Vector3().setComponent(k, 1).transformDirection(big.matrixWorld);
+  // Roues : les pièces sont réparties entre les 4 coins (certains fichiers rangent les 4 roues sous un même nœud).
+  // Chaque roue a un pivot de braquage (avec son étrier), un pivot d'inclinaison et un pivot de rotation :
+  // l'inclinaison aligne la rotation sur l'axe propre de la roue (carrossage et pincement de la 911).
+  const quads = {};
+  const quad = m => { const k = boxOf([m]).getCenter(c); return (k.x > 0 ? 'av' : 'ar') + (k.z > 0 ? 'D' : 'G'); };
+  wheelMeshes.filter(m => !hidden.has(m)).forEach(m => { const k = quad(m); (quads[k] = quads[k] || { wheel: [], steer: [] }).wheel.push(m); });
+  const leftovers = [];
+  caliperMeshes.filter(m => !hidden.has(m)).forEach(m => { const q = quads[quad(m)]; if (q) q.steer.push(m); else leftovers.push(m); });
+  const Z = new THREE.Vector3(0, 0, 1), radii = [];
+  Object.values(quads).forEach(q => {
+    const nv = q.wheel.reduce((s, m) => s + m.geometry.attributes.position.count, 0);
+    const pts = pointsOf(q.wheel, Math.max(1, Math.floor(nv / 20000)));
+    const wc = new THREE.Box3().setFromPoints(pts).getCenter(new THREE.Vector3());
+    const axle = thinAxis(pts);
     if (axle.z < 0) axle.negate(); // même sens pour toutes : la roue roule vers l'avant quand on tourne en -z
-    const wc = gb.getCenter(new THREE.Vector3()).applyMatrix4(big.matrixWorld);
     const steer = new THREE.Group(), tilt = new THREE.Group(), spin = new THREE.Group();
     tilt.quaternion.setFromUnitVectors(Z, axle);
     steer.position.copy(wc); rig.add(steer); steer.add(tilt); tilt.add(spin);
     rig.updateMatrixWorld(true);
-    spin.attach(wn);
-    wn.traverse(o => { if (o.isMesh && !imp.glass.test(o.material.name)) o.castShadow = true; });
-    steerParts.filter(k => k.getWorldPosition(p).distanceTo(wc) < 0.6).forEach(k => steer.attach(k));
-    spinParts.filter(k => new THREE.Box3().setFromObject(k).getCenter(p).distanceTo(wc) < 0.6).forEach(k => spin.attach(k));
+    q.wheel.forEach(m => { if (!imp.glass.test(m.material.name)) m.castShadow = true; });
+    mergeInto(q.wheel, spin);
+    mergeInto(q.steer, steer);
     imp.wheels.push({ steer, spin, front: wc.x > 0 });
-    imp.r = (wb.max.y - wb.min.y) / 2;
+    radii.push(wc.y); // le pneu touche le sol (y = 0) : rayon = hauteur du centre de la roue
   });
-  const fr = imp.wheels.find(w => w.front), rr = imp.wheels.find(w => !w.front), L = MODEL_LAYOUT[imp.id].wheels;
-  if (fr && rr) Object.assign(L, { fx: fr.steer.position.x, rx: rr.steer.position.x, z: Math.abs(rr.steer.position.z), y: imp.r, s: imp.r / 0.366 });
-  // Volant : pivot au centre de la jante, son axe z le long de la colonne, tourné vers le conducteur
+  if (radii.length) imp.r = radii.reduce((a, b) => a + b, 0) / radii.length;
+  const fr = imp.wheels.find(w => w.front), rr = imp.wheels.find(w => !w.front), L = MODEL_LAYOUT[imp.id];
+  if (fr && rr) Object.assign(L.wheels, { fx: fr.steer.position.x, rx: rr.steer.position.x, z: Math.abs(rr.steer.position.z), y: imp.r, s: imp.r / 0.366 });
+  L.beam = [body.max.x - 0.3, Math.min(0.7, body.max.y * 0.5), 0.6];
+
+  // Volant : pivot au centre de la jante, son axe z le long de la colonne, tourné vers le conducteur.
+  // Il place aussi la caméra intérieure (les yeux ~62 cm derrière et 24 cm au-dessus de son centre)
+  // et la caméra capot (au-dessus du pare-brise).
   if (wheelPart) {
     rig.updateMatrixWorld(true);
-    // centre de la jante : boîte de ses seuls sommets (la géométrie copiée garde ceux de tout l'habitacle)
-    const wpos = wheelPart.geometry.attributes.position, wbox = new THREE.Box3(), q = new THREE.Vector3();
-    new Set(wheelPart.geometry.index.array).forEach(i => wbox.expandByPoint(q.fromBufferAttribute(wpos, i).applyMatrix4(wheelPart.matrixWorld)));
-    const center = wbox.getCenter(new THREE.Vector3());
-    const axis = thinAxis(wheelPart.geometry, wheelPart.matrixWorld);
+    const pts = pointsOf([wheelPart]);
+    const center = new THREE.Box3().setFromPoints(pts).getCenter(new THREE.Vector3());
+    const axis = thinAxis(pts);
     if (axis.x > 0) axis.negate();
     const pivot = new THREE.Group();
     pivot.position.copy(center);
-    pivot.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), axis);
+    pivot.quaternion.setFromUnitVectors(Z, axis);
     rig.add(pivot); rig.updateMatrixWorld(true);
     pivot.attach(wheelPart);
     imp.steerWheel = { pivot, base: pivot.quaternion.clone() };
+    L.cabin = [center.x - 0.62 - EYE[0], center.y + 0.24 - EYE[1], center.z - EYE[2]];
+    L.hood = [center.x + 0.3, body.max.y + 0.12, 0];
+  } else if (imp.eye) {
+    const e = new THREE.Vector3(...imp.eye).multiplyScalar(0.01).applyMatrix4(root.matrixWorld);
+    L.cabin = [e.x - EYE[0], e.y - EYE[1], e.z - EYE[2]];
+    L.hood = [e.x + 0.9, body.max.y + 0.12, 0];
   }
+
+  // Tout le reste est immobile : fusionné par matériau (des centaines de pièces deviennent une vingtaine de maillages)
+  rig.updateMatrixWorld(true);
+  const still = new THREE.Group(); rig.add(still); rig.updateMatrixWorld(true);
+  const moving = new Set([...wheelMeshes, ...caliperMeshes].filter(m => !leftovers.includes(m)));
+  mergeInto(meshes.filter(m => !hidden.has(m) && !moving.has(m)), still);
+  rig.remove(fix);
   imp.group.add(rig);
 }
 
@@ -3084,8 +3225,8 @@ function updateDrive(dt) {
   updateSkids(dt, hb, offroad);
   // 0 poursuite · 1 cinéma · 2 capot · 3 intérieur (place du conducteur, première personne)
   const lay = MODEL_LAYOUT[modelId()], cab = lay.cabin;
-  const offs = [[-7.6, 2.7, 0], [-3.2, 1.0, 5.4], lay.hood, [EYE[0] + cab[0], EYE[1] + cab[1], EYE[2]]][D.camMode];
-  const looks = [[4, 0.9, 0], [1.2, 0.7, 0], [12, 1.0, 0], [12, 0.85 + cab[1], DRV_Z]][D.camMode];
+  const offs = [[-7.6, 2.7, 0], [-3.2, 1.0, 5.4], lay.hood, [EYE[0] + cab[0], EYE[1] + cab[1], EYE[2] + (cab[2] || 0)]][D.camMode];
+  const looks = [[4, 0.9, 0], [1.2, 0.7, 0], [12, 1.0, 0], [12, 0.85 + cab[1], DRV_Z + (cab[2] || 0)]][D.camMode];
   // La caméra est placée à chaque image à la même distance de la voiture, sans retard ni élargissement
   // du champ de vision : elle ne recule plus quand on accélère. Poursuite et cinéma ne suivent que le cap
   // (pas le tangage ni le roulis), pour ne pas secouer la vue sur les bosses ; la vue capot suit tout.

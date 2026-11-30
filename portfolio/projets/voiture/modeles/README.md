@@ -26,10 +26,15 @@ Dépose ici les modèles téléchargés sur Sketchfab.
 | Fichier | Modèle | Auteur | Licence |
 | --- | --- | --- | --- |
 | `1985_ferrari_288_gto.glb` | 1985 Ferrari 288 GTO | Ddiaz Design (Sketchfab) | CC BY-NC-SA 4.0, voir `1985_ferrari_288_gto.license.txt` |
+| `1987_ferrari_f40.glb` | 1987 Ferrari F40 | Ddiaz Design (Sketchfab) | CC BY 4.0, voir `1987_ferrari_f40.license.txt` |
+| `2014_ferrari_laferrari.glb` | 2014 Ferrari LaFerrari | Ddiaz Design (Sketchfab) | CC BY-NC-SA 4.0, voir `2014_ferrari_laferrari.license.txt` |
+| `2018_ferrari_812_superfast.glb` | 2018 Ferrari 812 Superfast | Ddiaz Design (Sketchfab) | CC BY-NC-SA 4.0, voir `2018_ferrari_812_superfast.license.txt` |
+| `2020_ferrari_roma.glb` | 2020 Ferrari Roma | Ddiaz Design (Sketchfab) | CC BY 4.0, voir `2020_ferrari_roma.license.txt` |
+| `2023_ferrari_purosangue.glb` | 2023 Ferrari Purosangue | Ddiaz Design (Sketchfab) | CC BY-NC-SA 4.0, voir `2023_ferrari_purosangue.license.txt` |
 | `free_1975_porsche_911_930_turbo.glb` | 1975 Porsche 911 (930) Turbo | Lionsharp Studios (Sketchfab) | CC BY 4.0, voir `free_1975_porsche_911_930_turbo.license.txt` |
 
-Ce sont les choix « 288 GTO » et « 911 Turbo » du sélecteur de modèle de l'atelier. Le crédit de l'auteur s'affiche sous le nom de la voiture quand elle est choisie.
+Chacun est un choix du sélecteur de modèle de l'atelier. Le crédit de l'auteur s'affiche sous le nom de la voiture quand elle est choisie.
 
 ## Ajouter un modèle
 
-Dans `index.html`, ajoute une entrée à `MODELS` (nom, marque, fiche technique), à `MODEL_LAYOUT` (caméras capot et intérieur, phares) et à `IMPORTED` : fichier, longueur réelle, crédit, noms des matériaux de peinture et de vitres, et comment trouver les roues.
+Dans `index.html`, ajoute une entrée à `MODELS` (nom, marque, fiche technique), à `MODEL_LAYOUT` (caméras capot et intérieur, phares) et à `IMPORTED` : fichier, longueur réelle, crédit, noms des matériaux de peinture et de vitres, où trouver les roues (nœud ou matériau) et le volant (boîte autour de lui, ou position des yeux si l'habitacle n'en a pas de séparable).
