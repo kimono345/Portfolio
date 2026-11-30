@@ -1319,8 +1319,9 @@ const CC_BY_NC_SA = { license: 'CC BY-NC-SA 4.0', licenseUrl: 'https://creativec
 // Les modèles de Ddiaz Design sont organisés de la même façon : roues sous un nœud « Wheel1A_3D… »,
 // étriers sous des nœuds « Calliper… », vitres intérieures en double (masquées)
 const DDIAZ_PARTS = { paint: /Paint_Material/, glass: /Window_Material/, hideMat: /WindowInside/, hideNode: /WindowInside/, lightMat: /LightA_Material/, wheelRoot: /^Wheel1A_3D/, caliperNode: /Calliper/ };
-// Volant : fondu dans le maillage de l'habitacle ; ses pièces (jante, branches, moyeu) sont celles qui tiennent
-// entièrement dans cette boîte, en mètres, dans le repère d'origine du fichier (où 1 unité = 1 cm)
+// Volant : fondu dans les maillages de l'habitacle ; ses pièces (jante, branches, moyeu, logo, palettes), quel que soit
+// leur matériau, sont celles qui tiennent entièrement dans cette boîte, en mètres, dans le repère d'origine du fichier
+// (où 1 unité = 1 cm). « mat » : matériau des pièces qui donnent le centre et l'axe du volant (la jante, les branches).
 const wheelBox = (lo, hi, mat = /InteriorA_Material/) => ({ mat, box: [lo, hi], unit: 0.01 });
 const IMPORTED = {
   gto: {
@@ -1341,8 +1342,10 @@ const IMPORTED = {
     // fichier d'une autre génération : matériaux nommés autrement
     paint: /^uv1MAT_Carpaint_Red1$/, glass: /^uv1MAT_Glass1$/, lightMat: /^uv1MAT_Light1$/, caliper: /^Color_Caliper$/,
     wheelRoot: /^Wheel1A_3D/, caliperNode: /Calliper/,
-    // habitacle très simplifié, sans volant séparable : position des yeux du conducteur donnée à la main
-    // (en mètres, repère d'origine du fichier où 1 unité = 1 cm, comme les boîtes des volants)
+    // volant en D réparti entre plusieurs matériaux (Details_MAT1, Carbon1, Details_INT1) : toutes ses pièces donnent l'axe
+    steeringWheel: wheelBox([0.10, 0.50, 0.44], [0.55, 0.86, 0.63], /./),
+    // position des yeux du conducteur donnée à la main (en mètres, repère d'origine du fichier où 1 unité = 1 cm,
+    // comme les boîtes des volants) : prime sur celle déduite du volant
     eye: [0.33, 0.92, 0.05],
   },
   s812: {
@@ -1355,13 +1358,13 @@ const IMPORTED = {
     url: 'modeles/2020_ferrari_roma.glb', len: 4.656,
     credit: { title: '2020 Ferrari Roma', url: 'https://sketchfab.com/3d-models/2020-ferrari-roma-cbc0c13c0fb54fc8bbfa79a9ff99e3aa', ...DDIAZ, ...CC_BY },
     ...DDIAZ_PARTS, caliper: /CalliperGloss/,
-    steeringWheel: wheelBox([0.19, 0.62, -0.06], [0.56, 1.0, 0.11]),
+    steeringWheel: wheelBox([0.19, 0.62, -0.07], [0.56, 1.0, 0.11]),
   },
   puro: {
     url: 'modeles/2023_ferrari_purosangue.glb', len: 4.973,
     credit: { title: '2023 Ferrari Purosangue', url: 'https://sketchfab.com/3d-models/2023-ferrari-purosangue-541dc84c37174356a7b0efd44904593d', ...DDIAZ, ...CC_BY_NC_SA },
     ...DDIAZ_PARTS, caliper: /CalliperA_Zone/,
-    steeringWheel: wheelBox([0.21, 0.86, 0.08], [0.59, 1.18, 0.26]),
+    steeringWheel: wheelBox([0.21, 0.86, 0.08], [0.59, 1.22, 0.26]),
   },
   turbo: {
     url: 'modeles/free_1975_porsche_911_930_turbo.glb', len: 4.29,
@@ -1395,20 +1398,24 @@ function loadImported(imp) {
 }
 // Sépare d'un maillage les pièces (groupes de triangles reliés) entièrement contenues dans une boîte, exprimée
 // dans le repère de root ; elles forment un nouveau maillage, au même endroit, qu'on pourra faire tourner.
-function extractParts(mesh, root, box) {
-  const g = mesh.geometry, pos = g.attributes.position, idx = g.index && g.index.array;
+// (matrices monde de root à jour ; shared : géométrie utilisée par plusieurs maillages, copiée avant d'être modifiée)
+function extractParts(mesh, root, box, shared) {
+  let g = mesh.geometry;
+  const pos = g.attributes.position, idx = g.index && g.index.array;
   if (!idx) return null;
+  const toRoot = new THREE.Matrix4().copy(root.matrixWorld).invert().multiply(mesh.matrixWorld);
+  if (!g.boundingBox) g.computeBoundingBox();
+  if (!g.boundingBox.clone().applyMatrix4(toRoot).intersectsBox(box)) return null; // tri rapide : maillage hors de la boîte
   const n = pos.count, par = new Int32Array(n);
   for (let i = 0; i < n; i++) par[i] = i;
   const find = a => { while (par[a] !== a) { par[a] = par[par[a]]; a = par[a]; } return a; };
   for (let t = 0; t < idx.length; t += 3) { const a = find(idx[t]); par[find(idx[t + 1])] = a; par[find(idx[t + 2])] = a; }
-  root.updateMatrixWorld(true);
-  const toRoot = new THREE.Matrix4().copy(root.matrixWorld).invert().multiply(mesh.matrixWorld);
   const out = new Uint8Array(n), v = new THREE.Vector3();
   for (let i = 0; i < n; i++) if (!box.containsPoint(v.fromBufferAttribute(pos, i).applyMatrix4(toRoot))) out[find(i)] = 1;
   const keep = [], part = [];
   for (let t = 0; t < idx.length; t += 3) (out[find(idx[t])] ? keep : part).push(idx[t], idx[t + 1], idx[t + 2]);
   if (!part.length) return null;
+  if (shared) { g = g.clone(); mesh.geometry = g; } // les autres maillages gardent la géométrie entière
   const pg = g.clone(); pg.setIndex(part); g.setIndex(keep);
   const pm = new THREE.Mesh(pg, mesh.material);
   pm.position.copy(mesh.position); pm.quaternion.copy(mesh.quaternion); pm.scale.copy(mesh.scale);
@@ -1503,15 +1510,20 @@ function mergeInto(list, target) {
   });
 }
 function setupImported(imp, root) {
-  // volant à isoler avant toute transformation (sa boîte est donnée dans le repère d'origine du fichier)
-  let wheelPart = null;
+  // volant à isoler avant toute transformation (sa boîte est donnée dans le repère d'origine du fichier) :
+  // ses pièces sont prises dans tous les maillages, pas seulement dans celui de l'habitacle (sinon la jante
+  // en cuir, le logo ou les palettes, d'autres matériaux, restent immobiles quand le reste du volant tourne)
+  const wheelParts = [];
   const SW = imp.steeringWheel;
   if (SW) {
     const box = new THREE.Box3(new THREE.Vector3(...SW.box[0]).multiplyScalar(SW.unit), new THREE.Vector3(...SW.box[1]).multiplyScalar(SW.unit));
-    root.traverse(o => { if (!wheelPart && o.isMesh && SW.mat.test(o.material.name)) wheelPart = extractParts(o, root, box); });
+    const src = [], uses = new Map();
+    root.traverse(o => { if (o.isMesh) { src.push(o); uses.set(o.geometry, (uses.get(o.geometry) || 0) + 1); } });
+    root.updateMatrixWorld(true);
+    src.forEach(o => { const p = extractParts(o, root, box, uses.get(o.geometry) > 1); if (p) wheelParts.push(p); });
   }
-  const meshes = [];
-  root.traverse(o => { if (o.isMesh && o !== wheelPart) meshes.push(o); });
+  const meshes = []; // toutes les pièces, volant compris (il reçoit les mêmes réglages de matériaux)
+  root.traverse(o => { if (o.isMesh) meshes.push(o); });
   // boîte exacte, sommet par sommet : Box3.expandByObject (Three.js r128) transforme la boîte de chaque géométrie,
   // trop grande pour une pièce inclinée (les roues carrossées de la 911 descendaient sous le sol : voiture surélevée)
   const boxOf = list => {
@@ -1596,9 +1608,11 @@ function setupImported(imp, root) {
   // Volant : pivot au centre de la jante, son axe z le long de la colonne, tourné vers le conducteur.
   // Il place aussi la caméra intérieure (les yeux ~62 cm derrière et 24 cm au-dessus de son centre)
   // et la caméra capot (au-dessus du pare-brise).
-  if (wheelPart) {
+  const swParts = wheelParts.filter(m => !hidden.has(m));
+  const swAxis = swParts.filter(m => SW.mat.test(m.material.name)); // l'axe vient de la jante et des branches seules
+  if (swAxis.length) {
     rig.updateMatrixWorld(true);
-    const pts = pointsOf([wheelPart]);
+    const pts = pointsOf(swAxis);
     const center = new THREE.Box3().setFromPoints(pts).getCenter(new THREE.Vector3());
     const axis = thinAxis(pts);
     if (axis.x > 0) axis.negate();
@@ -1606,11 +1620,14 @@ function setupImported(imp, root) {
     pivot.position.copy(center);
     pivot.quaternion.setFromUnitVectors(Z, axis);
     rig.add(pivot); rig.updateMatrixWorld(true);
-    pivot.attach(wheelPart);
+    mergeInto(swParts, pivot); // une pièce par matériau, toutes rattachées au pivot
     imp.steerWheel = { pivot, base: pivot.quaternion.clone() };
-    L.cabin = [center.x - 0.62 - EYE[0], center.y + 0.24 - EYE[1], center.z - EYE[2]];
-    L.hood = [center.x + 0.3, body.max.y + 0.12, 0];
-  } else if (imp.eye) {
+    if (!imp.eye) {
+      L.cabin = [center.x - 0.62 - EYE[0], center.y + 0.24 - EYE[1], center.z - EYE[2]];
+      L.hood = [center.x + 0.3, body.max.y + 0.12, 0];
+    }
+  }
+  if (imp.eye) {
     const e = new THREE.Vector3(...imp.eye).multiplyScalar(0.01).applyMatrix4(root.matrixWorld);
     L.cabin = [e.x - EYE[0], e.y - EYE[1], e.z - EYE[2]];
     L.hood = [e.x + 0.9, body.max.y + 0.12, 0];
@@ -1619,7 +1636,8 @@ function setupImported(imp, root) {
   // Tout le reste est immobile : fusionné par matériau (des centaines de pièces deviennent une vingtaine de maillages)
   rig.updateMatrixWorld(true);
   const still = new THREE.Group(); rig.add(still); rig.updateMatrixWorld(true);
-  const moving = new Set([...wheelMeshes, ...caliperMeshes].filter(m => !leftovers.includes(m)));
+  // (pièces du volant déjà fusionnées sous son pivot ; sans pivot, elles restent avec l'habitacle)
+  const moving = new Set([...wheelMeshes, ...caliperMeshes, ...(imp.steerWheel ? wheelParts : [])].filter(m => !leftovers.includes(m)));
   mergeInto(meshes.filter(m => !hidden.has(m) && !moving.has(m)), still);
   rig.remove(fix);
   imp.group.add(rig);
