@@ -452,6 +452,10 @@ export function createGrass({ kit, group, shared, field }) {
   Object.assign(mat.uniforms, { uMapSH: shared.uMapSH, tSunVis: shared.tSunVis });
   // les uniformes de la fenêtre restent liés aux objets du champ (le mode infini les déplace)
   mat.uniforms.uOrigin = { value: field.origin };
+  // UniformsUtils.merge copie les textures : le shader lirait une copie figée (vide) de la fenêtre de
+  // données, jamais mise à jour → de l'herbe partout, route comprise, à une hauteur fausse
+  mat.uniforms.tH = { value: field.hTex };
+  mat.uniforms.tSplat = { value: field.splatTex };
   const mesh = new THREE.Mesh(blade, mat), dir = new THREE.Vector3();
   mesh.frustumCulled = false;
   mesh.receiveShadow = false;

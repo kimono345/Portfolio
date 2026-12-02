@@ -289,8 +289,8 @@ export async function createDrive(ctx) {
     scene.fog = new THREE.FogExp2(lin(T.fog), T.fogD * (S.snow ? 1.4 : 1));
     sun.color.set(T.sun); sun.intensity = T.sunI;
     // lumière du ciel (remplace l'éclairage d'environnement pour le décor)
-    hemi.color.copy(lin(T.skyCol)); hemi.groundColor.copy(lin(S.ground)).multiplyScalar(T.night ? 0.15 : 0.55); hemi.intensity = T.hemiI;
-    renderer.toneMappingExposure = T.exp;
+    hemi.color.copy(lin(T.skyCol)); hemi.groundColor.copy(lin(S.ground)).multiplyScalar(T.night ? 0.15 : 0.55); baseHemi = T.hemiI;
+    baseExp = T.exp;
     // nuages
     const cu = atmo.clouds.material.uniforms;
     cu.uSunDir.value.copy(sunDir); cu.uSun.value.copy(lin(T.cloud[0])); cu.uShade.value.copy(lin(T.cloud[1])); cu.uCover.value = T.cloud[2] + (S.snow ? 0.12 : 0);
@@ -410,8 +410,9 @@ export async function createDrive(ctx) {
   function trafficTemplate() {
     // une Orage GT-1 fusionnée par matériau (une dizaine d'appels de dessin par voiture)
     const g = new THREE.Group(), byMat = new Map(), inv = new THREE.Matrix4().copy(car.matrixWorld).invert(), m = new THREE.Matrix4();
-    const tail = ctx.M.tail.clone(), add = (geo, mat, mtx) => {
-      const mm = mat === ctx.M.tail ? tail : mat;
+    // feux arrière et vitres propres à la circulation (ceux du joueur changent : freinage, vue intérieure)
+    const tail = ctx.M.tail.clone(), glass = ctx.M.glass.clone(), add = (geo, mat, mtx) => {
+      const mm = mat === ctx.M.tail ? tail : mat === ctx.M.glass ? glass : mat;
       const c = new THREE.BufferGeometry();
       c.setAttribute('position', geo.attributes.position.clone()); c.setAttribute('normal', geo.attributes.normal ? geo.attributes.normal.clone() : geo.attributes.position.clone());
       c.setAttribute('uv', geo.attributes.uv ? geo.attributes.uv.clone() : new THREE.BufferAttribute(new Float32Array(geo.attributes.position.count * 2), 2));
@@ -570,6 +571,7 @@ export async function createDrive(ctx) {
     ctx.updateAudio(input.throttle, !veh.onRoad);
 
     updateCamera(dt);
+    cabinView(D.camMode === 4, dt);
     W.update(cam, dt, car.position);
     atmo.update(cam, dt);
     ctx.updateCabinClip();
@@ -579,6 +581,47 @@ export async function createDrive(ctx) {
     composer.render(dt);
   }
   let lastPR = 0;
+
+  // ---------- Vue intérieure ----------
+  // Vu de dedans, un vitrage teinté assombrit peu ; rendu tel quel (plaque sombre à 70-95 % d'opacité),
+  // il noircissait toute la route. En vue intérieure les vitres deviennent presque claires, et l'exposition
+  // remonte doucement (les yeux s'habituent à la pénombre de l'habitacle).
+  // La lumière du ciel (hémisphérique) est renforcée en même temps : l'habitacle, à l'ombre du toit, n'est
+  // éclairé que par elle, et les intérieurs en cuir sombre devenaient presque noirs. Coût nul : cette
+  // lumière est déjà calculée par tous les matériaux.
+  let baseExp = 1, exp = 1, baseHemi = 1, hemiK = 1, inside = false, glassSave = [];
+  // lumière douce d'habitacle, près de la tête du conducteur (comme la lumière qui entre par les vitres)
+  const cabinLight = new THREE.PointLight(0xfff2e2, 0, 3.2, 1.6);
+  let cabinI = 0;
+  function cabinView(on, dt) {
+    if (on !== inside) {
+      inside = on;
+      if (on) {
+        const mats = new Set();
+        car.traverse(o => { if (o.isMesh && o.visible && o.material && !Array.isArray(o.material) && (o.material.transparent || o.material.transmission > 0)) mats.add(o.material); });
+        glassSave = [...mats].map(m => ({ m, opacity: m.opacity, metalness: m.metalness, transmission: m.transmission, transparent: m.transparent }));
+        glassSave.forEach(({ m }) => {
+          if (m.transmission > 0) { m.transmission = 0; m.needsUpdate = true; }
+          m.transparent = true; m.opacity = Math.min(m.opacity, 0.12); if ('metalness' in m) m.metalness = 0;
+        });
+      } else restoreGlass();
+    }
+    const k = dt ? Math.min(1, dt * 2.5) : 1;
+    exp += (baseExp * (on ? 1.3 : 1) - exp) * k;
+    hemiK += ((on ? 2.6 : 1) - hemiK) * k;
+    renderer.toneMappingExposure = exp;
+    hemi.intensity = baseHemi * hemiK;
+    const night = TIMES[D.time].night;
+    cabinI += ((on ? (night ? 1.0 : 4.0) : 0) - cabinI) * k;
+    cabinLight.intensity = cabinI;
+  }
+  function restoreGlass() {
+    glassSave.forEach(({ m, opacity, metalness, transmission, transparent }) => {
+      m.opacity = opacity; if (metalness !== undefined) m.metalness = metalness; m.transparent = transparent;
+      if (transmission > 0) { m.transmission = transmission; m.needsUpdate = true; }
+    });
+    glassSave = []; inside = false;
+  }
 
   function resize(w, h) {
     cam.aspect = w / Math.max(1, h); cam.updateProjectionMatrix();
@@ -604,10 +647,16 @@ export async function createDrive(ctx) {
       spawnAt(W.startI);
       D.dist = 0;
       bakeCar();
+      // lumière d'habitacle : à hauteur des yeux, un peu au-dessus et en avant
+      const lay = ctx.MODEL_LAYOUT[vehModel], cab = lay.cabin;
+      cabinLight.position.set(ctx.EYE[0] + cab[0] + 0.45, ctx.EYE[1] + cab[1] + 0.15, ctx.EYE[2] + (cab[2] || 0) + 0.3);
+      car.add(cabinLight);
       applyEnv();
     },
     retry,
     exit() {
+      restoreGlass();
+      car.remove(cabinLight); cabinLight.intensity = cabinI = 0;
       hideGameOver();
       if (traffic) traffic.clear();
       unbakeCar();

@@ -2174,7 +2174,7 @@ function setBrakeLights(on) {
 }
 function loadDrive() {
   if (!drivePromise) {
-    drivePromise = import('./conduite/conduite.js?v=4').then(m => m.createDrive({
+    drivePromise = import('./conduite/conduite.js?v=5').then(m => m.createDrive({
       renderer, D, car, tr, EN, $, C, M, MODELS, MODEL_LAYOUT, IMPORTED, modelId, wheels, wheelSlots, EYE, DRV_Z, gtGroup, PAINTS,
       steerSpin, drawCluster, updateCabinClip, setLoading, setHeadlights, setBrakeLights,
       updateAudio: (th, off) => updateAudio(th, off), playImpact: () => playImpact(),
