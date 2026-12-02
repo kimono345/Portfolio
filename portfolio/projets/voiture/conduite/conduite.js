@@ -11,13 +11,12 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { makeKit, createAtmosphere } from './decor.js?v=10';
-import { createInfiniteWorld } from './infini.js?v=10';
-import { createTraffic } from './trafic.js?v=10';
-import { createArcadeCar, placeArcade, stepArcade, startCrash } from './arcade.js?v=10';
+import { makeKit, createAtmosphere } from './decor.js?v=13';
+import { createInfiniteWorld } from './infini.js?v=13';
+import { createTraffic } from './trafic.js?v=13';
+import { createArcadeCar, placeArcade, stepArcade, startCrash } from './arcade.js?v=13';
 
 const LANE = 1.75;
 const DT = 1 / 120;
@@ -83,16 +82,35 @@ export async function createDrive(ctx) {
   composer.addPass(new RenderPass(scene, cam));
   const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.22, 0.55, 0.92);
   composer.addPass(bloom);
+  // Une seule passe finale : saturation, vignettage, mise en couleurs (tone mapping « Neutral ») et sRGB
+  // (avant : une passe d'étalonnage puis l'OutputPass de Three.js, soit un plein écran de plus par image)
   const grade = new ShaderPass({
-    uniforms: { tDiffuse: { value: null }, uVig: { value: 0.32 }, uSat: { value: 1.12 } },
+    uniforms: { tDiffuse: { value: null }, uVig: { value: 0.32 }, uSat: { value: 1.12 }, uExposure: { value: 1 } },
     vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: `uniform sampler2D tDiffuse; uniform float uVig, uSat; varying vec2 vUv;
+    // (fonctions à noms propres : Three.js ajoute déjà les siennes à certains shaders, un doublon ne compile pas)
+    fragmentShader: `uniform sampler2D tDiffuse; uniform float uVig, uSat, uExposure; varying vec2 vUv;
+      // tone mapping « Khronos PBR Neutral » (le même que THREE.NeutralToneMapping)
+      vec3 neutralTM(vec3 color) {
+        const float StartCompression = 0.8 - 0.04, Desaturation = 0.15;
+        color *= uExposure;
+        float x = min(color.r, min(color.g, color.b));
+        float offset = x < 0.08 ? x - 6.25 * x * x : 0.04;
+        color -= offset;
+        float peak = max(color.r, max(color.g, color.b));
+        if (peak < StartCompression) return color;
+        float d = 1. - StartCompression;
+        float newPeak = 1. - d * d / (peak + d - StartCompression);
+        color *= newPeak / peak;
+        float g = 1. - 1. / (Desaturation * (peak - newPeak) + 1.);
+        return mix(color, vec3(newPeak), g);
+      }
+      vec3 toSRGB(vec3 c) { return mix(c * 12.92, pow(c, vec3(0.41666)) * 1.055 - 0.055, step(0.0031308, c)); }
       void main() { vec4 c = texture2D(tDiffuse, vUv); float l = dot(c.rgb, vec3(0.2126, 0.7152, 0.0722));
         c.rgb = max(mix(vec3(l), c.rgb, uSat), 0.0);
-        vec2 d = vUv - 0.5; c.rgb *= 1.0 - uVig * dot(d, d) * 1.6; gl_FragColor = c; }`,
+        vec2 d = vUv - 0.5; c.rgb *= 1.0 - uVig * dot(d, d) * 1.6;
+        gl_FragColor = vec4(toSRGB(clamp(neutralTM(c.rgb), 0.0, 1.0)), c.a); }`,
   });
   composer.addPass(grade);
-  composer.addPass(new OutputPass());
   // sans anticrénelage matériel (MSAA), un FXAA après la mise en couleurs finale
   const fxaa = new ShaderPass(FXAAShader);
   composer.addPass(fxaa);
@@ -491,7 +509,7 @@ export async function createDrive(ctx) {
   let acc = 0, impactCool = 0, hudT = 0, crashT = 0;
   const wp = new THREE.Vector3(), steerQ = new THREE.Quaternion(), AXIS_Z = new THREE.Vector3(0, 0, 1);
   function update(dt) {
-    if (D.over) { W.update(cam, 0, car.position); atmo.update(cam, dt); composer.render(dt); return; }
+    if (D.over) { W.update(cam, 0, car.position); atmo.update(cam, dt); grade.uniforms.uExposure.value = renderer.toneMappingExposure; composer.render(dt); return; }
     const k = D.keys, Tch = D.touch;
     const dir = ((k.KeyA || k.ArrowLeft || Tch.left) ? 1 : 0) - ((k.KeyD || k.ArrowRight || Tch.right) ? 1 : 0);
     const input = {
@@ -513,6 +531,7 @@ export async function createDrive(ctx) {
       acc -= DT; steps++;
     }
     if (steps === 6) acc = 0;
+    traffic.sync();
     impactCool -= dt;
     if (impact > 2.5 && impactCool <= 0) { ctx.playImpact(); impactCool = 0.6; }
     D.dist += moved;
@@ -592,6 +611,7 @@ export async function createDrive(ctx) {
     const pr = renderer.getPixelRatio();
     if (pr !== lastPR) { lastPR = pr; composer.setPixelRatio(pr); const sz = renderer.getSize(new THREE.Vector2()); fxaa.material.uniforms.resolution.value.set(1 / (sz.x * pr), 1 / (sz.y * pr)); }
     watchPerf(dt);
+    grade.uniforms.uExposure.value = renderer.toneMappingExposure;
     composer.render(dt);
   }
   let lastPR = 0;

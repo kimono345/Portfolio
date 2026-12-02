@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { ROAD_HALF, SHOULDER, perlin, fbm, hash2, smooth, clamp } from './carte.js?v=10';
+import { ROAD_HALF, SHOULDER, perlin, fbm, hash2, smooth, clamp } from './carte.js?v=13';
 
 const TEX_DIR = 'textures/';
 
@@ -252,11 +252,16 @@ export function createTrees({ kit, group, shared }) {
 
   // --- maillages proches (reconstruits quand la caméra s'est déplacée) ---
   const CAP = { high: 3200, medium: 2000, low: 1200 }[quality.tier];
+  // Trois maillages par espèce : houppiers proches (< 45 m, ils projettent une ombre), houppiers plus loin
+  // (sans ombre : la passe d'ombres ne dessine plus des centaines d'arbres invisibles dans la carte d'ombre),
+  // troncs (sans ombre).
+  const SHADOW_R = 45;
   const near = KINDS.map(K => {
-    const crown = new THREE.InstancedMesh(K.crown, K.cmat, CAP), tr = new THREE.InstancedMesh(K.trunk, K.tmat, CAP);
+    const crown = new THREE.InstancedMesh(K.crown, K.cmat, CAP), far = new THREE.InstancedMesh(K.crown, K.cmat, CAP), tr = new THREE.InstancedMesh(K.trunk, K.tmat, CAP);
     crown.customDepthMaterial = depthMat(K.cmat.map);
-    [crown, tr].forEach(m => { m.castShadow = true; m.receiveShadow = true; m.count = 0; m.frustumCulled = false; group.add(m); });
-    return { crown, tr };
+    [crown, far, tr].forEach(m => { m.castShadow = false; m.receiveShadow = true; m.count = 0; m.frustumCulled = false; group.add(m); });
+    crown.castShadow = true;
+    return { crown, far, tr };
   });
   // --- imposteurs : un maillage par bloc d'arbres, les deux espèces ensemble ---
   // matrice d'instance : position (colonne 3), échelle (élément [1][1]), espèce (élément [0][0] : 0 ou 1)
@@ -268,16 +273,21 @@ export function createTrees({ kit, group, shared }) {
       #include <fog_pars_vertex>
       void main() {
         vec3 base = instanceMatrix[3].xyz;
-        float sc = instanceMatrix[1].y;
+        float sc = instanceMatrix[1].y * (1.0 + 0.18 * smoothstep(260.0, 420.0, distance(instanceMatrix[3].xz, uCam.xz)));
         vKind = instanceMatrix[0].x;
         vec2 size = vKind > 0.5 ? uSize1 : uSize0;
         vec3 toCam = cameraPosition - base; toCam.y = 0.0; toCam = normalize(toCam);
         vec3 right = vec3(toCam.z, 0.0, -toCam.x);
         vec3 wp = base + right * position.x * size.x * sc + vec3(0.0, position.y * size.y * sc - 0.15, 0.0) + toCam * 0.5 * sc;
         vWPos = wp; vUv = uv;
-        vFade = smoothstep(uNear - uBand, uNear, distance(base.xz, uCam.xz));
+        float dc = distance(base.xz, uCam.xz);
+        vFade = smoothstep(uNear - uBand, uNear, dc);
         vec4 mvPosition = viewMatrix * vec4(wp, 1.0);
         gl_Position = projectionMatrix * mvPosition;
+        // Là où les arbres 3D sont dessinés, l'imposteur serait entièrement rejeté pixel par pixel : on l'écarte
+        // dès ici (aucun pixel calculé). Au loin, un arbre sur deux suffit (les autres sont un peu grossis).
+        float h = fract(sin(dot(base.xz, vec2(12.9898, 78.233))) * 43758.5453);
+        if (vFade <= 0.0 || (dc > 260.0 && h < 0.45 * smoothstep(260.0, 420.0, dc))) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
         #include <fog_vertex>
       }`,
     fragmentShader: /* glsl */`
@@ -331,7 +341,7 @@ export function createTrees({ kit, group, shared }) {
 
   const last = new THREE.Vector3(1e9, 0, 0), mtx = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), p = new THREE.Vector3(), sc = new THREE.Vector3();
   function rebuild(c) {
-    const counts = [0, 0], R = NEAR + 20, R2 = R * R;
+    const counts = [0, 0], cs = [0, 0], cf = [0, 0], R = NEAR + 20, R2 = R * R, S2 = SHADOW_R * SHADOW_R;
     for (const b of blocks.values()) {
       if (c.x < b.x0 - R || c.x > b.x1 + R || c.z < b.z0 - R || c.z > b.z1 + R) continue;
       for (const t of b.list) {
@@ -339,11 +349,15 @@ export function createTrees({ kit, group, shared }) {
         if (dx * dx + dz * dz > R2) continue;
         const k = t.kind, n = counts[k]; if (n >= CAP) continue;
         q.setFromAxisAngle(up, t.r); mtx.compose(p.set(t.x, t.y - 0.2, t.z), q, sc.set(t.s, t.s * (0.9 + (t.r % 1) * 0.2), t.s));
-        near[k].crown.setMatrixAt(n, mtx); near[k].tr.setMatrixAt(n, mtx);
+        near[k].tr.setMatrixAt(n, mtx);
+        if (dx * dx + dz * dz < S2) near[k].crown.setMatrixAt(cs[k]++, mtx); else near[k].far.setMatrixAt(cf[k]++, mtx);
         counts[k] = n + 1;
       }
     }
-    near.forEach((nm, k) => { nm.crown.count = nm.tr.count = counts[k]; nm.crown.instanceMatrix.needsUpdate = nm.tr.instanceMatrix.needsUpdate = true; });
+    near.forEach((nm, k) => {
+      nm.tr.count = counts[k]; nm.crown.count = cs[k]; nm.far.count = cf[k];
+      nm.crown.instanceMatrix.needsUpdate = nm.far.instanceMatrix.needsUpdate = nm.tr.instanceMatrix.needsUpdate = true;
+    });
     last.copy(c); dirty = false;
   }
   return {
@@ -367,13 +381,14 @@ function createClouds() {
     fragmentShader: /* glsl */`
       uniform float uTime, uCover, uOpacity; uniform vec3 uSunDir, uSun, uShade; varying vec3 vDir;
       ${NOISE_GLSL}
-      float f(vec2 p) { float s = 0.0, a = 0.5; for (int i = 0; i < 6; i++) { s += a * vnoise(p); p = mat2(1.6, 1.2, -1.2, 1.6) * p + 3.1; a *= 0.5; } return s; }
+      float f(vec2 p) { float s = 0.0, a = 0.5; for (int i = 0; i < 4; i++) { s += a * vnoise(p); p = mat2(1.6, 1.2, -1.2, 1.6) * p + 3.1; a *= 0.5; } return s + 0.03; }
+      float f2(vec2 p) { return vnoise(p) * 0.6 + vnoise(mat2(1.6, 1.2, -1.2, 1.6) * p + 3.1) * 0.3 + 0.05; }
       void main() {
         if (vDir.y < 0.01) discard;
         vec2 p = vDir.xz / (vDir.y + 0.12) * 2.2 + vec2(uTime * 0.004, uTime * 0.0015);
         float n = f(p);
         float c = smoothstep(1.0 - uCover, 1.0 - uCover + 0.35, n);
-        float lit = smoothstep(0.0, 0.25, n - f(p + uSunDir.xz * 0.06)) ;
+        float lit = smoothstep(0.0, 0.25, n - f2(p + uSunDir.xz * 0.06));
         vec3 col = mix(uShade, uSun, 0.45 + 0.55 * lit);
         float hor = smoothstep(0.01, 0.2, vDir.y);
         gl_FragColor = vec4(col, c * hor * uOpacity * 0.95);
@@ -459,7 +474,11 @@ vec3 TN; float TROUGH;
   #endif
   vec3 nW = normalize(vNW);
   float camD = distance(vWPos, cameraPosition);
+  #ifdef TERRAIN_LQ
+  float near = 1.0 - smoothstep(40.0, 70.0, camD);
+  #else
   float near = 1.0 - smoothstep(90.0, 160.0, camD);
+  #endif
   float macro = vnoise(wuv * 0.006) * 0.6 + vnoise(wuv * 0.031) * 0.4;
   float slope = 1.0 - nW.y;
   float wRock = smoothstep(0.26, 0.42, slope + (macro - 0.5) * 0.14);

@@ -8,8 +8,8 @@
 // =====================================================================================================
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { perlin, fbm, ridged, hash2, smooth, clamp, ROAD_HALF, SHOULDER } from './carte.js?v=10';
-import { makeTerrainMaterial, makeRoadMaterials, createTrees } from './decor.js?v=10';
+import { perlin, fbm, ridged, hash2, smooth, clamp, ROAD_HALF, SHOULDER } from './carte.js?v=13';
+import { makeTerrainMaterial, makeRoadMaterials, createTrees } from './decor.js?v=13';
 
 const SEG = 4;            // pas de la route (m)
 const TILE = 256, C = 64; // tuile de terrain : 64 × 64 cellules de 4 m
@@ -140,12 +140,21 @@ export function createInfiniteWorld({ scene, kit }) {
   const VIEW = 2; // tuiles chargées : ±2 autour de la voiture (5 × 5)
   const tkey = (tx, tz) => tx + ',' + tz;
   const tmp = {};
-  function buildTile(tx, tz) {
+  // Construction d'une tuile, découpée en tranches (générateur) : le calcul du relief (~4 500 points) est
+  // réparti sur plusieurs images au lieu de bloquer une image entière (à-coups en roulant).
+  function buildTile(tx, tz) { const g = tileJob(tx, tz); let r; do r = g.next(); while (!r.done); return r.value; }
+  function* tileJob(tx, tz) {
     const x0 = tx * TILE, z0 = tz * TILE, W = C + 3; // une cellule de bord de chaque côté (normales)
     const H = new Float32Array(W * W), GR = new Float32Array(W * W), RD = new Float32Array(W * W);
-    for (let j = 0; j < W; j++) for (let i = 0; i < W; i++) {
-      shape(x0 + (i - 1) * STEP, z0 + (j - 1) * STEP, tmp);
-      H[j * W + i] = tmp.y; GR[j * W + i] = tmp.gravel; RD[j * W + i] = tmp.roadD;
+    // une tuile loin de toute route : pas de recherche de route pour chaque point
+    const roadNear = !!near(x0 + TILE / 2, z0 + TILE / 2, TILE * 0.72 + 95);
+    for (let j = 0; j < W; j++) {
+      for (let i = 0; i < W; i++) {
+        const x = x0 + (i - 1) * STEP, z = z0 + (j - 1) * STEP;
+        if (roadNear) shape(x, z, tmp); else { tmp.y = naturalInf(x, z); tmp.gravel = 0; tmp.roadD = 999; }
+        H[j * W + i] = tmp.y; GR[j * W + i] = tmp.gravel; RD[j * W + i] = tmp.roadD;
+      }
+      if (j % 6 === 5) yield;
     }
     const V = C + 1, pos = new Float32Array(V * V * 3), nor = new Float32Array(V * V * 3), spl = new Uint8Array(V * V * 4);
     const hts = new Float32Array(V * V), idx = [];
@@ -167,6 +176,7 @@ export function createInfiniteWorld({ scene, kit }) {
     g.setIndex(idx); g.computeBoundingSphere();
     const mesh = new THREE.Mesh(g, terrainMat); mesh.receiveShadow = true;
     group.add(mesh);
+    yield;
     // arbres : grille de 7 m tirée au hasard selon la densité de forêt (et quelques arbres isolés)
     const list = [];
     for (let gz = z0; gz < z0 + TILE; gz += 7) for (let gx = x0; gx < x0 + TILE; gx += 7) {
@@ -288,17 +298,19 @@ export function createInfiniteWorld({ scene, kit }) {
   const farMat = kit.MATTE({ vertexColors: true, roughness: 1 });
   farMat.onBeforeCompile = sh => {
     sh.uniforms.uHole = farU.uHole; sh.uniforms.uCenter = farU.uCenter;
-    sh.vertexShader = 'varying vec2 vXZ;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n vXZ = (modelMatrix * vec4(transformed, 1.0)).xz;');
-    // le relief simplifié ne se dessine pas là où les tuiles détaillées existent
-    sh.fragmentShader = 'uniform float uHole; uniform vec2 uCenter; varying vec2 vXZ;\n' + sh.fragmentShader
-      .replace('void main() {', 'void main() {\n  vec2 dd = abs(vXZ - uCenter); if (max(dd.x, dd.y) < uHole) discard;')
+    // le relief simplifié ne se dessine pas là où les tuiles détaillées existent : les sommets de cette zone
+    // sont envoyés loin sous le sol (pas de « discard » par pixel, qui empêche d'éliminer tôt les pixels cachés)
+    sh.vertexShader = 'uniform float uHole; uniform vec2 uCenter;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+  { vec2 dd = abs((modelMatrix * vec4(position, 1.0)).xz - uCenter); if (max(dd.x, dd.y) < uHole) transformed.y -= 400.0; }`);
+    sh.fragmentShader = sh.fragmentShader
       .replace('#include <fog_fragment>', '#ifdef USE_FOG\n float fogFactor = 1.0 - exp(-fogDensity * fogDensity * vFogDepth * vFogDepth * 2.2);\n gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, clamp(fogFactor, 0.0, 0.95));\n#endif');
   };
   const farU = { uHole: { value: 0 }, uCenter: { value: new THREE.Vector2() } };
   const far = new THREE.Mesh(farGeo, farMat); far.frustumCulled = false;
+  far.renderOrder = 1; // après le terrain proche : ses pixels cachés sont rejetés avant d'être calculés
   group.add(far);
   let farAt = null;
-  function rebuildFar(cx, cz) {
+  function* farJob(cx, cz) {
     const p = farGeo.attributes.position, col = farGeo.attributes.color, half = FAR_SIZE / 2, st = FAR_SIZE / FAR_N;
     for (let q = 0; q < p.count; q++) {
       const i = q % (FAR_N + 1), j = Math.floor(q / (FAR_N + 1));
@@ -307,6 +319,7 @@ export function createInfiniteWorld({ scene, kit }) {
       const f = forestAt(x, z) * (1 - smooth(190, 260, y)), snow = smooth(240, 330, y);
       const c = [0.13 - f * 0.04, 0.18 - f * 0.05, 0.07 - f * 0.02];
       col.setXYZ(q, c[0] + (0.9 - c[0]) * snow, c[1] + (0.92 - c[1]) * snow, c[2] + (0.95 - c[2]) * snow);
+      if (q % 600 === 599) yield;
     }
     p.needsUpdate = col.needsUpdate = true; farGeo.computeVertexNormals();
     farAt = { x: cx, z: cz };
@@ -318,10 +331,13 @@ export function createInfiniteWorld({ scene, kit }) {
     // la route doit toujours exister 1,3 km devant la voiture
     const n = near(carPos.x, carPos.z, 60, Math.max(0, lastI - 80));
     if (n) { lastI = n.i; carS = n.s; }
-    while (road.n * SEG < carS + 1300) extend(40);
+    // (par petits morceaux : choisir les virages coûte, la route a de toute façon ~1 km d'avance)
+    if (force) while (road.n * SEG < carS + 1300) extend(40);
+    else if (road.n * SEG < carS + 1300) extend(8);
     // morceaux de route : de 2 morceaux derrière à tout ce qui est généré
     const ci = Math.floor(lastI / CHUNK);
-    for (let c = Math.max(0, ci - 2); (c + 1) * CHUNK < road.n - 1 && c <= ci + 5; c++) if (!chunks.has(c)) chunks.set(c, buildChunk(c));
+    let madeChunk = false;
+    for (let c = Math.max(0, ci - 2); (c + 1) * CHUNK < road.n - 1 && c <= ci + 5; c++) if (!chunks.has(c) && (force || !madeChunk)) { chunks.set(c, buildChunk(c)); madeChunk = true; }
     for (const [c, ch] of chunks) if (c < ci - 2 || c > ci + 6) { disposeChunk(ch); chunks.delete(c); }
     // tuiles : la plus proche manquante d'abord, une seule par image (sauf au départ)
     const tx = Math.floor(carPos.x / TILE), tz = Math.floor(carPos.z / TILE);
@@ -330,19 +346,24 @@ export function createInfiniteWorld({ scene, kit }) {
       const kk = tkey(a, b); if (!tiles.has(kk) || dirty.has(kk)) todo.push([a, b, (a - tx) ** 2 + (b - tz) ** 2]);
     }
     todo.sort((p, q) => p[2] - q[2]);
-    let built = 0;
-    for (const [a, b] of todo) {
-      if (!force && built >= 1) break;
-      const kk = tkey(a, b);
-      if (tiles.has(kk)) disposeTile(tiles.get(kk));
-      tiles.set(kk, buildTile(a, b)); dirty.delete(kk); built++;
+    if (force) for (const [a, b] of todo) { const kk = tkey(a, b); if (tiles.has(kk)) disposeTile(tiles.get(kk)); tiles.set(kk, buildTile(a, b)); dirty.delete(kk); }
+    else {
+      // au plus ~3 ms de construction par image ; l'ancienne tuile reste affichée jusqu'à ce que la nouvelle soit prête
+      if (job && !todo.some(([a, b]) => tkey(a, b) === job.key)) job = null; // plus utile (on s'est éloigné)
+      const t0 = performance.now();
+      while (performance.now() - t0 < 3) {
+        if (!job) { if (!todo.length) break; const [a, b] = todo.shift(); job = { key: tkey(a, b), gen: tileJob(a, b) }; }
+        const r = job.gen.next();
+        if (r.done) { const kk = job.key; if (tiles.has(kk)) disposeTile(tiles.get(kk)); tiles.set(kk, r.value); dirty.delete(kk); job = null; }
+      }
     }
     for (const [kk, t] of tiles) if (Math.abs(t.tx - tx) > VIEW + 1 || Math.abs(t.tz - tz) > VIEW + 1) { disposeTile(t); tiles.delete(kk); }
     // horizon
-    if (!farAt || Math.hypot(carPos.x - farAt.x, carPos.z - farAt.z) > 700) rebuildFar(Math.round(carPos.x / 500) * 500, Math.round(carPos.z / 500) * 500);
-    farU.uCenter.value.set((tx + 0.5) * TILE, (tz + 0.5) * TILE); farU.uHole.value = (VIEW + 0.5) * TILE - 8;
+    if (!farJ && (!farAt || Math.hypot(carPos.x - farAt.x, carPos.z - farAt.z) > 700)) farJ = farJob(Math.round(carPos.x / 500) * 500, Math.round(carPos.z / 500) * 500);
+    if (farJ) { const t1 = performance.now(); let r; do r = farJ.next(); while (!r.done && (force || performance.now() - t1 < 1.5)); if (r.done) farJ = null; }
+    farU.uCenter.value.set((tx + 0.5) * TILE, (tz + 0.5) * TILE); farU.uHole.value = (VIEW + 0.5) * TILE - 60; // en deçà du bord des tuiles : pas de trou visible
   }
-  let lastI = 0;
+  let lastI = 0, job = null, farJ = null;
 
   return {
     group, road, trees, RU, reflMat, shared, waterLevel: -1e4,

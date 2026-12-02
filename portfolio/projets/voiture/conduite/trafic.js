@@ -3,16 +3,31 @@
 // Chacune suit sa voie ; pour les collisions, c'est une boîte orientée de 4,6 × 1,9 m.
 // Celles qui vont dans notre sens roulent moins vite (on les rattrape, il faut doubler quand la voie d'en
 // face est libre) ; celles d'en face arrivent à 60-90 km/h. Plus on va loin, plus il y en a.
+// Rendu en instances : toutes les voitures partagent un maillage par matériau (≈ 10 appels de dessin au
+// total, au lieu d'≈ 10 par voiture), la couleur de carrosserie est propre à chaque instance.
 // =====================================================================================================
 import * as THREE from 'three';
 
-const LANE = 1.75;
+const LANE = 1.75, MAX = 12;
 
 export function createTraffic({ scene, road, template, paints }) {
   const cars = [];
   let seed = 4242;
   const rand = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
   const q = { x: 0, y: 0, z: 0, w: 1 };
+  const mtx = new THREE.Matrix4(), qt = new THREE.Quaternion(), pos = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1), col = new THREE.Color();
+  // un maillage en instances par pièce du modèle ; la carrosserie (peinture) prend la couleur de chaque voiture
+  const paint = template.userData.paint.clone(); paint.color.set(0xffffff);
+  const parts = [];
+  template.traverse(o => {
+    if (!o.isMesh) return;
+    const isPaint = o.material === template.userData.paint;
+    const im = new THREE.InstancedMesh(o.geometry, isPaint ? paint : o.material, MAX);
+    im.count = 0; im.frustumCulled = false; im.castShadow = o.castShadow; im.receiveShadow = true;
+    if (isPaint) { im.setColorAt(0, col.set(0xffffff)); }
+    parts.push({ im, isPaint });
+    scene.add(im);
+  });
 
   // position sur la route à l'abscisse s (m), décalée latéralement de lat (m, > 0 à droite)
   function poseAt(s, lat, out) {
@@ -29,21 +44,26 @@ export function createTraffic({ scene, road, template, paints }) {
   }
 
   function spawn(dir, s) {
-    const g = template.clone(true);
-    // peinture au hasard (matériau propre à cette voiture)
-    const paint = template.userData.paint.clone();
-    paint.color.set(paints[Math.floor(rand() * paints.length)]).convertSRGBToLinear();
-    g.traverse(o => { if (o.isMesh && o.material === template.userData.paint) o.material = paint; });
-    scene.add(g);
+    if (cars.length >= MAX) return null;
     const v = dir > 0 ? 13 + rand() * 7 : 16 + rand() * 9;
-    const car = { g, paint, dir, s, v, vWant: v, pose: {}, x: 0, z: 0, yaw: 0 };
+    const color = new THREE.Color(paints[Math.floor(rand() * paints.length)]).convertSRGBToLinear();
+    const car = { dir, s, v, vWant: v, pose: {}, x: 0, y: 0, z: 0, yaw: 0, q: { x: 0, y: 0, z: 0, w: 1 }, color };
     place(car);
     cars.push(car);
     return car;
   }
-  function remove(car) {
-    scene.remove(car.g); car.paint.dispose();
-    cars.splice(cars.indexOf(car), 1);
+  function remove(car) { cars.splice(cars.indexOf(car), 1); }
+  // recopie les positions de toutes les voitures dans les maillages en instances
+  function sync() {
+    for (const { im, isPaint } of parts) {
+      cars.forEach((c, i) => {
+        im.setMatrixAt(i, mtx.compose(pos.set(c.x, c.y, c.z), qt.set(c.q.x, c.q.y, c.q.z, c.q.w), one));
+        if (isPaint) im.setColorAt(i, c.color);
+      });
+      im.count = cars.length;
+      im.instanceMatrix.needsUpdate = true;
+      if (isPaint && im.instanceColor) im.instanceColor.needsUpdate = true;
+    }
   }
   function place(car) {
     const p = poseAt(car.s, car.dir > 0 ? LANE : -LANE, car.pose);
@@ -51,13 +71,14 @@ export function createTraffic({ scene, road, template, paints }) {
     // quaternion : lacet (y) puis tangage (autour de l'axe z local)
     const cy = Math.cos(yaw / 2), sy = Math.sin(yaw / 2), cp = Math.cos(pitch / 2), sp = Math.sin(pitch / 2);
     q.x = sy * sp; q.y = sy * cp; q.z = cy * sp; q.w = cy * cp;
-    car.x = p.x; car.z = p.z; car.yaw = yaw;
-    car.g.position.set(p.x, p.y, p.z); car.g.quaternion.set(q.x, q.y, q.z, q.w);
+    car.x = p.x; car.y = p.y; car.z = p.z; car.yaw = yaw;
+    car.q.x = q.x; car.q.y = q.y; car.q.z = q.z; car.q.w = q.w;
   }
 
+  let dirtySync = true;
   return {
     cars,
-    clear() { while (cars.length) remove(cars[0]); },
+    clear() { cars.length = 0; sync(); },
     // un pas de simulation (avant le pas du moteur physique)
     step(dt, playerS, difficulty) {
       // nombre de voitures voulu : 2 au départ, jusqu'à 9 au-delà de ~9 km
@@ -87,6 +108,9 @@ export function createTraffic({ scene, road, template, paints }) {
         const c = cars[n];
         if (c.s < playerS - 160 || c.s > playerS + 1100 || c.s < 5 || c.s > road.n * road.ds - 10) remove(c);
       }
+      dirtySync = true;
     },
+    // une fois par image (et non à chaque pas de simulation)
+    sync() { if (dirtySync) { sync(); dirtySync = false; } },
   };
 }
