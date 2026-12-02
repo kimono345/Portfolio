@@ -5,7 +5,7 @@
 // suit le relief (quatre points de contact), décolle sur les bosses, penche dans les virages et plonge
 // au freinage, pour le ressenti. Collisions simples avec les arbres, les glissières et la circulation.
 // =====================================================================================================
-import { ROAD_HALF, SHOULDER } from './carte.js';
+import { ROAD_HALF, SHOULDER } from './carte.js?v=7';
 
 const G = 9.81;
 const CAR_HALF_L = 2.25, CAR_HALF_W = 0.95;
@@ -14,6 +14,9 @@ const CAR_HALF_L = 2.25, CAR_HALF_W = 0.95;
 // Chaque voiture a ses vraies performances : vitesse maxi, et accélération tirée de son 0 à 100 km/h
 // (la force motrice baisse avec la vitesse et s'annule à la vitesse maxi).
 export function createArcadeCar(spec) {
+  // (valeurs de secours si elles manquent, par exemple avec un ancien fichier encore en cache)
+  if (!(spec.top > 0)) spec.top = 300;
+  if (!(spec.zero100 > 0)) spec.zero100 = 4;
   const vmax = spec.top / 3.6;
   // accélération au départ telle que 0 → 100 km/h prenne zero100 secondes avec a(v) = a0·(1 − (v/vmax)²)
   const v1 = 100 / 3.6, accel = vmax / (2 * spec.zero100) * Math.log((vmax + v1) / (vmax - v1));

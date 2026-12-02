@@ -14,10 +14,10 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { makeKit, createAtmosphere } from './decor.js';
-import { createInfiniteWorld } from './infini.js';
-import { createTraffic } from './trafic.js';
-import { createArcadeCar, placeArcade, stepArcade } from './arcade.js';
+import { makeKit, createAtmosphere } from './decor.js?v=7';
+import { createInfiniteWorld } from './infini.js?v=7';
+import { createTraffic } from './trafic.js?v=7';
+import { createArcadeCar, placeArcade, stepArcade } from './arcade.js?v=7';
 
 const LANE = 1.75;
 const DT = 1 / 120;
