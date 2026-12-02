@@ -2174,7 +2174,7 @@ function setBrakeLights(on) {
 }
 function loadDrive() {
   if (!drivePromise) {
-    drivePromise = import('./conduite/conduite.js?v=5').then(m => m.createDrive({
+    drivePromise = import('./conduite/conduite.js?v=6').then(m => m.createDrive({
       renderer, D, car, tr, EN, $, C, M, MODELS, MODEL_LAYOUT, IMPORTED, modelId, wheels, wheelSlots, EYE, DRV_Z, gtGroup, PAINTS,
       steerSpin, drawCluster, updateCabinClip, setLoading, setHeadlights, setBrakeLights,
       updateAudio: (th, off) => updateAudio(th, off), playImpact: () => playImpact(),
@@ -2299,8 +2299,8 @@ function setEngine(id) {
     A.halfBase = E.fam === 'v8' ? 0.55 : E.fam === 'flat6' ? 0.35 : 0.12;
     A.exhaust.frequency.value = E.fam === 'v12' ? 420 : E.fam === 'flat6' ? 260 : 150;
     A.combBp.frequency.value = E.fam === 'v12' ? 1600 : 1000;
-    // rapport final : la vitesse maxi du jeu (~200 km/h) tombe vers 88 % de la zone rouge en dernier rapport
-    E.k = E.k || 0.88 * E.red / (56 * E.gears[E.gears.length - 1]);
+    // rapport final : la vitesse maxi de la voiture tombe vers 92 % de la zone rouge en dernier rapport
+    E.k = 0.92 * E.red / ((D.vmax || 56) * E.gears[E.gears.length - 1]);
   }
   A.evG.gain.value = 0; A.engG.gain.value = 0;
 }
@@ -2422,6 +2422,7 @@ async function enterDrive() {
   setCutaway(false); // en conduite la voiture est toujours complète
   scene.remove(car);
   D.look.yaw = 0; D.look.pitch = 0;
+  if (D.camMode === 4 && noCabin()) { D.camMode = 0; camLabel(); }
   D.loading = true;
   try { await drive.enter(); } finally { D.loading = false; setLoading(''); }
   // la boucle ne passe en mode conduite qu'une fois le monde prêt
@@ -2499,7 +2500,13 @@ canvas.addEventListener('pointercancel', endLook);
 
 function setAuto(a) { D.auto = a; $('d-auto').classList.toggle('on', a); $('d-auto').setAttribute('aria-pressed', a); }
 const CAM_NAMES = EN ? ['Chase', 'Far chase', 'Cinematic', 'Hood', 'Interior'] : ['Poursuite', 'Poursuite éloignée', 'Cinéma', 'Capot', 'Intérieur'];
-function cycleCam() { D.camMode = (D.camMode + 1) % CAM_NAMES.length; D.look.yaw = 0; D.look.pitch = 0; $('d-cam').textContent = tr('Caméra : ', 'Camera: ') + CAM_NAMES[D.camMode]; }
+// pas de vue intérieure sur la 911 Turbo (son habitacle n'est pas assez détaillé pour être vu de près)
+const noCabin = () => modelId() === 'turbo';
+function camLabel() { $('d-cam').textContent = tr('Caméra : ', 'Camera: ') + CAM_NAMES[D.camMode]; }
+function cycleCam() {
+  do { D.camMode = (D.camMode + 1) % CAM_NAMES.length; } while (D.camMode === 4 && noCabin());
+  D.look.yaw = 0; D.look.pitch = 0; camLabel();
+}
 function cycleSeason() {
   const order = drive ? drive.seasons : ['ete', 'automne', 'hiver', 'printemps'];
   D.season = order[(order.indexOf(D.season) + 1) % order.length];

@@ -10,10 +10,13 @@ import { ROAD_HALF, SHOULDER } from './carte.js';
 const G = 9.81;
 const CAR_HALF_L = 2.25, CAR_HALF_W = 0.95;
 
-// spec : { power (W), mass (kg), awd, wheels: { fx, rx, z, y } }
+// spec : { top (km/h), zero100 (s), mass (kg), wheels: { fx, rx, z, y } }
+// Chaque voiture a ses vraies performances : vitesse maxi, et accélération tirée de son 0 à 100 km/h
+// (la force motrice baisse avec la vitesse et s'annule à la vitesse maxi).
 export function createArcadeCar(spec) {
-  const vmax = Math.min(88, Math.max(48, Math.cbrt(spec.power / 0.5)));   // m/s (≈ 175 à 315 km/h)
-  const accel = Math.min(11, Math.max(5, spec.power / spec.mass / 33));   // m/s² au démarrage
+  const vmax = spec.top / 3.6;
+  // accélération au départ telle que 0 → 100 km/h prenne zero100 secondes avec a(v) = a0·(1 − (v/vmax)²)
+  const v1 = 100 / 3.6, accel = vmax / (2 * spec.zero100) * Math.log((vmax + v1) / (vmax - v1));
   return {
     spec, vmax, accel,
     x: 0, z: 0, y: 0, vy: 0, yaw: 0, v: 0, slip: 0, steer: 0, yawRate: 0,
@@ -60,7 +63,8 @@ export function stepArcade(st, input, world, env, dt, traffic) {
   let a = 0;
   if (input.throttle) {
     if (v < -0.5) a += 16;                                                    // freine la marche arrière
-    else a += st.accel * Math.max(0, 1 - (v / st.vmax) ** 2) * (st.onRoad ? 1 : 0.65) * (0.6 + 0.4 * grip);
+    // (la résistance de l'air est comprise dans la courbe : on atteint vraiment la vitesse maxi)
+    else a += st.accel * Math.max(0, 1 - (v / st.vmax) ** 2) * (st.onRoad ? 1 : 0.65) * (0.6 + 0.4 * grip) + (0.35 + 0.0032 * v * v);
   }
   if (input.brake) {
     if (v > 0.5) a -= 19 * (0.55 + 0.45 * grip);

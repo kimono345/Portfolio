@@ -9,7 +9,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { perlin, fbm, ridged, hash2, smooth, clamp, ROAD_HALF, SHOULDER } from './carte.js';
-import { makeTerrainMaterial, makeRoadMaterials, createTrees, createGrass } from './decor.js';
+import { makeTerrainMaterial, makeRoadMaterials, createTrees } from './decor.js';
 
 const SEG = 4;            // pas de la route (m)
 const TILE = 256, C = 64; // tuile de terrain : 64 × 64 cellules de 4 m
@@ -312,30 +312,6 @@ export function createInfiniteWorld({ scene, kit }) {
     farAt = { x: cx, z: cz };
   }
 
-  // ---------- Champ pour l'herbe : fenêtre de 144 m autour de la caméra ----------
-  const FW = 100, FS = 2; // 200 m de côté
-  const fH = new Float32Array(FW * FW), fS = new Uint8Array(FW * FW * 4);
-  const hTex = new THREE.DataTexture(fH, FW, FW, THREE.RedFormat, THREE.FloatType); hTex.minFilter = hTex.magFilter = THREE.NearestFilter;
-  const sTex = new THREE.DataTexture(fS, FW, FW, THREE.RGBAFormat); sTex.minFilter = sTex.magFilter = THREE.LinearFilter;
-  const field = { hTex, splatTex: sTex, origin: new THREE.Vector2(1e6, 1e6), step: FS, ext: FW * FS };
-  const grass = createGrass({ kit, group, shared, field });
-  function splatAt(x, z, out) {
-    const t = tiles.get(tkey(Math.floor(x / TILE), Math.floor(z / TILE)));
-    if (!t) { out[0] = 255; out[1] = 0; out[2] = 0; out[3] = 0; return; }
-    const V = C + 1, i = Math.round((x - t.x0) / STEP), j = Math.round((z - t.z0) / STEP), v = (j * V + i) * 4;
-    out[0] = t.spl[v]; out[1] = t.spl[v + 1]; out[2] = t.spl[v + 2]; out[3] = t.spl[v + 3];
-  }
-  const sp4 = [0, 0, 0, 0];
-  function updateField(cx, cz) {
-    const ox = Math.round(cx / FS) * FS - FW * FS / 2, oz = Math.round(cz / FS) * FS - FW * FS / 2;
-    for (let j = 0; j < FW; j++) for (let i = 0; i < FW; i++) {
-      const x = ox + i * FS, z = oz + j * FS, o = j * FW + i;
-      fH[o] = heightAt(x, z); splatAt(x, z, sp4); fS.set(sp4, o * 4);
-    }
-    hTex.needsUpdate = sTex.needsUpdate = true;
-    field.origin.set(ox, oz);
-  }
-
   // ---------- Mise à jour (à chaque image) ----------
   let carS = 0;
   function stream(cam, carPos, force) {
@@ -365,14 +341,11 @@ export function createInfiniteWorld({ scene, kit }) {
     // horizon
     if (!farAt || Math.hypot(carPos.x - farAt.x, carPos.z - farAt.z) > 700) rebuildFar(Math.round(carPos.x / 500) * 500, Math.round(carPos.z / 500) * 500);
     farU.uCenter.value.set((tx + 0.5) * TILE, (tz + 0.5) * TILE); farU.uHole.value = (VIEW + 0.5) * TILE - 8;
-    // herbe
-    const half = FW * FS / 2;
-    if (Math.abs(cam.position.x - (field.origin.x + half)) > 12 || Math.abs(cam.position.z - (field.origin.y + half)) > 12 || built) updateField(cam.position.x, cam.position.z);
   }
   let lastI = 0;
 
   return {
-    group, road, grass, trees, RU, reflMat, shared, waterLevel: -1e4,
+    group, road, trees, RU, reflMat, shared, waterLevel: -1e4,
     startI: 30,
     heightAt,
     // obstacles proches pour les collisions de la voiture
@@ -399,7 +372,7 @@ export function createInfiniteWorld({ scene, kit }) {
     reset() { lastI = 0; carS = 0; },
     update(cam, dt, carPos, force) {
       stream(cam, carPos, force);
-      trees.update(cam); grass.update(cam, dt);
+      trees.update(cam);
     },
   };
 }

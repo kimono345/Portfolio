@@ -107,7 +107,6 @@ export async function createDrive(ctx) {
     if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
     bloom.enabled = t === 'high';
     fxaa.enabled = rt.samples === 0;
-    W.grass.setLevel(t);
   }
   setTier(quality.tier);
   // baisse automatique : plus de 30 ms par image en moyenne sur 4 s (après le démarrage)
@@ -123,14 +122,17 @@ export async function createDrive(ctx) {
   // ---------- Voiture ----------
   let veh = null, vehModel = null, visual = null;
   const MODEL_SPECS = {};
+  // vitesse maxi réelle (km/h) ; le 0 à 100 km/h vient de la fiche de l'atelier
+  const TOP = { gt: 320, volt: 250, gto: 305, f40: 324, laferrari: 350, s812: 340, roma: 320, puro: 310, turbo: 250 };
   ctx.MODELS.forEach(m => {
-    const hp = parseFloat(m.specs[0][0].replace(/\s/g, '')), kg = parseFloat(m.specs[2][0].replace(/\s/g, ''));
-    MODEL_SPECS[m.id] = { power: hp * 735.5 * 0.92, mass: kg + 90 };
+    const kg = parseFloat(m.specs[2][0].replace(/\s/g, '')), z100 = parseFloat(m.specs[1][0].replace(',', '.'));
+    MODEL_SPECS[m.id] = { mass: kg + 90, zero100: z100 || 4, top: TOP[m.id] || 280 };
   });
   function buildVehicle() {
     const id = ctx.modelId(), L = ctx.MODEL_LAYOUT[id];
     vehModel = id;
     veh = createArcadeCar(Object.assign({ wheels: { ...L.wheels } }, MODEL_SPECS[id]));
+    D.vmax = veh.vmax; // le son règle sa boîte de vitesses sur la vitesse maxi
     // roues affichées : celles du modèle Orage, ou celles du modèle importé
     const imp = ctx.IMPORTED[id];
     visual = [0, 1, 2, 3].map(k => {
@@ -294,11 +296,7 @@ export async function createDrive(ctx) {
     // nuages
     const cu = atmo.clouds.material.uniforms;
     cu.uSunDir.value.copy(sunDir); cu.uSun.value.copy(lin(T.cloud[0])); cu.uShade.value.copy(lin(T.cloud[1])); cu.uCover.value = T.cloud[2] + (S.snow ? 0.12 : 0);
-    // herbe, arbres lointains
-    const gu = W.grass.mat.uniforms;
-    gu.uSunDir.value.copy(sunDir); gu.uSunCol.value.copy(sun.color).multiplyScalar(sun.intensity * 0.32);
-    gu.uAmb.value.copy(lin(T.night ? 0x1a2236 : 0x8fa3c0)).multiplyScalar(T.amb * 0.55);
-    gu.uBase.value.copy(lin(S.grass[0])); gu.uTip.value.copy(lin(S.grass[1])); gu.uDens.value = S.dens;
+    // arbres lointains
     W.trees.setLight(new THREE.Color().copy(sun.color).multiplyScalar(0.2 * sun.intensity).add(new THREE.Color(T.night ? 0.03 : 0.25, T.night ? 0.04 : 0.28, T.night ? 0.07 : 0.32).multiplyScalar(T.amb * 1.6)));
     // saison
     const se = kit.season;
