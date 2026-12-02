@@ -5,7 +5,7 @@
 // suit le relief (quatre points de contact), décolle sur les bosses, penche dans les virages et plonge
 // au freinage, pour le ressenti. Collisions simples avec les arbres, les glissières et la circulation.
 // =====================================================================================================
-import { ROAD_HALF, SHOULDER } from './carte.js?v=9';
+import { ROAD_HALF, SHOULDER } from './carte.js?v=10';
 
 const G = 9.81;
 const CAR_HALF_L = 2.25, CAR_HALF_W = 0.95;

@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { ROAD_HALF, SHOULDER, perlin, fbm, hash2, smooth, clamp } from './carte.js?v=9';
+import { ROAD_HALF, SHOULDER, perlin, fbm, hash2, smooth, clamp } from './carte.js?v=10';
 
 const TEX_DIR = 'textures/';
 

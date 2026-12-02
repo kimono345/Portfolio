@@ -574,16 +574,16 @@ const SIDE_COLORS = [
   { id: 'bleu', name: 'Bleu', hex: '#2d6bff' },
 ];
 const MODELS = [
-  { id: 'gt', name: 'GT-1', sub: 'coupé sport', specs: [['620', 'ch'], ['3,1 s', '0-100 km/h'], ['1 390', 'kg'], ['320', 'km/h max']] },
-  { id: 'volt', name: 'Volt', sub: 'SUV électrique', specs: [['780', 'ch'], ['3,5 s', '0-100 km/h'], ['2 150', 'kg'], ['250', 'km/h max']] },
+  { id: 'gt', name: 'GT-1', sub: 'coupé sport', specs: [['620', 'ch'], ['3,1 s', '0-100 km/h'], ['1 390', 'kg'], ['230', 'km/h max']] },
+  { id: 'volt', name: 'Volt', sub: 'SUV électrique', specs: [['780', 'ch'], ['3,5 s', '0-100 km/h'], ['2 150', 'kg'], ['180', 'km/h max']] },
   // modèles 3D importés de Sketchfab (voir IMPORTED plus bas) : chiffres des vraies voitures
-  { id: 'gto', name: '288 GTO', sub: 'Ferrari 1985', brand: 'Ferrari', specs: [['400', 'ch'], ['4,9 s', '0-100 km/h'], ['1 160', 'kg'], ['305', 'km/h max']] },
-  { id: 'f40', name: 'F40', sub: 'Ferrari 1987', brand: 'Ferrari', specs: [['478', 'ch'], ['4,1 s', '0-100 km/h'], ['1 100', 'kg'], ['324', 'km/h max']] },
-  { id: 'laferrari', name: 'LaFerrari', sub: 'Ferrari 2014', brand: 'Ferrari', specs: [['963', 'ch'], ['2,6 s', '0-100 km/h'], ['1 585', 'kg'], ['350', 'km/h max']] },
-  { id: 's812', name: '812 Superfast', sub: 'Ferrari 2018', brand: 'Ferrari', specs: [['800', 'ch'], ['2,9 s', '0-100 km/h'], ['1 630', 'kg'], ['340', 'km/h max']] },
-  { id: 'roma', name: 'Roma', sub: 'Ferrari 2020', brand: 'Ferrari', specs: [['620', 'ch'], ['3,4 s', '0-100 km/h'], ['1 570', 'kg'], ['320', 'km/h max']] },
-  { id: 'puro', name: 'Purosangue', sub: 'Ferrari 2023', brand: 'Ferrari', specs: [['725', 'ch'], ['3,3 s', '0-100 km/h'], ['2 033', 'kg'], ['310', 'km/h max']] },
-  { id: 'turbo', name: '911 Turbo', sub: 'Porsche 1975', brand: 'Porsche', specs: [['260', 'ch'], ['5,5 s', '0-100 km/h'], ['1 140', 'kg'], ['250', 'km/h max']] },
+  { id: 'gto', name: '288 GTO', sub: 'Ferrari 1985', brand: 'Ferrari', specs: [['400', 'ch'], ['4,9 s', '0-100 km/h'], ['1 160', 'kg'], ['220', 'km/h max']] },
+  { id: 'f40', name: 'F40', sub: 'Ferrari 1987', brand: 'Ferrari', specs: [['478', 'ch'], ['4,1 s', '0-100 km/h'], ['1 100', 'kg'], ['233', 'km/h max']] },
+  { id: 'laferrari', name: 'LaFerrari', sub: 'Ferrari 2014', brand: 'Ferrari', specs: [['963', 'ch'], ['2,6 s', '0-100 km/h'], ['1 585', 'kg'], ['252', 'km/h max']] },
+  { id: 's812', name: '812 Superfast', sub: 'Ferrari 2018', brand: 'Ferrari', specs: [['800', 'ch'], ['2,9 s', '0-100 km/h'], ['1 630', 'kg'], ['245', 'km/h max']] },
+  { id: 'roma', name: 'Roma', sub: 'Ferrari 2020', brand: 'Ferrari', specs: [['620', 'ch'], ['3,4 s', '0-100 km/h'], ['1 570', 'kg'], ['230', 'km/h max']] },
+  { id: 'puro', name: 'Purosangue', sub: 'Ferrari 2023', brand: 'Ferrari', specs: [['725', 'ch'], ['3,3 s', '0-100 km/h'], ['2 033', 'kg'], ['223', 'km/h max']] },
+  { id: 'turbo', name: '911 Turbo', sub: 'Porsche 1975', brand: 'Porsche', specs: [['260', 'ch'], ['5,5 s', '0-100 km/h'], ['1 140', 'kg'], ['180', 'km/h max']] },
 ];
 const ENVS = [
   { id: 'studio', name: 'Studio', sub: 'lumière douce' },
@@ -2176,7 +2176,7 @@ function loadDrive() {
   if (!drivePromise) {
     // tous les modules de conduite/ portent le même ?v= (à changer partout à chaque mise en ligne) :
     // le cache du navigateur ne peut pas mélanger deux versions
-    drivePromise = import('./conduite/conduite.js?v=9').then(m => m.createDrive({
+    drivePromise = import('./conduite/conduite.js?v=10').then(m => m.createDrive({
       renderer, D, car, tr, EN, $, C, M, MODELS, MODEL_LAYOUT, IMPORTED, modelId, wheels, wheelSlots, EYE, DRV_Z, gtGroup, PAINTS,
       steerSpin, drawCluster, updateCabinClip, setLoading, setHeadlights, setBrakeLights,
       updateAudio: (th, off) => updateAudio(th, off), playImpact: () => playImpact(),
