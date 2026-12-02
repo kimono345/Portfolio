@@ -38,3 +38,18 @@ Chacun est un choix du sélecteur de modèle de l'atelier. Le crédit de l'auteu
 ## Ajouter un modèle
 
 Dans `index.html`, ajoute une entrée à `MODELS` (nom, marque, fiche technique), à `MODEL_LAYOUT` (caméras capot et intérieur, phares) et à `IMPORTED` : fichier, longueur réelle, crédit, noms des matériaux de peinture et de vitres, où trouver les roues (nœud ou matériau) et le volant (boîte autour de lui, ou position des yeux si l'habitacle n'en a pas de séparable).
+
+## Compression
+
+Les fichiers sont compressés (environ 4 à 6 fois plus légers que ceux de Sketchfab) avec
+[gltf-transform](https://gltf-transform.dev), en gardant la hiérarchie des pièces (roues, étriers, vitres) :
+
+```
+npx @gltf-transform/cli resize  modele.glb a.glb --width 1024 --height 1024
+npx @gltf-transform/cli webp    a.glb b.glb --quality 88
+npx @gltf-transform/cli meshopt b.glb modele.glb
+```
+
+Pas de `optimize` : il fusionne les pièces dont le jeu a besoin. Le jeu décode la géométrie avec le
+`MeshoptDecoder` de Three.js. Après un nouveau modèle, mettre à jour sa taille (`bytes`) dans `IMPORTED`
+(index.html) : elle sert à la barre de chargement.

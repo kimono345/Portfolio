@@ -494,6 +494,8 @@ import * as THREE_NS from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+// modèles compressés (géométrie meshopt, textures WebP) : décodeur fourni avec Three.js
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 // Espace de noms étendu : le code de l'atelier a été écrit pour Three.js r128 (THREE.OrbitControls, etc.)
 const THREE = Object.assign({}, THREE_NS, { OrbitControls, RoomEnvironment, GLTFLoader });
 // Couleurs comme en r128 : les valeurs hexadécimales sont prises telles quelles (conversions explicites dans le code)
@@ -1349,19 +1351,19 @@ const DDIAZ_PARTS = { paint: /Paint_Material/, glass: /Window_Material/, hideMat
 const wheelBox = (lo, hi, mat = /InteriorA_Material/) => ({ mat, box: [lo, hi], unit: 0.01 });
 const IMPORTED = {
   gto: {
-    url: 'modeles/1985_ferrari_288_gto.glb', len: 4.29, // longueur de la vraie voiture, en mètres
+    url: 'modeles/1985_ferrari_288_gto.glb', bytes: 3404896, len: 4.29, // longueur de la vraie voiture, en mètres
     credit: { title: '1985 Ferrari 288 GTO', url: 'https://sketchfab.com/3d-models/1985-ferrari-288-gto-db4c6e1b648c410582135ba70729f0b6', ...DDIAZ, ...CC_BY_NC_SA },
     ...DDIAZ_PARTS, caliper: /Calliper/,
     steeringWheel: wheelBox([0.13, 0.52, 0.38], [0.50, 0.86, 0.536]),
   },
   f40: {
-    url: 'modeles/1987_ferrari_f40.glb', len: 4.358,
+    url: 'modeles/1987_ferrari_f40.glb', bytes: 2625208, len: 4.358,
     credit: { title: '1987 Ferrari F40', url: 'https://sketchfab.com/3d-models/1987-ferrari-f40-80b0cdeb364b4223a006f3be12f16dc4', ...DDIAZ, ...CC_BY },
     ...DDIAZ_PARTS, caliper: /CalliperGloss/,
     steeringWheel: wheelBox([0.13, 0.54, 0.38], [0.50, 0.86, 0.595]),
   },
   laferrari: {
-    url: 'modeles/2014_ferrari_laferrari.glb', len: 4.702,
+    url: 'modeles/2014_ferrari_laferrari.glb', bytes: 2289104, len: 4.702,
     credit: { title: '2014 Ferrari LaFerrari', url: 'https://sketchfab.com/3d-models/2014-ferrari-laferrari-8b46fa49718647de846387ef4c1e95b3', ...DDIAZ, ...CC_BY_NC_SA },
     // fichier d'une autre génération : matériaux nommés autrement
     paint: /^uv1MAT_Carpaint_Red1$/, glass: /^uv1MAT_Glass1$/, lightMat: /^uv1MAT_Light1$/, caliper: /^Color_Caliper$/,
@@ -1373,25 +1375,25 @@ const IMPORTED = {
     eye: [0.33, 0.92, 0.05],
   },
   s812: {
-    url: 'modeles/2018_ferrari_812_superfast.glb', len: 4.657,
+    url: 'modeles/2018_ferrari_812_superfast.glb', bytes: 2418404, len: 4.657,
     credit: { title: '2018 Ferrari 812 Superfast', url: 'https://sketchfab.com/3d-models/2018-ferrari-812-superfast-6716d40cad6c4f7db9c42e2db3a94ce3', ...DDIAZ, ...CC_BY_NC_SA },
     ...DDIAZ_PARTS, // pas d'étriers séparés dans ce fichier
     steeringWheel: wheelBox([0.21, 0.63, -0.17], [0.59, 0.985, 0.01]),
   },
   roma: {
-    url: 'modeles/2020_ferrari_roma.glb', len: 4.656,
+    url: 'modeles/2020_ferrari_roma.glb', bytes: 3891380, len: 4.656,
     credit: { title: '2020 Ferrari Roma', url: 'https://sketchfab.com/3d-models/2020-ferrari-roma-cbc0c13c0fb54fc8bbfa79a9ff99e3aa', ...DDIAZ, ...CC_BY },
     ...DDIAZ_PARTS, caliper: /CalliperGloss/,
     steeringWheel: wheelBox([0.19, 0.62, -0.07], [0.56, 1.0, 0.11]),
   },
   puro: {
-    url: 'modeles/2023_ferrari_purosangue.glb', len: 4.973,
+    url: 'modeles/2023_ferrari_purosangue.glb', bytes: 5510832, len: 4.973,
     credit: { title: '2023 Ferrari Purosangue', url: 'https://sketchfab.com/3d-models/2023-ferrari-purosangue-541dc84c37174356a7b0efd44904593d', ...DDIAZ, ...CC_BY_NC_SA },
     ...DDIAZ_PARTS, caliper: /CalliperA_Zone/,
     steeringWheel: wheelBox([0.21, 0.86, 0.08], [0.59, 1.22, 0.26]),
   },
   turbo: {
-    url: 'modeles/free_1975_porsche_911_930_turbo.glb', len: 4.29,
+    url: 'modeles/free_1975_porsche_911_930_turbo.glb', bytes: 3829204, len: 4.29,
     credit: { title: 'FREE 1975 Porsche 911 (930) Turbo', url: 'https://sketchfab.com/3d-models/free-1975-porsche-911-930-turbo-8568d9d14a994b9cae59499f0dbed21e',
               author: 'Lionsharp Studios', authorUrl: 'https://sketchfab.com/lionsharp', ...CC_BY },
     // material_0 : plan d'ombre de la présentation Sketchfab (l'atelier a la sienne)
@@ -1409,8 +1411,10 @@ function loadImported(imp) {
   if (imp.state === 'loading' || imp.state === 'ready') return;
   imp.state = 'loading'; imp.pct = 0; renderModels();
   Promise.resolve()
-    .then(() => new Promise((ok, ko) => new THREE.GLTFLoader().load(imp.url, ok, e => {
-      const pct = e.total ? Math.floor(e.loaded / e.total * 100) : 0;
+    .then(() => new Promise((ok, ko) => new THREE.GLTFLoader().setMeshoptDecoder(MeshoptDecoder).load(imp.url, ok, e => {
+      // le serveur envoie le fichier compressé : e.total est alors la taille compressée, alors que
+      // e.loaded compte les octets décompressés. On divise donc par la vraie taille du fichier.
+      const pct = Math.min(99, Math.floor(e.loaded / (imp.bytes || e.total || 1) * 100));
       if (pct !== imp.pct) { imp.pct = pct; renderModels(); }
     }, ko)))
     .then(gltf => { setupImported(imp, gltf.scene); imp.state = 'ready'; })
