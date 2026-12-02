@@ -14,10 +14,10 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { makeKit, createAtmosphere } from './decor.js?v=7';
-import { createInfiniteWorld } from './infini.js?v=7';
-import { createTraffic } from './trafic.js?v=7';
-import { createArcadeCar, placeArcade, stepArcade } from './arcade.js?v=7';
+import { makeKit, createAtmosphere } from './decor.js?v=9';
+import { createInfiniteWorld } from './infini.js?v=9';
+import { createTraffic } from './trafic.js?v=9';
+import { createArcadeCar, placeArcade, stepArcade, startCrash } from './arcade.js?v=9';
 
 const LANE = 1.75;
 const DT = 1 / 120;
@@ -122,11 +122,14 @@ export async function createDrive(ctx) {
   // ---------- Voiture ----------
   let veh = null, vehModel = null, visual = null;
   const MODEL_SPECS = {};
-  // vitesse maxi réelle (km/h) ; le 0 à 100 km/h vient de la fiche de l'atelier
-  const TOP = { gt: 320, volt: 250, gto: 305, f40: 324, laferrari: 350, s812: 340, roma: 320, puro: 310, turbo: 250 };
+  // Performances : 0 à 100 km/h des vraies voitures (fiche de l'atelier) ; vitesse maxi réduite de 28 %
+  // (même écart entre les voitures, mais un jeu plus calme) ; adhérence et freinage identiques pour toutes,
+  // et généreux, pour que la conduite reste facile.
+  const TOP_K = 0.72, BRAKE100 = 30, GRIP = 1.15;
+  const num = t => parseFloat(String(t).replace(/(\d)[\s,](?=\d{3}(?!\d))/g, '$1').replace(',', '.'));
   ctx.MODELS.forEach(m => {
-    const kg = parseFloat(m.specs[2][0].replace(/\s/g, '')), z100 = parseFloat(m.specs[1][0].replace(',', '.'));
-    MODEL_SPECS[m.id] = { mass: kg + 90, zero100: z100 || 4, top: TOP[m.id] || 280 };
+    MODEL_SPECS[m.id] = { mass: num(m.specs[2][0]) + 90, zero100: num(m.specs[1][0]) || 4,
+      top: Math.round(((m.specs[3] && num(m.specs[3][0])) || 280) * TOP_K), brake100: BRAKE100, grip: GRIP };
   });
   function buildVehicle() {
     const id = ctx.modelId(), L = ctx.MODEL_LAYOUT[id];
@@ -440,7 +443,6 @@ export async function createDrive(ctx) {
   function gameOver(reason) {
     if (D.over) return;
     D.over = reason;
-    if (reason === 'crash') ctx.playImpact();
     D.keys = {}; D.touch = {}; document.querySelectorAll('[data-touch]').forEach(b => b.classList.remove('on'));
     let best = 0;
     try { best = +localStorage.getItem(RECORD_KEY) || 0; } catch (e) {}
@@ -486,7 +488,7 @@ export async function createDrive(ctx) {
   }
 
   // ---------- Boucle ----------
-  let acc = 0, impactCool = 0, hudT = 0;
+  let acc = 0, impactCool = 0, hudT = 0, crashT = 0;
   const wp = new THREE.Vector3(), steerQ = new THREE.Quaternion(), AXIS_Z = new THREE.Vector3(0, 0, 1);
   function update(dt) {
     if (D.over) { W.update(cam, 0, car.position); atmo.update(cam, dt); composer.render(dt); return; }
@@ -499,8 +501,10 @@ export async function createDrive(ctx) {
       handbrake: !!(k.Space || Tch.hb),
     };
     if (D.auto && !input.handbrake && !dir) { autopilot(input); steerIn = input.steer; }
+    if (veh.crash) { input.throttle = input.brake = 0; input.steer = steerIn = 0; }
     const env = { grip: SEASONS[D.season].grip };
-    acc += dt;
+    // accident : tout passe au ralenti (×0,35) le temps de la séquence
+    acc += veh.crash ? dt * 0.35 : dt;
     let steps = 0, impact = 0, moved = 0;
     while (acc >= DT && steps < 6) {
       traffic.step(DT, W.carS, W.difficulty());
@@ -512,7 +516,7 @@ export async function createDrive(ctx) {
     impactCool -= dt;
     if (impact > 2.5 && impactCool <= 0) { ctx.playImpact(); impactCool = 0.6; }
     D.dist += moved;
-    D.offT = !veh.onRoad ? D.offT + dt : Math.max(0, D.offT - dt * 2);
+    if (!veh.crash) D.offT = !veh.onRoad ? D.offT + dt : Math.max(0, D.offT - dt * 2);
 
     // voiture affichée
     car.position.set(veh.x, veh.y, veh.z);
@@ -545,8 +549,12 @@ export async function createDrive(ctx) {
     }
     updatePuffs(dt);
 
-    // fin de partie
-    if (impact > CRASH) gameOver('crash');
+    // fin de partie : un choc franc lance la séquence d'accident, l'écran de fin vient 1,7 s plus tard
+    if (veh.crash) { crashT += dt; if (crashT > 1.7) gameOver('crash'); }
+    else if (impact > CRASH) {
+      startCrash(veh, impact); crashT = 0; ctx.playImpact(); impactCool = 1;
+      for (let n = 0; n < 16; n++) puff(new THREE.Vector3(veh.x + (Math.random() - 0.5) * 3, veh.y + 0.4 + Math.random(), veh.z + (Math.random() - 0.5) * 3), (Math.random() - 0.5) * 8, (Math.random() - 0.5) * 8, 0x8a8a8a, 1.6);
+    }
     else if (D.offT > OFF_MAX) gameOver('offroad');
 
     // interface
@@ -568,8 +576,16 @@ export async function createDrive(ctx) {
     ctx.setBrakeLights(input.brake > 0 && veh.v > 0.5 || input.handbrake);
     ctx.updateAudio(input.throttle, !veh.onRoad);
 
+    // pendant l'accident : caméra extérieure (on voit la voiture partir en tête-à-queue) qui tremble
+    const userCam = D.camMode;
+    if (veh.crash && D.camMode >= 3) D.camMode = 0;
     updateCamera(dt);
-    cabinView(D.camMode === 4, dt);
+    D.camMode = userCam;
+    if (veh.crash) {
+      const a = 0.4 * Math.exp(-crashT * 2.5);
+      cam.position.x += (Math.random() - 0.5) * a; cam.position.y += (Math.random() - 0.5) * a; cam.position.z += (Math.random() - 0.5) * a;
+    }
+    cabinView(D.camMode === 4 && !veh.crash, dt);
     W.update(cam, dt, car.position);
     atmo.update(cam, dt);
     ctx.updateCabinClip();

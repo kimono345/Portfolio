@@ -5,23 +5,27 @@
 // suit le relief (quatre points de contact), décolle sur les bosses, penche dans les virages et plonge
 // au freinage, pour le ressenti. Collisions simples avec les arbres, les glissières et la circulation.
 // =====================================================================================================
-import { ROAD_HALF, SHOULDER } from './carte.js?v=7';
+import { ROAD_HALF, SHOULDER } from './carte.js?v=9';
 
 const G = 9.81;
 const CAR_HALF_L = 2.25, CAR_HALF_W = 0.95;
 
-// spec : { top (km/h), zero100 (s), mass (kg), wheels: { fx, rx, z, y } }
+// spec : { top (km/h), zero100 (s), brake100 (m, freinage de 100 à 0 km/h), grip (g en virage), mass (kg), wheels }
 // Chaque voiture a ses vraies performances : vitesse maxi, et accélération tirée de son 0 à 100 km/h
 // (la force motrice baisse avec la vitesse et s'annule à la vitesse maxi).
 export function createArcadeCar(spec) {
   // (valeurs de secours si elles manquent, par exemple avec un ancien fichier encore en cache)
   if (!(spec.top > 0)) spec.top = 300;
   if (!(spec.zero100 > 0)) spec.zero100 = 4;
+  if (!(spec.brake100 > 0)) spec.brake100 = 35;
+  if (!(spec.grip > 0)) spec.grip = 1;
   const vmax = spec.top / 3.6;
   // accélération au départ telle que 0 → 100 km/h prenne zero100 secondes avec a(v) = a0·(1 − (v/vmax)²)
   const v1 = 100 / 3.6, accel = vmax / (2 * spec.zero100) * Math.log((vmax + v1) / (vmax - v1));
+  // décélération au freinage tirée de la distance réelle de 100 à 0 km/h
+  const brake = (v1 * v1) / (2 * spec.brake100);
   return {
-    spec, vmax, accel,
+    spec, vmax, accel, brake,
     x: 0, z: 0, y: 0, vy: 0, yaw: 0, v: 0, slip: 0, steer: 0, yawRate: 0,
     roll: 0, pitch: 0, gPitch: 0, gRoll: 0, air: false, onRoad: true, roadD: 0,
     wheelSpin: 0, wheelY: [0, 0, 0, 0], a: 0,
@@ -29,7 +33,39 @@ export function createArcadeCar(spec) {
 }
 
 export function placeArcade(st, x, y, z, yaw) {
-  Object.assign(st, { x, y, z, yaw, v: 0, vy: 0, slip: 0, steer: 0, yawRate: 0, roll: 0, pitch: 0, air: false });
+  Object.assign(st, { x, y, z, yaw, v: 0, vy: 0, slip: 0, steer: 0, yawRate: 0, roll: 0, pitch: 0, air: false, crash: null });
+}
+
+// Accident : la voiture rebondit (à l'opposé du choc), part en tête-à-queue avec un petit saut et tangue,
+// puis glisse jusqu'à l'arrêt. impact : vitesse du choc (m/s).
+export function startCrash(st, impact) {
+  const spin = (Math.random() < 0.5 ? -1 : 1) * (2.5 + Math.min(4, impact * 0.12));
+  const back = Math.min(9, 2 + impact * 0.3);
+  st.crash = { t: 0, dir: st.yaw - st.slip + Math.PI + (Math.random() - 0.5) * 0.8, speed: back, rollAmp: Math.min(0.35, 0.08 + impact * 0.01) };
+  st.yawRate = spin;
+  st.v = 0; st.slip = 0;
+  st.vy = Math.min(6, 1.8 + impact * 0.12); st.air = true;
+}
+function stepCrash(st, world, dt) {
+  const c = st.crash;
+  c.t += dt;
+  st.yawRate *= Math.max(0, 1 - dt * 1.4);
+  st.yaw += st.yawRate * dt;
+  c.speed = Math.max(0, c.speed - 6 * dt);
+  st.x += Math.cos(c.dir) * c.speed * dt;
+  st.z -= Math.sin(c.dir) * c.speed * dt;
+  const yg = groundAt(world, st.x, st.z, tmpG);
+  if (st.air) {
+    st.vy -= G * 1.35 * dt; st.y += st.vy * dt;
+    if (st.y <= yg) { st.y = yg; st.vy = Math.abs(st.vy) > 3 ? -st.vy * 0.3 : 0; st.air = st.vy > 0; }
+  } else st.y = yg;
+  // la caisse tangue et roule, de moins en moins
+  const k = Math.exp(-c.t * 2.2);
+  st.roll = Math.sin(c.t * 11) * c.rollAmp * k;
+  st.pitch = Math.sin(c.t * 8 + 1) * c.rollAmp * 0.6 * k;
+  st.wheelSpin += c.speed * dt / st.spec.wheels.y;
+  st.moved = 0;
+  return 0;
 }
 
 // hauteur du sol : la chaussée si l'on est dessus (ou sur l'accotement), sinon le terrain
@@ -46,6 +82,7 @@ const tmpG = { d: 0 }, treeList = [], railList = [];
 // Un pas. input : { throttle, brake, steer (−1 droite … 1 gauche), handbrake } ; env : { grip }
 // Renvoie la gravité d'un choc éventuel (vitesse d'impact en m/s, 0 sinon).
 export function stepArcade(st, input, world, env, dt, traffic) {
+  if (st.crash) return stepCrash(st, world, dt);
   const grip = env.grip;
   const fx = Math.cos(st.yaw), fz = -Math.sin(st.yaw);
 
@@ -70,10 +107,11 @@ export function stepArcade(st, input, world, env, dt, traffic) {
     else a += st.accel * Math.max(0, 1 - (v / st.vmax) ** 2) * (st.onRoad ? 1 : 0.65) * (0.6 + 0.4 * grip) + (0.35 + 0.0032 * v * v);
   }
   if (input.brake) {
-    if (v > 0.5) a -= 19 * (0.55 + 0.45 * grip);
+    if (v > 0.5) a -= st.brake * (0.55 + 0.45 * grip);
     else if (v > -9) a -= 6;                                                  // marche arrière
   }
-  a -= Math.sign(v) * (0.35 + 0.0032 * v * v + (input.throttle ? 0 : 0.9)); // air, roulement, frein moteur
+  const braking = input.brake && v > 0.5;
+  if (!braking) a -= Math.sign(v) * (0.35 + 0.0032 * v * v + (input.throttle ? 0 : 0.9)); // air, roulement, frein moteur (compris dans le freinage)
   if (!st.onRoad) a -= Math.sign(v) * (1.6 + 0.07 * av);                     // l'herbe freine
   if (input.handbrake) a -= Math.sign(v) * 4;
   if (st.air) a *= 0.1;
@@ -83,7 +121,9 @@ export function stepArcade(st, input, world, env, dt, traffic) {
   st.a = a;
 
   // ---------- virage : rayon qui s'élargit avec la vitesse ----------
-  const R = 4.5 + 0.042 * st.v * st.v;
+  // rayon qui s'élargit avec la vitesse, selon l'adhérence réelle de la voiture (g en virage),
+  // doublée pour rester une conduite arcade (on tourne plus fort qu'en vrai)
+  const R = 4.5 + st.v * st.v / (st.spec.grip * G * 2.4);
   st.steer = input.steer;
   let yawRate = st.air ? st.yawRate * 0.98 : input.steer * st.v / R;
   const hb = input.handbrake && av > 5;
