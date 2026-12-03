@@ -366,3 +366,87 @@ html.intro body::after { content: ""; position: fixed; inset: 0; z-index: 300; b
     position: absolute; left: 0; right: 0; bottom: 32px; text-align: center;
     font-size: 0.65rem; letter-spacing: 0.25em; text-transform: uppercase; color: rgba(255, 255, 255, 0.35);
 }
+
+/* ---------- NOM GÉANT EN BAS DE PAGE ---------- */
+.giant-name { overflow: hidden; padding: 0 1.5rem; margin: -0.5rem 0 2.5rem; pointer-events: none; user-select: none; }
+.giant-name-inner {
+    display: inline-flex; white-space: nowrap; font-weight: 800; line-height: 0.82; letter-spacing: -0.045em;
+    text-transform: uppercase; padding-top: 0.06em;
+}
+.gn-l {
+    display: inline-block;
+    background: linear-gradient(180deg, #ffffff 0%, #fef08a 45%, #d4af37 100%);
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+}
+
+/* ---------- PROJET OUVERT DANS UN ORDINATEUR 3D (laptop.js) ---------- */
+.lv { position: fixed; inset: 0; z-index: 250; }
+.lv[hidden] { display: none; }
+.lv-backdrop {
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse 70% 80% at 32% 50%, rgba(14, 18, 48, 0.86), rgba(2, 3, 10, 0.96));
+    backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+}
+.lv-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.lv-frame { position: absolute; z-index: 2; display: none; overflow: hidden; border-radius: 3px; background: #05060c; }
+.lv-frame.is-on { display: block; }
+.lv-frame iframe { width: 100%; height: 100%; border: 0; display: block; opacity: 0; transition: opacity 0.5s; background: #05060c; }
+.lv-loading {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none;
+    font-size: 0.75rem; letter-spacing: 0.15em; text-transform: uppercase; color: #94a3b8; transition: opacity 0.3s;
+}
+.lv-info {
+    position: absolute; z-index: 3; left: 24px; top: 84px;
+    width: min(420px, calc(100vw - 48px)); max-height: calc(100vh - 110px); overflow-y: auto;
+    display: flex; flex-direction: column; gap: 0.85rem; padding: 1.5rem 1.6rem;
+    border-radius: 20px; border: 1px solid rgba(212, 175, 55, 0.28);
+    background: rgba(6, 8, 20, 0.88); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    opacity: 0; transform: translateY(-10px) scale(0.97); transform-origin: top left; pointer-events: none;
+    transition: opacity 0.3s ease, transform 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+.lv.is-details .lv-info { opacity: 1; transform: none; pointer-events: auto; }
+.lv-bubble {
+    position: absolute; z-index: 4; top: 24px; left: 24px; display: flex; align-items: center; gap: 0.65rem;
+    max-width: calc(100vw - 130px); height: 46px; padding: 0 1.1rem 0 0.45rem; border-radius: 999px;
+    color: #fff; border: 1px solid rgba(212, 175, 55, 0.45); background: rgba(5, 6, 12, 0.72);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45); transition: border-color 0.25s, background 0.25s;
+}
+.lv-bubble:hover, .lv.is-details .lv-bubble { border-color: #d4af37; background: rgba(20, 16, 6, 0.85); }
+.lv-bubble-i {
+    flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center;
+    font: italic 700 1rem Georgia, serif; color: #04050c; background: #d4af37;
+    box-shadow: 0 0 0 0 rgba(212, 175, 55, 0.6); animation: lv-pulse 2.4s ease-out infinite;
+}
+.lv.is-details .lv-bubble-i { animation: none; }
+.lv-bubble-name { font-weight: 800; font-size: 0.9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lv-bubble-hint { font-size: 0.65rem; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: #d4af37; white-space: nowrap; }
+@keyframes lv-pulse { 0% { box-shadow: 0 0 0 0 rgba(212, 175, 55, 0.55); } 70%, 100% { box-shadow: 0 0 0 12px rgba(212, 175, 55, 0); } }
+.lv-cat { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase; color: #d4af37; }
+.lv-title { font-size: clamp(1.9rem, 3vw, 2.8rem); font-weight: 800; line-height: 1.05; letter-spacing: -0.02em; color: #fff; }
+.lv-live { display: flex; align-items: center; gap: 0.5rem; font-size: 0.75rem; color: #6ee7b7; }
+.lv-live span { width: 8px; height: 8px; border-radius: 50%; background: #34d399; box-shadow: 0 0 10px #34d399; }
+.lv-desc { font-size: 0.9rem; line-height: 1.65; color: #cbd5e1; }
+.lv-label { margin-top: 0.4rem; font-size: 0.68rem; font-weight: 700; letter-spacing: 0.18em; text-transform: uppercase; color: #94a3b8; }
+.lv-tags { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+.lv-tags .tag { font-size: 0.72rem; font-weight: 600; padding: 0.3rem 0.7rem; border-radius: 6px; }
+.lv-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.6rem; }
+.lv-btn {
+    padding: 0.7rem 1.1rem; border-radius: 10px; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase;
+    color: #fff; border: 1px solid rgba(255, 255, 255, 0.16); background: rgba(255, 255, 255, 0.04); transition: background 0.25s, color 0.25s, border-color 0.25s;
+}
+.lv-btn:hover { border-color: #d4af37; color: #d4af37; }
+.lv-btn--white { background: #fff; color: #04050c; border-color: #fff; }
+.lv-btn--white:hover { background: #d4af37; color: #04050c; }
+.lv-btn--gold { background: #d4af37; color: #04050c; border-color: #d4af37; }
+.lv-btn--gold:hover { background: #fef08a; color: #04050c; }
+.lv-close {
+    position: absolute; z-index: 4; top: 24px; right: 28px; width: 46px; height: 46px; border-radius: 50%;
+    font-size: 1rem; color: #fff; border: 1px solid rgba(255, 255, 255, 0.2); background: rgba(5, 6, 12, 0.6);
+    transition: border-color 0.25s, color 0.25s, transform 0.25s;
+}
+.lv-close:hover { border-color: #d4af37; color: #d4af37; transform: rotate(90deg); }
+.lv-desc.is-clamped { display: -webkit-box; -webkit-line-clamp: 7; -webkit-box-orient: vertical; overflow: hidden; }
+.lv-more { align-self: flex-start; margin-top: -0.4rem; font-size: 0.75rem; font-weight: 700; color: #d4af37; }
+.lv-more:hover { color: #fef08a; }

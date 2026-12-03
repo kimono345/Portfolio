@@ -6,13 +6,15 @@
 // ====================================================
 const PROJECTS = [
     {
-        id: 'greenscore', name: 'GreenScore Web', category: 'Projet universitaire · SAÉ BUT 3',
-        icon: 'leaf', filters: ['web', 'parcours'],
-        short: "Plugin navigateur qui mesure l'empreinte carbone des pages web visitées.",
-        desc: "Projet de groupe (BUT Informatique, 2026-2027) : plugin Firefox / Chrome qui mesure la consommation et l'empreinte carbone des sites visités, avec une application web de tableaux de bord. Reprise et amélioration d'un projet existant : précision des calculs, anonymisation des données, sobriété du stockage.",
-        tags: ['Rust', 'SvelteKit', 'MySQL', 'JavaScript', 'WebExtension'],
-        demo: '', github: '',
-        color: 0x3fbf6f, glow: 0x7dffa8, type: 'earth', size: 2.1, orbit: 15, speed: 0.11
+        id: 'gamecards', name: 'GameCards', category: 'Jeu web · Projet personnel',
+        icon: 'layers', filters: ['jeu', 'web'],
+        short: 'Jeu de cartes à collectionner où chaque carte est un vrai jeu vidéo Steam.',
+        desc: "Jeu de cartes à collectionner dans le navigateur : 115 000 jeux Steam deviennent des cartes, avec leurs statistiques (Qualité, Popularité, Ancienneté) calculées à partir des vrais avis et de la date de sortie. Chaque jeu reçoit une rareté, de Commune à Mythique, selon un score de prestige, avec des classements faits à la main pour les classiques et les Jeux de l'année. On ouvre des boosters (dont une version Prestige) qui se rechargent avec le temps, avec des variantes holo, Full Art et EX, des god packs et un compteur de malchance. Il y a aussi un catalogue avec un marché du jour, des duels et des duels de decks, un draft, des quêtes journalières, des succès, des codes cadeaux et une récompense de connexion. Le jeu est en JavaScript natif, sans framework, traduit en français et en anglais, avec des sons synthétisés en Web Audio. La partie est sauvegardée dans le navigateur et peut être exportée dans un fichier.",
+        tags: ['JavaScript', 'HTML / CSS', 'JSON', 'Web Audio', 'Données Steam'],
+        image: 'assets/img/projects/gamecards.jpg',
+        preview: 'projets/gameCards/index.html',
+        demo: 'projets/gameCards/index.html', github: '',
+        color: 0x8b5cf6, glow: 0xf0abfc, type: 'gas', size: 2.1, orbit: 15, speed: 0.11
     },
     {
         id: 'ocr', name: 'Archivage OCR', category: 'Alternance · Burographic',
@@ -97,10 +99,11 @@ const PROJECTS = [
 // Seuls les champs listés remplacent ceux du projet français.
 // ====================================================
 const PROJECTS_EN = {
-    greenscore: {
-        name: 'GreenScore Web', category: 'University project · BUT year 3',
-        short: 'Browser extension that measures the carbon footprint of the web pages you visit.',
-        desc: "Group project (Computer Science degree, 2026-2027): a Firefox / Chrome extension that measures the energy use and carbon footprint of the websites you visit, with a web dashboard app. We took over an existing project and improved it: more accurate calculations, data anonymization and leaner storage."
+    gamecards: {
+        category: 'Web game · Personal project',
+        short: 'Collectible card game where every card is a real Steam video game.',
+        desc: "A collectible card game in the browser: 115,000 Steam games become cards, with stats (Quality, Popularity, Age) computed from real reviews and release dates. Each game gets a rarity, from Common to Mythic, based on a prestige score, with hand-picked placements for classics and Games of the Year. You open boosters (including a Prestige version) that recharge over time, with holo, Full Art and EX variants, god packs and a pity counter. There is also a catalogue with a daily market, duels and deck duels, a draft, daily quests, achievements, gift codes and a login reward. The game is written in vanilla JavaScript with no framework, translated into French and English, with sounds synthesized in Web Audio. Progress is saved in the browser and can be exported to a file.",
+        tags: ['JavaScript', 'HTML / CSS', 'JSON', 'Web Audio', 'Steam data']
     },
     ocr: {
         name: 'OCR Archiving', category: 'Work-study · Burographic',
