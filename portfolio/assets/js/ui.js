@@ -19,7 +19,8 @@ document.querySelectorAll('main section[id]').forEach(s => spyObserver.observe(s
 
 // APPARITIONS AU DÉFILEMENT : fondu + léger glissement, en cascade dans un même groupe.
 // Les classes sont posées en JS : sans JS, tout reste visible.
-if (!REDUCED_MOTION && 'IntersectionObserver' in window) {
+// (motion.js s'en charge quand GSAP est là)
+if (!window.MOTION_ON && !REDUCED_MOTION && 'IntersectionObserver' in window) {
     const groups = [
         'main section:not(#hero) > .text-center',       // titres de section
         '#about .md\\:col-span-5, #about .md\\:col-span-7',
@@ -48,7 +49,10 @@ if (!REDUCED_MOTION && 'IntersectionObserver' in window) {
 }
 
 // RETOUR EN HAUT
-document.getElementById('back-to-top')?.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+document.getElementById('back-to-top')?.addEventListener('click', () => {
+    if (window.__lenis) window.__lenis.scrollTo(0, { duration: 2 });
+    else window.scrollTo({ top: 0, behavior: 'smooth' });
+});
 
 // MENU MOBILE
 const mobileBtn = document.getElementById('mobile-menu-btn');

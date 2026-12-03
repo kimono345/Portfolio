@@ -19,11 +19,12 @@ function initSpaceBackground() {
     const world = new THREE.Group();
     scene.add(world);
 
-    // 3 couches d'étoiles pour la profondeur (parallaxe)
+    // Étoiles lointaines (elles suivent la caméra : l'horizon du voyage) ; les étoiles proches, qui défilent,
+    // sont dans le tunnel du voyage (journey.js)
     const farStars = createStarField(Math.round(2600 * lite), 900, { minR: 500, sizeMin: 0.8, sizeMax: 2.2, pixelRatio: pr });
-    const midStars = createStarField(Math.round(900 * lite), 450, { minR: 180, sizeMin: 0.7, sizeMax: 2.0, pixelRatio: pr });
-    const nearStars = createStarField(180, 160, { minR: 60, sizeMin: 0.5, sizeMax: 1.4, pixelRatio: pr });
-    world.add(farStars, midStars, nearStars);
+    world.add(farStars);
+    const journey = typeof createJourney === 'function' ? createJourney(scene, { pr, lite }) : null;
+    window.SpaceJourney = { layout: () => journey && journey.layout() };
 
     // Nébuleuses
     const nebulae = new THREE.Group();
@@ -121,7 +122,7 @@ function initSpaceBackground() {
         my = (e.clientY / window.innerHeight - 0.5);
     });
 
-    let mix = SiteMode.isPro() ? 1 : 0;
+    let mix = SiteMode.isPro() ? 1 : 0, warp = 0;
     const clock = new THREE.Clock();
     function render() {
         requestAnimationFrame(render);
@@ -129,10 +130,8 @@ function initSpaceBackground() {
         const t = clock.elapsedTime;
         mix = modeBlend(mix, dt);
 
-        [farStars, midStars, nearStars].forEach(s => {
-            s.material.uniforms.uTime.value = t;
-            s.material.uniforms.uFade.value = 1 - mix;
-        });
+        farStars.material.uniforms.uTime.value = t;
+        farStars.material.uniforms.uFade.value = 1 - mix;
         nebulae.children.forEach(n => n.material.opacity = n.userData.o * (1 - mix));
         world.visible = mix < 0.99;
 
@@ -147,18 +146,26 @@ function initSpaceBackground() {
         const drift = REDUCED_MOTION ? 0 : t;
         world.rotation.y = drift * 0.006 + tx * 0.12;
         world.rotation.x = ty * 0.08;
-        nearStars.rotation.y = tx * 0.25;
-        midStars.rotation.y = tx * 0.08;
         proGroup.position.copy(camera.position);
         proGroup.rotation.y = tx * 0.15;
         proGroup.rotation.x = ty * 0.05;
         waveMat.uniforms.uScroll.value = camera.position.z * 2.5;
 
-        // le scroll fait "avancer" dans l'espace
-        const scrollMax = Math.max(1, document.body.scrollHeight - window.innerHeight);
-        const progress = window.scrollY / scrollMax;
-        camera.position.z += ((-progress * 260) - camera.position.z) * 0.06;
-        camera.position.y += ((-progress * 40) - camera.position.y) * 0.06;
+        // Le défilement fait avancer la caméra (voyage) : légère courbe du trajet, champ de vision qui
+        // s'élargit et traînées d'étoiles quand on défile vite
+        const targetZ = -window.scrollY * (typeof JOURNEY_K === 'number' ? JOURNEY_K : 0.1);
+        const prevZ = camera.position.z;
+        camera.position.z += (targetZ - camera.position.z) * Math.min(1, dt * 9);
+        const z = camera.position.z;
+        camera.position.x = Math.sin(z * 0.0013) * 18;
+        camera.position.y = Math.cos(z * 0.0009) * 10 - 10;
+        const speed = dt > 0 ? Math.abs(camera.position.z - prevZ) / dt : 0;
+        warp += (Math.min(1, speed / 900) - warp) * Math.min(1, dt * 6);
+        const fov = 60 + (REDUCED_MOTION ? 0 : warp * 14);
+        if (Math.abs(camera.fov - fov) > 0.05) { camera.fov = fov; camera.updateProjectionMatrix(); }
+        camera.rotation.z = Math.sin(z * 0.0013) * 0.03;
+        world.position.copy(camera.position); // l'horizon (étoiles lointaines, nébuleuses) voyage avec nous
+        if (journey) journey.update(REDUCED_MOTION ? 0 : t, z, REDUCED_MOTION ? 0 : warp, 1 - mix);
 
         nebulae.children.forEach(n => n.material.rotation += n.userData.spin);
 
@@ -190,5 +197,9 @@ function initSpaceBackground() {
         camera.aspect = window.innerWidth / window.innerHeight;
         camera.updateProjectionMatrix();
         renderer.setSize(window.innerWidth, window.innerHeight);
+        if (journey) journey.layout();
     });
+    // la mise en page bouge encore après le chargement (polices, images, projets) : on replace les planètes
+    window.addEventListener('load', () => journey && journey.layout());
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => journey && journey.layout());
 }
