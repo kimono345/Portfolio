@@ -8,8 +8,8 @@
 // =====================================================================================================
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { perlin, fbm, ridged, hash2, smooth, clamp, ROAD_HALF, SHOULDER } from './carte.js?v=13';
-import { makeTerrainMaterial, makeRoadMaterials, createTrees } from './decor.js?v=13';
+import { perlin, fbm, ridged, hash2, smooth, clamp, ROAD_HALF, SHOULDER } from './carte.js?v=14';
+import { makeTerrainMaterial, makeRoadMaterials, createTrees } from './decor.js?v=14';
 
 const SEG = 4;            // pas de la route (m)
 const TILE = 256, C = 64; // tuile de terrain : 64 × 64 cellules de 4 m

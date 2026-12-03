@@ -13,10 +13,10 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { makeKit, createAtmosphere } from './decor.js?v=13';
-import { createInfiniteWorld } from './infini.js?v=13';
-import { createTraffic } from './trafic.js?v=13';
-import { createArcadeCar, placeArcade, stepArcade, startCrash } from './arcade.js?v=13';
+import { makeKit, createAtmosphere } from './decor.js?v=14';
+import { createInfiniteWorld } from './infini.js?v=14';
+import { createTraffic } from './trafic.js?v=14';
+import { createArcadeCar, placeArcade, stepArcade, startCrash } from './arcade.js?v=14';
 
 const LANE = 1.75;
 const DT = 1 / 120;
@@ -143,7 +143,7 @@ export async function createDrive(ctx) {
   // Performances : 0 à 100 km/h des vraies voitures et vitesse maxi du jeu (≈ 72 % de la vraie, pour un jeu
   // plus calme), tous deux lus dans la fiche de l'atelier ; adhérence et freinage identiques pour toutes,
   // et généreux, pour que la conduite reste facile.
-  const TOP_K = 1, BRAKE100 = 30, GRIP = 1.15;
+  const TOP_K = 1, BRAKE100 = 20, GRIP = 1.15; // freinage : 100 → 0 km/h en 20 m (fort, arcade)
   const num = t => parseFloat(String(t).replace(/(\d)[\s,](?=\d{3}(?!\d))/g, '$1').replace(',', '.'));
   ctx.MODELS.forEach(m => {
     MODEL_SPECS[m.id] = { mass: num(m.specs[2][0]) + 90, zero100: num(m.specs[1][0]) || 4,
@@ -496,7 +496,8 @@ export async function createDrive(ctx) {
   // Comme un volant : tenir la touche fait tourner de plus en plus (braquage complet en ~0,5 s),
   // un appui bref ne corrige qu'un peu ; relâché, le volant revient au centre.
   let steerIn = 0;
-  const STEER_FULL = 0.5, STEER_BACK = 3.5;
+  // réponse quasi immédiate : braquage complet en 0,15 s, retour au centre en ~0,12 s
+  const STEER_FULL = 0.15, STEER_BACK = 8;
   function steerFrom(dir, dt) {
     if (dir) {
       if (steerIn && Math.sign(steerIn) !== dir) steerIn += dir * Math.min(Math.abs(steerIn), dt * STEER_BACK * 1.5);

@@ -5,7 +5,7 @@
 // suit le relief (quatre points de contact), décolle sur les bosses, penche dans les virages et plonge
 // au freinage, pour le ressenti. Collisions simples avec les arbres, les glissières et la circulation.
 // =====================================================================================================
-import { ROAD_HALF, SHOULDER } from './carte.js?v=13';
+import { ROAD_HALF, SHOULDER } from './carte.js?v=14';
 
 const G = 9.81;
 const CAR_HALF_L = 2.25, CAR_HALF_W = 0.95;
@@ -130,7 +130,7 @@ export function stepArcade(st, input, world, env, dt, traffic) {
   if (hb) yawRate *= 1.7;
   if (!st.onRoad) yawRate *= 0.85;
   // un peu d'inertie : la voiture ne pivote pas instantanément
-  st.yawRate += (yawRate - st.yawRate) * Math.min(1, dt * 10);
+  st.yawRate += (yawRate - st.yawRate) * Math.min(1, dt * 30);
   st.yaw += st.yawRate * dt;
 
   // ---------- dérapage : la trajectoire (yaw − slip) rattrape la caisse selon l'adhérence ----------
