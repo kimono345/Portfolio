@@ -21,9 +21,9 @@ body {
 
 /* Glassmorphism, teinté espace */
 .glass-panel {
-    background: rgba(10, 12, 26, 0.62);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
+    background: rgba(10, 12, 26, 0.66);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
     border: 1px solid rgba(255, 255, 255, 0.08);
     transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -300,7 +300,7 @@ html.lenis, html.lenis body { height: auto; }
 
 /* titres découpés en mots : chaque mot monte dans son masque */
 .w { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: 0.1em; margin-bottom: -0.1em; }
-.wi { display: inline-block; will-change: transform; }
+.wi { display: inline-block; }
 
 /* indicateur « défiler » sous l'accueil */
 .scroll-cue {
@@ -312,16 +312,6 @@ html.lenis, html.lenis body { height: auto; }
     border-radius: 2px; background: #d4af37; animation: cue 1.8s cubic-bezier(0.65, 0, 0.35, 1) infinite;
 }
 @keyframes cue { 0% { transform: translateY(0); opacity: 0; } 30% { opacity: 1; } 100% { transform: translateY(13px); opacity: 0; } }
-
-/* grands numéros de section, en contour, derrière le contenu */
-.motion-section { position: relative; isolation: isolate; }
-.sec-num {
-    position: absolute; top: 2.5rem; left: -1rem; z-index: -1; pointer-events: none; user-select: none;
-    font-size: clamp(6rem, 17vw, 15rem); font-weight: 800; line-height: 1; letter-spacing: -0.04em;
-    color: transparent; -webkit-text-stroke: 1.5px rgba(212, 175, 55, 0.16);
-}
-.sec-num--right { left: auto; right: -1rem; }
-html[data-mode="pro"] .sec-num { opacity: 0; transition: opacity 0.6s; }
 
 /* frise du parcours : la ligne dorée se remplit */
 .tl-fill {

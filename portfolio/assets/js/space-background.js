@@ -5,7 +5,8 @@ function initSpaceBackground() {
     const container = document.getElementById('canvas-container');
     if (!container || typeof THREE === 'undefined') return;
 
-    const pr = Math.min(window.devicePixelRatio, COARSE_POINTER ? 1.25 : 1.5);
+    // fond flou et doux : pas besoin de la pleine définition (la résolution baisse encore si ça rame, voir plus bas)
+    const pr = Math.min(window.devicePixelRatio, COARSE_POINTER ? 1 : 1.25);
     const lite = COARSE_POINTER ? 0.5 : 1; // moins de particules sur mobile
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 2000);
@@ -124,9 +125,24 @@ function initSpaceBackground() {
 
     let mix = SiteMode.isPro() ? 1 : 0, warp = 0;
     const clock = new THREE.Clock();
+    // Qualité adaptative : si les images arrivent trop lentement, on baisse la résolution du fond (jusqu'à 0,6)
+    let curPR = pr, perfT = 0, perfN = 0, frameN = 0;
+    function setPR(v) {
+        curPR = v;
+        renderer.setPixelRatio(v);
+        scene.traverse(o => { const u = o.material && o.material.uniforms; if (u && u.uPR) u.uPR.value = v; });
+    }
     function render() {
         requestAnimationFrame(render);
-        const dt = Math.min(clock.getDelta(), 0.05);
+        const raw = clock.getDelta();
+        const dt = Math.min(raw, 0.05);
+        if (raw < 0.25) { // (onglet caché ou page en pause : ne compte pas)
+            perfT += raw; perfN++;
+            if (perfN >= 90) {
+                if (perfT / perfN > 1 / 40 && curPR > 0.65) setPR(Math.max(0.6, curPR - 0.2));
+                perfT = 0; perfN = 0;
+            }
+        }
         const t = clock.elapsedTime;
         mix = modeBlend(mix, dt);
 
@@ -192,6 +208,11 @@ function initSpaceBackground() {
             }
         }
 
+        // au repos (on lit, rien ne bouge vraiment) : une image sur deux suffit, le texte flouté par-dessus
+        // (panneaux en verre) coûte alors deux fois moins cher
+        const idle = Math.abs(targetZ - camera.position.z) < 0.5 && warp < 0.02 && shooting.length === 0
+            && Math.abs(mx - tx) < 0.002 && Math.abs(my - ty) < 0.002 && (mix < 0.001 || mix > 0.999);
+        if (idle && (frameN++ & 1)) return;
         renderer.render(scene, camera);
     }
     render();

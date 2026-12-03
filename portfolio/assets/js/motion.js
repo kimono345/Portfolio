@@ -4,7 +4,6 @@
 // - titres qui montent mot à mot, sur-titres qui s'écartent, blocs qui glissent en cascade ;
 // - accueil : apparition à l'ouverture, puis s'éloigne quand on descend ;
 // - frise du parcours qui se remplit avec le défilement ;
-// - grands numéros de section en parallaxe ;
 // - barre de progression en haut de page.
 // En mode pro, tout reste plus sobre : simples fondus qui montent, sans mots ni parallaxe (le mode est lu au
 // moment où chaque animation se joue, on peut donc en changer en cours de route).
@@ -294,22 +293,6 @@
             });
         });
     }
-
-    // ---------- GRANDS NUMÉROS DE SECTION ----------
-    ['about', 'experience', 'skills', 'projects', 'contact'].forEach((id, i) => {
-        const s = document.getElementById(id);
-        if (!s) return;
-        s.classList.add('motion-section');
-        const n = document.createElement('span');
-        n.className = 'sec-num' + (i % 2 ? ' sec-num--right' : '');
-        n.setAttribute('aria-hidden', 'true');
-        n.textContent = String(i + 1).padStart(2, '0');
-        s.prepend(n);
-        gsap.fromTo(n, { yPercent: 60 }, {
-            yPercent: -60, ease: 'none',
-            scrollTrigger: { trigger: s, start: 'top bottom', end: 'bottom top', scrub: true },
-        });
-    });
 
     // ---------- BARRE DE PROGRESSION ----------
     const bar = document.createElement('div');
