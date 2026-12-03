@@ -229,58 +229,21 @@ function createJourney(scene, { pr = 1, lite = 1 } = {}) {
     ];
     stops.forEach(s => { s.obj = s.make(); group.add(s.obj); s.spin = 0.02 + Math.random() * 0.03; });
 
-    // rayon « de visite » de chaque étape (la galaxie, plate, se regarde de plus loin ; pas d'orbite au soleil)
-    const R = { about: 62, experience: 70, skills: 48, projects: 120 };
-    stops.forEach(s => { s.r = R[s.id] || 0; });
-    let aspect = 1, offA = 0.4, distK = 1;
-
     // place chaque étape le long du trajet, d'après la position réelle de sa section dans la page
     function layout() {
-        const vh = window.innerHeight;
-        aspect = window.innerWidth / vh;
-        // angle où la planète se tient à l'écran : vers le bord, pour laisser le texte lisible
-        offA = Math.atan(Math.tan(30 * Math.PI / 180) * aspect * (aspect < 1 ? 0.85 : 0.62));
-        distK = aspect < 1 ? 1.5 : 1;
+        const vh = window.innerHeight, wide = window.innerWidth > 900;
         stops.forEach(s => {
             const el = document.getElementById(s.id);
-            if (!el) { s.obj.visible = false; s.h = 0; return; }
+            if (!el) { s.obj.visible = false; return; }
             const r = el.getBoundingClientRect(), top = r.top + window.scrollY;
-            s.top = top; s.h = r.height;
             // l'objet est à côté de la caméra quand le milieu de la section passe au milieu de l'écran
             const center = top + r.height * 0.5 - vh * 0.5;
             const z = -center * JOURNEY_K - (s.side === 0 ? 900 : 230);
-            // décalé pour qu'au milieu de l'orbite la caméra soit sur l'axe du trajet
-            const x = s.side === 0 ? 0 : s.side * Math.sin(offA) * s.r * 3.4 * distK;
+            const x = s.side * (wide ? 230 : 120);
             s.obj.position.set(x, s.y, z);
         });
     }
     layout();
-
-    // Pose de la caméra pour un défilement donné : le trajet droit, et pendant la lecture d'une section une
-    // orbite autour de sa planète (elle grossit, reste sur le côté de l'écran, le ciel tourne derrière).
-    const straight = sc => {
-        const z = -sc * JOURNEY_K;
-        return { x: Math.sin(z * 0.0013) * 18, y: Math.cos(z * 0.0009) * 10 - 10, z, yaw: 0 };
-    };
-    function pose(sc, amount) {
-        const out = straight(sc);
-        if (amount <= 0.001) return out;
-        const vh = window.innerHeight;
-        let dx = 0, dy = 0, dz = 0, dyaw = 0;
-        stops.forEach(s => {
-            if (!s.r || !s.h) return;
-            // q : -1 quand le haut de la section passe au milieu de l'écran, +1 quand c'est le bas
-            const q = ((sc + vh * 0.5 - s.top) / s.h) * 2 - 1;
-            const w = (1 - smoothstepJS(0.45, 0.95, Math.abs(q))) * amount;
-            if (w <= 0.001) return;
-            const yaw = q * 0.6, a = -s.side * offA, dist = s.r * (3.4 + 2.2 * q * q) * distK;
-            const C = s.obj.position;
-            const ox = C.x + dist * Math.sin(yaw + a), oz = C.z + dist * Math.cos(yaw + a), oy = C.y - s.r * 0.12;
-            dx += (ox - out.x) * w; dy += (oy - out.y) * w; dz += (oz - out.z) * w; dyaw += yaw * w;
-        });
-        out.x += dx; out.y += dy; out.z += dz; out.yaw = dyaw;
-        return out;
-    }
 
     function update(t, camZ, warp, fade) {
         tunnelMat.uniforms.uCamZ.value = camZ; tunnelMat.uniforms.uTime.value = t; tunnelMat.uniforms.uFade.value = fade;
@@ -303,7 +266,7 @@ function createJourney(scene, { pr = 1, lite = 1 } = {}) {
             if (o.userData.sprites) o.userData.sprites.forEach(sp => { sp.material.opacity = sp.userData.baseOpacity * vis; });
         });
     }
-    return { group, update, layout, pose };
+    return { group, update, layout };
 }
 
 function smoothstepJS(a, b, x) { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); }

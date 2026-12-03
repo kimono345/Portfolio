@@ -85,17 +85,54 @@
         return words;
     }
 
+    // ---------- OUVERTURE CINÉMATIQUE (une fois par visite, mode espace) ----------
+    // écran noir, un point de lumière et le nom, éclair, puis la caméra fonce en hyperespace jusqu'à l'accueil.
+    // Un clic, une touche ou la molette accélèrent la fin.
+    let opening = null;
+    const root = document.documentElement;
+    if (root.classList.contains('intro') && !PRO()) {
+        try { sessionStorage.setItem('portfolio-intro', '1'); } catch (e) {}
+        const ov = document.createElement('div');
+        ov.className = 'intro-overlay'; ov.setAttribute('aria-hidden', 'true');
+        ov.innerHTML = '<div class="intro-bg"></div><div class="intro-flare"></div><div class="intro-dot"></div>'
+            + '<div class="intro-name">Killian Roche Rodriguez</div>';
+        document.body.appendChild(ov);
+        root.classList.remove('intro');
+        if (lenis) lenis.stop();
+        const [bg, flare, dot, name] = ov.children;
+        const cam = { z: 1800 };
+        window.__introZ = cam.z;
+        opening = gsap.timeline({
+            onComplete: () => { ov.remove(); window.__introZ = 0; if (lenis) lenis.start(); },
+        });
+        opening
+            .from(dot, { scale: 0, duration: 0.6, ease: 'back.out(3)' }, 0.15)
+            .from(name, { opacity: 0, letterSpacing: '0.9em', duration: 1.1, ease: EASE }, 0.3)
+            .to(dot, { scale: 1.8, duration: 0.35, ease: 'power2.in' }, 1.0)
+            .fromTo(flare, { scaleX: 0, opacity: 1 }, { scaleX: 1, duration: 0.45, ease: 'power3.out' }, 1.1)
+            .to(cam, { z: 0, duration: 1.9, ease: 'power3.out', onUpdate: () => { window.__introZ = cam.z; } }, 1.05)
+            .to(name, { opacity: 0, y: -10, duration: 0.3 }, 1.15)
+            .to(dot, { scale: 40, opacity: 0, duration: 0.6, ease: 'power2.out' }, 1.3)
+            .to(flare, { opacity: 0, scaleY: 6, duration: 0.6 }, 1.4)
+            .to(bg, { opacity: 0, duration: 0.7, ease: 'power2.inOut' }, 1.25);
+        const skip = () => { opening.timeScale(4); };
+        ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(ev => window.addEventListener(ev, skip, { once: true, passive: true }));
+    } else {
+        root.classList.remove('intro');
+    }
+
     // ---------- ACCUEIL ----------
     const hero = document.querySelector('#hero > div');
     if (hero) {
-        const [badge, h1, intro, ctas, socials] = hero.children;
+        const [h1, intro, ctas, socials] = hero.children;
         const words = h1 ? splitWords(h1) : [];
         if (PRO()) {
             gsap.from(hero.children, { y: 18, opacity: 0, transition: 'none', stagger: 0.1, delay: 0.1, ...SOFT, clearProps: 'transform,opacity,transition' });
         } else {
-            const tl = gsap.timeline({ delay: 0.15, defaults: { ease: EASE } });
-            tl.from(badge, { y: -24, opacity: 0, duration: 1 })
-              .from(words, { yPercent: 115, rotate: 6, duration: 1.3, stagger: 0.07 }, 0.1)
+            // après l'ouverture cinématique, l'accueil apparaît pendant que la caméra freine
+            const tl = gsap.timeline({ delay: opening ? 0 : 0.15, paused: !!opening, defaults: { ease: EASE } });
+            if (opening) opening.call(() => tl.play(), null, 1.35);
+            tl.from(words, { yPercent: 115, rotate: 6, duration: 1.3, stagger: 0.07 }, 0.1)
               .from(intro, { y: 30, opacity: 0, filter: 'blur(8px)', duration: 1.2, clearProps: 'filter' }, 0.6)
               .from(ctas ? ctas.children : [], { y: 30, opacity: 0, transition: 'none', duration: 1, stagger: 0.1, clearProps: 'transform,opacity,transition' }, 0.8)
               .from(socials ? socials.children : [], { y: 16, opacity: 0, duration: 0.8, stagger: 0.08 }, 1);
@@ -194,6 +231,32 @@
             cancelAnimationFrame(pending);
             pending = requestAnimationFrame(() => animateCards(false));
         }).observe(grid, { childList: true });
+    }
+
+    // ---------- CARTES DE PROJET EN 3D (souris, mode espace) ----------
+    // la carte s'incline vers le pointeur, un reflet suit la souris, la capture glisse en parallaxe
+    if (grid && !COARSE_POINTER) {
+        let cur = null;
+        const reset = card => {
+            card.classList.remove('is-tilting');
+            card.style.transform = '';
+            card.style.removeProperty('--px'); card.style.removeProperty('--py');
+        };
+        grid.addEventListener('pointermove', e => {
+            const card = e.target.closest('.project-card');
+            if (cur && cur !== card) reset(cur);
+            cur = card;
+            if (!card || PRO() || gsap.isTweening(card)) return;
+            const r = card.getBoundingClientRect();
+            const px = (e.clientX - r.left) / r.width - 0.5, py = (e.clientY - r.top) / r.height - 0.5;
+            card.classList.add('is-tilting');
+            card.style.transform = `perspective(1000px) rotateX(${(-py * 9).toFixed(2)}deg) rotateY(${(px * 11).toFixed(2)}deg) translateY(-6px)`;
+            card.style.setProperty('--px', px.toFixed(3));
+            card.style.setProperty('--py', py.toFixed(3));
+            card.style.setProperty('--gx', ((px + 0.5) * 100).toFixed(1) + '%');
+            card.style.setProperty('--gy', ((py + 0.5) * 100).toFixed(1) + '%');
+        });
+        grid.addEventListener('pointerleave', () => { if (cur) reset(cur); cur = null; });
     }
 
     // ---------- FRISE DU PARCOURS ----------

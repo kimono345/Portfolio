@@ -34,7 +34,7 @@
     <script defer src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 
     <!-- Styles du site + Tailwind compilé (généré par « npm run build:css » depuis portfolio_espace/, ne pas modifier à la main) -->
-    <link rel="stylesheet" href="assets/css/style.css?v=202612031400">
+    <link rel="stylesheet" href="assets/css/style.css?v=202612031600">
     <link rel="stylesheet" href="assets/css/tailwind.css?v=202610191611">
     <script>
     // Ambiance (espace / pro) et langue (fr / en) posées avant l'affichage pour éviter un flash.
@@ -49,6 +49,15 @@
         } catch (e) {}
         if (l !== 'fr' && l !== 'en') l = /^fr\b/i.test(navigator.language || 'fr') ? 'fr' : 'en';
         d.lang = l;
+        // ouverture cinématique : une fois par visite, en mode espace (écran noir jusqu'à ce que motion.js la
+        // prenne en main ; retiré de toute façon après 5 s si les animations ne se chargent pas)
+        try {
+            if (!sessionStorage.getItem('portfolio-intro') && d.dataset.mode !== 'pro'
+                && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                d.classList.add('intro');
+                setTimeout(function () { d.classList.remove('intro'); }, 5000);
+            }
+        } catch (e) {}
     })();
     </script>
 </head>
@@ -63,10 +72,7 @@
 
             <!-- Logo -->
             <a href="#hero" class="flex items-center gap-3 group">
-                <div class="w-10 h-10 rounded-xl bg-brand-card border border-brand-gold/30 flex items-center justify-center font-bold text-sm text-brand-gold group-hover:border-brand-gold transition-all shadow-md">
-                    KR
-                </div>
-                <div class="flex flex-col md:hidden lg:flex">
+                <div class="flex flex-col">
                     <span class="font-bold text-sm text-white group-hover:text-brand-gold transition-colors whitespace-nowrap"><span class="md:hidden xl:inline">Killian Roche Rodriguez</span><span class="hidden md:inline xl:hidden">Killian R.</span></span>
                     <span class="text-[10px] tracking-widest uppercase text-brand-muted whitespace-nowrap" data-i18n="role">Développeur full-stack</span>
                 </div>
@@ -91,13 +97,6 @@
                     <button type="button" data-lang-set="fr" lang="fr" title="Français">FR</button>
                     <button type="button" data-lang-set="en" lang="en" title="English">EN</button>
                 </div>
-
-                <!-- Statut (mène au contact ; le lien Contact est déjà dans le menu) -->
-                <a href="#contact" class="hidden lg:flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-xs font-medium text-emerald-400 hover:bg-emerald-500/20 transition-colors whitespace-nowrap">
-                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                    <span class="xl:hidden">Freelance</span>
-                    <span class="hidden xl:inline" data-i18n="status.open">Ouvert aux missions freelance</span>
-                </a>
 
                 <!-- Bouton Mobile -->
                 <button id="mobile-menu-btn" class="md:hidden text-slate-300 hover:text-white p-2" aria-label="Ouvrir le menu" data-i18n-attr="aria-label:menu.open">
@@ -135,12 +134,6 @@
         <!-- HERO SECTION -->
         <section id="hero" class="min-h-screen flex items-center justify-center pt-24 pb-16 px-6 relative">
             <div class="max-w-4xl mx-auto text-center space-y-8 my-auto">
-
-                <!-- Badge Statut -->
-                <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-brand-gold/30 bg-brand-card/60 text-brand-muted text-xs font-medium tracking-wide backdrop-blur-md">
-                    <span class="w-2 h-2 rounded-full bg-brand-gold animate-ping"></span>
-                    <span data-i18n="hero.badge">Développeur full-stack en alternance · BUT Informatique</span>
-                </div>
 
                 <!-- Grand Titre -->
                 <h1 class="text-4xl sm:text-6xl md:text-7xl font-extrabold tracking-tight leading-[1.12]" data-i18n="hero.title">
@@ -630,13 +623,13 @@
     <script defer src="assets/js/modal.js?v=202610191549"></script>
     <script defer src="assets/js/projects-grid.js?v=202611301200"></script>
     <script defer src="assets/js/projects-view.js?v=202610191549"></script>
-    <script defer src="assets/js/journey.js?v=202612031400"></script>
-    <script defer src="assets/js/space-background.js?v=202612031400"></script>
+    <script defer src="assets/js/journey.js?v=202612031600"></script>
+    <script defer src="assets/js/space-background.js?v=202612031600"></script>
     <script defer src="assets/js/solar-system.js?v=202611301200"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
-    <script defer src="assets/js/motion.js?v=202612031400"></script>
+    <script defer src="assets/js/motion.js?v=202612031630"></script>
     <script defer src="assets/js/ui.js?v=202612031200"></script>
     <script defer src="assets/js/main.js?v=202610191549"></script>
 </body>

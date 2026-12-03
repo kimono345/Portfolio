@@ -336,3 +336,35 @@ html[data-mode="pro"] .sec-num { opacity: 0; transition: opacity 0.6s; }
     transform: scaleX(0); transform-origin: 0 50%;
     background: linear-gradient(to right, #d4af37, #fef08a); box-shadow: 0 0 10px rgba(212, 175, 55, 0.7);
 }
+
+/* cartes de projet en 3D : inclinaison vers la souris, reflet, capture en parallaxe */
+.project-card { position: relative; }
+.project-card::after {
+    content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 5;
+    background: radial-gradient(420px circle at var(--gx, 50%) var(--gy, 0%), rgba(255, 240, 200, 0.16), rgba(212, 175, 55, 0.05) 35%, transparent 65%);
+    opacity: 0; transition: opacity 0.4s;
+}
+.project-card.is-tilting {
+    transition: transform 0.18s ease-out, border-color 0.3s, background 0.3s, box-shadow 0.3s;
+    box-shadow: 0 30px 60px -20px rgba(0, 0, 0, 0.7), 0 0 40px rgba(212, 175, 55, 0.08);
+}
+.project-card.is-tilting::after { opacity: 1; }
+.project-card img { translate: calc(var(--px, 0) * -14px) calc(var(--py, 0) * -10px); transition: translate 0.25s ease-out, transform 0.7s; }
+
+/* ouverture cinématique */
+html.intro body::after { content: ""; position: fixed; inset: 0; z-index: 300; background: #02030a; }
+.intro-overlay { position: fixed; inset: 0; z-index: 300; pointer-events: none; display: flex; align-items: center; justify-content: center; }
+.intro-bg { position: absolute; inset: 0; background: #02030a; }
+.intro-dot {
+    position: absolute; left: 50%; top: 50%; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%;
+    background: #fff; box-shadow: 0 0 12px 4px rgba(255, 240, 200, 0.9), 0 0 40px 12px rgba(212, 175, 55, 0.55);
+}
+.intro-flare {
+    position: absolute; left: 0; right: 0; top: 50%; height: 2px; margin-top: -1px; transform-origin: 50% 50%;
+    background: linear-gradient(to right, transparent, rgba(212, 175, 55, 0.7) 30%, #fff 50%, rgba(212, 175, 55, 0.7) 70%, transparent);
+    box-shadow: 0 0 18px rgba(255, 230, 170, 0.8);
+}
+.intro-name {
+    position: absolute; left: 0; right: 0; top: calc(50% + 34px); text-align: center;
+    font-size: 0.72rem; font-weight: 600; letter-spacing: 0.5em; text-transform: uppercase; color: rgba(255, 255, 255, 0.75);
+}
