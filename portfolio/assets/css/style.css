@@ -365,6 +365,14 @@ html.intro body::after { content: ""; position: fixed; inset: 0; z-index: 300; b
     box-shadow: 0 0 18px rgba(255, 230, 170, 0.8);
 }
 .intro-name {
-    position: absolute; left: 0; right: 0; top: calc(50% + 34px); text-align: center;
-    font-size: 0.72rem; font-weight: 600; letter-spacing: 0.5em; text-transform: uppercase; color: rgba(255, 255, 255, 0.75);
+    position: absolute; left: 0; right: 0; top: calc(50% + 40px); text-align: center;
+    font-size: clamp(0.85rem, 2.2vw, 1.15rem); font-weight: 700; letter-spacing: 0.45em; text-transform: uppercase; color: rgba(255, 255, 255, 0.9);
+}
+.intro-role {
+    position: absolute; left: 0; right: 0; top: calc(50% + 78px); text-align: center;
+    font-size: 0.7rem; font-weight: 600; letter-spacing: 0.35em; text-transform: uppercase; color: #d4af37;
+}
+.intro-skip {
+    position: absolute; left: 0; right: 0; bottom: 32px; text-align: center;
+    font-size: 0.65rem; letter-spacing: 0.25em; text-transform: uppercase; color: rgba(255, 255, 255, 0.35);
 }

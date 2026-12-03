@@ -155,6 +155,8 @@ function initSpaceBackground() {
         // s'élargit et traînées d'étoiles quand on défile vite
         // (+ recul animé pendant l'ouverture : la caméra fonce en hyperespace jusqu'à l'accueil)
         const targetZ = -window.scrollY * (typeof JOURNEY_K === 'number' ? JOURNEY_K : 0.1) + (window.__introZ || 0);
+        // début de l'ouverture : la caméra se place d'un coup en retrait (sans traînées)
+        if (window.__introSnap) { camera.position.z = targetZ; window.__introSnap = false; }
         const prevZ = camera.position.z;
         camera.position.z += (targetZ - camera.position.z) * Math.min(1, dt * 9);
         const z = camera.position.z;

@@ -86,36 +86,53 @@
     }
 
     // ---------- OUVERTURE CINÉMATIQUE (une fois par visite, mode espace) ----------
-    // écran noir, un point de lumière et le nom, éclair, puis la caméra fonce en hyperespace jusqu'à l'accueil.
-    // Un clic, une touche ou la molette accélèrent la fin.
+    // ≈ 6 s : un point de lumière s'allume dans le noir, le nom et le métier apparaissent, le ciel étoilé se
+    // dévoile doucement en dérivant, puis le point se charge, éclair, et la caméra fonce en hyperespace jusqu'à
+    // l'accueil. Un clic, une touche ou la molette accélèrent la fin.
     let opening = null;
     const root = document.documentElement;
     if (root.classList.contains('intro') && !PRO()) {
         try { sessionStorage.setItem('portfolio-intro', '1'); } catch (e) {}
+        const EN = root.lang === 'en';
         const ov = document.createElement('div');
         ov.className = 'intro-overlay'; ov.setAttribute('aria-hidden', 'true');
         ov.innerHTML = '<div class="intro-bg"></div><div class="intro-flare"></div><div class="intro-dot"></div>'
-            + '<div class="intro-name">Killian Roche Rodriguez</div>';
+            + '<div class="intro-name">Killian Roche Rodriguez</div>'
+            + `<div class="intro-role">${EN ? 'Full-stack developer' : 'Développeur full-stack'}</div>`
+            + `<div class="intro-skip">${EN ? 'Click to skip' : 'Cliquer pour passer'}</div>`;
         document.body.appendChild(ov);
         root.classList.remove('intro');
         if (lenis) lenis.stop();
-        const [bg, flare, dot, name] = ov.children;
-        const cam = { z: 1800 };
-        window.__introZ = cam.z;
+        const [bg, flare, dot, name, role, skipHint] = ov.children;
+        const cam = { z: 4200 };
+        window.__introZ = cam.z; window.__introSnap = true;
+        const setZ = () => { window.__introZ = cam.z; };
         opening = gsap.timeline({
             onComplete: () => { ov.remove(); window.__introZ = 0; if (lenis) lenis.start(); },
         });
         opening
-            .from(dot, { scale: 0, duration: 0.6, ease: 'back.out(3)' }, 0.15)
-            .from(name, { opacity: 0, letterSpacing: '0.9em', duration: 1.1, ease: EASE }, 0.3)
-            .to(dot, { scale: 1.8, duration: 0.35, ease: 'power2.in' }, 1.0)
-            .fromTo(flare, { scaleX: 0, opacity: 1 }, { scaleX: 1, duration: 0.45, ease: 'power3.out' }, 1.1)
-            .to(cam, { z: 0, duration: 1.9, ease: 'power3.out', onUpdate: () => { window.__introZ = cam.z; } }, 1.05)
-            .to(name, { opacity: 0, y: -10, duration: 0.3 }, 1.15)
-            .to(dot, { scale: 40, opacity: 0, duration: 0.6, ease: 'power2.out' }, 1.3)
-            .to(flare, { opacity: 0, scaleY: 6, duration: 0.6 }, 1.4)
-            .to(bg, { opacity: 0, duration: 0.7, ease: 'power2.inOut' }, 1.25);
-        const skip = () => { opening.timeScale(4); };
+            // 1. le point de lumière s'allume et respire
+            .from(dot, { scale: 0, duration: 0.9, ease: 'back.out(2.5)' }, 0.3)
+            .to(dot, { scale: 1.35, duration: 0.8, ease: 'sine.inOut', yoyo: true, repeat: 1 }, 1.2)
+            // 2. le nom se resserre, puis le métier
+            .from(name, { opacity: 0, letterSpacing: '1.1em', duration: 1.8, ease: EASE }, 0.7)
+            .from(role, { opacity: 0, y: 10, duration: 1.1, ease: 'power2.out' }, 1.6)
+            .from(skipHint, { opacity: 0, duration: 0.8 }, 2.0)
+            // 3. le ciel apparaît derrière, la caméra dérive lentement
+            .to(bg, { opacity: 0.45, duration: 1.8, ease: 'sine.inOut' }, 1.4)
+            .to(cam, { z: 3950, duration: 2.6, ease: 'sine.inOut', onUpdate: setZ }, 1.0)
+            // 4. tout s'efface, le point se charge
+            .to([name, role, skipHint], { opacity: 0, y: -12, duration: 0.5, ease: 'power2.in', stagger: 0.05 }, 3.4)
+            .to(dot, { scale: 2.6, duration: 0.55, ease: 'power3.in' }, 3.55)
+            // 5. éclair et hyperespace
+            .fromTo(flare, { scaleX: 0, opacity: 1 }, { scaleX: 1, duration: 0.5, ease: 'power3.out' }, 4.0)
+            .to(cam, { z: 0, duration: 2.8, ease: 'power3.out', onUpdate: setZ }, 4.0)
+            .to(dot, { scale: 50, opacity: 0, duration: 0.8, ease: 'power2.out' }, 4.15)
+            .to(flare, { opacity: 0, scaleY: 6, duration: 0.7 }, 4.3)
+            .to(bg, { opacity: 0, duration: 0.8, ease: 'power2.inOut' }, 4.1)
+            // l'en-tête du site attend la fin du saut
+            .fromTo('#navbar', { opacity: 0 }, { opacity: 1, duration: 1, ease: 'power2.out', clearProps: 'opacity', immediateRender: true }, 4.6);
+        const skip = () => { opening.timeScale(5); };
         ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(ev => window.addEventListener(ev, skip, { once: true, passive: true }));
     } else {
         root.classList.remove('intro');
@@ -131,7 +148,7 @@
         } else {
             // après l'ouverture cinématique, l'accueil apparaît pendant que la caméra freine
             const tl = gsap.timeline({ delay: opening ? 0 : 0.15, paused: !!opening, defaults: { ease: EASE } });
-            if (opening) opening.call(() => tl.play(), null, 1.35);
+            if (opening) opening.call(() => tl.play(), null, 4.5);
             tl.from(words, { yPercent: 115, rotate: 6, duration: 1.3, stagger: 0.07 }, 0.1)
               .from(intro, { y: 30, opacity: 0, filter: 'blur(8px)', duration: 1.2, clearProps: 'filter' }, 0.6)
               .from(ctas ? ctas.children : [], { y: 30, opacity: 0, transition: 'none', duration: 1, stagger: 0.1, clearProps: 'transform,opacity,transition' }, 0.8)
