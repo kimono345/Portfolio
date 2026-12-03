@@ -4,8 +4,10 @@
 // - titres qui montent mot à mot, sur-titres qui s'écartent, blocs qui glissent en cascade ;
 // - accueil : apparition à l'ouverture, puis s'éloigne quand on descend ;
 // - frise du parcours qui se remplit avec le défilement ;
-// - bandeaux de texte qui défilent et se penchent selon la vitesse, grands numéros de section en parallaxe ;
+// - grands numéros de section en parallaxe ;
 // - barre de progression en haut de page.
+// En mode pro, tout reste plus sobre : simples fondus qui montent, sans mots ni parallaxe (le mode est lu au
+// moment où chaque animation se joue, on peut donc en changer en cours de route).
 // Le fond spatial (space-background.js + journey.js) suit lui aussi le défilement.
 // Sans GSAP (CDN indisponible) ou avec « réduire les animations », rien ne se passe : ui.js garde ses
 // apparitions simples et la page reste entièrement lisible.
@@ -16,7 +18,8 @@
     window.MOTION_ON = true;
     document.documentElement.classList.add('motion');
     const EASE = 'expo.out';
-    const EN = document.documentElement.lang === 'en';
+    const PRO = () => typeof SiteMode !== 'undefined' && SiteMode.isPro();
+    const SOFT = { duration: 0.9, ease: 'power2.out' };
 
     // ---------- DÉFILEMENT LISSÉ ----------
     let lenis = null;
@@ -87,16 +90,24 @@
     if (hero) {
         const [badge, h1, intro, ctas, socials] = hero.children;
         const words = h1 ? splitWords(h1) : [];
-        const tl = gsap.timeline({ delay: 0.15, defaults: { ease: EASE } });
-        tl.from(badge, { y: -24, opacity: 0, duration: 1 })
-          .from(words, { yPercent: 115, rotate: 6, duration: 1.3, stagger: 0.07 }, 0.1)
-          .from(intro, { y: 30, opacity: 0, filter: 'blur(8px)', duration: 1.2, clearProps: 'filter' }, 0.6)
-          .from(ctas ? ctas.children : [], { y: 30, opacity: 0, transition: 'none', duration: 1, stagger: 0.1, clearProps: 'transform,opacity,transition' }, 0.8)
-          .from(socials ? socials.children : [], { y: 16, opacity: 0, duration: 0.8, stagger: 0.08 }, 1);
+        if (PRO()) {
+            gsap.from(hero.children, { y: 18, opacity: 0, transition: 'none', stagger: 0.1, delay: 0.1, ...SOFT, clearProps: 'transform,opacity,transition' });
+        } else {
+            const tl = gsap.timeline({ delay: 0.15, defaults: { ease: EASE } });
+            tl.from(badge, { y: -24, opacity: 0, duration: 1 })
+              .from(words, { yPercent: 115, rotate: 6, duration: 1.3, stagger: 0.07 }, 0.1)
+              .from(intro, { y: 30, opacity: 0, filter: 'blur(8px)', duration: 1.2, clearProps: 'filter' }, 0.6)
+              .from(ctas ? ctas.children : [], { y: 30, opacity: 0, transition: 'none', duration: 1, stagger: 0.1, clearProps: 'transform,opacity,transition' }, 0.8)
+              .from(socials ? socials.children : [], { y: 16, opacity: 0, duration: 0.8, stagger: 0.08 }, 1);
+        }
         // en descendant, l'accueil recule et s'efface pendant que la caméra plonge dans l'espace
-        gsap.to(hero, {
-            yPercent: -18, scale: 0.92, opacity: 0, ease: 'none',
-            scrollTrigger: { trigger: '#hero', start: 'top top', end: 'bottom top', scrub: true },
+        // (en mode pro : un simple fondu)
+        ScrollTrigger.create({
+            trigger: '#hero', start: 'top top', end: 'bottom top',
+            onUpdate: self => {
+                const p = self.progress, pro = PRO();
+                gsap.set(hero, { yPercent: pro ? 0 : -18 * p, scale: pro ? 1 : 1 - 0.08 * p, opacity: 1 - p });
+            },
         });
         // indicateur « défiler »
         const cue = document.createElement('div');
@@ -110,15 +121,23 @@
     // ---------- TITRES DE SECTION ----------
     document.querySelectorAll('main section:not(#hero) h2').forEach(h2 => {
         const words = splitWords(h2);
-        gsap.from(words, {
-            yPercent: 115, rotate: 4, duration: 1.1, ease: EASE, stagger: 0.06,
-            scrollTrigger: { trigger: h2, start: 'top 88%', once: true },
+        gsap.set(h2, { opacity: 0 });
+        ScrollTrigger.create({
+            trigger: h2, start: 'top 88%', once: true,
+            onEnter: () => {
+                if (PRO()) { gsap.fromTo(h2, { opacity: 0, y: 16 }, { opacity: 1, y: 0, ...SOFT, clearProps: 'transform' }); return; }
+                gsap.set(h2, { opacity: 1 });
+                gsap.from(words, { yPercent: 115, rotate: 4, duration: 1.1, ease: EASE, stagger: 0.06 });
+            },
         });
     });
     document.querySelectorAll('main section:not(#hero) span.tracking-widest.text-brand-gold:not([id])').forEach(k => {
-        gsap.from(k, {
-            opacity: 0, letterSpacing: '0.6em', x: -12, duration: 1.2, ease: EASE,
-            scrollTrigger: { trigger: k, start: 'top 90%', once: true },
+        gsap.set(k, { opacity: 0 });
+        ScrollTrigger.create({
+            trigger: k, start: 'top 90%', once: true,
+            onEnter: () => PRO()
+                ? gsap.to(k, { opacity: 1, ...SOFT })
+                : gsap.fromTo(k, { letterSpacing: '0.6em', x: -12 }, { opacity: 1, letterSpacing: '', x: 0, duration: 1.2, ease: EASE, clearProps: 'letterSpacing,transform' }),
         });
     });
 
@@ -129,10 +148,15 @@
         gsap.set(els, { opacity: 0, transition: 'none', ...from });
         ScrollTrigger.batch(els, {
             start: 'top 90%', once: true,
-            onEnter: batch => gsap.to(batch, {
-                opacity: 1, x: 0, y: 0, scale: 1, rotateX: 0, duration: 1.1, ease: EASE, stagger,
-                clearProps: 'transform,opacity,transition',
-            }),
+            onEnter: batch => {
+                // mode pro : on part d'un léger décalage vertical seulement
+                if (PRO()) gsap.set(batch, { x: 0, y: 18, scale: 1, rotateX: 0 });
+                gsap.to(batch, {
+                    opacity: 1, x: 0, y: 0, scale: 1, rotateX: 0, stagger: PRO() ? 0.06 : stagger,
+                    ...(PRO() ? SOFT : { duration: 1.1, ease: EASE }),
+                    clearProps: 'transform,opacity,transition',
+                });
+            },
         });
     }
     reveal('#about .md\\:col-span-5', { x: -60, scale: 0.94 });
@@ -153,10 +177,14 @@
             gsap.set(cards, { opacity: 0, transition: 'none', y: 70, rotateX: -12, transformPerspective: 900, transformOrigin: '50% 0%' });
             cardTriggers = ScrollTrigger.batch(cards, {
                 start: 'top 92%', once: true,
-                onEnter: batch => gsap.to(batch, {
-                    opacity: 1, y: 0, rotateX: 0, duration: 1.1, ease: EASE, stagger: first ? 0.1 : 0.06,
-                    clearProps: 'transform,opacity,transition',
-                }),
+                onEnter: batch => {
+                    if (PRO()) gsap.set(batch, { y: 18, rotateX: 0 });
+                    gsap.to(batch, {
+                        opacity: 1, y: 0, rotateX: 0, stagger: first ? 0.1 : 0.06,
+                        ...(PRO() ? SOFT : { duration: 1.1, ease: EASE }),
+                        clearProps: 'transform,opacity,transition',
+                    });
+                },
             });
             ScrollTrigger.refresh();
         };
@@ -202,38 +230,6 @@
             scrollTrigger: { trigger: s, start: 'top bottom', end: 'bottom top', scrub: true },
         });
     });
-
-    // ---------- BANDEAUX DE TEXTE ----------
-    const BANDS = EN
-        ? [['Ideas', 'Code', 'Explore', 'Build'], ['Web', '3D', 'Games', 'Tools', 'Apps']]
-        : [['Idées', 'Code', 'Explorer', 'Construire'], ['Web', '3D', 'Jeux', 'Outils', 'Applis']];
-    const marquees = [];
-    [['experience', 0, -1], ['projects', 1, 1]].forEach(([before, k, dir]) => {
-        const s = document.getElementById(before);
-        if (!s) return;
-        const band = document.createElement('div');
-        band.className = 'marquee'; band.setAttribute('aria-hidden', 'true');
-        const row = BANDS[k].map((w, j) => `<span class="${j % 2 ? 'mq-out' : 'mq-fill'}">${w}</span><span class="mq-star">✦</span>`).join('');
-        band.innerHTML = `<div class="marquee-track">${row.repeat(4)}</div>`;
-        s.before(band);
-        const track = band.firstChild;
-        gsap.fromTo(track, { xPercent: dir < 0 ? 0 : -25 }, {
-            xPercent: dir < 0 ? -25 : 0, ease: 'none',
-            scrollTrigger: { trigger: band, start: 'top bottom', end: 'bottom top', scrub: 0.4 },
-        });
-        marquees.push(band);
-    });
-    // inclinaison selon la vitesse de défilement
-    if (marquees.length) {
-        const skew = gsap.quickTo(marquees, 'skewX', { duration: 0.5, ease: 'power3' });
-        ScrollTrigger.create({
-            start: 0, end: 'max',
-            onUpdate: self => skew(gsap.utils.clamp(-12, 12, self.getVelocity() / -250)),
-        });
-        let leaning = false;
-        ScrollTrigger.addEventListener('scrollStart', () => { leaning = true; });
-        ScrollTrigger.addEventListener('scrollEnd', () => { if (leaning) skew(0); leaning = false; });
-    }
 
     // ---------- BARRE DE PROGRESSION ----------
     const bar = document.createElement('div');

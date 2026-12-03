@@ -122,7 +122,7 @@ function initSpaceBackground() {
         my = (e.clientY / window.innerHeight - 0.5);
     });
 
-    let mix = SiteMode.isPro() ? 1 : 0, warp = 0;
+    let mix = SiteMode.isPro() ? 1 : 0, warp = 0, smoothScroll = window.scrollY;
     const clock = new THREE.Clock();
     function render() {
         requestAnimationFrame(render);
@@ -151,19 +151,19 @@ function initSpaceBackground() {
         proGroup.rotation.x = ty * 0.05;
         waveMat.uniforms.uScroll.value = camera.position.z * 2.5;
 
-        // Le défilement fait avancer la caméra (voyage) : légère courbe du trajet, champ de vision qui
-        // s'élargit et traînées d'étoiles quand on défile vite
-        const targetZ = -window.scrollY * (typeof JOURNEY_K === 'number' ? JOURNEY_K : 0.1);
+        // Le défilement fait avancer la caméra (voyage) : légère courbe du trajet, orbite autour de la planète de
+        // la section lue (mode espace), champ de vision qui s'élargit et traînées d'étoiles quand on file
+        smoothScroll += (window.scrollY - smoothScroll) * Math.min(1, dt * 9);
         const prevZ = camera.position.z;
-        camera.position.z += (targetZ - camera.position.z) * Math.min(1, dt * 9);
-        const z = camera.position.z;
-        camera.position.x = Math.sin(z * 0.0013) * 18;
-        camera.position.y = Math.cos(z * 0.0009) * 10 - 10;
-        const speed = dt > 0 ? Math.abs(camera.position.z - prevZ) / dt : 0;
+        const P = journey ? journey.pose(smoothScroll, REDUCED_MOTION ? 0 : 1 - mix)
+            : { x: 0, y: -10, z: -smoothScroll * 0.1, yaw: 0 };
+        camera.position.set(P.x, P.y, P.z);
+        const z = P.z;
+        const speed = dt > 0 ? Math.abs(z - prevZ) / dt : 0;
         warp += (Math.min(1, speed / 900) - warp) * Math.min(1, dt * 6);
         const fov = 60 + (REDUCED_MOTION ? 0 : warp * 14);
         if (Math.abs(camera.fov - fov) > 0.05) { camera.fov = fov; camera.updateProjectionMatrix(); }
-        camera.rotation.z = Math.sin(z * 0.0013) * 0.03;
+        camera.rotation.set(0, P.yaw, Math.sin(z * 0.0013) * 0.03 - P.yaw * 0.08);
         world.position.copy(camera.position); // l'horizon (étoiles lointaines, nébuleuses) voyage avec nous
         if (journey) journey.update(REDUCED_MOTION ? 0 : t, z, REDUCED_MOTION ? 0 : warp, 1 - mix);
 

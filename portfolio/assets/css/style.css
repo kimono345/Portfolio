@@ -321,6 +321,7 @@ html.lenis, html.lenis body { height: auto; }
     color: transparent; -webkit-text-stroke: 1.5px rgba(212, 175, 55, 0.16);
 }
 .sec-num--right { left: auto; right: -1rem; }
+html[data-mode="pro"] .sec-num { opacity: 0; transition: opacity 0.6s; }
 
 /* frise du parcours : la ligne dorée se remplit */
 .tl-fill {
@@ -328,16 +329,6 @@ html.lenis, html.lenis body { height: auto; }
     background: linear-gradient(to bottom, #fef08a, #d4af37 70%, rgba(212, 175, 55, 0));
     box-shadow: 0 0 12px rgba(212, 175, 55, 0.6); pointer-events: none;
 }
-
-/* bandeaux de texte entre les sections */
-.marquee { position: relative; overflow: hidden; padding: 2.2rem 0; pointer-events: none; user-select: none; }
-.marquee-track {
-    display: flex; align-items: center; gap: 2.2rem; width: max-content; white-space: nowrap;
-    font-size: clamp(3rem, 9vw, 7.5rem); font-weight: 800; line-height: 1; letter-spacing: -0.03em; text-transform: uppercase;
-}
-.mq-fill { color: rgba(255, 255, 255, 0.92); }
-.mq-out { color: transparent; -webkit-text-stroke: 1.5px rgba(212, 175, 55, 0.75); }
-.mq-star { font-size: 0.4em; color: #d4af37; }
 
 /* barre de progression de lecture */
 .scroll-progress {
