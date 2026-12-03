@@ -13,10 +13,10 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { makeKit, createAtmosphere } from './decor.js?v=14';
-import { createInfiniteWorld } from './infini.js?v=14';
-import { createTraffic } from './trafic.js?v=14';
-import { createArcadeCar, placeArcade, stepArcade, startCrash } from './arcade.js?v=14';
+import { makeKit, createAtmosphere } from './decor.js?v=17';
+import { createInfiniteWorld } from './infini.js?v=17';
+import { createTraffic } from './trafic.js?v=17';
+import { createArcadeCar, placeArcade, stepArcade, startCrash } from './arcade.js?v=17';
 
 const LANE = 1.75;
 const DT = 1 / 120;
@@ -493,15 +493,19 @@ export async function createDrive(ctx) {
   }
 
   // ---------- Direction progressive ----------
-  // Comme un volant : tenir la touche fait tourner de plus en plus (braquage complet en ~0,5 s),
-  // un appui bref ne corrige qu'un peu ; relâché, le volant revient au centre.
+  // Comme un volant : la voiture répond tout de suite (≈ 60 % du braquage en 0,12 s), puis plus on garde
+  // la touche, plus elle tourne (braquage complet vers 0,8 s). Relâché, le volant revient vite au centre.
   let steerIn = 0;
-  // réponse quasi immédiate : braquage complet en 0,15 s, retour au centre en ~0,12 s
-  const STEER_FULL = 0.15, STEER_BACK = 8;
+  const STEER_QUICK = 0.6, STEER_QUICK_T = 0.12, STEER_FULL_T = 0.8, STEER_BACK = 8;
   function steerFrom(dir, dt) {
     if (dir) {
       if (steerIn && Math.sign(steerIn) !== dir) steerIn += dir * Math.min(Math.abs(steerIn), dt * STEER_BACK * 1.5);
-      else steerIn = Math.max(-1, Math.min(1, steerIn + dir * dt / STEER_FULL));
+      else {
+        const a = Math.abs(steerIn);
+        // rapide jusqu'à 60 %, puis montée lente jusqu'au maximum
+        const rate = a < STEER_QUICK ? STEER_QUICK / STEER_QUICK_T : (1 - STEER_QUICK) / (STEER_FULL_T - STEER_QUICK_T);
+        steerIn = dir * Math.min(1, a + rate * dt);
+      }
     } else steerIn -= Math.sign(steerIn) * Math.min(Math.abs(steerIn), dt * STEER_BACK);
     return steerIn;
   }

@@ -2176,7 +2176,7 @@ function loadDrive() {
   if (!drivePromise) {
     // tous les modules de conduite/ portent le même ?v= (à changer partout à chaque mise en ligne) :
     // le cache du navigateur ne peut pas mélanger deux versions
-    drivePromise = import('./conduite/conduite.js?v=14').then(m => m.createDrive({
+    drivePromise = import('./conduite/conduite.js?v=17').then(m => m.createDrive({
       renderer, D, car, tr, EN, $, C, M, MODELS, MODEL_LAYOUT, IMPORTED, modelId, wheels, wheelSlots, EYE, DRV_Z, gtGroup, PAINTS,
       steerSpin, drawCluster, updateCabinClip, setLoading, setHeadlights, setBrakeLights,
       updateAudio: (th, off) => updateAudio(th, off), playImpact: () => playImpact(),

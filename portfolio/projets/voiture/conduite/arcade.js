@@ -5,7 +5,7 @@
 // suit le relief (quatre points de contact), décolle sur les bosses, penche dans les virages et plonge
 // au freinage, pour le ressenti. Collisions simples avec les arbres, les glissières et la circulation.
 // =====================================================================================================
-import { ROAD_HALF, SHOULDER } from './carte.js?v=14';
+import { ROAD_HALF, SHOULDER } from './carte.js?v=17';
 
 const G = 9.81;
 const CAR_HALF_L = 2.25, CAR_HALF_W = 0.95;
@@ -122,8 +122,8 @@ export function stepArcade(st, input, world, env, dt, traffic) {
 
   // ---------- virage : rayon qui s'élargit avec la vitesse ----------
   // rayon qui s'élargit avec la vitesse, selon l'adhérence réelle de la voiture (g en virage),
-  // doublée pour rester une conduite arcade (on tourne plus fort qu'en vrai)
-  const R = 4.5 + st.v * st.v / (st.spec.grip * G * 2.4);
+  // un peu au-delà du réel pour rester une conduite arcade
+  const R = 5 + st.v * st.v / (st.spec.grip * G * 2.5); // rayon mini 5 m (braquage complet)
   st.steer = input.steer;
   let yawRate = st.air ? st.yawRate * 0.98 : input.steer * st.v / R;
   const hb = input.handbrake && av > 5;
