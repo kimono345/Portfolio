@@ -367,18 +367,6 @@ html.intro body::after { content: ""; position: fixed; inset: 0; z-index: 300; b
     font-size: 0.65rem; letter-spacing: 0.25em; text-transform: uppercase; color: rgba(255, 255, 255, 0.35);
 }
 
-/* ---------- NOM GÉANT EN BAS DE PAGE ---------- */
-.giant-name { overflow: hidden; padding: 0 1.5rem; margin: -0.5rem 0 2.5rem; pointer-events: none; user-select: none; }
-.giant-name-inner {
-    display: inline-flex; white-space: nowrap; font-weight: 800; line-height: 0.82; letter-spacing: -0.045em;
-    text-transform: uppercase; padding-top: 0.06em;
-}
-.gn-l {
-    display: inline-block;
-    background: linear-gradient(180deg, #ffffff 0%, #fef08a 45%, #d4af37 100%);
-    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
-}
-
 /* ---------- PROJET OUVERT DANS UN ORDINATEUR 3D (laptop.js) ---------- */
 .lv { position: fixed; inset: 0; z-index: 250; }
 .lv[hidden] { display: none; }
@@ -450,3 +438,10 @@ html.intro body::after { content: ""; position: fixed; inset: 0; z-index: 300; b
 .lv-desc.is-clamped { display: -webkit-box; -webkit-line-clamp: 7; -webkit-box-orient: vertical; overflow: hidden; }
 .lv-more { align-self: flex-start; margin-top: -0.4rem; font-size: 0.75rem; font-weight: 700; color: #d4af37; }
 .lv-more:hover { color: #fef08a; }
+
+/* ---------- VISITE D'UNE PLANÈTE (fusée du système solaire, laptop.js) ---------- */
+.lv-heat, .lv-flash { position: absolute; inset: 0; pointer-events: none; opacity: 0; }
+.lv-heat { z-index: 1; mix-blend-mode: screen; }
+.lv-flash { z-index: 6; }
+.lv.is-planet .lv-backdrop { background: #02030a; backdrop-filter: none; -webkit-backdrop-filter: none; }
+#solar-wrap.is-launching #solar-labels, #solar-wrap.is-launching .solar-hud { opacity: 0; transition: opacity 0.4s; }

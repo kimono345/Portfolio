@@ -294,42 +294,6 @@
         });
     }
 
-    // ---------- NOM GÉANT EN BAS DE PAGE ----------
-    // « KILLIAN ROCHE » sur toute la largeur, qui monte lettre par lettre en arrivant au bas de la page
-    const footer = document.querySelector('.site-footer');
-    if (footer) {
-        const wrap = document.createElement('div');
-        wrap.className = 'giant-name'; wrap.setAttribute('aria-hidden', 'true');
-        const inner = document.createElement('div');
-        inner.className = 'giant-name-inner';
-        'Killian Roche'.split('').forEach(ch => {
-            const s = document.createElement('span');
-            s.className = ch === ' ' ? 'gn-space' : 'gn-l';
-            s.textContent = ch === ' ' ? ' ' : ch;
-            inner.appendChild(s);
-        });
-        wrap.appendChild(inner);
-        footer.prepend(wrap);
-        // taille calée pour remplir la largeur
-        const fit = () => {
-            inner.style.fontSize = '100px';
-            const w = inner.scrollWidth, avail = wrap.clientWidth;
-            if (w) inner.style.fontSize = (100 * avail / w).toFixed(2) + 'px';
-        };
-        fit();
-        window.addEventListener('resize', fit);
-        if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { fit(); ScrollTrigger.refresh(); });
-        const letters = inner.querySelectorAll('.gn-l');
-        gsap.set(letters, { yPercent: 105 });
-        ScrollTrigger.create({
-            trigger: wrap, start: 'top 92%', once: true,
-            onEnter: () => gsap.to(letters, {
-                yPercent: 0, duration: PRO() ? 0.9 : 1.2, ease: PRO() ? 'power2.out' : EASE,
-                stagger: PRO() ? 0.02 : { each: 0.05, from: 'start' },
-            }),
-        });
-    }
-
     // ---------- BARRE DE PROGRESSION ----------
     const bar = document.createElement('div');
     bar.className = 'scroll-progress'; bar.setAttribute('aria-hidden', 'true');

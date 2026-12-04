@@ -226,6 +226,111 @@ function initSolarSystem() {
     const belt = new THREE.Points(beltGeo, new THREE.PointsMaterial({ color: 0x9aa0b5, size: 0.35, transparent: true, opacity: 0.7 }));
     scene.add(belt);
 
+    // ---------- Fusée : clic sur une planète (mode espace, ordinateur) ----------
+    // Une petite fusée part de devant la caméra, la caméra la suit et elle plonge dans la planète ;
+    // laptop.js prend alors le relais (rentrée atmosphérique, surface, démo sur un monolithe).
+    let rocket = null, rocketFlame = null, rocketLight = null, flight = null, frozen = false, hold = false;
+    const TRAIL_N = 320;
+    const trail = { life: new Float32Array(TRAIL_N), vel: new Float32Array(TRAIL_N * 3), next: 0, points: null };
+    if (typeof makeRocket === 'function') {
+        const kit = makeRocket();
+        rocket = kit.group; rocketFlame = kit.flame;
+        rocket.visible = false;
+        rocket.scale.setScalar(1.5);
+        rocketLight = new THREE.PointLight(0xffb050, 0, 14); rocketLight.position.y = -0.3;
+        rocket.add(rocketLight);
+        scene.add(rocket);
+        const tGeo = new THREE.BufferGeometry();
+        tGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(TRAIL_N * 3), 3));
+        tGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(TRAIL_N * 3), 3));
+        trail.points = new THREE.Points(tGeo, new THREE.PointsMaterial({
+            size: 0.5, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+            map: makeGlowTexture('rgba(255,255,255,1)', 'rgba(255,255,255,0)'),
+        }));
+        trail.points.frustumCulled = false;
+        scene.add(trail.points);
+    }
+    const canLaunch = () => rocket && !flight && !REDUCED_MOTION && !document.body.classList.contains('modal-active') && window.ProjectViewer && window.ProjectViewer.canVisit();
+    const bez = (out, a, b, c, u) => out.copy(a).multiplyScalar((1 - u) * (1 - u)).addScaledVector(b, 2 * (1 - u) * u).addScaledVector(c, u * u);
+    const bezT = (out, a, b, c, u) => out.copy(b).sub(a).multiplyScalar(2 * (1 - u)).addScaledVector(tmpD.copy(c).sub(b), 2 * u);
+    const tmpD = new THREE.Vector3(), rTan = new THREE.Vector3(), rUp = new THREE.Vector3(0, 1, 0), rQ = new THREE.Quaternion();
+    const camGoal = new THREE.Vector3(), lookGoal = new THREE.Vector3(), trailCol = new THREE.Color(), gold = new THREE.Color(0xffc861);
+
+    function launch(pl) {
+        frozen = true; flyTarget = null; flyHome = false; pendingOpen = null; velocity.set(0, 0, 0);
+        const end = new THREE.Vector3(); pl.holder.getWorldPosition(end);
+        const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
+        const down = new THREE.Vector3(0, -1, 0).applyQuaternion(camera.quaternion);
+        const right = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion);
+        const start = camera.position.clone().addScaledVector(fwd, 4).addScaledVector(down, 1.4);
+        const dist = start.distanceTo(end);
+        const ctrl = start.clone().lerp(end, 0.45).addScaledVector(new THREE.Vector3(0, 1, 0), dist * 0.16).addScaledVector(right, dist * 0.1);
+        flight = { pl, t: 0, dur: Math.min(3.2, Math.max(2.2, 1.6 + dist / 70)), start, ctrl, end, handed: false, glow: new THREE.Color(pl.p.glow) };
+        rocket.visible = true;
+        rocket.position.copy(start);
+        rocket.quaternion.setFromUnitVectors(rUp, bezT(rTan, start, ctrl, end, 0.001).normalize());
+        wrap.classList.add('is-launching');
+        setActive(true);
+    }
+    function emitTrail(pos, dir, n) {
+        const p = trail.points.geometry.attributes.position;
+        for (let k = 0; k < n; k++) {
+            const i = trail.next; trail.next = (trail.next + 1) % TRAIL_N;
+            p.setXYZ(i, pos.x + (Math.random() - 0.5) * 0.15, pos.y + (Math.random() - 0.5) * 0.15, pos.z + (Math.random() - 0.5) * 0.15);
+            trail.vel[i * 3] = -dir.x * 3 + (Math.random() - 0.5) * 1.2;
+            trail.vel[i * 3 + 1] = -dir.y * 3 + (Math.random() - 0.5) * 1.2;
+            trail.vel[i * 3 + 2] = -dir.z * 3 + (Math.random() - 0.5) * 1.2;
+            trail.life[i] = 1;
+        }
+    }
+    function updateTrail(dt, glowCol) {
+        if (!trail.points) return;
+        const p = trail.points.geometry.attributes.position, c = trail.points.geometry.attributes.color;
+        for (let i = 0; i < TRAIL_N; i++) {
+            if (trail.life[i] <= 0) { c.setXYZ(i, 0, 0, 0); continue; }
+            trail.life[i] -= dt * 0.85;
+            const l = Math.max(0, trail.life[i]);
+            p.setXYZ(i, p.getX(i) + trail.vel[i * 3] * dt, p.getY(i) + trail.vel[i * 3 + 1] * dt, p.getZ(i) + trail.vel[i * 3 + 2] * dt);
+            trailCol.copy(gold).lerp(glowCol || gold, 1 - l).multiplyScalar(l * l);
+            c.setXYZ(i, trailCol.r, trailCol.g, trailCol.b);
+        }
+        p.needsUpdate = true; c.needsUpdate = true;
+    }
+    function stepFlight(dt) {
+        const f = flight;
+        f.t = Math.min(1.25, f.t + dt / f.dur);
+        const u = Math.min(1, Math.pow(Math.min(f.t, 1), 1.9));
+        bez(rocket.position, f.start, f.ctrl, f.end, u);
+        bezT(rTan, f.start, f.ctrl, f.end, Math.max(0.001, u)).normalize();
+        rQ.setFromUnitVectors(rUp, rTan);
+        rocket.quaternion.slerp(rQ, 1 - Math.pow(0.0005, dt));
+        // flamme qui vacille, plus longue en accélérant
+        rocketFlame.scale.set(1 + Math.random() * 0.15, 1 + u * 1.4 + Math.random() * 0.35, 1 + Math.random() * 0.15);
+        rocketLight.intensity = 1.6 + Math.random() * 0.6;
+        tmpD.copy(rTan).multiplyScalar(-0.25 * rocket.scale.x).add(rocket.position);
+        emitTrail(tmpD, rTan, 3 + Math.round(u * 4));
+        // caméra : derrière la fusée, puis elle la laisse filer vers la planète
+        camGoal.copy(rocket.position).addScaledVector(rTan, -(3.4 - u * 1.6)).add(tmpD.set(0, 1.1 - u * 0.6, 0));
+        camera.position.lerp(camGoal, 1 - Math.pow(0.004, dt));
+        lookGoal.copy(rocket.position).lerp(f.end, 0.25 + u * 0.5);
+        lookM.lookAt(camera.position, lookGoal, camera.up);
+        targetQ.setFromRotationMatrix(lookM);
+        camera.quaternion.slerp(targetQ, 1 - Math.pow(0.002, dt));
+        // la fusée touche l'atmosphère : laptop.js prend le relais
+        if (!f.handed && (rocket.position.distanceTo(f.end) < f.pl.p.size * 1.15 || f.t >= 1.2)) {
+            f.handed = true;
+            const pl = f.pl;
+            window.ProjectViewer.visit(pl.p, { color: pl.p.color, glow: pl.p.glow, type: pl.p.type }, {
+                onCovered: () => { hold = true; rocket.visible = false; trail.life.fill(0); },
+                onClosed: () => {
+                    hold = false; frozen = false; flight = null;
+                    wrap.classList.remove('is-launching');
+                    flyTo(pl); // la caméra se replace devant la planète
+                },
+            });
+        }
+    }
+
     // ---------- Caméra / contrôles ----------
     const euler = new THREE.Euler(0, 0, 0, 'YXZ');
     let yaw = HOME.yaw, pitch = HOME.pitch;
@@ -246,7 +351,7 @@ function initSolarSystem() {
 
     const MOVE_KEYS = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'ShiftLeft', 'ShiftRight'];
     window.addEventListener('keydown', (e) => {
-        if (!active || modalOpen()) return;
+        if (!active || modalOpen() || flight) return;
         if (e.code === 'Escape') { setActive(false); wrap.blur(); return; }
         if (e.code === 'KeyE') { if (nearest) openProjectModal(nearest.p); return; }
         if (MOVE_KEYS.includes(e.code)) {
@@ -290,6 +395,7 @@ function initSolarSystem() {
     const pinchSpan = () => { const [a, b] = [...touches.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
 
     canvas.addEventListener('pointerdown', (e) => {
+        if (flight) return;
         setActive(true);
         wrap.focus({ preventScroll: true });
         touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -334,7 +440,8 @@ function initSolarSystem() {
             setPointer(e);
             const target = pickPlanet(e.pointerType === 'mouse' ? 0 : 36);
             // on laisse d'abord la caméra se centrer sur la planète, la fiche s'ouvre à l'arrivée
-            if (target) { flyTo(target); pendingOpen = target; pendingSince = performance.now(); }
+            if (target && canLaunch()) launch(target);
+            else if (target) { flyTo(target); pendingOpen = target; pendingSince = performance.now(); }
         }
         if (e.pointerType !== 'mouse') pointer.set(-10, -10);
     });
@@ -347,6 +454,7 @@ function initSolarSystem() {
     canvas.addEventListener('wheel', (e) => {
         if (!active) return;
         e.preventDefault();
+        if (flight) return;
         flyTarget = null; flyHome = false;
         const dir = new THREE.Vector3();
         camera.getWorldDirection(dir);
@@ -444,12 +552,12 @@ function initSolarSystem() {
     function loop() {
         requestAnimationFrame(loop);
         const dt = Math.min(clock.getDelta(), 0.05);
-        if (!visible) return;
+        if (!visible || hold) return;
         const t = clock.elapsedTime;
         applyMode(dt);
 
         // Orbites et rotations
-        if (!paused) {
+        if (!paused && !frozen) {
             planets.forEach(pl => {
                 pl.angle += pl.p.speed * dt * 0.6;
                 pl.pivot.rotation.y = pl.angle;
@@ -463,7 +571,10 @@ function initSolarSystem() {
 
         // Déplacement
         if (pendingOpen && pendingOpen !== flyTarget) pendingOpen = null; // trajet interrompu : pas d'ouverture
-        if (flyTarget) {
+        updateTrail(dt, flight && flight.glow);
+        if (flight) {
+            if (!flight.handed || rocket.visible) stepFlight(dt);
+        } else if (flyTarget) {
             flyTarget.holder.getWorldPosition(worldPos);
             const r = flyTarget.p.size;
             tmp.copy(worldPos).normalize();

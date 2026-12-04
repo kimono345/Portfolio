@@ -98,3 +98,48 @@ function makeGlowTexture(inner, outer) {
     ctx.fillStyle = g; ctx.fillRect(0, 0, s, s);
     return new THREE.CanvasTexture(c);
 }
+
+// Petite fusée (nez vers +Y, environ 1 unité de haut, base à y = 0).
+// Renvoie { group, flame } : la flamme est un cône additif à animer (échelle / opacité).
+function makeRocket() {
+    const group = new THREE.Group();
+    const white = new THREE.MeshStandardMaterial({ color: 0xeef0f6, metalness: 0.35, roughness: 0.35 });
+    const gold = new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.9, roughness: 0.3, emissive: 0x2a1d04 });
+    const dark = new THREE.MeshStandardMaterial({ color: 0x1b1e2a, metalness: 0.6, roughness: 0.4 });
+    // fuselage (profil tourné) : jupe, corps, ogive
+    const prof = [[0, 0], [0.13, 0], [0.16, 0.06], [0.17, 0.2], [0.17, 0.55], [0.15, 0.72], [0.1, 0.86], [0.04, 0.96], [0, 1]]
+        .map(([x, y]) => new THREE.Vector2(x, y));
+    group.add(new THREE.Mesh(new THREE.LatheGeometry(prof, 28), white));
+    // bague dorée et hublot
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.172, 0.172, 0.05, 28, 1, true), gold);
+    band.position.y = 0.5; group.add(band);
+    const win = new THREE.Mesh(new THREE.CircleGeometry(0.055, 24), new THREE.MeshStandardMaterial({ color: 0x9fd8ff, emissive: 0x3a7bd5, emissiveIntensity: 0.9, metalness: 0.2, roughness: 0.1 }));
+    win.position.set(0, 0.66, 0.158); win.rotation.x = -0.12; group.add(win);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.058, 0.012, 8, 24), gold);
+    rim.position.copy(win.position); rim.rotation.x = -0.12; group.add(rim);
+    // ailerons
+    const finShape = new THREE.Shape();
+    finShape.moveTo(0, 0); finShape.lineTo(0.17, -0.06); finShape.lineTo(0.15, 0.12); finShape.lineTo(0, 0.3);
+    const finGeo = new THREE.ExtrudeGeometry(finShape, { depth: 0.025, bevelEnabled: false });
+    finGeo.translate(0.14, 0.06, -0.0125);
+    for (let i = 0; i < 3; i++) {
+        const fin = new THREE.Mesh(finGeo, i === 0 ? gold : dark);
+        fin.rotation.y = (i / 3) * Math.PI * 2 + Math.PI / 2;
+        group.add(fin);
+    }
+    // tuyère
+    const nozzle = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.12, 0.08, 20, 1, true), dark);
+    nozzle.position.y = -0.03; group.add(nozzle);
+    // flamme : deux cônes additifs (cœur clair, enveloppe dorée)
+    const flame = new THREE.Group();
+    const outer = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.6, 18, 1, true),
+        new THREE.MeshBasicMaterial({ color: 0xffa23a, transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending, depthWrite: false }));
+    const inner = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.38, 14, 1, true),
+        new THREE.MeshBasicMaterial({ color: 0xfff3c4, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false }));
+    outer.rotation.x = inner.rotation.x = Math.PI; // pointe vers le bas
+    outer.position.y = -0.3; inner.position.y = -0.19;
+    flame.add(outer, inner);
+    flame.position.y = -0.06;
+    group.add(flame);
+    return { group, flame };
+}
