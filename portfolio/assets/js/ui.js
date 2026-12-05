@@ -8,7 +8,7 @@ window.addEventListener('scroll', updateNavbar, { passive: true });
 updateNavbar();
 
 // LIEN ACTIF : la section au centre de l'écran est mise en avant dans le menu
-const navLinks = document.querySelectorAll('.nav-link, .mobile-link');
+const navLinks = document.querySelectorAll('.nav-link, .mobile-link, .m-tab');
 const spyObserver = new IntersectionObserver(entries => {
     entries.forEach(entry => {
         if (!entry.isIntersecting) return;

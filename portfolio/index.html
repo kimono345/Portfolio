@@ -2,7 +2,7 @@
 <html lang="fr" class="dark scroll-smooth">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Killian Roche Rodriguez | Développeur full-stack</title>
     <meta name="description" content="Portfolio de Killian Roche Rodriguez, développeur full-stack en alternance (BUT Informatique, Anglet). Applications web, 3D et jeux vidéo.">
     <meta name="theme-color" content="#04050c">
@@ -34,7 +34,7 @@
     <script defer src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 
     <!-- Styles du site + Tailwind compilé (généré par « npm run build:css » depuis portfolio_espace/, ne pas modifier à la main) -->
-    <link rel="stylesheet" href="assets/css/style.css?v=202612051700">
+    <link rel="stylesheet" href="assets/css/style.css?v=202612061000">
     <link rel="stylesheet" href="assets/css/tailwind.css?v=202610191611">
     <script>
     // Ambiance (espace / pro) et langue (fr / en) posées avant l'affichage pour éviter un flash.
@@ -50,10 +50,13 @@
         } catch (e) {}
         if (l !== 'fr' && l !== 'en') l = /^fr\b/i.test(navigator.language || 'fr') ? 'fr' : 'en';
         d.lang = l;
+        // téléphone : version mobile (barre d'onglets, cartes à glisser, fond étoilé léger…, voir mobile.js)
+        var phone = matchMedia('(max-width: 767px)').matches;
+        if (phone) d.classList.add('phone');
         // ouverture cinématique : une fois par visite, en mode espace (écran noir jusqu'à ce que motion.js la
         // prenne en main ; retiré de toute façon après 9 s si les animations ne se chargent pas)
         try {
-            if (!sessionStorage.getItem('portfolio-intro') && d.dataset.mode !== 'pro'
+            if (!phone && !sessionStorage.getItem('portfolio-intro') && d.dataset.mode !== 'pro'
                 && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
                 d.classList.add('intro');
                 setTimeout(function () { d.classList.remove('intro'); }, 9000);
@@ -139,11 +142,23 @@
         </div>
     </header>
 
+    <!-- BARRE D'ONGLETS (téléphone) : à portée du pouce, l'onglet de la section en cours s'allume -->
+    <nav id="m-tabbar" aria-label="Sections" data-i18n-attr="aria-label:nav.sections">
+        <a href="#about" class="m-tab"><i data-lucide="user-round"></i><span data-i18n="nav.about">À Propos</span></a>
+        <a href="#experience" class="m-tab"><i data-lucide="route"></i><span data-i18n="nav.experience">Parcours</span></a>
+        <a href="#skills" class="m-tab"><i data-lucide="code-2"></i><span data-i18n="nav.skills">Compétences</span></a>
+        <a href="#projects" class="m-tab"><i data-lucide="orbit"></i><span data-i18n="nav.projects">Projets</span></a>
+        <a href="#contact" class="m-tab"><i data-lucide="mail"></i><span>Contact</span></a>
+    </nav>
+
     <main class="relative z-10">
 
         <!-- HERO SECTION -->
         <section id="hero" class="min-h-screen flex items-center justify-center pt-24 pb-16 px-6 relative">
             <div class="max-w-4xl mx-auto text-center space-y-8 my-auto">
+
+                <!-- Monogramme (téléphone) -->
+                <div class="m-only hero-badge" aria-hidden="true">KR</div>
 
                 <!-- Grand Titre -->
                 <h1 class="text-4xl sm:text-6xl md:text-7xl font-extrabold tracking-tight leading-[1.12]" data-i18n="hero.title">
@@ -481,6 +496,10 @@
 
                 <!-- Accès direct (et navigation mobile) -->
                 <div id="planet-chips" class="flex flex-wrap items-center justify-center gap-2 mt-6"></div>
+
+                <!-- Plein écran (téléphone) : fermer, et ouvrir la fiche de la planète choisie -->
+                <button type="button" id="m-uni-close" class="m-uni-btn" aria-label="Fermer l'univers" data-i18n-attr="aria-label:proj.closeUniverse"><i data-lucide="x" class="w-5 h-5"></i></button>
+                <button type="button" id="m-uni-open" class="m-uni-open" hidden><span data-i18n="proj.openCard">Voir la fiche</span><span id="m-uni-name"></span><i data-lucide="arrow-up" class="w-4 h-4"></i></button>
             </div>
         </section>
 
@@ -497,7 +516,14 @@
                         </p>
                     </div>
 
-                    <div class="space-y-4 text-sm">
+                    <!-- Contact en un geste (téléphone) -->
+                    <div class="m-only m-contact">
+                        <a href="mailto:killianrocherodriguez@gmail.com" class="m-contact-btn m-contact-btn--main"><i data-lucide="mail"></i><span data-i18n="contact.mail">M'écrire un mail</span></a>
+                        <a href="https://github.com/kimono345" target="_blank" rel="noopener" class="m-contact-btn"><i data-lucide="github"></i><span>GitHub</span></a>
+                        <button type="button" id="m-vcard" class="m-contact-btn"><i data-lucide="contact-round"></i><span data-i18n="contact.save">Enregistrer mon contact</span></button>
+                    </div>
+
+                    <div class="space-y-4 text-sm m-hide">
                         <div class="flex items-center gap-4 p-4 rounded-xl glass-panel">
                             <div class="p-2.5 rounded-lg bg-brand-gold/10 text-brand-gold border border-brand-gold/20">
                                 <i data-lucide="mail" class="w-5 h-5"></i>
@@ -565,6 +591,7 @@
     <!-- MODALE APERÇU PROJET -->
     <div id="project-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4 bg-black/80 backdrop-blur-md transition-opacity duration-300">
         <div id="modal-box" class="glass-panel max-w-2xl w-full p-6 sm:p-8 rounded-2xl relative space-y-6 max-h-[92vh] overflow-y-auto border border-brand-gold/30">
+            <div class="m-sheet-handle" aria-hidden="true"></div>
             <button id="close-modal" class="absolute top-5 right-5 text-slate-400 hover:text-white p-2" aria-label="Fermer" data-i18n-attr="aria-label:modal.close">
                 <i data-lucide="x" class="w-6 h-6"></i>
             </button>
@@ -624,7 +651,7 @@
     </footer>
 
     <!-- Traduction : chargée sans defer pour traduire la page avant son premier affichage -->
-    <script src="assets/js/i18n.js?v=202612032100"></script>
+    <script src="assets/js/i18n.js?v=202612061000"></script>
 
     <!-- SCRIPTS différés (defer) : exécutés dans cet ordre, après la lecture du HTML et avant DOMContentLoaded -->
     <script defer src="assets/js/mode.js?v=202610191549"></script>
@@ -633,16 +660,17 @@
     <script defer src="assets/js/projects.js?v=202612032240"></script>
     <script defer src="assets/js/modal.js?v=202610191549"></script>
     <script defer src="assets/js/projects-grid.js?v=202611301200"></script>
-    <script defer src="assets/js/projects-view.js?v=202612051700"></script>
+    <script defer src="assets/js/projects-view.js?v=202612061000"></script>
     <script defer src="assets/js/journey.js?v=202612051400"></script>
     <script defer src="assets/js/space-background.js?v=202612051700"></script>
     <script defer src="assets/js/solar-system.js?v=202612051700"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
-    <script defer src="assets/js/motion.js?v=202612051700"></script>
+    <script defer src="assets/js/motion.js?v=202612061000"></script>
     <script defer src="assets/js/laptop.js?v=202612052030"></script>
-    <script defer src="assets/js/ui.js?v=202612031200"></script>
-    <script defer src="assets/js/main.js?v=202610191549"></script>
+    <script defer src="assets/js/ui.js?v=202612061000"></script>
+    <script defer src="assets/js/mobile.js?v=202612061000"></script>
+    <script defer src="assets/js/main.js?v=202612061000"></script>
 </body>
 </html>

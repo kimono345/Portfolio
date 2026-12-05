@@ -147,7 +147,13 @@
     // ---------- ACCUEIL ----------
     const hero = document.querySelector('#hero > div');
     if (hero) {
-        const [h1, intro, ctas, socials] = hero.children;
+        // (le monogramme du téléphone, .hero-badge, n'est pas compté dans les quatre blocs)
+        const [h1, intro, ctas, socials] = [...hero.children].filter(c => !c.classList.contains('hero-badge'));
+        const badge = hero.querySelector('.hero-badge');
+        if (badge && !PRO()) {
+            const bt = gsap.from(badge, { scale: 0.6, opacity: 0, duration: 0.9, ease: 'back.out(2)', paused: true });
+            afterLoad(() => bt.play());
+        }
         const words = h1 ? splitWords(h1) : [];
         if (PRO()) {
             const tw = gsap.from(hero.children, { y: 18, opacity: 0, transition: 'none', stagger: 0.1, delay: 0.1, ...SOFT, clearProps: 'transform,opacity,transition', paused: loading });

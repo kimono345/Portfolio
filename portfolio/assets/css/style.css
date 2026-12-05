@@ -483,3 +483,180 @@ html[lang="en"] .sl-fr, html:not([lang="en"]) .sl-en { display: none; }
 .sl-bar span { display: block; height: 100%; transform-origin: left; transform: scaleX(0.02); background: linear-gradient(90deg, #8a6d1e, #d4af37, #fff1c4); }
 .sl-pct { font-size: 11px; font-variant-numeric: tabular-nums; letter-spacing: 0.15em; color: #d4af37; }
 @media (prefers-reduced-motion: reduce) { .sl-ring, .sl-sun { animation: none; } }
+
+/* =====================================================================================================
+   VERSION TÉLÉPHONE (< 768 px, voir mobile.js) : barre d'onglets, cartes à glisser, univers plein écran,
+   fiche en panneau du bas, parcours repliable, contact en un geste, fond étoilé léger
+   ===================================================================================================== */
+.m-only, #m-tabbar, .m-uni-btn, .m-uni-open, .m-sheet-handle { display: none; }
+
+@media (max-width: 767px) {
+    .m-only { display: block; }
+    .m-hide { display: none !important; }
+    body { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+
+    /* ---------- barre d'onglets ---------- */
+    #m-tabbar {
+        display: grid; grid-template-columns: repeat(5, 1fr);
+        position: fixed; z-index: 60; left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom));
+        height: 62px; border-radius: 20px;
+        background: rgba(8, 10, 22, 0.84); border: 1px solid rgba(255, 255, 255, 0.09);
+        backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+        box-shadow: 0 14px 40px -12px rgba(0, 0, 0, 0.85);
+        transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+    .m-tab {
+        position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+        font-size: 9.5px; font-weight: 600; letter-spacing: 0.02em; color: #8b93a7;
+        -webkit-tap-highlight-color: transparent; transition: color 0.25s;
+    }
+    .m-tab svg { width: 20px; height: 20px; transition: transform 0.25s; }
+    .m-tab.active { color: #d4af37; }
+    .m-tab.active svg { transform: translateY(-1px) scale(1.08); }
+    .m-tab.active::before {
+        content: ""; position: absolute; top: 5px; width: 4px; height: 4px; border-radius: 50%;
+        background: #d4af37; box-shadow: 0 0 8px #d4af37;
+    }
+    body.modal-active #m-tabbar, html.m-universe-open #m-tabbar { transform: translateY(160%); }
+    html[data-mode="pro"] #m-tabbar { background: rgba(0, 0, 0, 0.88); border-color: rgba(212, 175, 55, 0.18); }
+    /* le ☰ ne garde que les réglages (ambiance, langue) */
+    #mobile-menu .mobile-link { display: none; }
+    #mobile-menu > div:first-of-type { border-top: 0; margin-top: 0; padding-top: 0; }
+
+    /* ---------- accueil ---------- */
+    .hero-badge {
+        width: 68px; height: 68px; margin: 0 auto -0.5rem; border-radius: 50%;
+        display: grid; place-items: center; font-size: 1.4rem; font-weight: 800; letter-spacing: 0.04em; color: #d4af37;
+        background: radial-gradient(circle at 50% 35%, rgba(212, 175, 55, 0.22), rgba(212, 175, 55, 0.06) 70%);
+        border: 1px solid rgba(212, 175, 55, 0.45); box-shadow: 0 0 30px rgba(212, 175, 55, 0.18);
+    }
+    .scroll-cue { bottom: calc(96px + env(safe-area-inset-bottom)); }
+
+    /* ---------- page plus courte ---------- */
+    main > section:not(#hero) { padding-top: 4.5rem; padding-bottom: 4.5rem; }
+    main section > .text-center.mb-16 { margin-bottom: 2.25rem; }
+    #about > .grid { gap: 2rem; }
+    #about .aspect-\[4\/5\] { aspect-ratio: auto; }
+    #about .id-card { padding: 1.75rem 1rem; }
+    #experience .space-y-12 > :not([hidden]) ~ :not([hidden]) { margin-top: 1.25rem; }
+
+    /* parcours repliable */
+    .m-acc { position: relative; cursor: pointer; padding-right: 2.75rem !important; -webkit-tap-highlight-color: transparent; }
+    .m-acc > p { display: none; }
+    .m-acc.is-open > p { display: block; animation: m-fade 0.35s ease; }
+    .m-acc-chev { position: absolute; right: 1rem; top: 1.55rem; width: 18px; height: 18px; color: #94a3b8; transition: transform 0.3s; }
+    .m-acc.is-open .m-acc-chev { transform: rotate(180deg); color: #d4af37; }
+
+    /* compétences : cartes qui défilent sur le côté */
+    #skills > .grid {
+        display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory;
+        margin: 0 -1.5rem; padding: 4px 1.5rem 12px; scrollbar-width: none;
+    }
+    #skills > .grid > .glass-panel { flex: 0 0 80%; scroll-snap-align: center; }
+
+    /* ---------- projets : cartes à glisser ---------- */
+    #project-filters {
+        flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto;
+        margin: 0 -1.5rem 1.5rem; padding: 2px 1.5rem 6px; scrollbar-width: none;
+    }
+    #project-filters > * { flex: none; white-space: nowrap; }
+    #projects-grid {
+        display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory;
+        margin: 0 -1.5rem; padding: 6px 1.5rem 10px; scrollbar-width: none; overscroll-behavior-x: contain;
+    }
+    #projects-grid > .project-card { flex: 0 0 86%; scroll-snap-align: center; }
+    #projects-grid > .project-card > .p-7 { padding: 1.4rem; }
+    .m-dots { display: flex; justify-content: center; gap: 6px; margin-top: 14px; }
+    .m-dots span { width: 6px; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.22); transition: width 0.3s, background 0.3s; }
+    .m-dots span.is-on { width: 18px; background: #d4af37; }
+    #skills > .grid::-webkit-scrollbar, #project-filters::-webkit-scrollbar, #projects-grid::-webkit-scrollbar,
+    #planet-chips::-webkit-scrollbar { display: none; }
+
+    /* ---------- univers 3D en plein écran ---------- */
+    html.m-universe-open, html.m-universe-open body { overflow: hidden; }
+    /* <main> forme un contexte d'empilement (z-10) : on le passe devant l'en-tête le temps de l'univers */
+    html.m-universe-open main { z-index: 210; }
+    html.m-universe-open #navbar, html.m-universe-open .scroll-progress { visibility: hidden; }
+    #view-universe.m-fullscreen { position: fixed; inset: 0; z-index: 200; background: #02030a; animation: m-fade 0.35s ease; }
+    #view-universe.m-fullscreen #solar-wrap { height: 100%; min-height: 0; border: 0; border-radius: 0; box-shadow: none; touch-action: none; }
+    #view-universe.m-fullscreen #solar-start, #view-universe.m-fullscreen #solar-proximity { display: none; }
+    #view-universe.m-fullscreen #solar-wrap > .absolute.top-4 { top: calc(14px + env(safe-area-inset-top)); }
+    #view-universe.m-fullscreen #planet-chips {
+        position: absolute; left: 0; right: 0; bottom: calc(80px + env(safe-area-inset-bottom)); margin: 0;
+        flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; scroll-snap-type: x mandatory;
+        padding: 6px calc(50vw - 70px); gap: 8px; scrollbar-width: none;
+    }
+    #view-universe.m-fullscreen .planet-chip { flex: none; scroll-snap-align: center; white-space: nowrap; }
+    .planet-chip.is-current { border-color: #d4af37; color: #fff; background: rgba(212, 175, 55, 0.16); }
+    #view-universe.m-fullscreen .m-uni-btn {
+        display: grid; place-items: center; position: absolute; z-index: 3;
+        top: calc(12px + env(safe-area-inset-top)); right: 14px; width: 44px; height: 44px; border-radius: 50%;
+        color: #fff; background: rgba(4, 5, 12, 0.7); border: 1px solid rgba(255, 255, 255, 0.18);
+        backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    }
+    #view-universe.m-fullscreen .m-uni-open:not([hidden]) {
+        display: flex; align-items: center; justify-content: center; gap: 8px; position: absolute; z-index: 3;
+        left: 16px; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); height: 52px; border-radius: 16px;
+        font-size: 14px; font-weight: 800; color: #04050c; background: #d4af37;
+        box-shadow: 0 12px 30px -10px rgba(212, 175, 55, 0.6); animation: m-up 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    /* ---------- fiche projet : panneau qui monte du bas ---------- */
+    #project-modal { z-index: 260; align-items: flex-end; padding: 0; }
+    #modal-box {
+        max-width: none !important; max-height: 88vh; border-radius: 24px 24px 0 0; border-bottom: 0;
+        padding: 1.6rem 1.25rem calc(1.5rem + env(safe-area-inset-bottom)); overscroll-behavior: contain;
+        animation: m-sheet-in 0.42s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+    #modal-box.glass-panel:hover { transform: none; }
+    #modal-box .m-sheet-handle { display: block; width: 42px; height: 5px; margin: -0.6rem auto 0; border-radius: 3px; background: rgba(255, 255, 255, 0.25); }
+    #modal-box #close-modal { top: 0.9rem; right: 0.9rem; }
+    #modal-preview > .relative { height: 52vh !important; }
+    #modal-box .flex-wrap.pt-4 > a { flex: 1 1 auto; justify-content: center; padding-top: 0.85rem; padding-bottom: 0.85rem; }
+
+    /* ---------- contact en un geste ---------- */
+    .m-only.m-contact { display: grid; gap: 10px; }
+    .m-contact-btn {
+        display: flex; align-items: center; gap: 14px; width: 100%; padding: 16px 18px; border-radius: 16px;
+        font-size: 15px; font-weight: 700; color: #fff; text-align: left;
+        background: rgba(10, 12, 26, 0.72); border: 1px solid rgba(255, 255, 255, 0.1);
+        -webkit-tap-highlight-color: transparent; transition: transform 0.15s, border-color 0.2s;
+    }
+    .m-contact-btn:active { transform: scale(0.98); }
+    .m-contact-btn svg { width: 20px; height: 20px; color: #d4af37; }
+    .m-contact-btn--main { background: #fff; color: #04050c; border-color: #fff; }
+    .m-contact-btn--main svg { color: #04050c; }
+    html[data-mode="pro"] .m-contact-btn:not(.m-contact-btn--main) { background: rgba(0, 0, 0, 0.75); border-color: rgba(212, 175, 55, 0.2); }
+    #contact-form { padding: 1.5rem; }
+
+    /* ---------- pied de page : place pour la barre d'onglets ---------- */
+    .site-footer { padding-bottom: 2rem; }
+}
+
+/* fond étoilé léger du téléphone (remplace la scène 3D du fond, voir main.js) */
+html.phone #canvas-container {
+    background-image:
+        radial-gradient(1px 1px at 12% 18%, rgba(255, 255, 255, 0.9), transparent 60%),
+        radial-gradient(1px 1px at 72% 8%, rgba(207, 224, 255, 0.8), transparent 60%),
+        radial-gradient(1.5px 1.5px at 38% 62%, rgba(255, 241, 201, 0.9), transparent 60%),
+        radial-gradient(1px 1px at 88% 44%, rgba(255, 255, 255, 0.7), transparent 60%),
+        radial-gradient(1px 1px at 56% 86%, rgba(169, 196, 255, 0.8), transparent 60%),
+        radial-gradient(1.5px 1.5px at 22% 78%, rgba(255, 255, 255, 0.8), transparent 60%),
+        radial-gradient(1px 1px at 94% 92%, rgba(255, 217, 160, 0.7), transparent 60%),
+        radial-gradient(1px 1px at 6% 48%, rgba(231, 214, 255, 0.8), transparent 60%);
+    background-size: 180px 220px;
+    opacity: 0.75;
+    animation: m-twinkle 6s ease-in-out infinite alternate;
+}
+html.phone #canvas-container::before {
+    content: ""; position: absolute; inset: 0;
+    background:
+        radial-gradient(ellipse 70% 40% at 15% 20%, rgba(74, 58, 140, 0.22), transparent 70%),
+        radial-gradient(ellipse 60% 40% at 90% 75%, rgba(42, 90, 138, 0.18), transparent 70%);
+}
+html.phone[data-mode="pro"] #canvas-container { opacity: 0.25; }
+@keyframes m-twinkle { to { opacity: 0.55; } }
+@keyframes m-fade { from { opacity: 0; } }
+@keyframes m-up { from { opacity: 0; transform: translateY(12px); } }
+@keyframes m-sheet-in { from { transform: translateY(100%); } }
+@media (prefers-reduced-motion: reduce) { html.phone #canvas-container, #modal-box, #view-universe.m-fullscreen { animation: none; } }
