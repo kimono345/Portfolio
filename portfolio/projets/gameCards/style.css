@@ -4486,3 +4486,7 @@ div.reglage { cursor: default; }
     .btn-stat b { font-size: 1.2rem; }
 
 }
+
+/* Pas de barre de défilement sur le côté : la page défile toujours (molette, tactile, clavier) */
+html { scrollbar-width: none; -ms-overflow-style: none; }
+html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; width: 0; }

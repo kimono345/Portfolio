@@ -187,15 +187,15 @@
         const rim = new THREE.PointLight(0xd4af37, 0.95, 14); rim.position.set(3.5, 2.5, -3); scene.add(rim);
         const screenLight = new THREE.PointLight(0x9fb8ff, 0, 5); screenLight.position.set(0, 1.1, 0.3); scene.add(screenLight);
 
-        const W = 3.2, D = 2.2, T = 0.09, LT = 0.055, R = 0.13;
-        function slab(w, d, h, r) {
+        const W = 3.2, D = 2.2, T = 0.09, LT = 0.055, R = 0.004; // coins à angle droit
+        function slab(w, d, h, r, edge = 0.015) {
             const s = new THREE.Shape();
             s.moveTo(-w / 2 + r, -d / 2);
             s.lineTo(w / 2 - r, -d / 2); s.quadraticCurveTo(w / 2, -d / 2, w / 2, -d / 2 + r);
             s.lineTo(w / 2, d / 2 - r); s.quadraticCurveTo(w / 2, d / 2, w / 2 - r, d / 2);
             s.lineTo(-w / 2 + r, d / 2); s.quadraticCurveTo(-w / 2, d / 2, -w / 2, d / 2 - r);
             s.lineTo(-w / 2, -d / 2 + r); s.quadraticCurveTo(-w / 2, -d / 2, -w / 2 + r, -d / 2);
-            const g = new THREE.ExtrudeGeometry(s, { depth: h, bevelEnabled: true, bevelSize: 0.015, bevelThickness: 0.015, bevelSegments: 2, curveSegments: 6 });
+            const g = new THREE.ExtrudeGeometry(s, { depth: h, bevelEnabled: true, bevelSize: edge, bevelThickness: 0.015, bevelSegments: edge < 0.01 ? 1 : 2, curveSegments: 6 });
             g.rotateX(-Math.PI / 2);
             return g;
         }
@@ -204,7 +204,7 @@
         const shell = new THREE.MeshStandardMaterial({ color: 0x9a9da4, metalness: 1, roughness: 0.8, roughnessMap: brushed, bumpMap: brushed, bumpScale: 0.0004 });
         const laptop = new THREE.Group();
         scene.add(laptop);
-        laptop.add(new THREE.Mesh(slab(W, D, T, R), shell));
+        laptop.add(new THREE.Mesh(slab(W, D, T, R, 0.002), shell));
 
         // ---------- dessus : clavier encastré, grilles des haut-parleurs, trackpad ----------
         const DW = W - 0.22, DD = D - 0.2, DY0 = T + 0.016;      // plateau
@@ -314,15 +314,22 @@
         const lid = new THREE.Group();
         lid.position.set(0, T + 0.03, -D / 2 + 0.02);
         laptop.add(lid);
-        const lidShell = new THREE.Mesh(slab(W, D - 0.04, LT, R), shell);
+        const lidShell = new THREE.Mesh(slab(W, D - 0.04, LT, R, 0.002), shell);
         lidShell.position.set(0, 0, (D - 0.04) / 2);
         lid.add(lidShell);
-        // logo poli miroir, en creux dans l'alu
-        const logo = new THREE.Mesh(new THREE.CircleGeometry(0.17, 48), new THREE.MeshStandardMaterial({ color: 0xe2c06a, metalness: 1, roughness: 0.12, emissive: 0x3a2a06, emissiveIntensity: 0.4 }));
+        // monogramme « KR » poli miroir sur l'alu brossé (sobre, même métal que la coque)
+        const mono = canvasTex(512, 256, (x, w, h) => {
+            x.fillStyle = '#000'; x.fillRect(0, 0, w, h);
+            x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle';
+            x.font = '800 190px "Plus Jakarta Sans", Arial, sans-serif';
+            x.fillText('KR', w / 2, h / 2 + 8);
+        });
+        mono.wrapS = mono.wrapT = THREE.ClampToEdgeWrapping;
+        const logo = new THREE.Mesh(new THREE.PlaneGeometry(0.44, 0.22), new THREE.MeshStandardMaterial({ color: 0xe6e8ec, metalness: 1, roughness: 0.32, emissive: 0x2a2d34, alphaMap: mono, alphaTest: 0.5 }));
         logo.rotation.x = -Math.PI / 2; logo.position.set(0, LT + 0.0155, (D - 0.04) / 2);
         lid.add(logo);
         // face intérieure : dalle de verre noir brillant bord à bord, caméra en haut
-        const bezel = new THREE.Mesh(flatRound(W - 0.05, D - 0.09, R - 0.02), new THREE.MeshStandardMaterial({ color: 0x030304, metalness: 0.2, roughness: 0.08 }));
+        const bezel = new THREE.Mesh(flatRound(W - 0.05, D - 0.09, R), new THREE.MeshStandardMaterial({ color: 0x030304, metalness: 0.2, roughness: 0.08 }));
         bezel.rotation.x = Math.PI; bezel.position.set(0, -0.0205, (D - 0.04) / 2);
         lid.add(bezel);
         const cam = new THREE.Mesh(new THREE.CircleGeometry(0.014, 24), new THREE.MeshStandardMaterial({ color: 0x0b1220, metalness: 0.5, roughness: 0.1 }));
