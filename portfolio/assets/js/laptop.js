@@ -293,84 +293,112 @@
             const pCam = new THREE.PerspectiveCamera(50, camera.aspect, 0.1, 1400);
             const sunDir = new THREE.Vector3(-0.55, 0.16, -0.82).normalize();
 
-            // ciel : dégradé horizon → zénith, halo du soleil, étoiles en haut
+            // ciel : diffusion de l'atmosphère (zénith plus sombre, horizon voilé), halo et disque du soleil
             const skyMat = new THREE.ShaderMaterial({
                 side: THREE.BackSide, depthWrite: false,
-                uniforms: { uTop: { value: new THREE.Color() }, uHorizon: { value: new THREE.Color() }, uGlow: { value: new THREE.Color() }, uSun: { value: sunDir } },
+                uniforms: { uTop: { value: new THREE.Color() }, uHorizon: { value: new THREE.Color() }, uGlow: { value: new THREE.Color() }, uSun: { value: sunDir }, uStars: { value: 0.6 } },
                 vertexShader: 'varying vec3 vDir; void main(){ vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
                 fragmentShader: `
-                    uniform vec3 uTop, uHorizon, uGlow, uSun; varying vec3 vDir;
+                    uniform vec3 uTop, uHorizon, uGlow, uSun; uniform float uStars; varying vec3 vDir;
+                    vec3 aces(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
                     void main(){
                         vec3 d = normalize(vDir);
-                        vec3 col = mix(uHorizon, uTop, smoothstep(-0.05, 0.6, d.y));
+                        float y = max(d.y, 0.0);
+                        // épaisseur d'air traversée : bien plus grande à l'horizon
+                        float air = 1.0 / (y + 0.12);
+                        vec3 top = pow(uTop, vec3(2.2)), hor = pow(uHorizon, vec3(2.2));
+                        vec3 col = mix(top, hor, clamp(air * 0.11, 0.0, 1.0));
                         float s = max(dot(d, uSun), 0.0);
-                        col += uGlow * pow(s, 6.0) * 0.55 + vec3(1.0, 0.95, 0.85) * pow(s, 900.0) * 3.0;
-                        vec3 q = floor(d * 320.0);
+                        // diffusion avant (halo autour du soleil, plus fort près de l'horizon)
+                        col += pow(uGlow, vec3(2.2)) * (pow(s, 8.0) * 0.6 + pow(s, 64.0) * 1.2) * (0.6 + 0.4 * clamp(air * 0.1, 0.0, 1.0));
+                        // disque solaire
+                        col += vec3(1.0, 0.95, 0.85) * smoothstep(0.9993, 0.9997, s) * 30.0;
+                        // sous l'horizon : sol lointain dans la brume
+                        col = mix(col, hor * 0.7, smoothstep(0.0, -0.08, d.y));
+                        vec3 q = floor(d * 380.0);
                         float n = fract(sin(dot(q, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
-                        col += step(0.9978, n) * smoothstep(0.18, 0.7, d.y) * 0.9;
-                        gl_FragColor = vec4(col, 1.0);
+                        col += step(0.9985, n) * smoothstep(0.25, 0.8, d.y) * uStars * 0.5;
+                        gl_FragColor = vec4(pow(aces(col * 1.2), vec3(1.0 / 2.2)), 1.0);
                     }`,
             });
-            pScene.add(new THREE.Mesh(new THREE.SphereGeometry(700, 32, 16), skyMat));
-            pScene.fog = new THREE.Fog(0x000000, 50, 360);
+            pScene.add(new THREE.Mesh(new THREE.SphereGeometry(700, 48, 24), skyMat));
+            pScene.fog = new THREE.FogExp2(0x000000, 0.0042);
 
-            // autre astre dans le ciel, avec un anneau
-            const moonMat = new THREE.MeshStandardMaterial({ color: 0xffffff, fog: false, roughness: 1, emissive: 0x111111 });
-            const moon = new THREE.Mesh(new THREE.SphereGeometry(70, 32, 16), moonMat);
-            moon.position.set(260, 150, -520);
-            const moonRing = new THREE.Mesh(new THREE.RingGeometry(95, 140, 64), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.25, side: THREE.DoubleSide, fog: false, depthWrite: false }));
-            moonRing.rotation.set(1.25, 0.2, 0.3);
-            moon.add(moonRing);
+            // autre astre dans le ciel (vraie planète en shader, avec ses anneaux), éclairé par le même soleil
+            const moon = new THREE.Group();
+            moon.position.set(260, 170, -520);
             pScene.add(moon);
+            let moonMesh = null, moonRing = null;
 
-            // sol en facettes (relief recalculé pour chaque planète)
-            const GS = 760, GN = 150;
+            // sol : relief en bruit fractal, ombrage lisse, grain de détail (recalculé pour chaque planète)
+            const GS = 760, GN = 220;
             const groundGeo = new THREE.PlaneGeometry(GS, GS, GN, GN);
             groundGeo.rotateX(-Math.PI / 2);
             groundGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(groundGeo.attributes.position.count * 3), 3));
-            const groundMat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.95, metalness: 0.05 });
-            pScene.add(new THREE.Mesh(groundGeo, groundMat));
-            let phase = [0, 0, 0, 0];
+            const detail = makeDetailTexture(512, 7);
+            const groundDetail = detail.clone(); groundDetail.needsUpdate = true; groundDetail.repeat.set(70, 70);
+            const groundMat = new THREE.MeshStandardMaterial({ vertexColors: true, map: groundDetail, bumpMap: groundDetail, bumpScale: 0.06, roughness: 0.97, metalness: 0.0 });
+            const ground = new THREE.Mesh(groundGeo, groundMat);
+            ground.receiveShadow = true;
+            pScene.add(ground);
+            let noise = makeNoise2D(1);
             const height = (x, z) => {
                 const r = Math.hypot(x, z);
-                let h = 2.4 * Math.sin(x * 0.045 + phase[0]) * Math.cos(z * 0.05 + phase[1])
-                    + 1.2 * Math.sin(x * 0.11 + z * 0.07 + phase[2]) + 0.5 * Math.sin(x * 0.23 - z * 0.19 + phase[3]);
-                h *= Math.min(1, Math.max(0, (r - 8) / 40)); // terrain plat autour du bureau
-                // montagnes au loin
-                const a = Math.atan2(z, x);
-                h += Math.max(0, (r - 110) / 160) * (26 + 18 * Math.sin(a * 5 + phase[0]) + 10 * Math.sin(a * 13 + phase[2]));
+                // collines douces + dunes fines, aplanies autour du bureau
+                let h = noise.fbm(x * 0.012, z * 0.012, 6) * 9 + noise.fbm(x * 0.06 + 40, z * 0.06, 3) * 1.4;
+                h *= Math.min(1, Math.max(0, (r - 9) / 45));
+                // chaînes de montagnes au loin (crêtes)
+                h += Math.pow(Math.max(0, (r - 95) / 200), 1.3) * noise.ridged(x * 0.008 + 7, z * 0.008, 6) * 120;
                 return h;
             };
 
-            // rochers
-            const rockMat = new THREE.MeshStandardMaterial({ color: 0x555555, flatShading: true, roughness: 0.9 });
-            const rocks = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), rockMat, 70);
+            // lacs (lave incandescente ou glace) qui remplissent les creux
+            const lakeTex = makeDetailTexture(256, 19, 110, 300); lakeTex.repeat.set(24, 24); // croûte sombre et veines brillantes
+            const lakeMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0x000000, emissiveMap: lakeTex, roughness: 0.15, metalness: 0.1 });
+            const lake = new THREE.Mesh(new THREE.PlaneGeometry(GS, GS), lakeMat);
+            lake.rotation.x = -Math.PI / 2; lake.receiveShadow = true; lake.visible = false;
+            pScene.add(lake);
+
+            // rochers irréguliers, lissés, avec le même grain que le sol
+            const rockDetail = detail.clone(); rockDetail.needsUpdate = true; rockDetail.repeat.set(2, 2);
+            const rockMat = new THREE.MeshStandardMaterial({ color: 0x555555, map: rockDetail, bumpMap: rockDetail, bumpScale: 0.25, roughness: 0.92 });
+            const rocks = new THREE.InstancedMesh(makeAsteroidGeometry(2), rockMat, 140);
+            rocks.castShadow = true; rocks.receiveShadow = true;
             pScene.add(rocks);
             const dummy = new THREE.Object3D();
 
             // nuages traversés pendant la descente
-            const cloudTex = makeGlowTexture('rgba(255,255,255,0.9)', 'rgba(255,255,255,0.25)');
+            const cloudTexs = [makeCloudPuffTexture(5), makeCloudPuffTexture(11), makeCloudPuffTexture(23)];
             const clouds = [];
             for (let i = 0; i < 46; i++) {
-                const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: cloudTex, transparent: true, depthWrite: false, fog: false, opacity: 0 }));
+                const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: cloudTexs[i % 3], transparent: true, depthWrite: false, fog: false, opacity: 0 }));
                 const a = Math.random() * Math.PI * 2, r = Math.random() * 110;
                 sp.position.set(Math.cos(a) * r, 45 + Math.random() * 110, 40 + Math.sin(a) * r);
-                const k = 40 + Math.random() * 70; sp.scale.set(k, k * 0.6, 1);
-                sp.userData.o = 0.25 + Math.random() * 0.3;
+                const k = 50 + Math.random() * 80; sp.scale.set(k, k * 0.55, 1);
+                sp.material.rotation = (Math.random() - 0.5) * 0.3;
+                sp.userData.o = 0.45 + Math.random() * 0.4;
                 clouds.push(sp); pScene.add(sp);
             }
 
-            // poussière lumineuse qui flotte
+            // fine poussière en suspension, éclairée à contre-jour
             const DN = 260, dPos = new Float32Array(DN * 3);
             for (let i = 0; i < DN; i++) { dPos[i * 3] = (Math.random() - 0.5) * 70; dPos[i * 3 + 1] = Math.random() * 16; dPos[i * 3 + 2] = (Math.random() - 0.5) * 50 + 8; }
             const dustGeo = new THREE.BufferGeometry(); dustGeo.setAttribute('position', new THREE.BufferAttribute(dPos, 3));
-            const dustMat = new THREE.PointsMaterial({ size: 0.28, map: makeGlowTexture('rgba(255,255,255,1)', 'rgba(255,255,255,0)'), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+            const dustMat = new THREE.PointsMaterial({ size: 0.12, map: makeGlowTexture('rgba(255,255,255,1)', 'rgba(255,255,255,0)'), transparent: true, opacity: 0.35, depthWrite: false, blending: THREE.AdditiveBlending });
             const dust = new THREE.Points(dustGeo, dustMat);
             pScene.add(dust);
 
-            // lumières
-            const hemi = new THREE.HemisphereLight(0xffffff, 0x222222, 0.85); pScene.add(hemi);
-            const sunL = new THREE.DirectionalLight(0xfff0d8, 1.15); sunL.position.copy(sunDir).multiplyScalar(100); pScene.add(sunL);
+            // lumières : soleil rasant qui projette des ombres, ciel en lumière d'ambiance
+            const hemi = new THREE.HemisphereLight(0xffffff, 0x222222, 0.5); pScene.add(hemi);
+            const sunL = new THREE.DirectionalLight(0xfff0d8, 1.6); sunL.position.copy(sunDir).multiplyScalar(100); pScene.add(sunL);
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            sunL.castShadow = true;
+            sunL.shadow.mapSize.set(2048, 2048);
+            Object.assign(sunL.shadow.camera, { left: -18, right: 18, top: 18, bottom: -18, near: 40, far: 170 });
+            sunL.shadow.bias = -0.0004;
+            sunL.shadow.normalBias = 0.03;
+            sunL.shadow.camera.updateProjectionMatrix();
 
             // ---------- SETUP : bureau, écran, tour, clavier et souris, posé sur la planète ----------
             const rig = new THREE.Group();
@@ -531,9 +559,17 @@
             const rigLight = new THREE.PointLight(0xffffff, 0, 14); rigLight.position.set(0, DY + 1.2, 1.6); rig.add(rigLight);
             const screenGlow = new THREE.PointLight(0x9fb8ff, 0, 10); screenGlow.position.set(0, scrY, scrZ + 1.5); rig.add(screenGlow);
 
-            // onde de poussière à l'atterrissage de la fusée
-            const mkWave = () => { const w = new THREE.Mesh(new THREE.RingGeometry(0.8, 1.6, 64), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending })); w.rotation.x = -Math.PI / 2; pScene.add(w); return w; };
-            const landWave = mkWave();
+            // nuage de poussière soulevé par la fusée à l'atterrissage
+            const landWave = new THREE.Group();
+            pScene.add(landWave);
+            const puffs = [];
+            for (let i = 0; i < 18; i++) {
+                const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: cloudTexs[i % 3], transparent: true, depthWrite: false, opacity: 0 }));
+                const a = (i / 18) * Math.PI * 2 + Math.random() * 0.3;
+                sp.userData.dx = Math.cos(a); sp.userData.dz = Math.sin(a); sp.userData.k = 0.7 + Math.random() * 0.6;
+                sp.material.rotation = Math.random() * 6;
+                landWave.add(sp); puffs.push(sp);
+            }
 
             // la fusée qui vient se poser
             let lander = null, landerFlame = null, landerLight = null;
@@ -548,52 +584,98 @@
 
             // ---------- couleurs et relief de la planète visitée ----------
             const cBase = new THREE.Color(), cGlow = new THREE.Color(), tmpCol = new THREE.Color();
+            // ombres : tout le setup et la fusée en projettent et en reçoivent
+            rig.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+            pScreen.castShadow = false;
+            if (lander) lander.traverse(o => { if (o.isMesh && o.material && o.material.blending !== THREE.AdditiveBlending) o.castShadow = true; });
+
+            // teintes naturelles du sol selon le type de planète : la couleur du projet ne fait que les nuancer
+            const GROUND = {
+                rock: { low: 0x6b5d50, high: 0x9a8f84, steep: 0x4a443f, mix: 0.35 },
+                gas: { low: 0x7a6a58, high: 0xb6a58c, steep: 0x5a4c40, mix: 0.4 },
+                ink: { low: 0x3c3a4a, high: 0x6c6880, steep: 0x2c2a36, mix: 0.4 },
+                ice: { low: 0xc9d6e0, high: 0xf1f5f8, steep: 0x6f7c88, mix: 0.2 },
+                lava: { low: 0x2a2320, high: 0x4a3c35, steep: 0x1a1513, mix: 0.12 },
+                earth: { low: 0x4f5e34, high: 0x8a8458, steep: 0x5a5148, mix: 0.1 },
+            };
+            const cLow = new THREE.Color(), cHigh = new THREE.Color(), cSteep = new THREE.Color(), cSnow = new THREE.Color(0xf1f4f8);
             function setPlanet(info) {
+                const type = info.type || 'rock';
                 cBase.set(info.color || 0x6a7bd6); cGlow.set(info.glow || 0xb8c4ff);
                 let seed = 0; for (const ch of String(info.id || 'x')) seed = (seed * 31 + ch.charCodeAt(0)) % 9973;
-                phase = [seed % 7, (seed >> 3) % 5, (seed >> 5) % 6, (seed >> 7) % 4].map(v => v * 1.1);
-                const horizon = cBase.clone().lerp(cGlow, 0.55).multiplyScalar(0.62);
+                noise = makeNoise2D(seed + 1);
+                // ciel : bleu-gris de diffusion teinté par la planète, horizon voilé et clair
+                const tint = cGlow.clone().lerp(new THREE.Color(0x9fb4d0), 0.55);
+                const horizon = tint.clone().lerp(new THREE.Color(0xe8e2d8), 0.35).multiplyScalar(type === 'lava' ? 0.55 : 0.85);
+                if (type === 'lava') horizon.lerp(new THREE.Color(0xa0502a), 0.4);
                 skyMat.uniforms.uHorizon.value.copy(horizon);
-                skyMat.uniforms.uTop.value.set(0x04050d).lerp(cBase, 0.12);
-                skyMat.uniforms.uGlow.value.copy(cGlow);
-                pScene.fog.color.copy(horizon);
-                hemi.color.copy(cGlow).lerp(new THREE.Color(0xffffff), 0.4);
-                hemi.groundColor.copy(cBase).multiplyScalar(0.35);
-                // astre du ciel : teinte opposée, pâle
+                skyMat.uniforms.uTop.value.copy(tint).multiplyScalar(type === 'rock' || type === 'ice' ? 0.12 : 0.32);
+                skyMat.uniforms.uGlow.value.copy(new THREE.Color(0xffe2b8).lerp(cGlow, 0.25));
+                skyMat.uniforms.uStars.value = type === 'rock' || type === 'ice' ? 1 : 0.25; // air rare : étoiles visibles
+                pScene.fog.color.copy(horizon).multiplyScalar(0.92);
+                pScene.fog.density = type === 'rock' || type === 'ice' ? 0.0028 : type === 'lava' ? 0.006 : 0.0042;
+                hemi.color.copy(tint).lerp(new THREE.Color(0xffffff), 0.3);
+                hemi.groundColor.copy(cBase).multiplyScalar(0.25);
+                sunL.color.set(type === 'lava' ? 0xffd2a8 : 0xfff0d8);
+                // astre du ciel : une autre planète, réaliste, de type différent
+                if (moonMesh) { moon.remove(moonMesh); moonMesh.geometry.dispose(); moonMesh.material.dispose(); }
+                if (moonRing) { moon.remove(moonRing); moonRing.geometry.dispose(); moonRing.material.dispose(); }
                 const hsl = {}; cGlow.getHSL(hsl);
-                moonMat.color.setHSL((hsl.h + 0.5) % 1, 0.45, 0.72);
-                moonRing.material.color.copy(moonMat.color);
-                // relief + couleurs par sommet
+                const moonCol = new THREE.Color().setHSL((hsl.h + 0.5) % 1, 0.35, 0.6);
+                const moonType = type === 'gas' || type === 'ink' ? 'rock' : 'gas';
+                moonMesh = new THREE.Mesh(new THREE.SphereGeometry(70, 64, 32), makePlanetMaterial({ type: moonType, color: moonCol, glow: moonCol, seed: 'm' + seed, radius: 70, light: sunDir, point: false, ambient: 0.01 }));
+                moonMesh.rotation.z = 0.4;
+                moon.add(moonMesh);
+                if (moonType === 'gas') {
+                    moonRing = new THREE.Mesh(new THREE.RingGeometry(95, 150, 128, 1), makeRingMaterial({ inner: 95, outer: 150, color: moonCol.clone().lerp(new THREE.Color(0xd9ccb4), 0.6), seed: 'r' + seed, radius: 70, light: sunDir, point: false }));
+                    moonRing.rotation.set(1.25, 0.2, 0.3);
+                    moon.add(moonRing);
+                } else moonRing = null;
+                // relief, puis couleurs selon l'altitude et la pente
+                const G = GROUND[type] || GROUND.rock;
+                cLow.set(G.low).lerp(cBase, G.mix); cHigh.set(G.high).lerp(cBase, G.mix * 0.6); cSteep.set(G.steep).lerp(cBase, G.mix * 0.5);
                 const pos = groundGeo.attributes.position, col = groundGeo.attributes.color;
-                const lava = info.type === 'lava', ice = info.type === 'ice';
+                for (let i = 0; i < pos.count; i++) pos.setY(i, height(pos.getX(i), pos.getZ(i)));
+                pos.needsUpdate = true;
+                groundGeo.computeVertexNormals();
+                const nrm = groundGeo.attributes.normal;
                 for (let i = 0; i < pos.count; i++) {
-                    const x = pos.getX(i), z = pos.getZ(i), h = height(x, z);
-                    pos.setY(i, h);
-                    const k = Math.min(1, Math.max(0, (h + 3) / 10));
-                    tmpCol.copy(cBase).multiplyScalar(0.38 + 0.4 * k + (Math.random() - 0.5) * 0.06);
-                    if (lava && h < -1.2) tmpCol.set(0xff7a2a).multiplyScalar(0.9 + Math.random() * 0.3);
-                    if (ice && h > 6) tmpCol.set(0xeaf6ff);
-                    if (h > 22) tmpCol.lerp(new THREE.Color(0xf4f6ff), 0.55);
+                    const x = pos.getX(i), z = pos.getZ(i), h = pos.getY(i);
+                    const slope = 1 - nrm.getY(i);
+                    const k = Math.min(1, Math.max(0, (h + 6) / 16));
+                    tmpCol.copy(cLow).lerp(cHigh, k);
+                    tmpCol.multiplyScalar(0.85 + 0.3 * (noise.fbm(x * 0.05 + 90, z * 0.05, 3) * 0.5 + 0.5));
+                    tmpCol.lerp(cSteep, Math.min(1, Math.max(0, (slope - 0.08) * 5)));
+                    // neige sur les sommets (et partout à plat sur la lune de glace)
+                    const snow = type === 'lava' ? 0 : Math.min(1, Math.max(0, (h - 38) / 14)) * (1 - Math.min(1, slope * 3));
+                    tmpCol.lerp(cSnow, snow);
                     col.setXYZ(i, tmpCol.r, tmpCol.g, tmpCol.b);
                 }
-                pos.needsUpdate = true; col.needsUpdate = true;
-                groundGeo.computeVertexNormals();
-                rockMat.color.copy(cBase).multiplyScalar(0.3);
+                col.needsUpdate = true;
+                // lacs : lave dans les creux de la planète de lave, glace bleutée sur la lune de glace
+                lake.visible = type === 'lava' || type === 'ice' || type === 'earth';
+                if (lake.visible) {
+                    lake.position.y = -3.2;
+                    if (type === 'lava') { lakeMat.color.set(0x1a0d08); lakeMat.emissive.set(0xff5a14); lakeMat.emissiveIntensity = 1.25; lakeMat.roughness = 0.6; }
+                    else if (type === 'ice') { lakeMat.color.set(0x9fc2dc); lakeMat.emissive.set(0x000000); lakeMat.emissiveIntensity = 0; lakeMat.roughness = 0.08; }
+                    else { lakeMat.color.set(0x14324a); lakeMat.emissive.set(0x000000); lakeMat.emissiveIntensity = 0; lakeMat.roughness = 0.05; }
+                }
+                rockMat.color.copy(cSteep).lerp(cLow, 0.4).multiplyScalar(1.6);
                 for (let i = 0; i < rocks.count; i++) {
-                    const a = Math.random() * Math.PI * 2, r = 13 + Math.pow(Math.random(), 1.6) * 150;
+                    const a = Math.random() * Math.PI * 2, r = 12 + Math.pow(Math.random(), 1.8) * 150;
                     const x = Math.cos(a) * r, z = Math.sin(a) * r;
-                    dummy.position.set(x, height(x, z) - 0.2, z);
+                    const sc = 0.3 + Math.pow(Math.random(), 2.5) * (r > 40 ? 4.5 : 1.6);
+                    dummy.position.set(x, height(x, z) - sc * 0.25, z);
                     dummy.rotation.set(Math.random() * 3, Math.random() * 3, Math.random() * 3);
-                    const sc = 0.4 + Math.random() * (r > 40 ? 3.2 : 1.4);
-                    dummy.scale.set(sc, sc * (0.6 + Math.random() * 0.6), sc);
+                    dummy.scale.set(sc, sc * (0.5 + Math.random() * 0.5), sc * (0.8 + Math.random() * 0.4));
                     dummy.updateMatrix(); rocks.setMatrixAt(i, dummy.matrix);
                 }
                 rocks.instanceMatrix.needsUpdate = true;
-                clouds.forEach(c => c.material.color.copy(cGlow).lerp(new THREE.Color(0xffffff), 0.5));
-                dustMat.color.copy(cGlow);
-                landWave.material.color.set(0xffd9a0);
+                clouds.forEach(c => c.material.color.copy(horizon).lerp(new THREE.Color(0xffffff), 0.7));
+                dustMat.color.copy(new THREE.Color(0xffe8c8));
+                puffs.forEach(sp => sp.material.color.copy(cLow).lerp(cHigh, 0.5).lerp(new THREE.Color(0xffffff), 0.25));
                 landAt.y = height(landAt.x, landAt.z) - 0.05;
-                landWave.position.set(landAt.x, landAt.y + 0.15, landAt.z);
+                landWave.position.set(landAt.x, landAt.y, landAt.z);
             }
 
             // ---------- animation ----------
@@ -623,8 +705,12 @@
                     landerLight.intensity = burn * (2.2 + Math.random());
                 }
                 const tw = P.touch;
-                landWave.scale.setScalar(1 + tw * 9);
-                landWave.material.opacity = tw > 0 && tw < 1 ? (1 - tw) * 0.8 : 0;
+                puffs.forEach(sp => {
+                    const d = (1.2 + tw * 10) * sp.userData.k, sc = (2 + tw * 7) * sp.userData.k;
+                    sp.position.set(sp.userData.dx * d, 0.5 + tw * 1.6 * sp.userData.k, sp.userData.dz * d);
+                    sp.scale.set(sc, sc * 0.6, 1);
+                    sp.material.opacity = tw > 0 && tw < 1 ? Math.min(1, tw * 6) * Math.pow(1 - tw, 1.4) * 0.7 : 0;
+                });
                 // caméra : descend en suivant la fusée, puis regarde le bureau
                 v1.set(Math.sin(e * 1.4) * 30 * (1 - e) + 6 * e, 5.5 + 185 * Math.pow(1 - e, 1.5), 15 + 155 * (1 - e));
                 look.set(0, 40, -60).lerp(lander ? lander.position : center, sm(0.05, 0.45, e));

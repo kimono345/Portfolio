@@ -30,11 +30,11 @@ function initSpaceBackground() {
     // Nébuleuses
     const nebulae = new THREE.Group();
     const nebulaDefs = [
-        { c: 0x5b3cc4, x: -260, y: 120, z: -620, s: 760, o: 0.55 },
-        { c: 0x1d6fb8, x: 300, y: -60, z: -700, s: 820, o: 0.45 },
-        { c: 0xb8366f, x: 120, y: 220, z: -820, s: 640, o: 0.30 },
-        { c: 0xd4af37, x: -120, y: -240, z: -760, s: 520, o: 0.16 },
-        { c: 0x0f8a8a, x: 420, y: 260, z: -900, s: 700, o: 0.22 }
+        // teintes et opacités discrètes : de vraies nébuleuses, vues de loin, restent pâles
+        { c: 0x4a3a8c, x: -260, y: 120, z: -620, s: 760, o: 0.16 },
+        { c: 0x2a5a8a, x: 300, y: -60, z: -700, s: 820, o: 0.13 },
+        { c: 0x8a3a4f, x: 120, y: 220, z: -820, s: 640, o: 0.10 },
+        { c: 0x0f6a6a, x: 420, y: 260, z: -900, s: 700, o: 0.07 }
     ];
     nebulaDefs.forEach(n => {
         const sp = new THREE.Sprite(new THREE.SpriteMaterial({
@@ -49,6 +49,9 @@ function initSpaceBackground() {
         nebulae.add(sp);
     });
     world.add(nebulae);
+    // Voie lactée (planet-shaders.js) : la bande d'étoiles diffuse avec ses nuages de poussière
+    const milky = typeof makeMilkyWay === 'function' ? makeMilkyWay({ radius: 1200, intensity: 1.2 }) : null;
+    if (milky) world.add(milky);
 
     // MODE PRO : vague de particules dorées (remplace étoiles et nébuleuses)
     // Le groupe suit la caméra : la vague reste toujours sous l'horizon, quel que soit le scroll.
@@ -149,6 +152,7 @@ function initSpaceBackground() {
         farStars.material.uniforms.uTime.value = t;
         farStars.material.uniforms.uFade.value = 1 - mix;
         nebulae.children.forEach(n => n.material.opacity = n.userData.o * (1 - mix));
+        if (milky) milky.material.uniforms.uFade.value = 1 - mix;
         world.visible = mix < 0.99;
 
         // vague dorée (mode pro)

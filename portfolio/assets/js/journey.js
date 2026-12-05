@@ -98,88 +98,30 @@ function createJourney(scene, { pr = 1, lite = 1 } = {}) {
 
     // ---------- planètes ----------
     const SUN_DIR = new THREE.Vector3(-0.6, 0.35, 0.72).normalize();
-    const noiseGLSL = `
-        float h3(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
-        float n3(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
-            return mix(mix(mix(h3(i), h3(i + vec3(1,0,0)), f.x), mix(h3(i + vec3(0,1,0)), h3(i + vec3(1,1,0)), f.x), f.y),
-                       mix(mix(h3(i + vec3(0,0,1)), h3(i + vec3(1,0,1)), f.x), mix(h3(i + vec3(0,1,1)), h3(i + vec3(1,1,1)), f.x), f.y), f.z); }
-        float fbm3(vec3 p) { float s = 0.0, a = 0.5; for (int i = 0; i < 4; i++) { s += a * n3(p); p *= 2.03; a *= 0.5; } return s; }`;
-    function planet({ r, c1, c2, c3, bands = 6, turb = 2.0, atmo = 0x88aaff, atmoK = 1, ocean = false }) {
+    // planètes réalistes (planet-shaders.js) éclairées par une lumière lointaine
+    function planet({ r, type, color, glow, seed, clouds = false }) {
         const g = new THREE.Group();
-        const mat = new THREE.ShaderMaterial({
-            uniforms: { uC1: { value: new THREE.Color(c1) }, uC2: { value: new THREE.Color(c2) }, uC3: { value: new THREE.Color(c3) },
-                uSun: { value: SUN_DIR }, uAtmo: { value: new THREE.Color(atmo) }, uFade: { value: 1 }, uTime: { value: 0 },
-                uBands: { value: bands }, uTurb: { value: turb }, uOcean: { value: ocean ? 1 : 0 } },
-            vertexShader: `
-                varying vec3 vP; varying vec3 vN; varying vec3 vV;
-                void main() {
-                    vP = position;
-                    vN = normalize(mat3(modelMatrix) * normal);
-                    vec4 wp = modelMatrix * vec4(position, 1.0);
-                    vV = normalize(cameraPosition - wp.xyz);
-                    gl_Position = projectionMatrix * viewMatrix * wp;
-                }`,
-            fragmentShader: `
-                uniform vec3 uC1, uC2, uC3, uSun, uAtmo; uniform float uFade, uTime, uBands, uTurb, uOcean;
-                varying vec3 vP; varying vec3 vN; varying vec3 vV;
-                ${noiseGLSL}
-                void main() {
-                    vec3 p = normalize(vP);
-                    float n = fbm3(p * 3.0 + vec3(0.0, 0.0, uTime * 0.02));
-                    vec3 col;
-                    if (uOcean > 0.5) {
-                        // planète océan : continents, océans, nuages
-                        float land = smoothstep(0.52, 0.56, fbm3(p * 2.2 + 4.0));
-                        col = mix(uC1, uC2, land);
-                        float cloud = smoothstep(0.55, 0.75, fbm3(p * 3.5 + vec3(uTime * 0.01, 0.0, 0.0)));
-                        col = mix(col, vec3(0.95), cloud * 0.85);
-                    } else {
-                        float b = sin(p.y * uBands * 3.14159 + n * uTurb * 3.0);
-                        col = mix(uC1, uC2, smoothstep(-1.0, 1.0, b));
-                        col = mix(col, uC3, smoothstep(0.55, 0.8, n));
-                    }
-                    vec3 N = normalize(vN);
-                    float ndl = dot(N, uSun);
-                    float light = smoothstep(-0.15, 0.6, ndl);
-                    col *= 0.05 + 0.95 * light;
-                    float fres = pow(1.0 - max(dot(N, vV), 0.0), 2.5);
-                    col += uAtmo * fres * (0.25 + 0.9 * smoothstep(-0.3, 0.5, ndl));
-                    gl_FragColor = vec4(col, uFade);
-                }`,
-            transparent: true
-        });
-        const seg = COARSE_POINTER ? 48 : 72;
+        const look = { type, color, glow, seed, radius: r, light: SUN_DIR, point: false };
+        const mat = makePlanetMaterial(Object.assign({ ambient: 0.02, exposure: 1.1 }, look));
+        const seg = COARSE_POINTER ? 64 : 96;
         g.add(new THREE.Mesh(new THREE.SphereGeometry(r, seg, seg / 2), mat));
-        // halo d'atmosphère
-        const halo = new THREE.Mesh(new THREE.SphereGeometry(r * 1.18, 48, 24), new THREE.ShaderMaterial({
-            uniforms: { uAtmo: mat.uniforms.uAtmo, uSun: mat.uniforms.uSun, uFade: mat.uniforms.uFade, uK: { value: atmoK } },
-            // halo classique : faces arrière, intensité forte contre la planète, nulle au bord extérieur
-            vertexShader: `varying vec3 vNV; varying vec3 vNW;
-                void main() { vNV = normalize(normalMatrix * normal); vNW = normalize(mat3(modelMatrix) * normal);
-                    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-            fragmentShader: `uniform vec3 uAtmo, uSun; uniform float uFade, uK; varying vec3 vNV; varying vec3 vNW;
-                void main() { float f = pow(max(0.0, 0.62 - dot(normalize(vNV), vec3(0.0, 0.0, 1.0))), 3.0);
-                    float lit = 0.3 + 0.7 * smoothstep(-0.5, 0.5, dot(normalize(vNW), uSun));
-                    gl_FragColor = vec4(uAtmo, min(1.0, f) * 0.8 * uK * lit * uFade); }`,
-            side: THREE.BackSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending
-        }));
+        const mats = [mat];
+        if (clouds) {
+            const cm = makeCloudMaterial({ seed, light: SUN_DIR, point: false });
+            const cl = new THREE.Mesh(new THREE.SphereGeometry(r * 1.012, seg, seg / 2), cm);
+            g.add(cl); g.userData.clouds = cl;
+            mats.push(cm);
+        }
+        const halo = makeAtmosphereShell(look);
         g.add(halo);
-        g.userData.mats = [mat, halo.material];
+        mats.push(halo.material);
+        g.userData.mats = mats;
         return g;
     }
-    function rings(r, color) {
-        const geo = new THREE.RingGeometry(r * 1.45, r * 2.4, 160, 1);
-        const mat = new THREE.ShaderMaterial({
-            uniforms: { uC: { value: new THREE.Color(color) }, uR0: { value: r * 1.45 }, uR1: { value: r * 2.4 }, uFade: { value: 1 } },
-            vertexShader: `varying vec3 vP; void main() { vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-            fragmentShader: `uniform vec3 uC; uniform float uR0, uR1, uFade; varying vec3 vP;
-                void main() { float t = (length(vP.xy) - uR0) / (uR1 - uR0);
-                    float bands = 0.55 + 0.45 * sin(t * 60.0) * sin(t * 13.0 + 1.3);
-                    float a = smoothstep(0.0, 0.06, t) * smoothstep(1.0, 0.85, t) * bands * (t > 0.42 && t < 0.47 ? 0.15 : 1.0);
-                    gl_FragColor = vec4(uC * (0.7 + 0.5 * t), a * 0.75 * uFade); }`,
-            side: THREE.DoubleSide, transparent: true, depthWrite: false
-        });
-        const m = new THREE.Mesh(geo, mat);
+    function rings(r, color, seed) {
+        const inner = r * 1.4, outer = r * 2.4;
+        const mat = makeRingMaterial({ inner, outer, color, seed, radius: r, light: SUN_DIR, point: false });
+        const m = new THREE.Mesh(new THREE.RingGeometry(inner, outer, 200, 1), mat);
         m.userData.mats = [mat];
         return m;
     }
@@ -195,33 +137,62 @@ function createJourney(scene, { pr = 1, lite = 1 } = {}) {
         sp.userData.mats = [sp.material]; sp.userData.baseOpacity = opacity;
         return sp;
     }
+    // galaxie spirale vue de biais : bulbe jaune pâle, bras bleutés, poussière sombre, régions rosées
     function galaxy() {
-        const c = document.createElement('canvas'); c.width = c.height = 512;
+        const S = 1024, c = document.createElement('canvas'); c.width = c.height = S;
         const x = c.getContext('2d');
-        x.translate(256, 256);
-        for (let i = 0; i < 9000; i++) {
-            const arm = i % 3, t = Math.random() ** 0.7, a = arm * 2.094 + t * 5.2 + (Math.random() - 0.5) * 0.5 * (1 - t * 0.5), d = t * 235;
-            const px = Math.cos(a) * d + (Math.random() - 0.5) * 14, py = Math.sin(a) * d * 0.55 + (Math.random() - 0.5) * 10;
-            const hue = 250 + t * 60 + Math.random() * 30, l = 60 + (1 - t) * 30;
-            x.fillStyle = `hsla(${hue},80%,${l}%,${0.35 * (1 - t * 0.6)})`;
-            x.fillRect(px, py, 1.6, 1.6);
+        x.translate(S / 2, S / 2);
+        x.scale(1, 0.5); // inclinaison
+        x.globalCompositeOperation = 'lighter';
+        const arm = (t, k) => k * Math.PI + t * 4.6; // deux bras logarithmiques
+        // halo diffus
+        const halo = x.createRadialGradient(0, 0, 0, 0, 0, 470);
+        halo.addColorStop(0, 'rgba(255,236,205,0.25)'); halo.addColorStop(0.35, 'rgba(170,185,215,0.07)'); halo.addColorStop(1, 'rgba(0,0,0,0)');
+        x.fillStyle = halo; x.fillRect(-512, -1024, 1024, 2048);
+        // étoiles des bras
+        for (let i = 0; i < 26000; i++) {
+            const k = i & 1, t = Math.pow(Math.random(), 0.8), spread = (Math.random() - 0.5) * (0.35 + t * 0.5) * (Math.random() < 0.7 ? 0.5 : 1.4);
+            const a = arm(t, k) + spread, d = 40 + t * 430;
+            const px = Math.cos(a) * d, py = Math.sin(a) * d;
+            const young = Math.random() < 0.6 * t;
+            x.fillStyle = young ? `rgba(175,195,255,${0.05 + Math.random() * 0.08})` : `rgba(255,232,200,${0.03 + Math.random() * 0.06})`;
+            const r = Math.random() < 0.02 ? 2.2 : 1.1;
+            x.fillRect(px, py, r, r);
         }
-        const core = x.createRadialGradient(0, 0, 0, 0, 0, 70); core.addColorStop(0, 'rgba(255,240,220,0.95)'); core.addColorStop(1, 'rgba(255,200,160,0)');
-        x.fillStyle = core; x.fillRect(-80, -80, 160, 160);
-        const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.9 }));
-        sp.scale.set(420, 420, 1);
-        sp.userData.mats = [sp.material]; sp.userData.baseOpacity = 0.9;
+        // régions de formation d'étoiles (rosées) le long des bras
+        for (let i = 0; i < 140; i++) {
+            const k = i & 1, t = 0.25 + Math.random() * 0.7, a = arm(t, k) + (Math.random() - 0.5) * 0.15, d = 40 + t * 430;
+            const px = Math.cos(a) * d, py = Math.sin(a) * d, r = 3 + Math.random() * 6;
+            const g = x.createRadialGradient(px, py, 0, px, py, r);
+            g.addColorStop(0, 'rgba(255,150,180,0.35)'); g.addColorStop(1, 'rgba(255,150,180,0)');
+            x.fillStyle = g; x.fillRect(px - r, py - r, r * 2, r * 2);
+        }
+        // bulbe
+        const core = x.createRadialGradient(0, 0, 0, 0, 0, 150);
+        core.addColorStop(0, 'rgba(255,250,235,1)'); core.addColorStop(0.15, 'rgba(255,232,190,0.75)'); core.addColorStop(0.5, 'rgba(240,200,150,0.18)'); core.addColorStop(1, 'rgba(0,0,0,0)');
+        x.fillStyle = core; x.fillRect(-160, -160, 320, 320);
+        // bandes de poussière qui suivent le bord intérieur des bras
+        x.globalCompositeOperation = 'destination-out';
+        for (let i = 0; i < 9000; i++) {
+            const k = i & 1, t = Math.pow(Math.random(), 0.9), a = arm(t, k) - 0.22 + (Math.random() - 0.5) * 0.12, d = 50 + t * 420;
+            x.fillStyle = `rgba(0,0,0,${0.06 + Math.random() * 0.08})`;
+            x.fillRect(Math.cos(a) * d, Math.sin(a) * d, 2.5, 2.5);
+        }
+        const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.85 }));
+        sp.scale.set(460, 460, 1);
+        sp.material.rotation = -0.35;
+        sp.userData.mats = [sp.material]; sp.userData.baseOpacity = 0.85;
         return sp;
     }
 
     // une étape par section : objet, côté, hauteur
     const stops = [
-        { id: 'about', side: -1, y: 40, make: () => planet({ r: 62, c1: 0x0b3a6e, c2: 0x3d7a3a, c3: 0x000000, atmo: 0x6fb6ff, ocean: true }) },
+        { id: 'about', side: -1, y: 40, make: () => planet({ r: 62, type: 'earth', seed: 'about', clouds: true }) },
         { id: 'experience', side: 1, y: -10, make: () => {
-            const g = planet({ r: 70, c1: 0xc9a46a, c2: 0x8a5a32, c3: 0xf2dfb6, bands: 7, turb: 1.4, atmo: 0xffd9a0, atmoK: 0.6 });
-            const ring = rings(70, 0xe8d3a8); ring.rotation.x = -1.2; ring.rotation.y = 0.35; g.add(ring); g.userData.mats.push(...ring.userData.mats);
+            const g = planet({ r: 70, type: 'gas', color: 0xc9a46a, glow: 0xffd9a0, seed: 'experience' });
+            const ring = rings(70, 0xd8c6a2, 'experience'); ring.rotation.x = -1.2; ring.rotation.y = 0.35; g.add(ring); g.userData.mats.push(...ring.userData.mats);
             return g; } },
-        { id: 'skills', side: -1, y: -40, make: () => planet({ r: 48, c1: 0x7a2416, c2: 0xc0583a, c3: 0xf0b08a, bands: 3, turb: 3.2, atmo: 0xff8a5a, atmoK: 0.8 }) },
+        { id: 'skills', side: -1, y: -40, make: () => planet({ r: 48, type: 'rock', color: 0xb5512f, glow: 0xff9a6a, seed: 'skills' }) },
         { id: 'projects', side: 1, y: 60, make: () => { const g = new THREE.Group(); const gx = galaxy(); g.add(gx); g.userData.mats = gx.userData.mats; g.userData.sprites = [gx]; return g; } },
         { id: 'contact', side: 0, y: 10, make: () => {
             const g = new THREE.Group(); const a = glowSprite(0xffd27a, 520, 0.9), b = glowSprite(0xffffff, 120, 1);
@@ -259,6 +230,7 @@ function createJourney(scene, { pr = 1, lite = 1 } = {}) {
             o.visible = vis > 0.005;
             if (!o.visible) return;
             o.rotation.y = t * s.spin;
+            if (o.userData.clouds) o.userData.clouds.rotation.y = t * 0.012; // les nuages glissent sur la surface
             o.userData.mats.forEach(m => {
                 if (m.uniforms) { if (m.uniforms.uFade) m.uniforms.uFade.value = vis; if (m.uniforms.uTime) m.uniforms.uTime.value = t; }
                 else m.opacity = (o.userData.sprites ? o.userData.sprites[0].userData.baseOpacity : 1) * vis;

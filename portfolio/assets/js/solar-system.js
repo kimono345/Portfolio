@@ -1,81 +1,7 @@
 // ====================================================
 // SYSTÈME SOLAIRE NAVIGABLE (ZQSD + souris)
 // ====================================================
-function makePlanetTexture(p) {
-    const w = 512, h = 256;
-    const c = document.createElement('canvas');
-    c.width = w; c.height = h;
-    const ctx = c.getContext('2d');
-    const base = new THREE.Color(p.color);
-    const shade = (k) => {
-        const col = base.clone().multiplyScalar(k);
-        return `rgb(${Math.min(255, col.r * 255) | 0},${Math.min(255, col.g * 255) | 0},${Math.min(255, col.b * 255) | 0})`;
-    };
-    ctx.fillStyle = shade(1);
-    ctx.fillRect(0, 0, w, h);
-
-    if (p.type === 'gas' || p.type === 'ink') {
-        // bandes atmosphériques
-        let y = 0;
-        while (y < h) {
-            const bh = 4 + Math.random() * 22;
-            ctx.fillStyle = shade(0.6 + Math.random() * 0.8);
-            ctx.globalAlpha = 0.55;
-            ctx.beginPath();
-            ctx.moveTo(0, y);
-            for (let x = 0; x <= w; x += 16) ctx.lineTo(x, y + Math.sin(x * 0.03 + y) * 3);
-            for (let x = w; x >= 0; x -= 16) ctx.lineTo(x, y + bh + Math.sin(x * 0.025 + y * 2) * 3);
-            ctx.fill();
-            y += bh;
-        }
-        ctx.globalAlpha = 1;
-        if (p.type === 'ink') {
-            for (let i = 0; i < 40; i++) {
-                ctx.fillStyle = `rgba(10,6,25,${0.15 + Math.random() * 0.25})`;
-                ctx.beginPath();
-                ctx.ellipse(Math.random() * w, Math.random() * h, 10 + Math.random() * 40, 4 + Math.random() * 10, 0, 0, Math.PI * 2);
-                ctx.fill();
-            }
-        } else {
-            // grande tache façon Jupiter
-            ctx.fillStyle = shade(0.55);
-            ctx.globalAlpha = 0.7;
-            ctx.beginPath(); ctx.ellipse(w * 0.62, h * 0.62, 34, 14, 0, 0, Math.PI * 2); ctx.fill();
-            ctx.globalAlpha = 1;
-        }
-    } else {
-        // surfaces rocheuses / continents / glace / lave
-        const blobs = p.type === 'earth' ? 70 : 140;
-        for (let i = 0; i < blobs; i++) {
-            const x = Math.random() * w, y = Math.random() * h, r = 6 + Math.random() * (p.type === 'earth' ? 40 : 24);
-            const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-            let k = 0.6 + Math.random() * 0.8;
-            let fill = shade(k);
-            if (p.type === 'earth') fill = Math.random() < 0.55 ? 'rgb(28,70,150)' : shade(0.7 + Math.random() * 0.5);
-            if (p.type === 'ice') fill = Math.random() < 0.5 ? 'rgb(230,250,255)' : shade(k);
-            if (p.type === 'lava') fill = Math.random() < 0.3 ? 'rgb(255,190,80)' : 'rgb(45,18,16)';
-            g.addColorStop(0, fill);
-            g.addColorStop(1, 'rgba(0,0,0,0)');
-            ctx.fillStyle = g;
-            ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
-        }
-        if (p.type === 'rock') {
-            for (let i = 0; i < 26; i++) {
-                const x = Math.random() * w, y = Math.random() * h, r = 2 + Math.random() * 9;
-                ctx.strokeStyle = 'rgba(0,0,0,0.25)'; ctx.lineWidth = 1.5;
-                ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke();
-            }
-        }
-        if (p.type === 'earth') {
-            // calottes polaires
-            ctx.fillStyle = 'rgba(240,248,255,0.85)';
-            ctx.fillRect(0, 0, w, 10); ctx.fillRect(0, h - 10, w, 10);
-        }
-    }
-    const tex = new THREE.CanvasTexture(c);
-    tex.anisotropy = 4;
-    return tex;
-}
+// (planètes, anneaux, soleil, Voie lactée : shaders réalistes de planet-shaders.js)
 
 function atmosphereMaterial(hex, power = 2.6, strength = 1.1) {
     return new THREE.ShaderMaterial({
@@ -121,43 +47,32 @@ function initSolarSystem() {
         ? { pos: new THREE.Vector3(0, 95, 92), yaw: 0, pitch: -0.78 }
         : { pos: new THREE.Vector3(0, 38, 92), yaw: 0, pitch: -0.4 };
 
-    // Fond étoilé + nébuleuse lointaine
-    const bgStars = createStarField(COARSE_POINTER ? 1500 : 3500, 1200, { minR: 700, sizeMin: 1, sizeMax: 3, pixelRatio: pr });
+    // Fond étoilé + Voie lactée
+    const bgStars = createStarField(COARSE_POINTER ? 1500 : 3500, 1200, { minR: 700, sizeMin: 0.7, sizeMax: 2.2, pixelRatio: pr });
     scene.add(bgStars);
-    const bgNebulae = [{ c: 0x4b32b0, x: -500, y: 150, z: -900, s: 1400, o: 0.35 }, { c: 0x1a5fa8, x: 700, y: -200, z: -500, s: 1200, o: 0.25 }].map(n => {
-        const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: makeNebulaTexture(n.c), transparent: true, opacity: n.o, depthWrite: false, blending: THREE.AdditiveBlending }));
-        sp.position.set(n.x, n.y, n.z); sp.scale.set(n.s, n.s, 1);
-        sp.userData.o = n.o;
-        scene.add(sp);
-        return sp;
-    });
+    const milky = makeMilkyWay({ radius: 1500, intensity: 1.1 });
+    scene.add(milky);
+    const animated = []; // matériaux dont le temps avance (soleil, nuages, bandes des géantes, lave)
 
-    // Lumières
-    scene.add(new THREE.AmbientLight(0x404a70, 0.35));
-    const sunLight = new THREE.PointLight(0xfff1d0, 2.2, 0, 1.2);
+    // Lumières (les planètes sont éclairées par leur shader ; celles-ci servent aux astéroïdes et à la fusée)
+    scene.add(new THREE.AmbientLight(0x1a1d28, 0.25));
+    const sunLight = new THREE.PointLight(0xfff4e0, 2.4, 0, 1.0);
     scene.add(sunLight);
+    const SUN_POS = new THREE.Vector3(0, 0, 0);
 
-    // Soleil
+    // Soleil : surface animée, couronne et grand halo
     const sunGroup = new THREE.Group();
-    const sunTex = (() => {
-        const c = document.createElement('canvas'); c.width = 512; c.height = 256;
-        const ctx = c.getContext('2d');
-        ctx.fillStyle = '#ffb02e'; ctx.fillRect(0, 0, 512, 256);
-        for (let i = 0; i < 900; i++) {
-            const x = Math.random() * 512, y = Math.random() * 256, r = 2 + Math.random() * 10;
-            const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-            g.addColorStop(0, Math.random() < 0.6 ? 'rgba(255,236,150,0.55)' : 'rgba(230,110,20,0.45)');
-            g.addColorStop(1, 'rgba(0,0,0,0)');
-            ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
-        }
-        return new THREE.CanvasTexture(c);
-    })();
-    const sun = new THREE.Mesh(new THREE.SphereGeometry(6, 48, 48), new THREE.MeshBasicMaterial({ map: sunTex }));
+    const sunMat = makeSunMaterial();
+    animated.push(sunMat);
+    const sun = new THREE.Mesh(new THREE.SphereGeometry(6, 64, 48), sunMat);
     sunGroup.add(sun);
-    sunGroup.add(new THREE.Mesh(new THREE.SphereGeometry(6.6, 48, 48), atmosphereMaterial(0xffc04a, 1.6, 1.6)));
-    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: makeGlowTexture('rgba(255,236,180,1)', 'rgba(255,170,60,0.35)'), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-    glow.scale.set(46, 46, 1);
+    sunGroup.add(new THREE.Mesh(new THREE.SphereGeometry(6.5, 48, 48), atmosphereMaterial(0xffd27a, 2.2, 1.4)));
+    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: makeGlowTexture('rgba(255,248,230,1)', 'rgba(255,190,110,0.22)'), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+    glow.scale.set(60, 60, 1);
     sunGroup.add(glow);
+    const corona = new THREE.Sprite(new THREE.SpriteMaterial({ map: makeGlowTexture('rgba(255,230,190,0.5)', 'rgba(255,160,80,0.06)'), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.8 }));
+    corona.scale.set(150, 150, 1);
+    sunGroup.add(corona);
     scene.add(sunGroup);
 
     // Planètes
@@ -173,25 +88,24 @@ function initSolarSystem() {
         holder.position.x = p.orbit;
         pivot.add(holder);
 
-        const mesh = new THREE.Mesh(
-            new THREE.SphereGeometry(p.size, 48, 48),
-            new THREE.MeshStandardMaterial({ map: makePlanetTexture(p), roughness: 0.85, metalness: 0.05, emissive: new THREE.Color(p.color).multiplyScalar(0.06) })
-        );
+        const look = { type: p.type, color: p.color, glow: p.glow, seed: p.id, radius: p.size, light: SUN_POS, point: true };
+        const mat = makePlanetMaterial(Object.assign({ ambient: 0.025, exposure: 1.15 }, look));
+        mat.transparent = false; // opaque : l'ordre de rendu reste correct avec anneaux et atmosphère
+        animated.push(mat);
+        const mesh = new THREE.Mesh(new THREE.SphereGeometry(p.size, 96, 64), mat);
         mesh.rotation.z = 0.25 + Math.random() * 0.2;
         mesh.userData.project = p;
         holder.add(mesh);
 
-        const atmo = new THREE.Mesh(new THREE.SphereGeometry(p.size * 1.12, 48, 48), atmosphereMaterial(p.glow));
-        holder.add(atmo);
+        holder.add(makeAtmosphereShell(look));
 
         if (p.ring) {
-            const ringGeo = new THREE.RingGeometry(p.size * 1.45, p.size * 2.3, 96);
-            const ring = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: p.glow, transparent: true, opacity: 0.32, side: THREE.DoubleSide, depthWrite: false }));
+            const inner = p.size * 1.35, outer = p.size * 2.35;
+            const ringCol = new THREE.Color(p.color).lerp(new THREE.Color(0xd9ccb4), 0.65);
+            const ring = new THREE.Mesh(new THREE.RingGeometry(inner, outer, 160, 1),
+                makeRingMaterial({ inner, outer, color: ringCol, seed: p.id, radius: p.size, light: SUN_POS, point: true }));
             ring.rotation.x = Math.PI / 2.3;
             holder.add(ring);
-            const ring2 = new THREE.Mesh(new THREE.RingGeometry(p.size * 1.6, p.size * 1.75, 96), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.18, side: THREE.DoubleSide, depthWrite: false }));
-            ring2.rotation.x = Math.PI / 2.3;
-            holder.add(ring2);
         }
 
         // Orbite
@@ -214,16 +128,22 @@ function initSolarSystem() {
     });
 
     // Ceinture d'astéroïdes
-    const beltCount = 900, beltPos = new Float32Array(beltCount * 3);
-    for (let i = 0; i < beltCount; i++) {
-        const a = Math.random() * Math.PI * 2, r = 66 + Math.random() * 8;
-        beltPos[i * 3] = Math.cos(a) * r;
-        beltPos[i * 3 + 1] = (Math.random() - 0.5) * 1.6;
-        beltPos[i * 3 + 2] = Math.sin(a) * r;
+    // de vrais rochers irréguliers, éclairés par le Soleil (plus nombreux et plus petits que l'œil ne le croit)
+    const beltCount = COARSE_POINTER ? 500 : 1100;
+    const belt = new THREE.InstancedMesh(makeAsteroidGeometry(1),
+        new THREE.MeshStandardMaterial({ color: 0x8a847c, roughness: 0.95, metalness: 0.02, flatShading: true }), beltCount);
+    {
+        const d = new THREE.Object3D(), tint = new THREE.Color();
+        for (let i = 0; i < beltCount; i++) {
+            const a = Math.random() * Math.PI * 2, r = 66 + (Math.random() + Math.random()) * 4;
+            d.position.set(Math.cos(a) * r, (Math.random() - 0.5) * 1.8, Math.sin(a) * r);
+            d.rotation.set(Math.random() * 6, Math.random() * 6, Math.random() * 6);
+            const s = 0.04 + Math.pow(Math.random(), 5) * 0.32;
+            d.scale.set(s, s * (0.6 + Math.random() * 0.5), s * (0.7 + Math.random() * 0.5));
+            d.updateMatrix(); belt.setMatrixAt(i, d.matrix);
+            belt.setColorAt(i, tint.setHSL(0.07 + Math.random() * 0.04, 0.08 + Math.random() * 0.08, 0.16 + Math.random() * 0.16));
+        }
     }
-    const beltGeo = new THREE.BufferGeometry();
-    beltGeo.setAttribute('position', new THREE.BufferAttribute(beltPos, 3));
-    const belt = new THREE.Points(beltGeo, new THREE.PointsMaterial({ color: 0x9aa0b5, size: 0.35, transparent: true, opacity: 0.7 }));
     scene.add(belt);
 
     // ---------- Fusée : clic sur une planète (mode espace, ordinateur) ----------
@@ -527,6 +447,7 @@ function initSolarSystem() {
     }, { threshold: 0.05 }).observe(wrap);
 
     const tmp = new THREE.Vector3(), worldPos = new THREE.Vector3(), desired = new THREE.Vector3();
+    const sideV = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
     const lookM = new THREE.Matrix4(), targetQ = new THREE.Quaternion();
     const clock = new THREE.Clock();
     const ACCEL = 70, DAMP = 3.2, MAX_R = 260;
@@ -544,7 +465,8 @@ function initSolarSystem() {
         mix = modeBlend(mix, dt);
         renderer.setClearColor(modeColor.copy(MODE_COLORS.clear[0]).lerp(MODE_COLORS.clear[1], mix), 1);
         bgStars.material.uniforms.uGold.value = mix;
-        bgNebulae.forEach(n => n.material.opacity = n.userData.o * (1 - mix));
+        milky.material.uniforms.uFade.value = 1 - mix;
+        milky.visible = mix < 0.99;
         belt.material.color.copy(MODE_COLORS.belt[0]).lerp(MODE_COLORS.belt[1], mix);
         planets.forEach(pl => pl.orbitLine.material.color.copy(MODE_COLORS.orbit[0]).lerp(MODE_COLORS.orbit[1], mix));
     }
@@ -566,8 +488,9 @@ function initSolarSystem() {
         }
         planets.forEach(pl => pl.mesh.rotation.y += dt * 0.25);
         sun.rotation.y += dt * 0.04;
-        glow.material.opacity = 0.9 + Math.sin(t * 1.5) * 0.08;
+        glow.material.opacity = 0.92 + Math.sin(t * 1.1) * 0.05;
         scene.children.forEach(o => { if (o.material && o.material.uniforms && o.material.uniforms.uTime) o.material.uniforms.uTime.value = t; });
+        animated.forEach(m => { m.uniforms.uTime.value = t; });
 
         // Déplacement
         if (pendingOpen && pendingOpen !== flyTarget) pendingOpen = null; // trajet interrompu : pas d'ouverture
@@ -577,8 +500,11 @@ function initSolarSystem() {
         } else if (flyTarget) {
             flyTarget.holder.getWorldPosition(worldPos);
             const r = flyTarget.p.size;
+            // vue de trois quarts, côté jour : le Soleil éclaire la planète de biais (comme sur les photos des sondes)
             tmp.copy(worldPos).normalize();
-            desired.copy(worldPos).addScaledVector(tmp, r * 4.2).add(new THREE.Vector3(0, r * 1.4, 0));
+            sideV.crossVectors(UP, tmp).normalize();
+            tmp.multiplyScalar(-0.45).addScaledVector(sideV, 0.89).normalize();
+            desired.copy(worldPos).addScaledVector(tmp, r * 4.2).add(sideV.set(0, r * 1.2, 0));
             camera.position.lerp(desired, 1 - Math.pow(0.02, dt));
             lookM.lookAt(camera.position, worldPos, camera.up);
             targetQ.setFromRotationMatrix(lookM);
