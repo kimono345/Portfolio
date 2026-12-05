@@ -143,3 +143,32 @@ function makeRocket() {
     group.add(flame);
     return { group, flame };
 }
+
+// Compile à l'avance tous les shaders d'une scène (y compris les objets encore masqués), puis attend la fin de la
+// compilation. Avec l'extension KHR_parallel_shader_compile (Chrome, Edge…), le navigateur compile sur d'autres
+// fils : la page ne se fige pas et l'écran de chargement reste fluide. Sans elle, la compilation se fait d'un bloc,
+// derrière l'écran de chargement. À la fin, une image est rendue hors écran pour envoyer aussi les textures au GPU.
+function precompileScene(renderer, scene, camera) {
+    const hidden = [];
+    scene.traverse(o => { if (!o.visible) { hidden.push(o); o.visible = true; } });
+    const gl = renderer.getContext();
+    const ext = gl.getExtension('KHR_parallel_shader_compile');
+    const check = renderer.debug.checkShaderErrors;
+    const before = new Set(renderer.info.programs);
+    // la vérification des erreurs interroge le pilote tout de suite, ce qui bloquerait : on la reporte
+    if (ext) renderer.debug.checkShaderErrors = false;
+    try { renderer.compile(scene, camera); } finally { renderer.debug.checkShaderErrors = check; }
+    const programs = renderer.info.programs.filter(p => !before.has(p)).map(p => p.program);
+    const restore = () => hidden.forEach(o => { o.visible = false; });
+    return new Promise(resolve => {
+        const ready = () => !ext || programs.every(p => gl.getProgramParameter(p, ext.COMPLETION_STATUS_KHR));
+        const finish = () => {
+            // première image (invisible : l'écran de chargement la recouvre) : textures et tampons envoyés au GPU
+            try { renderer.render(scene, camera); } catch (e) { console.warn(e); }
+            restore();
+            resolve();
+        };
+        const tick = () => { if (ready()) finish(); else setTimeout(tick, 40); };
+        tick();
+    });
+}

@@ -11,6 +11,42 @@
 // soit une direction (uPoint = 0, uLight = direction vers la lumière).
 // =====================================================================================================
 
+// Les boucles de bruit à nombre d'octaves variable sont très lentes à compiler (le pilote les déroule toutes,
+// jusqu'au maximum, à chaque appel). On génère donc une version par nombre d'octaves : fbm3(), fbm5()…, et
+// specializeNoise() réécrit chaque appel « fbm(p, 5) » en « fbm5(p) ».
+const PLANET_OCTAVE_FUNCS = [1, 2, 3, 4, 5, 6, 7].map(n => `
+    float fbm${n}(vec3 p) {
+        float s = 0.0, a = 0.5, t = 0.0;
+        for (int i = 0; i < ${n}; i++) { s += a * snoise(p); t += a; p = p * 2.02 + vec3(1.7, 9.2, 3.1); a *= 0.5; }
+        return s / t;
+    }
+    float ridged${n}(vec3 p) {
+        float s = 0.0, a = 0.5, t = 0.0;
+        for (int i = 0; i < ${n}; i++) { float r = 1.0 - abs(snoise(p)); s += a * r * r; t += a; p = p * 2.07 + vec3(4.3, 1.1, 7.7); a *= 0.5; }
+        return s / t;
+    }`).join('');
+
+function specializeNoise(src) {
+    let out = '', i = 0;
+    const re = /\b(fbm|ridged)\(/g;
+    let m;
+    while ((m = re.exec(src))) {
+        // dernière virgule au premier niveau de parenthèses : c'est le nombre d'octaves
+        let depth = 1, j = re.lastIndex, lastComma = -1;
+        for (; j < src.length && depth > 0; j++) {
+            const c = src[j];
+            if (c === '(') depth++;
+            else if (c === ')') depth--;
+            else if (c === ',' && depth === 1) lastComma = j;
+        }
+        const oct = lastComma > 0 ? src.slice(lastComma + 1, j - 1).trim() : '';
+        if (!/^\d$/.test(oct)) continue; // pas un appel (ou nombre d'octaves non constant) : inchangé
+        out += src.slice(i, m.index) + m[1] + oct + '(' + specializeNoise(src.slice(re.lastIndex, lastComma)) + ')'; // appels imbriqués aussi
+        i = j; re.lastIndex = j;
+    }
+    return out + src.slice(i);
+}
+
 const PLANET_NOISE_GLSL = `
     vec3 mod289(vec3 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
     vec4 mod289(vec4 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
@@ -56,29 +92,7 @@ const PLANET_NOISE_GLSL = `
         m = m * m;
         return 42.0 * dot(m * m, vec4(dot(p0, x0), dot(p1, x1), dot(p2, x2), dot(p3, x3)));
     }
-    // somme d'octaves, résultat environ dans [-1, 1]
-    float fbm(vec3 p, int oct) {
-        float s = 0.0, a = 0.5, n = 0.0;
-        for (int i = 0; i < 8; i++) {
-            if (i >= oct) break;
-            s += a * snoise(p); n += a;
-            p = p * 2.02 + vec3(1.7, 9.2, 3.1);
-            a *= 0.5;
-        }
-        return s / n;
-    }
-    // crêtes (montagnes, failles)
-    float ridged(vec3 p, int oct) {
-        float s = 0.0, a = 0.5, n = 0.0;
-        for (int i = 0; i < 8; i++) {
-            if (i >= oct) break;
-            float r = 1.0 - abs(snoise(p));
-            s += a * r * r; n += a;
-            p = p * 2.07 + vec3(4.3, 1.1, 7.7);
-            a *= 0.5;
-        }
-        return s / n;
-    }
+    ${PLANET_OCTAVE_FUNCS}
     vec3 hash33(vec3 p) {
         p = vec3(dot(p, vec3(127.1, 311.7, 74.7)), dot(p, vec3(269.5, 183.3, 246.1)), dot(p, vec3(113.5, 271.9, 124.6)));
         return fract(sin(p) * 43758.5453123);
@@ -158,16 +172,17 @@ function makePlanetMaterial({ type = 'rock', color = 0x888888, glow, seed = 'x',
     const [c1, c2, c3, atmo] = planetPalette(type, color, glow);
     return new THREE.ShaderMaterial({
         uniforms: {
-            uType: { value: PLANET_TYPES[type] !== undefined ? PLANET_TYPES[type] : 0 },
             uC1: { value: c1 }, uC2: { value: c2 }, uC3: { value: c3 }, uAtmo: { value: atmo },
             uSeed: { value: seedVec(seed) }, uRadius: { value: radius },
             uLight: { value: light }, uPoint: { value: point ? 1 : 0 },
             uAmbient: { value: ambient }, uExposure: { value: exposure },
             uTime: { value: 0 }, uFade: { value: 1 },
         },
+        // un programme par type de planète : chacun ne contient que son propre code (compilation bien plus rapide)
+        defines: { PT: PLANET_TYPES[type] !== undefined ? PLANET_TYPES[type] : 0 },
         vertexShader: PLANET_VERT,
-        fragmentShader: `
-            uniform float uType, uRadius, uAmbient, uExposure, uTime, uFade;
+        fragmentShader: specializeNoise(`
+            uniform float uRadius, uAmbient, uExposure, uTime, uFade;
             uniform vec3 uC1, uC2, uC3, uAtmo, uSeed;
             varying vec3 vObj; varying vec3 vWorld; varying vec3 vNW;
             ${LIGHT_GLSL}
@@ -187,7 +202,8 @@ function makePlanetMaterial({ type = 'rock', color = 0x888888, glow, seed = 'x',
                 vec3 albedo; float h = 0.0, spec = 0.0, bumpK = 0.0, atmoK = 0.0;
                 vec3 emit = vec3(0.0);
                 float lat = p.y;
-                if (uType < 0.5) {
+#if PT == 0
+                {
                     // ROCHE : continents de régolithe, mers sombres, cratères à deux échelles
                     float large = fbm(q * 1.6 + uSeed, 5);
                     float maria = smoothstep(0.05, -0.25, fbm(q * 1.1 + uSeed * 1.3, 4));
@@ -198,7 +214,9 @@ function makePlanetMaterial({ type = 'rock', color = 0x888888, glow, seed = 'x',
                     albedo = mix(albedo, uC3, smoothstep(0.1, 0.45, large) * 0.35);
                     albedo *= 0.85 + 0.25 * fbm(q * 9.0, 3) + 0.25 * smoothstep(-0.2, 0.25, cr);
                     bumpK = 0.05; atmoK = 0.15;
-                } else if (uType < 1.5) {
+                }
+#elif PT == 1
+                {
                     // OCÉAN : continents, plateaux, déserts, montagnes enneigées, calottes
                     vec3 w = q * 1.4 + 0.35 * vec3(fbm(q * 2.0 + 3.1, 4), fbm(q * 2.0 + 7.3, 4), fbm(q * 2.0 + 1.9, 4));
                     float cont = fbm(w + uSeed, 7);
@@ -215,9 +233,11 @@ function makePlanetMaterial({ type = 'rock', color = 0x888888, glow, seed = 'x',
                     albedo = mix(albedo, vec3(0.92, 0.95, 0.98), clamp(snow, 0.0, 1.0));
                     spec = (1.0 - land) * (1.0 - snow);
                     bumpK = 0.03 * land; atmoK = 1.0;
-                } else if (uType < 3.5) {
+                }
+#elif PT == 2 || PT == 3
+                {
                     // GÉANTE GAZEUSE (2) / GÉANTE DE GLACE (3) : bandes en rotation différentielle, tourbillons
-                    float ice = step(2.5, uType);
+                    float ice = PT == 3 ? 1.0 : 0.0;
                     float lon = atan(p.z, p.x) + uTime * 0.02 * sin(lat * 9.0 + uSeed.x);
                     float r = sqrt(max(0.0, 1.0 - lat * lat));
                     vec3 pr = vec3(cos(lon) * r, lat, sin(lon) * r);
@@ -241,7 +261,9 @@ function makePlanetMaterial({ type = 'rock', color = 0x888888, glow, seed = 'x',
                     float streak = smoothstep(0.55, 0.85, fbm(pr * vec3(2.5, 14.0, 2.5) + uSeed.yzx + vec3(uTime * 0.01, 0.0, 0.0), 4));
                     albedo = mix(albedo, vec3(0.95), streak * ice * 0.8);
                     h = 0.0; atmoK = mix(0.7, 1.0, ice);
-                } else if (uType < 4.5) {
+                }
+#elif PT == 4
+                {
                     // LUNE DE GLACE : banquise claire, longues fissures teintées, zones chaotiques
                     float base = fbm(q * 3.0 + uSeed, 5);
                     float chaos = smoothstep(0.2, 0.5, fbm(q * 2.0 + uSeed * 1.7, 4));
@@ -260,7 +282,9 @@ function makePlanetMaterial({ type = 'rock', color = 0x888888, glow, seed = 'x',
                     h = base * 0.2 + lines * 0.08 - chaos * 0.1 + fbm(q * 30.0, 3) * 0.04;
                     spec = 0.2 * (1.0 - chaos);
                     bumpK = 0.015; atmoK = 0.1;
-                } else {
+                }
+#else
+                {
                     // LAVE : croûte de basalte en plaques, fissures et lacs incandescents
                     // cellules déformées par du bruit : pas de polygones réguliers
                     vec3 wq = q + 0.18 * vec3(fbm(q * 3.0 + uSeed, 3), fbm(q * 3.0 + uSeed + 7.7, 3), fbm(q * 3.0 + uSeed + 3.3, 3));
@@ -282,6 +306,7 @@ function makePlanetMaterial({ type = 'rock', color = 0x888888, glow, seed = 'x',
                     h = crust * 0.25 - crack * 0.25 - lakes * 0.4;
                     bumpK = 0.05; atmoK = 0.35;
                 }
+#endif
 
                 vec3 Ng = normalize(vNW);
                 vec3 V = normalize(cameraPosition - vWorld);
@@ -304,7 +329,7 @@ function makePlanetMaterial({ type = 'rock', color = 0x888888, glow, seed = 'x',
                 col += atmoLin * 0.06 * atmoK * smoothstep(-0.1, 0.8, ndlG);
                 col += emit;
                 gl_FragColor = vec4(toScreen(col), uFade);
-            }`,
+            }`),
         extensions: { derivatives: true },
         transparent: true,
     });
@@ -350,7 +375,7 @@ function makeCloudMaterial({ seed = 'x', light = new THREE.Vector3(), point = tr
     return new THREE.ShaderMaterial({
         uniforms: { uSeed: { value: seedVec(seed) }, uLight: { value: light }, uPoint: { value: point ? 1 : 0 }, uTime: { value: 0 }, uFade: { value: 1 } },
         vertexShader: PLANET_VERT,
-        fragmentShader: `
+        fragmentShader: specializeNoise(`
             uniform vec3 uSeed; uniform float uTime, uFade;
             varying vec3 vObj; varying vec3 vWorld; varying vec3 vNW;
             ${LIGHT_GLSL}
@@ -368,7 +393,7 @@ function makeCloudMaterial({ seed = 'x', light = new THREE.Vector3(), point = tr
                 float day = smoothstep(-0.1, 0.25, ndl);
                 vec3 col = vec3(0.92, 0.94, 0.97) * (max(ndl, 0.0) * 2.0 + 0.02) * day;
                 gl_FragColor = vec4(toScreen(col), a * 0.9 * uFade);
-            }`,
+            }`),
         transparent: true, depthWrite: false,
     });
 }
@@ -389,7 +414,7 @@ function makeRingMaterial({ inner, outer, color = 0xd8c8a8, seed = 'x', radius =
                 vNW = normalize(mat3(modelMatrix) * vec3(0.0, 0.0, 1.0));
                 gl_Position = projectionMatrix * viewMatrix * wp;
             }`,
-        fragmentShader: `
+        fragmentShader: specializeNoise(`
             uniform vec3 uC, uSeed; uniform float uR0, uR1, uR, uFade;
             varying vec3 vP; varying vec3 vWorld; varying vec3 vCenter; varying vec3 vNW;
             ${LIGHT_GLSL}
@@ -412,7 +437,7 @@ function makeRingMaterial({ inner, outer, color = 0xd8c8a8, seed = 'x', radius =
                 float lit = 0.35 + 0.65 * abs(dot(normalize(vNW), L));
                 vec3 lin = toLinear(col) * (lit * 1.9 * shadow + 0.02);
                 gl_FragColor = vec4(toScreen(lin), clamp(a, 0.0, 1.0) * 0.95 * uFade);
-            }`,
+            }`),
         side: THREE.DoubleSide, transparent: true, depthWrite: false,
     });
 }
@@ -425,7 +450,7 @@ function makeSunMaterial() {
             varying vec3 vObj; varying vec3 vNV;
             void main() { vObj = normalize(position); vNV = normalize(normalMatrix * normal);
                 gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-        fragmentShader: `
+        fragmentShader: specializeNoise(`
             uniform float uTime; varying vec3 vObj; varying vec3 vNV;
             ${PLANET_NOISE_GLSL}
             ${PLANET_TONE_GLSL}
@@ -442,7 +467,7 @@ function makeSunMaterial() {
                 // assombrissement centre-bord (le bord est plus rouge et plus sombre)
                 col *= mix(vec3(0.55, 0.3, 0.12), vec3(1.0), pow(mu, 0.45));
                 gl_FragColor = vec4(toScreen(toLinear(col) * 4.0), 1.0);
-            }`,
+            }`),
     });
 }
 
@@ -452,7 +477,7 @@ function makeMilkyWay({ radius = 1500, intensity = 1 } = {}) {
         uniforms: { uFade: { value: 1 }, uK: { value: intensity } },
         vertexShader: `varying vec3 vDir; void main() { vDir = normalize(position);
             gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-        fragmentShader: `
+        fragmentShader: specializeNoise(`
             uniform float uFade, uK; varying vec3 vDir;
             ${PLANET_NOISE_GLSL}
             void main() {
@@ -473,7 +498,7 @@ function makeMilkyWay({ radius = 1500, intensity = 1 } = {}) {
                 float neb = smoothstep(0.55, 0.85, fbm(d * 9.0 + 27.0, 4) * 0.5 + 0.5) * band;
                 col += vec3(0.7, 0.2, 0.25) * neb * 0.25;
                 gl_FragColor = vec4(col * 0.16 * uK, uFade);
-            }`,
+            }`),
         side: THREE.BackSide, depthWrite: false, transparent: true, blending: THREE.AdditiveBlending,
     });
     return new THREE.Mesh(new THREE.SphereGeometry(radius, 48, 24), mat);
@@ -559,4 +584,12 @@ function makeCloudPuffTexture(seed = 5) {
     }
     ctx.putImageData(img, 0, 0);
     return new THREE.CanvasTexture(c);
+}
+
+// Change l'aspect d'une planète déjà créée (même type) sans recréer son shader
+function setPlanetLook(mat, { type = 'rock', color = 0x888888, glow, seed = 'x' } = {}) {
+    const [c1, c2, c3, atmo] = planetPalette(type, color, glow);
+    const u = mat.uniforms;
+    u.uC1.value.copy(c1); u.uC2.value.copy(c2); u.uC3.value.copy(c3); u.uAtmo.value.copy(atmo);
+    u.uSeed.value.copy(seedVec(seed));
 }

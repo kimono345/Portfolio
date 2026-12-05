@@ -10,16 +10,18 @@ const ProjectsView = (() => {
     const texts = document.querySelectorAll('[data-view-text]');
     let solarReady = false;
 
+    function ensureSolar() {
+        if (solarReady || typeof initSolarSystem !== 'function' || typeof THREE === 'undefined') return;
+        solarReady = true;
+        initSolarSystem();
+        if (window.lucide) lucide.createIcons();
+    }
     function show(view) {
         if (!panels[view]) view = 'grid';
         Object.entries(panels).forEach(([k, el]) => { el.hidden = k !== view; });
         tabs.forEach(t => t.setAttribute('aria-selected', String(t.dataset.view === view)));
         texts.forEach(t => { t.hidden = t.dataset.viewText !== view; });
-        if (view === 'universe' && !solarReady && typeof initSolarSystem === 'function' && typeof THREE !== 'undefined') {
-            solarReady = true;
-            initSolarSystem();
-            if (window.lucide) lucide.createIcons();
-        }
+        if (view === 'universe') ensureSolar();
         try { localStorage.setItem(KEY, view); } catch (e) {}
     }
 
@@ -28,7 +30,12 @@ const ProjectsView = (() => {
     // La vue Univers n'est restaurée qu'une fois Three.js chargé (scripts différés)
     let saved = 'grid';
     try { saved = localStorage.getItem(KEY) || 'grid'; } catch (e) {}
-    window.addEventListener('DOMContentLoaded', () => show(saved));
+    window.addEventListener('DOMContentLoaded', () => {
+        show(saved);
+        // sur ordinateur, le système solaire est préparé pendant l'écran de chargement : pas d'attente au clic
+        // (sur téléphone et tablette, il reste créé à la demande, pour alléger le chargement)
+        if (!(typeof COARSE_POINTER !== 'undefined' && COARSE_POINTER)) ensureSolar();
+    });
 
     return { show };
 })();

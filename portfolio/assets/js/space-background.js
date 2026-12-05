@@ -128,6 +128,10 @@ function initSpaceBackground() {
 
     let mix = SiteMode.isPro() ? 1 : 0, warp = 0;
     const clock = new THREE.Clock();
+    // shaders compilés en arrière-plan pendant l'écran de chargement : pas de rendu avant (il figerait la page)
+    let warm = false;
+    const warming = precompileScene(renderer, scene, camera).then(() => { warm = true; clock.getDelta(); });
+    if (window.SiteLoader) SiteLoader.track(warming, 3);
     // Qualité adaptative : si les images arrivent trop lentement, on baisse la résolution du fond (jusqu'à 0,6)
     let curPR = pr, perfT = 0, perfN = 0, frameN = 0;
     function setPR(v) {
@@ -137,6 +141,7 @@ function initSpaceBackground() {
     }
     function render() {
         requestAnimationFrame(render);
+        if (!warm) return;
         const raw = clock.getDelta();
         const dt = Math.min(raw, 0.05);
         if (raw < 0.25) { // (onglet caché ou page en pause : ne compte pas)

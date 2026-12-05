@@ -34,13 +34,14 @@
     <script defer src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 
     <!-- Styles du site + Tailwind compilé (généré par « npm run build:css » depuis portfolio_espace/, ne pas modifier à la main) -->
-    <link rel="stylesheet" href="assets/css/style.css?v=202612041000">
+    <link rel="stylesheet" href="assets/css/style.css?v=202612051700">
     <link rel="stylesheet" href="assets/css/tailwind.css?v=202610191611">
     <script>
     // Ambiance (espace / pro) et langue (fr / en) posées avant l'affichage pour éviter un flash.
     // Langue : ?lang=… dans l'URL, sinon choix mémorisé, sinon langue du navigateur.
     (function () {
         var d = document.documentElement, l = null;
+        d.classList.add('is-loading'); // retiré par loader.js à la fin du chargement
         try {
             if (localStorage.getItem('portfolio-mode') === 'pro') d.dataset.mode = 'pro';
             l = new URLSearchParams(location.search).get('lang');
@@ -62,6 +63,15 @@
     </script>
 </head>
 <body class="selection:bg-brand-gold/20 selection:text-brand-gold">
+
+    <!-- ÉCRAN DE CHARGEMENT (le temps que la page et les scènes 3D soient prêtes, voir loader.js) -->
+    <div id="site-loader" role="status" aria-live="polite">
+        <div class="sl-orbit" aria-hidden="true"><span class="sl-sun"></span><span class="sl-ring"><span class="sl-planet"></span></span></div>
+        <div class="sl-label"><span class="sl-fr">Chargement de l'univers…</span><span class="sl-en">Loading the universe…</span></div>
+        <div class="sl-bar" aria-hidden="true"><span></span></div>
+        <div class="sl-pct" aria-hidden="true">0 %</div>
+    </div>
+    <script src="assets/js/loader.js?v=202612051700"></script>
 
     <!-- ARRIÈRE-PLAN THREE.JS (Espace : étoiles, nébuleuses, étoiles filantes) -->
     <div id="canvas-container"></div>
@@ -618,20 +628,20 @@
 
     <!-- SCRIPTS différés (defer) : exécutés dans cet ordre, après la lecture du HTML et avant DOMContentLoaded -->
     <script defer src="assets/js/mode.js?v=202610191549"></script>
-    <script defer src="assets/js/three-utils.js?v=202612041000"></script>
-    <script defer src="assets/js/planet-shaders.js?v=202612051500"></script>
+    <script defer src="assets/js/three-utils.js?v=202612051700"></script>
+    <script defer src="assets/js/planet-shaders.js?v=202612051700"></script>
     <script defer src="assets/js/projects.js?v=202612032240"></script>
     <script defer src="assets/js/modal.js?v=202610191549"></script>
     <script defer src="assets/js/projects-grid.js?v=202611301200"></script>
-    <script defer src="assets/js/projects-view.js?v=202610191549"></script>
+    <script defer src="assets/js/projects-view.js?v=202612051700"></script>
     <script defer src="assets/js/journey.js?v=202612051400"></script>
-    <script defer src="assets/js/space-background.js?v=202612051400"></script>
-    <script defer src="assets/js/solar-system.js?v=202612051400"></script>
+    <script defer src="assets/js/space-background.js?v=202612051700"></script>
+    <script defer src="assets/js/solar-system.js?v=202612051700"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
-    <script defer src="assets/js/motion.js?v=202612040900"></script>
-    <script defer src="assets/js/laptop.js?v=202612051500"></script>
+    <script defer src="assets/js/motion.js?v=202612051700"></script>
+    <script defer src="assets/js/laptop.js?v=202612051700"></script>
     <script defer src="assets/js/ui.js?v=202612031200"></script>
     <script defer src="assets/js/main.js?v=202610191549"></script>
 </body>

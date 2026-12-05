@@ -329,6 +329,7 @@
             moon.position.set(260, 170, -520);
             pScene.add(moon);
             let moonMesh = null, moonRing = null;
+            const moons = {};
 
             // sol : relief en bruit fractal, ombrage lisse, grain de détail (recalculé pour chaque planète)
             const GS = 760, GN = 220;
@@ -618,19 +619,27 @@
                 hemi.groundColor.copy(cBase).multiplyScalar(0.25);
                 sunL.color.set(type === 'lava' ? 0xffd2a8 : 0xfff0d8);
                 // astre du ciel : une autre planète, réaliste, de type différent
-                if (moonMesh) { moon.remove(moonMesh); moonMesh.geometry.dispose(); moonMesh.material.dispose(); }
-                if (moonRing) { moon.remove(moonRing); moonRing.geometry.dispose(); moonRing.material.dispose(); }
+                // (une sphère par type, gardée d'une visite à l'autre : son shader, compilé au chargement, resservira)
                 const hsl = {}; cGlow.getHSL(hsl);
                 const moonCol = new THREE.Color().setHSL((hsl.h + 0.5) % 1, 0.35, 0.6);
                 const moonType = type === 'gas' || type === 'ink' ? 'rock' : 'gas';
-                moonMesh = new THREE.Mesh(new THREE.SphereGeometry(70, 64, 32), makePlanetMaterial({ type: moonType, color: moonCol, glow: moonCol, seed: 'm' + seed, radius: 70, light: sunDir, point: false, ambient: 0.01 }));
-                moonMesh.rotation.z = 0.4;
-                moon.add(moonMesh);
-                if (moonType === 'gas') {
-                    moonRing = new THREE.Mesh(new THREE.RingGeometry(95, 150, 128, 1), makeRingMaterial({ inner: 95, outer: 150, color: moonCol.clone().lerp(new THREE.Color(0xd9ccb4), 0.6), seed: 'r' + seed, radius: 70, light: sunDir, point: false }));
+                if (!moons[moonType]) {
+                    const m = new THREE.Mesh(new THREE.SphereGeometry(70, 64, 32), makePlanetMaterial({ type: moonType, radius: 70, light: sunDir, point: false, ambient: 0.01 }));
+                    m.rotation.z = 0.4;
+                    moon.add(m);
+                    moons[moonType] = m;
+                }
+                Object.keys(moons).forEach(k => { moons[k].visible = k === moonType; });
+                setPlanetLook(moons[moonType].material, { type: moonType, color: moonCol, glow: moonCol, seed: 'm' + seed });
+                moonMesh = moons[moonType];
+                if (!moonRing) {
+                    moonRing = new THREE.Mesh(new THREE.RingGeometry(95, 150, 128, 1), makeRingMaterial({ inner: 95, outer: 150, radius: 70, light: sunDir, point: false }));
                     moonRing.rotation.set(1.25, 0.2, 0.3);
                     moon.add(moonRing);
-                } else moonRing = null;
+                }
+                moonRing.visible = moonType === 'gas';
+                moonRing.material.uniforms.uC.value.copy(moonCol).lerp(new THREE.Color(0xd9ccb4), 0.6);
+                moonRing.material.uniforms.uSeed.value.copy(seedVec('r' + seed));
                 // relief, puis couleurs selon l'altitude et la pente
                 const G = GROUND[type] || GROUND.rock;
                 cLow.set(G.low).lerp(cBase, G.mix); cHigh.set(G.high).lerp(cBase, G.mix * 0.6); cSteep.set(G.steep).lerp(cBase, G.mix * 0.5);
@@ -745,7 +754,19 @@
         }
 
         resize();
-        return { S, resize, render, start, stop, setProject, hit, placeFrame, setStage, get P() { return planet && planet.P; } };
+        // préparation pendant l'écran de chargement : ordinateur, surface des planètes et les deux astres
+        // possibles du ciel, compilés d'avance (sinon la première ouverture se figerait une seconde)
+        async function prewarm() {
+            resize();
+            await precompileScene(renderer, scene, camera);
+            if (!planet) { planet = buildPlanetStage(); resize(); }
+            for (const info of [{ type: 'rock', id: 'prewarm-a' }, { type: 'gas', id: 'prewarm-b' }]) {
+                planet.setPlanet(info);
+                await precompileScene(renderer, planet.scene, planet.camera);
+            }
+        }
+
+        return { S, resize, render, start, stop, setProject, hit, placeFrame, setStage, prewarm, get P() { return planet && planet.P; } };
     }
 
     function overLaptop(e) { return three && three.hit(e); }
@@ -948,6 +969,19 @@
             .to(ui.canvas, { opacity: 0, duration: 0.3, ease: 'power1.in' }, 1.05)
             .to(ui.backdrop, { opacity: 0, duration: 0.4, ease: 'power2.out' }, 1.35);
     }
+
+    // Pendant l'écran de chargement : tout ce qu'il faut pour ouvrir un projet ou visiter une planète est préparé
+    // (seulement sur grand écran : en dessous de 900 px, c'est la fiche classique qui s'ouvre)
+    window.addEventListener('DOMContentLoaded', () => {
+        if (!window.SiteLoader || SiteLoader.finished || window.innerWidth < 900) return;
+        SiteLoader.track(new Promise(resolve => {
+            try {
+                if (!ui) buildUI();
+                if (!three) three = buildThree();
+                three.prewarm().then(resolve, err => { console.warn(err); resolve(); });
+            } catch (err) { console.warn(err); resolve(); }
+        }), 3);
+    });
 
     // Toutes les ouvertures de projet (grille, système solaire…) passent par ici
     window.ProjectViewer = {

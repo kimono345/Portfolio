@@ -90,6 +90,9 @@
     // l'accueil. Un clic, une touche ou la molette accélèrent la fin.
     let opening = null;
     const root = document.documentElement;
+    // tout attend la fin de l'écran de chargement (loader.js)
+    const loading = !!window.SiteLoader && !SiteLoader.finished;
+    const afterLoad = fn => (loading ? SiteLoader.done.then(fn) : fn());
     if (root.classList.contains('intro') && !PRO()) {
         try { sessionStorage.setItem('portfolio-intro', '1'); } catch (e) {}
         const EN = root.lang === 'en';
@@ -107,6 +110,7 @@
         window.__introZ = cam.z; window.__introSnap = true;
         const setZ = () => { window.__introZ = cam.z; };
         opening = gsap.timeline({
+            paused: loading,
             onComplete: () => { ov.remove(); window.__introZ = 0; if (lenis) lenis.start(); },
         });
         opening
@@ -132,7 +136,10 @@
             // l'en-tête du site attend la fin du saut
             .fromTo('#navbar', { opacity: 0 }, { opacity: 1, duration: 1, ease: 'power2.out', clearProps: 'opacity', immediateRender: true }, 4.6);
         const skip = () => { opening.timeScale(5); };
-        ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(ev => window.addEventListener(ev, skip, { once: true, passive: true }));
+        afterLoad(() => {
+            opening.play();
+            ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(ev => window.addEventListener(ev, skip, { once: true, passive: true }));
+        });
     } else {
         root.classList.remove('intro');
     }
@@ -143,10 +150,12 @@
         const [h1, intro, ctas, socials] = hero.children;
         const words = h1 ? splitWords(h1) : [];
         if (PRO()) {
-            gsap.from(hero.children, { y: 18, opacity: 0, transition: 'none', stagger: 0.1, delay: 0.1, ...SOFT, clearProps: 'transform,opacity,transition' });
+            const tw = gsap.from(hero.children, { y: 18, opacity: 0, transition: 'none', stagger: 0.1, delay: 0.1, ...SOFT, clearProps: 'transform,opacity,transition', paused: loading });
+            afterLoad(() => tw.play());
         } else {
             // après l'ouverture cinématique, l'accueil apparaît pendant que la caméra freine
-            const tl = gsap.timeline({ delay: opening ? 0 : 0.15, paused: !!opening, defaults: { ease: EASE } });
+            const tl = gsap.timeline({ delay: opening ? 0 : 0.15, paused: !!opening || loading, defaults: { ease: EASE } });
+            if (!opening) afterLoad(() => tl.play());
             if (opening) opening.call(() => tl.play(), null, 4.5);
             tl.from(words, { yPercent: 115, rotate: 6, duration: 1.3, stagger: 0.07 }, 0.1)
               .from(intro, { y: 30, opacity: 0, filter: 'blur(8px)', duration: 1.2, clearProps: 'filter' }, 0.6)

@@ -432,6 +432,7 @@ function initSolarSystem() {
     // Dimensionnement
     function resize() {
         const w = wrap.clientWidth, h = wrap.clientHeight;
+        if (!w || !h) return; // vue Univers encore masquée (système préparé au chargement)
         renderer.setSize(w, h, false);
         camera.aspect = w / h;
         camera.updateProjectionMatrix();
@@ -471,10 +472,15 @@ function initSolarSystem() {
         planets.forEach(pl => pl.orbitLine.material.color.copy(MODE_COLORS.orbit[0]).lerp(MODE_COLORS.orbit[1], mix));
     }
 
+    // shaders compilés en arrière-plan (pendant l'écran de chargement si le système est créé au démarrage)
+    let warm = false;
+    const warming = precompileScene(renderer, scene, camera).then(() => { warm = true; });
+    if (window.SiteLoader) SiteLoader.track(warming, 3);
+
     function loop() {
         requestAnimationFrame(loop);
         const dt = Math.min(clock.getDelta(), 0.05);
-        if (!visible || hold) return;
+        if (!visible || hold || !warm) return;
         const t = clock.elapsedTime;
         applyMode(dt);
 
