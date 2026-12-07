@@ -16,7 +16,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&family=Space+Mono:wght@700&family=Cinzel:wght@700&family=Press+Start+2P&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=291">
+    <link rel="stylesheet" href="style.css?v=293">
 </head>
 <body>
 
@@ -194,6 +194,11 @@
                     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
                     <input type="search" id="filtre-nom" placeholder="Rechercher un jeu…" aria-label="Rechercher un jeu" data-i18n-attr="placeholder,aria-label">
                 </label>
+                <!-- Téléphone : genre, tri et options repliés derrière ce bouton (la recherche reste visible) -->
+                <button type="button" class="btn-filtres" aria-expanded="false">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
+                    <span data-i18n>Filtres</span><b class="btn-filtres-compte" hidden></b>
+                </button>
                 <select id="filtre-genre" aria-label="Filtrer par genre ou thème" data-i18n-attr="aria-label"></select>
                 <select id="tri" aria-label="Trier" data-i18n-attr="aria-label">
                     <option value="rarete" data-i18n>Tri : rareté</option>
@@ -237,6 +242,16 @@
                 <div class="marche-offres" id="marche-offres"></div>
             </section>
 
+            <!-- Bac à soldes : un gros lot de Communes pour pas cher (texte et prix posés par afficherBacSoldes) -->
+            <section class="bac-soldes" aria-labelledby="titre-bac">
+                <div class="bac-pile" aria-hidden="true"><span></span><span></span><span></span></div>
+                <div class="bac-texte">
+                    <h2 id="titre-bac" data-i18n>Bac à soldes</h2>
+                    <p id="bac-detail"></p>
+                </div>
+                <button class="btn btn-or btn-grand" id="btn-bac-soldes" type="button"></button>
+            </section>
+
             <div class="puces-raretes filtre-puces" id="catalogue-raretes" role="group" aria-label="Filtrer par rareté" data-i18n-attr="aria-label"></div>
 
             <div class="filtres">
@@ -244,6 +259,10 @@
                     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
                     <input type="search" id="catalogue-nom" placeholder="Rechercher parmi tous les jeux…" aria-label="Rechercher un jeu dans le catalogue" data-i18n-attr="placeholder,aria-label">
                 </label>
+                <button type="button" class="btn-filtres" aria-expanded="false">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
+                    <span data-i18n>Filtres</span><b class="btn-filtres-compte" hidden></b>
+                </button>
                 <select id="catalogue-genre" aria-label="Filtrer par genre ou thème" data-i18n-attr="aria-label">
                     <option value="" data-i18n>Tous les genres</option>
                 </select>
@@ -451,7 +470,7 @@
 
     <div class="toasts" id="toasts" aria-live="polite"></div>
 
-    <script src="i18n.js?v=211"></script>
-    <script src="script.js?v=325"></script>
+    <script src="i18n.js?v=213"></script>
+    <script src="script.js?v=327"></script>
 </body>
 </html>

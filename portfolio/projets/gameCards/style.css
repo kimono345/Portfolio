@@ -3037,6 +3037,8 @@ main {
     outline: none;
 }
 .recherche:focus-within { border-color: var(--accent); }
+/* Bouton « Filtres » : seulement sur téléphone (voir le bloc max-width: 760px) */
+.btn-filtres { display: none; }
 /* Menus déroulants (filtres, réglages) : sans la flèche du système, chevron dessiné, contour qui s'allume */
 .filtres select, .reglage select {
     -webkit-appearance: none;
@@ -3245,6 +3247,39 @@ main {
 .offre-marche .btn { justify-content: center; flex-wrap: wrap; gap: 0.3rem; padding-inline: 0.5rem; }
 .offre-marche s { opacity: 0.6; font-weight: 400; }
 .offre-etat { text-align: center; color: var(--texte-doux); font-size: 0.85rem; padding: 0.55rem 0; }
+
+/* Bac à soldes : bandeau sous le Marché du jour, une petite pile de cartes en vrac à gauche */
+.bac-soldes {
+    display: flex;
+    align-items: center;
+    gap: 1.2rem;
+    margin: 0 0 1.8rem;
+    padding: 1rem 1.3rem;
+    border-radius: 20px;
+    border: 1px dashed color-mix(in srgb, var(--commune) 45%, var(--bord));
+    background: var(--fond-2);
+}
+.bac-texte { flex: 1; min-width: 0; }
+.bac-texte h2 { margin: 0 0 0.2rem; font-size: 1.15rem; }
+.bac-texte p { margin: 0; color: var(--texte-doux); font-size: 0.9rem; }
+.bac-texte b { color: var(--texte); }
+.bac-soldes .btn { flex-shrink: 0; gap: 0.3rem; }
+.bac-pile { position: relative; flex-shrink: 0; width: 54px; height: 62px; }
+.bac-pile span {
+    position: absolute;
+    inset: 4px 10px;
+    border-radius: 6px;
+    border: 2px solid var(--commune);
+    background: linear-gradient(160deg, var(--fond-4), var(--fond-3));
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+}
+.bac-pile span:nth-child(1) { rotate: -14deg; translate: -6px 2px; }
+.bac-pile span:nth-child(2) { rotate: 9deg; translate: 6px 0; }
+.bac-pile span:nth-child(3) { rotate: -2deg; }
+@media (max-width: 560px) {
+    .bac-soldes { flex-wrap: wrap; padding: 1rem 0.9rem; gap: 0.8rem 1rem; }
+    .bac-soldes .btn { flex: 1 1 100%; justify-content: center; }
+}
 @media (max-width: 560px) {
     .marche { padding: 1rem 0.8rem 1.1rem; }
     .marche-offres { gap: 0.5rem; }
@@ -4435,8 +4470,42 @@ div.reglage { cursor: default; }
     .ouverture.multiple .ouverture-actions .btn { flex: 1 1 auto; padding: 0.55rem 0.7rem; font-size: 0.85rem; }
 
     .grille { grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 1rem 0.8rem; }
-    .filtres .recherche { flex-basis: 100%; min-height: 44px; }
-    .filtres select { flex: 1 1 0; min-width: 0; }
+    /* Recherche + bouton « Filtres » sur la première ligne ; genre et tri, puis les options, n'apparaissent
+       qu'une fois le bouton ouvert : les cartes restent visibles dès l'arrivée sur l'écran */
+    .filtres .recherche { flex: 1 1 0; min-width: 0; min-height: 44px; }
+    .filtres .recherche input { width: 0; } /* sinon sa largeur par défaut repousse le bouton à la ligne */
+    .filtres::after { content: ''; flex-basis: 100%; order: 1; } /* retour à la ligne après le bouton */
+    /* deux moitiés égales (largeur imposée : un select « base-select » s'élargirait sinon selon son texte) */
+    .filtres select { flex: 0 0 calc(50% - 0.3rem); width: calc(50% - 0.3rem); min-width: 0; order: 2; }
+    .filtres-options { order: 3; }
+    .filtres:not(.ouverts)::after,
+    .filtres:not(.ouverts) > :not(.recherche, .btn-filtres) { display: none; }
+    .btn-filtres {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        min-height: 44px;
+        padding: 0 0.85rem;
+        border-radius: 10px;
+        background: var(--fond-3);
+        border: 1px solid var(--bord);
+        color: var(--texte);
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+    }
+    .btn-filtres svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+    .btn-filtres[aria-expanded="true"] { border-color: var(--neon-1); color: var(--neon-1); }
+    .btn-filtres-compte {
+        min-width: 1.35em;
+        padding: 0 0.35em;
+        border-radius: 999px;
+        background: var(--accent);
+        color: var(--fond);
+        font-size: 0.75rem;
+        line-height: 1.35em;
+        text-align: center;
+    }
     /* Les deux boutons de doublons côte à côte, sur leur propre ligne */
     /* Options en trois lignes nettes : « Afficher seulement », puis les puces, puis les deux boutons de doublons côte à côte */
     .filtres-options .filtres-label { flex-basis: 100%; }

@@ -1139,19 +1139,23 @@ function piocher(index, exclus = new Set()) {
 // Si toute la rareté est déjà possédée, n'importe quelle carte de la rareté.
 function piocherNouvelle(index, exclus = new Set()) {
     if (estHauteRarete(RARETES[index].id) && Math.random() < CHANCE_DOUBLON) return piocher(index, exclus);
-    const bac = jeuxParRarete[RARETES[index].id];
+    return piocherNouvelleDans(jeuxParRarete[RARETES[index].id], exclus) ?? piocher(index, exclus);
+}
+
+// Un jeu pas encore possédé (ni déjà dans `exclus`) parmi `bac`, ou null s'ils le sont tous
+function piocherNouvelleDans(bac, exclus) {
     const estNouvelle = j => !etat.collection[j.id] && !exclus.has(j.id);
-    // Quelques essais au hasard d'abord (rapide quand la rareté est loin d'être complète), puis la liste des manquantes
-    for (let essai = 0; essai < 30; essai++) {
-        const jeu = auHasard(bac);
-        if (estNouvelle(jeu)) {
-            exclus.add(jeu.id);
-            return creerCarte(jeu);
-        }
+    // Quelques essais au hasard d'abord (rapide quand le bac est loin d'être complet), puis la liste des manquantes
+    let jeu = null;
+    for (let essai = 0; essai < 30 && !jeu; essai++) {
+        const essaye = auHasard(bac);
+        if (essaye && estNouvelle(essaye)) jeu = essaye;
     }
-    const nouvelles = bac.filter(estNouvelle);
-    if (!nouvelles.length) return piocher(index, exclus);
-    const jeu = auHasard(nouvelles);
+    if (!jeu) {
+        const nouvelles = bac.filter(estNouvelle);
+        if (!nouvelles.length) return null;
+        jeu = auHasard(nouvelles);
+    }
     exclus.add(jeu.id);
     return creerCarte(jeu);
 }
@@ -1787,8 +1791,13 @@ function afficherRecapitulatif(tirage, nombreBoosters) {
     } else {
         $('#tirage').innerHTML = tirage.map(visible).join('');
     }
+    preparerCartesTirage(nombreBoosters > 1 ? 20 : 90);
+}
+
+// Cartes du récapitulatif : apparition en cascade (`pas` ms entre deux cartes), et chacune ouvre sa fiche
+function preparerCartesTirage(pas) {
     $('#tirage').querySelectorAll('.flip').forEach((flip, i) => {
-        flip.style.animationDelay = `${Math.min(i * (nombreBoosters > 1 ? 20 : 90), 600)}ms`;
+        flip.style.animationDelay = `${Math.min(i * pas, 600)}ms`;
         flip.tabIndex = 0;
         flip.setAttribute('role', 'button');
         flip.setAttribute('aria-label', t('Voir le détail de la carte'));
@@ -2128,6 +2137,7 @@ function afficherCatalogue() {
         return;
     }
     afficherMarche();
+    afficherBacSoldes();
     $('#catalogue-raretes').innerHTML = pucesRaretesHTML({ actif: filtreRareteCatalogue, totaux: true });
 
     const selGenre = $('#catalogue-genre');
@@ -2240,6 +2250,63 @@ async function acheterMarche(id) {
     toast(t('{nom} rejoint ta collection !', { nom: offre.nom }), 'gain');
     verifierSucces();
     afficherCatalogue();
+}
+
+// ---------- Bac à soldes (Catalogue) ----------
+
+// Un gros lot de Communes pour pas cher, piochées parmi les plus connues de la rareté (celles qui ont le plus d'avis),
+// seulement des cartes pas encore possédées. 2,5 pièces la carte : plus que la revente d'une Commune (2),
+// on ne gagne donc rien à acheter pour revendre. Chaque carte garde sa petite chance d'être holo (ou EX).
+// Le bac ne compte pas comme un booster : ni quêtes, ni compteur de malchance, ni succès d'ouverture de boosters.
+const BAC_SOLDES = { prix: 50, cartes: 20, jeuxConnus: 5000 };
+const INDEX_COMMUNE = indexRarete('commune');
+let communesConnues = null; // calculé à la première ouverture (les jeux doivent être chargés)
+
+function piocherSoldes(exclus) {
+    communesConnues ??= [...jeuxParRarete.commune].sort((a, b) => b.avis - a.avis).slice(0, BAC_SOLDES.jeuxConnus);
+    // Toutes les Communes connues déjà possédées : n'importe quelle Commune manquante
+    return piocherNouvelleDans(communesConnues, exclus) ?? piocherNouvelle(INDEX_COMMUNE, exclus);
+}
+
+function afficherBacSoldes() {
+    $('#bac-detail').innerHTML = t('<b>{n} Communes</b> de jeux connus, que tu n’as pas encore. Ne compte pas pour les quêtes.',
+        { n: BAC_SOLDES.cartes });
+    const bouton = $('#btn-bac-soldes');
+    bouton.innerHTML = `${t('Fouiller le bac')} · ${nombre(BAC_SOLDES.prix)} ${PIECE}`;
+    bouton.disabled = etat.pieces < BAC_SOLDES.prix;
+}
+
+async function ouvrirBacSoldes() {
+    if (ouvertureEnCours || !donneesPretes()) return;
+    if (etat.pieces < BAC_SOLDES.prix) {
+        return toast(t('Il te manque {n} pièces. Revends des doublons ou gagne un duel !', { n: nombre(BAC_SOLDES.prix - etat.pieces) }));
+    }
+    ouvertureEnCours = true;
+    etat.pieces -= BAC_SOLDES.prix;
+    const exclus = new Set();
+    const tirage = Array.from({ length: BAC_SOLDES.cartes }, () => variante(piocherSoldes(exclus), CHANCE_HOLO, 0));
+    for (const tiree of tirage) tiree.nouvelle = ajouterACollection(tiree.carte, tiree.holo, tiree.fullArt, tiree.ex);
+    sauvegarder();
+    majEntete();
+
+    // L'ouverture se passe sur l'écran d'accueil ; « Retour » ramène au Catalogue
+    retourApresOuverture = '#catalogue';
+    location.hash = '#accueil';
+    afficherEcran('accueil');
+    debutOuverture(true);
+    await attendre(100); // le changement d'écran (hashchange) passe pendant l'ouverture, sans la refermer
+    $('#btn-passer').hidden = true;
+    $('#ouverture-aide').hidden = true;
+
+    // Pas de paquet à déchirer : les 20 cartes se retournent d'un coup, holos et EX en tête, puis les plus connues
+    tirage.sort((a, b) => Number(b.holo || b.ex) - Number(a.holo || a.ex) || b.carte.popularite - a.carte.popularite);
+    $('#tirage').innerHTML = `
+        <h2 class="tirage-titre">${t('Bac à soldes')} <span>${tn(tirage.length, '{n} Commune', '{n} Communes')}</span></h2>
+        <div class="tirage-grille tirage-reste">${tirage.map(tiree => flipHTML(tiree.carte, { ...tiree, retournee: true })).join('')}</div>`;
+    preparerCartesTirage(30);
+    jouerSon('ouverture');
+    ouvertureEnCours = false;
+    finTirage(tirage, 0);
 }
 
 // ---------- Codes cadeaux ----------
@@ -2689,8 +2756,7 @@ function progresserQuetes(evenement, n = 1) {
         change = true;
         if (!queteTerminee(q)) continue;
         etat.stats.quetes++;
-        toast(t('Quête terminée : {quete} ! Récupère ta récompense sur l’accueil', { quete: quete.texte }), 'gain');
-        jouerSon('succes');
+        annoncer('quetes', quete.texte);
     }
     if (!change) return;
     if (liste.every(queteTerminee) && !etat.quetes.compteeJour) {
@@ -2783,14 +2849,37 @@ function verifierSucces() {
     if (!nouveaux.length) return;
     for (const s of nouveaux) etat.succes[s.id] = Date.now();
     sauvegarder();
-    jouerSon('succes');
-    if (nouveaux.length > 3) {
-        toast(t('{n} succès débloqués ! Récupère tes récompenses dans le Profil', { n: nouveaux.length }), 'gain');
-    } else {
-        for (const s of nouveaux) toast(t('Succès « {nom} » débloqué ! Récupère ta récompense dans le Profil', { nom: s.nom }), 'gain');
-    }
+    for (const s of nouveaux) annoncer('succes', s.nom);
     majBadgeSucces();
     if (!$('#ecran-profil').hidden) afficherProfil();
+}
+
+// Succès débloqués et quêtes terminées au même moment (fin d'une ouverture ×10, d'un duel…) : une seule notification
+// et un seul son, au lieu d'une pile de messages
+const annonces = { succes: [], quetes: [], minuteur: 0 };
+function annoncer(type, nom) {
+    annonces[type].push(nom);
+    clearTimeout(annonces.minuteur);
+    annonces.minuteur = setTimeout(publierAnnonces, 80);
+}
+function publierAnnonces() {
+    const { succes, quetes } = annonces;
+    annonces.succes = [];
+    annonces.quetes = [];
+    jouerSon('succes');
+    if (succes.length + quetes.length === 1) {
+        return toast(succes.length
+            ? t('Succès « {nom} » débloqué ! Récupère ta récompense dans le Profil', { nom: succes[0] })
+            : t('Quête terminée : {quete} ! Récupère ta récompense sur l’accueil', { quete: quetes[0] }), 'gain');
+    }
+    const parties = [];
+    if (succes.length === 1) parties.push(t('Succès « {nom} » débloqué', { nom: succes[0] }));
+    else if (succes.length) parties.push(t('{n} succès débloqués', { n: succes.length }));
+    if (quetes.length === 1) parties.push(t('Quête terminée : {quete}', { quete: quetes[0] }));
+    else if (quetes.length) parties.push(tn(quetes.length, '{n} quête terminée', '{n} quêtes terminées'));
+    const ou = succes.length && quetes.length ? t('dans le Profil et sur l’accueil')
+        : succes.length ? t('dans le Profil') : t('sur l’accueil');
+    toast(`${parties.join(' · ')}. ${t('Récompenses à récupérer {ou}', { ou })}`, 'gain');
 }
 
 const succesARecuperer = () => SUCCES.filter(s => etat.succes[s.id] && !etat.succesRecuperes[s.id]);
@@ -4315,9 +4404,27 @@ function init() {
     });
     for (const id of ['#catalogue-genre', '#catalogue-tri', '#catalogue-manquantes']) $(id).addEventListener('change', filtrerCatalogue);
     $('#catalogue-nom').addEventListener('input', differer(filtrerCatalogue));
+    $('#btn-bac-soldes').addEventListener('click', ouvrirBacSoldes);
     $('#btn-catalogue-plus').addEventListener('click', () => {
         limiteCatalogue += CARTES_PAR_PAGE;
         afficherCatalogue();
+    });
+
+    // Téléphone : genre, tri et options repliés derrière le bouton « Filtres » (Collection et Catalogue) ;
+    // le bouton montre combien de filtres sont actifs, pour ne pas oublier qu'une partie des cartes est masquée
+    document.querySelectorAll('.filtres').forEach(bloc => {
+        const bouton = bloc.querySelector('.btn-filtres');
+        if (!bouton) return;
+        const compte = bouton.querySelector('.btn-filtres-compte');
+        const majCompte = () => {
+            const n = [...bloc.querySelectorAll('select[id$="genre"]')].filter(s => s.value).length
+                + bloc.querySelectorAll('input[type="checkbox"]:checked').length;
+            compte.textContent = n;
+            compte.hidden = !n;
+        };
+        bouton.addEventListener('click', () => bouton.setAttribute('aria-expanded', String(bloc.classList.toggle('ouverts'))));
+        bloc.addEventListener('change', majCompte);
+        majCompte();
     });
 
     // Clics partagés : ouvrir une fiche, acheter une carte, vendre un exemplaire
