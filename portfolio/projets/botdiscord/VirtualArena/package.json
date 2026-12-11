@@ -1,0 +1,16 @@
+{
+  "name": "virtualarena",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node --env-file=.env src/index.js",
+    "dev": "node --watch --env-file=.env src/index.js",
+    "deploy": "node --env-file=.env src/deploy-commands.js",
+    "simuler": "node scripts/simuler.js"
+  },
+  "dependencies": {
+    "discord.js": "^14.28.1"
+  }
+}
