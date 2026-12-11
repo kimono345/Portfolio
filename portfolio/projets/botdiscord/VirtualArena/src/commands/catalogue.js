@@ -16,9 +16,9 @@ const PAGES = {
   comps1: { titre: `✨ Compétences · 1/2`, label: 'Compétences 1', intro: 'Tu en choisis 2. Elles coûtent du Mana (ou des PV).', items: COMPETENCES.slice(0, moitie) },
   comps2: { titre: `✨ Compétences · 2/2`, label: 'Compétences 2', intro: 'Tu en choisis 2. Elles coûtent du Mana (ou des PV).', items: COMPETENCES.slice(moitie) },
   talents: { titre: '🌟 Talents passifs', label: 'Talents', intro: 'Tu en choisis 1. Toujours actif.', items: TALENTS },
-  ultimes: { titre: '⚡ Ultimes', label: 'Ultimes', intro: 'Tu en choisis 1. Une seule fois par duel, quand ta jauge est pleine. Elle monte de 4 par tour et avec les dégâts infligés et subis. ⚡ rapide (jauge de 70 : prêt vers le tour 8) · 🔸 normal (100 : vers le tour 12) · 🔶 lent (130 : vers le tour 15).', items: ULTIMES },
+  ultimes: { titre: '⚡ Ultimes', label: 'Ultimes', intro: 'Tu en choisis 1. Tu le lances à chaque fois que ta jauge est pleine, puis elle repart de zéro. Elle monte de 17 par tour : ⚡ rapide (jauge de 70) tous les 5 tours · 🔸 normal (100) tous les 6 tours · 🔶 lent (130) tous les 8 tours. Les ultimes défensifs (Prière, Rage indomptable, Volonté du colosse) se rechargent 35 % moins vite.', items: ULTIMES },
   objets: { titre: '🛒 Objets', label: 'Objets',
-    intro: 'Pendant un duel, chacun choisit dans la liste : tour 1 objet de départ · tour 4 gros objet · tour 7 bottes · tour 10 2e gros objet.', items: OBJETS },
+    intro: 'Pendant un duel, chacun choisit dans la liste : tour 1 objet de départ · tour 5 gros objet · tour 7 bottes · tour 10 2e gros objet.', items: OBJETS },
   boosts: { titre: '🎁 Boosts de combat', label: 'Boosts',
     intro: `Après les objets, aux tours ${Object.entries(REGLES.calendrier).filter(([, e]) => e === 'boost').map(([t]) => t).join(', ')} : chacun choisit 1 boost parmi 3 tirés au hasard. 1 relance par duel.`, items: BOOSTS },
 };

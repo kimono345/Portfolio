@@ -1,3 +1,5 @@
+import { ic } from './icones.js';
+
 // Toutes les valeurs d'équilibrage du jeu sont ici : modifie librement.
 
 export const COOLDOWN_MS = 3000;
@@ -106,6 +108,17 @@ export const PRESTIGE = {
   bonus: 0.25,        // +25 % sur les ventes et les ouvriers par niveau de prestige
 };
 export const bonusPrestige = (p) => 1 + PRESTIGE.bonus * p;
+
+// Icônes en pixel art (emojis de l'application). `uni` garde l'emoji normal pour les textes simples (choix des commandes).
+['rar_commun', 'rar_peu_commun', 'rar_rare', 'rar_epique', 'rar_legendaire', 'rar_mythique'].forEach((id, i) => { RARETES[i].emoji = ic(id, RARETES[i].emoji); });
+const ID_COUCHES = ['c_surface', 'c_grottes', 'c_mine', 'c_magma', 'c_noyau'];
+COUCHES.forEach((c, i) => {
+  c.uni = c.emoji; c.emoji = ic(ID_COUCHES[i], c.emoji);
+  for (const m of c.minerais) m[2] = ic(m[0], m[2]);
+});
+['p_bois', 'p_pierre', 'p_fer', 'p_acier', 'p_titane', 'p_plasma'].forEach((id, i) => { PIOCHES[i].emoji = ic(id, PIOCHES[i].emoji); });
+['s_toile', 's_cuir', 's_renforce', 's_wagonnet', 's_grand_wagonnet', 's_monte_charge'].forEach((id, i) => { SACS[i].emoji = ic(id, SACS[i].emoji); });
+for (const r of RECETTES) r.emoji = ic(r.id, r.emoji);
 
 // Index de tous les minerais par identifiant
 export const MINERAIS = new Map();

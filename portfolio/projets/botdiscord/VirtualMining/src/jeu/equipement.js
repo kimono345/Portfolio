@@ -1,6 +1,8 @@
 // Talismans, panoplies, gemmes, amélioration et voies (talents).
 // Chaque effet modifie l'objet "st" (statistiques du joueur), voir stats.js.
 
+import { ic } from './icones.js';
+
 const pct = (x) => `${Math.round(x * 100)} %`;
 
 // ─── Qualité d'un talisman (tirée au hasard à la forge) ─────────────────────
@@ -170,3 +172,14 @@ export const VOIES = {
     ultime: { nom: 'Empire', emoji: '🏰', effet: 'La caisse se remplit jusqu\'à 48 h', appliquer: (st) => { st.caisseMax = Math.max(st.caisseMax ?? 0, 48); } },
   },
 };
+
+// Icônes en pixel art (emojis de l'application), avec l'emoji normal en secours.
+['rar_commun', 'rar_rare', 'rar_epique', 'rar_legendaire'].forEach((id, i) => { QUALITES[i].emoji = ic(id, QUALITES[i].emoji); });
+for (const [id, p] of Object.entries(PANOPLIES)) p.emoji = ic(`pan_${id}`, p.emoji);
+for (const t of TALISMANS) t.emoji = ic(`t_${t.id}`, t.emoji);
+const ULTIMES = { colosse: 'coup_sismique', eclair: 'second_souffle', magnat: 'empire' };
+for (const [id, v] of Object.entries(VOIES)) {
+  v.emoji = ic(`v_${id}`, v.emoji);
+  for (const t of v.talents) t.emoji = ic(t.id, t.emoji);
+  v.ultime.emoji = ic(ULTIMES[id], v.ultime.emoji);
+}

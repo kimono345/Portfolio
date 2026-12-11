@@ -1,10 +1,11 @@
+import { PIECE } from '../jeu/icones.js';
 import { SlashCommandBuilder } from 'discord.js';
 import { classement } from '../db.js';
 import { niveau } from '../jeu/donnees.js';
 import { carte, SEP, sub, abr } from '../jeu/ui.js';
 
 const TYPES = {
-  argent: { titre: '🪙 Les plus riches', valeur: (j) => `${abr(j.argent)} 🪙` },
+  argent: { titre: `${PIECE} Les plus riches`, valeur: (j) => `${abr(j.argent)} ${PIECE}` },
   xp: { titre: '⭐ Les plus expérimentés', valeur: (j) => `niveau ${niveau(j.xp)}` },
   mines: { titre: '🪨 Les plus gros extracteurs', valeur: (j) => `${abr(j.mines)} minerais` },
   prestige: { titre: '🌟 Les légendes de la mine', valeur: (j) => `prestige ${j.prestige}` },

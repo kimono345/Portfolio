@@ -132,3 +132,25 @@ export function caler(t, w) {
 /** Couleur d'une barre de PV selon ce qu'il reste : vert, jaune, rouge. */
 export const teintePV = (pv, max) => (pv > max / 2 ? '1;32' : pv > max / 4 ? '1;33' : '1;31');
 export const barreTeinte = (v, max, code, n = 10) => `${ESC}${code}m${barre(v, max, n)}${ESC}0m`;
+
+/**
+ * Barre fine en trait (━ plein, ╸ demi, ─ vide), précise à la demi-case. Dans l'ordre : la valeur (couleur `code`),
+ * le bouclier en blanc, puis ce qui vient d'être perdu ce tour en rouge. Si PV + bouclier dépassent le max,
+ * la barre est mise à l'échelle pour tout montrer.
+ */
+export function barreFine(v, max, code, { n = 20, perdu = 0, bouclier = 0 } = {}) {
+  const total = n * 2;
+  const echelle = Math.max(max, v + bouclier);
+  const niveau = (x) => (echelle > 0 ? Math.max(0, Math.min(total, Math.round((x / echelle) * total))) : 0);
+  const p = v > 0 ? Math.max(1, niveau(v)) : 0;
+  const b = bouclier > 0 ? Math.max(1, niveau(v + bouclier) - p) : 0;
+  const r = perdu > 0 ? Math.max(1, niveau(v + bouclier + perdu) - p - b) : 0;
+  const moities = [...Array(p).fill(code), ...Array(b).fill('1;37'), ...Array(r).fill('0;31')].slice(0, total);
+  let out = '', avant = null;
+  for (let k = 0; k < n; k++) {
+    const g = moities[2 * k], d = moities[2 * k + 1], c = g ?? '0;30';
+    if (c !== avant) { out += `${ESC}${c}m`; avant = c; } // on ne change de couleur que si besoin
+    out += !g ? '─' : d ? '━' : '╸';
+  }
+  return `${out}${ESC}0m`;
+}

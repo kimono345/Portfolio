@@ -1,3 +1,4 @@
+import { PIECE } from '../jeu/icones.js';
 import { SlashCommandBuilder, ButtonBuilder, ButtonStyle, StringSelectMenuBuilder } from 'discord.js';
 import { charger, stats } from '../jeu/moteur.js';
 import { verrou } from '../jeu/deblocage.js';
@@ -69,7 +70,7 @@ export function vue(user, { note, selection } = {}) {
         ? sub(`💎 Gemmes ${choisi.gemmes.length}/${q.gemmes} : ${choisi.gemmes.map((g) => `${MINERAIS.get(g).emoji} ${GEMMES[g].texte}`).join(' · ') || 'aucune'}`)
         : sub('💎 Pas d\'emplacement de gemme (qualité Commun)'),
       sub(cout
-        ? `⬆️ Vers +${choisi.niveau + 1} : ${abr(cout.prix)} 🪙 + ${cout.qte} ${mCout.emoji} ${mCout.nom} · réussite ${Math.round(cout.chance * 100)} %`
+        ? `⬆️ Vers +${choisi.niveau + 1} : ${abr(cout.prix)} ${PIECE} + ${cout.qte} ${mCout.emoji} ${mCout.nom} · réussite ${Math.round(cout.chance * 100)} %`
         : '⬆️ Niveau maximum atteint'),
       rangee(
         choisi.equipe
@@ -119,7 +120,7 @@ export async function bouton(interaction, [action, proprietaire, tid]) {
       res = ameliorer(user, tid);
       note = res.talisman && (res.reussi ? `⬆️ **Réussi !** Passage à **+${res.talisman.niveau}**` : '💥 **Échec…** Matériaux perdus, le talisman n\'a rien.');
       break;
-    case 'fondre': res = fondre(user, tid); note = res.talisman && `🔥 Fondu · +${abr(res.gain)} 🪙`; break;
+    case 'fondre': res = fondre(user, tid); note = res.talisman && `🔥 Fondu · +${abr(res.gain)} ${PIECE}`; break;
     case 'gemme': {
       const [type, valeur] = interaction.values[0].split(':');
       if (type === 's') { res = sertir(user, tid, valeur); note = res.gemme && `💎 ${res.gemme.emoji} ${res.gemme.nom} serti`; }

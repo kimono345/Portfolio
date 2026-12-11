@@ -122,6 +122,13 @@ export const ajouterTalisman = (id, type, rarete) => Number(q.ajouterTalisman.ru
 export const majTalisman = (t) => q.majTalisman.run({ id: t.id, niveau: t.niveau, gemmes: t.gemmes, equipe: t.equipe });
 export const supprimerTalisman = (tid) => q.supprimerTalisman.run(tid);
 
+// Efface toute la progression d'un joueur (il repart de zéro à sa prochaine commande)
+const effacer = ['joueurs WHERE id', 'minerais WHERE joueur', 'talismans WHERE joueur', 'boosts WHERE joueur']
+  .map((t) => db.prepare(`DELETE FROM ${t} = ?`));
+export function reinitialiser(id) {
+  transaction(() => { for (const q of effacer) q.run(id); });
+}
+
 // Exécute plusieurs écritures d'un coup (tout ou rien)
 export function transaction(fn) {
   db.exec('BEGIN');

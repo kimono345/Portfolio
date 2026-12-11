@@ -1,3 +1,4 @@
+import { PIECE } from '../jeu/icones.js';
 import { SlashCommandBuilder, ButtonBuilder, ButtonStyle } from 'discord.js';
 import {
   miner, resoudreEvenement, evenementEnCours, sac, capacite, prixVente, vendreTout, collecter,
@@ -51,7 +52,7 @@ export function tableau(user, j, { titre = '⛏️ Prêt à miner', lignes = [],
   let objectif;
   if (!suivante) objectif = peutPrestige(j) ? '🌟 **Prestige disponible !** · `/prestige`' : '🏆 Meilleure pioche atteinte';
   else if (j.argent >= suivante.prix) objectif = `🎯 **${suivante.nom}** · ✅ disponible à la boutique !`;
-  else objectif = `🎯 **${suivante.nom}** · ${barre(total / suivante.prix)} ${abr(total)} / ${abr(suivante.prix)} 🪙`;
+  else objectif = `🎯 **${suivante.nom}** · ${barre(total / suivante.prix)} ${abr(total)} / ${abr(suivante.prix)} ${PIECE}`;
 
   const boosts = boostsActifs(id);
   const voie = VOIES[j.voie];
@@ -59,27 +60,27 @@ export function tableau(user, j, { titre = '⛏️ Prêt à miner', lignes = [],
   return carte(couleur ?? couche.couleur, [
     [`### ${titre}`, ...lignes, ...debloques.map((d) => `🔓 **Nouveau : ${d.nom}** · dans le menu en bas`)].join('\n'),
     SEP,
-    `### 🪙 ${abr(j.argent)}`,
+    `### ${PIECE} ${abr(j.argent)}`,
     boosts.length && sub(`🧪 ${boosts.map((b) => `${b.emoji} ${b.effet} (${b.charges})`).join(' · ')}`),
     voyage
-      ? `🛗 **Remontée en cours…** arrivée <t:${Math.ceil(j.voyage_fin / 1000)}:R> · **+${abr(j.voyage_gain)} 🪙**`
+      ? `🛗 **Remontée en cours…** arrivée <t:${Math.ceil(j.voyage_fin / 1000)}:R> · **+${abr(j.voyage_gain)} ${PIECE}**`
       : section(
         `🎒 **Sac** ${barre(nbSac / cap)} **${nbSac} / ${cap}**${plein ? ' · **plein !**' : ''}\n${sub(plein && !valeurSac
           ? 'Rempli de minerais gardés 🔒 · libère de la place dans 🎒 Inventaire'
-          : [`Valeur : ${abr(valeurSac)} 🪙`, nbGardes && `🔒 ${nbGardes} gardé${nbGardes > 1 ? 's' : ''}`, `remontée ${dureeRemontee(j)} s`].filter(Boolean).join(' · '))}`,
+          : [`Valeur : ${abr(valeurSac)} ${PIECE}`, nbGardes && `🔒 ${nbGardes} gardé${nbGardes > 1 ? 's' : ''}`, `remontée ${dureeRemontee(j)} s`].filter(Boolean).join(' · '))}`,
         // Bouton seulement s'il y a quelque chose à vendre ; sac plein : il passe en bas à la place de « Miner »
         !plein && valeurSac > 0 && new ButtonBuilder().setCustomId(`miner:remonter:${id}`).setLabel('Remonter vendre').setEmoji('🛗')
           .setStyle(ButtonStyle.Secondary),
       ),
     aCaisse && section(
-      `👷 **Caisse** ${abr(enCaisse)} 🪙${caissePleine(j) ? ' · **pleine !**' : ''}\n${sub(`${j.ouvriers} ouvrier(s) · ${abr(revenuHeure(j))} 🪙/h`)}`,
+      `👷 **Caisse** ${abr(enCaisse)} ${PIECE}${caissePleine(j) ? ' · **pleine !**' : ''}\n${sub(`${j.ouvriers} ouvrier(s) · ${abr(revenuHeure(j))} ${PIECE}/h`)}`,
       enCaisse >= 1 && new ButtonBuilder().setCustomId(`miner:collecter:${id}`).setLabel('Collecter').setEmoji('👷')
         .setStyle(caissePleine(j) ? ButtonStyle.Success : ButtonStyle.Secondary),
     ),
     SEP,
     objectif,
     sub(`⭐ Niveau ${n} · ${barre((j.xp - debut) / (fin - debut))} ${abr(j.xp - debut)} / ${abr(fin - debut)} XP`),
-    sub([`${couche.emoji} ${couche.nom} (${couche.profondeur})`, `⛏️ ${PIOCHES[j.pioche].nom}`, voie && `${voie.emoji} ${voie.nom}`,
+    sub([`${couche.emoji} ${couche.nom} (${couche.profondeur})`, `${PIOCHES[j.pioche].emoji} ${PIOCHES[j.pioche].nom}`, voie && `${voie.emoji} ${voie.nom}`,
       j.prestige && `🌟 Prestige ${j.prestige}`].filter(Boolean).join(' · ')),
     rangee(
       // Le gros bouton reste au même endroit et fait toujours « la chose logique » à faire
@@ -120,7 +121,7 @@ function vueCoup(user, res) {
   const { joueur: j, minerai, qte, perdu, xp, prime, nouveau, niveauUp, bonus } = res;
   const rarete = RARETES[minerai.rarete];
   const lignes = [
-    sub(`${rarete.emoji} ${rarete.nom} · ${abr(prixVente(j, minerai))} 🪙/u · +${xp} XP${prime ? ` · prime +${abr(prime)} 🪙` : ''}`),
+    sub(`${rarete.emoji} ${rarete.nom} · ${abr(prixVente(j, minerai))} ${PIECE}/u · +${xp} XP${prime ? ` · prime +${abr(prime)} ${PIECE}` : ''}`),
     ...bonus,
     nouveau && '🆕 **Nouvelle découverte !**',
     niveauUp && `🎉 **Niveau ${niveauUp} atteint !**`,
@@ -180,13 +181,13 @@ export async function bouton(interaction, [action, proprietaire, evtId, choix]) 
 
     case 'vendre': {
       const { gain, nb, joueur: j } = vendreTout(user);
-      const titre = nb ? `🤝 Vendu au marchand · +${abr(gain)} 🪙` : 'Rien à vendre (sac vide ou tout est gardé 🔒)';
+      const titre = nb ? `🤝 Vendu au marchand · +${abr(gain)} ${PIECE}` : 'Rien à vendre (sac vide ou tout est gardé 🔒)';
       return interaction.update(tableau(user, j, { titre, lignes: nb ? [sub(`${nb} minerais`)] : [] }));
     }
 
     case 'collecter': {
       const { gain, joueur: j } = collecter(user);
-      return interaction.update(tableau(user, j, { titre: `👷 Caisse collectée · +${abr(gain)} 🪙` }));
+      return interaction.update(tableau(user, j, { titre: `👷 Caisse collectée · +${abr(gain)} ${PIECE}` }));
     }
 
     case 'remonter': {
@@ -198,7 +199,7 @@ export async function bouton(interaction, [action, proprietaire, evtId, choix]) 
         const j = joueur(user);
         const msg = await interaction.fetchReply().catch(() => null);
         if (!msg?.components?.some(surLaMine)) return;
-        await interaction.editReply(tableau(user, j, { titre: `💰 Arrivé à la surface · +${abr(r.gain)} 🪙` })).catch(() => {});
+        await interaction.editReply(tableau(user, j, { titre: `💰 Arrivé à la surface · +${abr(r.gain)} ${PIECE}` })).catch(() => {});
       }, r.fin - Date.now() + 300);
       return;
     }

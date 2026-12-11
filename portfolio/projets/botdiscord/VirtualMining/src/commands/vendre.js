@@ -1,3 +1,4 @@
+import { PIECE } from '../jeu/icones.js';
 import { SlashCommandBuilder, MessageFlags } from 'discord.js';
 import { sac, vendre, vendreTout, prixMarchand, charger } from '../jeu/moteur.js';
 
@@ -24,9 +25,9 @@ export async function execute(interaction) {
   if (choix === TOUT) {
     const { gain, nb, argent } = vendreTout(interaction.user);
     if (!nb) return interaction.reply({ content: 'Rien à vendre (sac vide ou tout est gardé 🔒).', flags: MessageFlags.Ephemeral });
-    return interaction.reply(`🤝 Le marchand t'achète **${abr(nb)}** minerais pour **${abr(gain)} 🪙**. Porte-monnaie : **${abr(argent)} 🪙**`);
+    return interaction.reply(`🤝 Le marchand t'achète **${abr(nb)}** minerais pour **${abr(gain)} ${PIECE}**. Porte-monnaie : **${abr(argent)} ${PIECE}**`);
   }
   const res = vendre(interaction.user, choix, interaction.options.getInteger('quantite'));
   if (res.erreur) return interaction.reply({ content: res.erreur, flags: MessageFlags.Ephemeral });
-  await interaction.reply(`🤝 Le marchand t'achète **${abr(res.qte)} ${res.minerai.emoji} ${res.minerai.nom}** pour **${abr(res.gain)} 🪙**. Porte-monnaie : **${abr(res.argent)} 🪙**`);
+  await interaction.reply(`🤝 Le marchand t'achète **${abr(res.qte)} ${res.minerai.emoji} ${res.minerai.nom}** pour **${abr(res.gain)} ${PIECE}**. Porte-monnaie : **${abr(res.argent)} ${PIECE}**`);
 }

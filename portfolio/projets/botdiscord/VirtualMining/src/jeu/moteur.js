@@ -1,3 +1,4 @@
+import { PIECE } from './icones.js';
 import { randomUUID } from 'node:crypto';
 import * as db from '../db.js';
 import {
@@ -33,6 +34,11 @@ const dernierCoup = new Map();  // id → moment du dernier coup de pioche
 const series = new Map();       // id → nombre de coups enchaînés sans pause (voie Éclair)
 const evenements = new Map();   // id → événement en attente de réponse
 const assommes = new Map();     // id → fin de l'évanouissement (poche de gaz)
+
+/** Oublie l'état en mémoire d'un joueur (après une remise à zéro). */
+export function oublier(id) {
+  for (const m of [prochainCoup, dernierCoup, series, evenements, assommes]) m.delete(id);
+}
 
 // ─── Chargement du joueur + remontée vers la surface ────────────────────────
 
@@ -286,7 +292,7 @@ export function resoudreEvenement(user, evtId, choix) {
       minerai = MINERAIS.get(couche.minerais[r][0]);
       const res = ajouterAuSac(j, minerai, qteVoulue);
       const niveauUp = gagnerXp(j, Math.round(RARETES[r].xp * (j.couche + 1) * qteVoulue * st.xpMult));
-      lignes.push(`${RARETES[r].emoji} ${RARETES[r].nom} · ${fmt(prixVente(j, minerai, st))} 🪙 l'unité`);
+      lignes.push(`${RARETES[r].emoji} ${RARETES[r].nom} · ${fmt(prixVente(j, minerai, st))} ${PIECE} l'unité`);
       if (res.nouveau) lignes.push('🆕 **Nouvelle découverte !**');
       if (res.perdu) lignes.push(`⚠️ Sac plein : ${res.perdu} minerai(s) laissé(s) sur place.`);
       if (niveauUp) lignes.push(`🎉 **Niveau ${niveauUp} atteint !**`);
@@ -320,7 +326,7 @@ export function resoudreEvenement(user, evtId, choix) {
         if (tirage < 0.6) {
           const gain = Math.round(alea(20, 60) * couche.mult * bonusPrestige(j.prestige) * st.coffreMult);
           j.argent += gain;
-          titre = `📦 Le coffre contenait ${fmt(gain)} 🪙 !`;
+          titre = `📦 Le coffre contenait ${fmt(gain)} ${PIECE} !`;
         } else if (tirage < 0.9) {
           db.ajouterBoost(j.id, 'dynamite', 3);
           titre = '📦 Le coffre contenait 🧨 3 charges de dynamite !';
@@ -393,7 +399,7 @@ export function acheter(user, rayon) {
     const j = charger(user);
     const offre = offres(j)[rayon];
     if (!offre) return { erreur: 'Tu as déjà le meilleur équipement de ce rayon !' };
-    if (j.argent < offre.prix) return { erreur: `Il te manque ${fmt(offre.prix - j.argent)} 🪙.` };
+    if (j.argent < offre.prix) return { erreur: `Il te manque ${fmt(offre.prix - j.argent)} ${PIECE}.` };
     reglerCaisse(j); // le revenu des ouvriers peut changer
     j.argent -= offre.prix;
     let nouvelleCouche = null;

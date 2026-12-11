@@ -1,3 +1,4 @@
+import { PIECE } from '../jeu/icones.js';
 import { SlashCommandBuilder, ButtonBuilder, ButtonStyle } from 'discord.js';
 import { charger, barre } from '../jeu/moteur.js';
 import { verrou } from '../jeu/deblocage.js';
@@ -49,13 +50,13 @@ export function vue(user, { note, confirmer } = {}) {
     sub(ultime ? v.ultime.effet : `${v.ultime.effet} · se débloque quand les 3 talents sont au maximum`), SEP);
 
   if (confirmer) {
-    blocs.push(`⚠️ **Changer de voie pour ${abr(prix)} 🪙 ?**`, sub('Tes points seront remis à zéro et tu choisiras une nouvelle voie.'),
+    blocs.push(`⚠️ **Changer de voie pour ${abr(prix)} ${PIECE} ?**`, sub('Tes points seront remis à zéro et tu choisiras une nouvelle voie.'),
       rangee(
         new ButtonBuilder().setCustomId(`talents:confirmer:${user.id}`).setLabel(`Confirmer · ${abr(prix)} 🪙`).setStyle(ButtonStyle.Danger).setDisabled(j.argent < prix),
         new ButtonBuilder().setCustomId(`talents:annuler:${user.id}`).setLabel('Annuler').setStyle(ButtonStyle.Secondary),
       ));
   } else {
-    blocs.push(section(sub(`Changer de voie coûte ${abr(prix)} 🪙`),
+    blocs.push(section(sub(`Changer de voie coûte ${abr(prix)} ${PIECE}`),
       new ButtonBuilder().setCustomId(`talents:changer:${user.id}`).setLabel('Changer de voie').setEmoji('🔄').setStyle(ButtonStyle.Secondary)));
   }
   blocs.push(menuNav(user.id, 'talents'));
@@ -92,7 +93,7 @@ export async function bouton(interaction, [action, proprietaire, arg]) {
     case 'confirmer': {
       const r = changerVoie(user);
       if (r.erreur) return interaction.reply(info(r.erreur));
-      return interaction.update(vue(user, { note: `🔄 Voie abandonnée · −${abr(r.prix)} 🪙. Choisis-en une nouvelle !` }));
+      return interaction.update(vue(user, { note: `🔄 Voie abandonnée · −${abr(r.prix)} ${PIECE}. Choisis-en une nouvelle !` }));
     }
   }
 }

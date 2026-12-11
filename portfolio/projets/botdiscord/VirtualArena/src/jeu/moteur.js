@@ -12,20 +12,20 @@
 import { ATTAQUES, COMPETENCES, TALENTS, attaque, competence } from './catalogue.js';
 import { BOOSTS, boost } from './boosts.js';
 import { OBJETS, objet as objetDe, objetsDe } from './objets.js';
-import { ULTIMES, ultime, ultimeParDefaut } from './ultimes.js';
+import { ULTIMES, ultime, ultimeParDefaut, GAIN_DEFENSIF } from './ultimes.js';
 
 export const REGLES = {
   points: 20, maxStat: 10,
   pvBase: 1450, pvParVit: 160,
-  manaBase: 600, manaParEsp: 100, regen: 0.15, regenFlux: 0.45,
-  reducParRob: 0.025, reducParEsp: 0.028, reducMax: 0.6, // ROB : dégâts physiques · ESP : dégâts magiques
+  manaBase: 600, manaParEsp: 100, regen: 0.15, regenFlux: 0.5,
+  reducParRob: 0.025, reducParEsp: 0.035, reducMax: 0.6, // ROB : dégâts physiques · ESP : dégâts magiques
   tenaParRob: 0.04, tenaMax: 0.6,
   toursMax: 40,
   vaParAgi: 0.1, // vitesse d'attaque : +10 % par point d'AGI
-  jaugeDegats: 0.6, jaugeParTour: 4, // jauge d'ultime : +4 par tour, +0,6 × (% de PV infligés ou subis)
+  jaugeParTour: 17, // jauge d'ultime : +17 par tour (les dégâts ne la remplissent plus)
   rageDebut: 25, rageParTour: 0.06, // à partir du tour 25 : +6 % de dégâts par tour (cumulés)
   // Ce qu'on choisit à chaque tour : objets dans une liste, puis boosts tirés au hasard.
-  calendrier: { 1: 'depart', 4: 'gros', 7: 'bottes', 10: 'gros', ...Object.fromEntries([13, 16, 19, 22, 25, 28, 31, 34, 37].map((t) => [t, 'boost'])) },
+  calendrier: { 1: 'depart', 5: 'gros', 7: 'bottes', 10: 'gros', ...Object.fromEntries([15, 20, 25, 30, 35].map((t) => [t, 'boost'])) },
 };
 
 export const STATS = [
@@ -33,7 +33,7 @@ export const STATS = [
   { id: 'int', nom: 'Intelligence', abr: 'INT', emoji: '🧠', texte: 'dégâts magiques, soins, boucliers' },
   { id: 'vit', nom: 'Vitalité', abr: 'VIT', emoji: '❤️', texte: '+160 PV par point' },
   { id: 'agi', nom: 'Agilité', abr: 'AGI', emoji: '💨', texte: 'joue en premier, +10 % de vitesse d\'attaque par point' },
-  { id: 'esp', nom: 'Esprit', abr: 'ESP', emoji: '🔷', texte: '+100 Mana et -2,8 % de dégâts magiques subis par point' },
+  { id: 'esp', nom: 'Esprit', abr: 'ESP', emoji: '🔷', texte: '+100 Mana et -3,5 % de dégâts magiques subis par point' },
   { id: 'rob', nom: 'Robustesse', abr: 'ROB', emoji: '🪨', texte: '-2,5 % de dégâts physiques subis et +4 % de Ténacité par point' },
 ];
 
@@ -44,7 +44,7 @@ export const EFFETS = {
   silence: { emoji: '🤐', nom: 'Silence', mal: true },
   brise: { emoji: '🔨', nom: 'Armure brisée', mal: true },
   maudit: { emoji: '🕯️', nom: 'Maudit (boucliers -50 %)', mal: true },
-  antisoin: { emoji: '💔', nom: 'Soins réduits', mal: true },
+  antisoin: { emoji: '💔', nom: 'Blessures graves (soins et boucliers réduits)', mal: true },
   marque: { emoji: '🏹', nom: 'Marqué', mal: true },
   cri: { emoji: '📯', nom: 'Cri de guerre' },
   elan: { emoji: '🌟', nom: 'Élan' },
@@ -143,7 +143,7 @@ export function stat(d, f, st) {
   if (st === 'agi') v -= actif(d, f, 'entrave')?.valeur ?? 0;
   v += (actif(d, f, 'royaume')?.stats?.[st] ?? 0) - (actif(d, f, 'vole')?.stats?.[st] ?? 0);
   if (st === 'for' && f.talent === 'armure_vivante') v += Math.floor(0.5 * stat(d, f, 'rob'));
-  if (st === 'for' && f.talent === 'sang_chaud') v += Math.max(0, Math.floor((f.pvMax - 1450) / 320));
+  if (st === 'for' && f.talent === 'sang_chaud') v += Math.max(0, Math.floor((f.pvMax - REGLES.pvBase) / 320));
   if (st === 'int' && f.talent === 'sagesse') v += Math.floor((f.base.esp + f.bonus.esp) / 2);
   if (st === 'int' && f.mods.couronne) v = Math.round(v * 1.35);
   return Math.max(0, v);
@@ -160,7 +160,7 @@ export function tenacite(d, f) {
 
 export function cout(f, item) {
   if (item.coutPV) return { pv: Math.round(f.pvMax * item.coutPV), mana: 0 };
-  return { pv: 0, mana: Math.round((item.cout ?? 0) * (1 - f.mods.eco) * (f.talent === 'maitre_armes' ? 1.2 : 1) * (f.talent === 'flux' ? 0.9 : 1)) };
+  return { pv: 0, mana: Math.round((item.cout ?? 0) * (1 - f.mods.eco) * (f.talent === 'maitre_armes' ? 1.2 : 1) * (f.talent === 'flux' ? 0.85 : 1)) };
 }
 
 /** Peut-on lancer cet objet maintenant ? → null ou la raison. */
@@ -204,12 +204,14 @@ function bonusDegats(d, l, c, act) {
   if (l.talent === 'predateur' && aUneAlteration(d, c)) b += 0.2;
   if (l.talent === 'volonte' && !aUneAlteration(d, l)) b += 0.1;
   if (act.estComp && l.talent === 'elan_esquive') b += 0.2 * l.c.elan;
+  if (act.estComp && l.talent === 'flux') b += 0.15;
   if (act.estComp) b += 0.15 * (act.canal ?? 0);
   if (act.surcharge) b += 0.2;
   if (act.orbe) b += 0.25;
   if (l.mods.plume && c.pv > c.pvMax * 0.7) b += 0.1;
   if (l.mods.briseCrane && l.pv < l.pvMax * 0.4) b += 0.1;
   if (l.mods.masseGardien && ['bouclier', 'charge', 'belier'].includes(act.item?.id)) b += 0.45;
+  if (l.mods.briseRempart) b += (c.boucliers.length ? 0.15 : 0) + (c.c.soinTour >= d.tour - 1 ? 0.2 : 0);
   b += actif(d, l, 'indomptable')?.valeur ?? 0;
   return b;
 }
@@ -259,6 +261,8 @@ export const ligneTexte = (l) => (l.texte ?? `${l.acteur} · ${l.action}${l.part
 /** Retire des PV (après les boucliers), avec les sauvetages. Renvoie les dégâts réellement encaissés. */
 /** Taille de la jauge d'ultime : 70 (rapide), 100 (normal) ou 130 (lent). */
 export const jaugeMax = (f) => f.ultime?.charge ?? 100;
+/** Les ultimes défensifs se rechargent moins vite. */
+const gainJauge = (f) => (f.ultime?.defensif ? GAIN_DEFENSIF : 1);
 /** Remplissage de la jauge en % (0-100). */
 export const jaugePct = (f) => Math.min(100, Math.floor(100 * f.jauge / jaugeMax(f)));
 
@@ -266,11 +270,14 @@ function blesser(d, g, n) {
   n = Math.max(0, Math.round(n));
   if (actif(d, g, 'stase')) return 0;
   let reste = n;
+  // Croc du serpent : chaque point de dégât retire 1,6 point de bouclier.
+  const croc = d.act?.f && d.act.f !== g && d.act.f.mods.croc ? 1.6 : 1;
   g.boucliers.sort((a, b) => a.fin - b.fin);
   for (const b of g.boucliers) {
-    const pris = Math.min(b.montant, reste);
-    b.montant -= pris; reste -= pris;
+    const pris = Math.min(b.montant / croc, reste);
+    b.montant = Math.max(0, Math.round(b.montant - pris * croc)); reste -= pris;
   }
+  reste = Math.round(reste);
   g.boucliers = g.boucliers.filter((b) => b.montant > 0);
   g.flux.absorbe += n - reste;
   if (g.talent === 'bouclier_mana' && g.mana > 0) {
@@ -303,18 +310,26 @@ function blesser(d, g, n) {
   return n;
 }
 
+/** 💔 Blessures graves : la cible reçoit moins de soins et de boucliers (on garde le plus fort et le plus long). */
+function blessuresGraves(d, g, valeur, duree) {
+  const e = g.effets.antisoin;
+  g.effets.antisoin = { fin: Math.max(d.tour + duree, e?.fin ?? 0), valeur: Math.max(valeur, e?.fin >= d.tour ? e.valeur : 0) };
+}
+
 function soignerBrut(d, g, n) {
   if (g.pv <= 0) return 0;
   const anti = actif(d, g, 'antisoin')?.valeur ?? 0;
   const avant = g.pv;
   g.pv = Math.min(g.pvMax, g.pv + Math.round(n * (1 - anti) * (1 + g.mods.soinsRecus) / rage(d)));
+  if (g.pv > avant) g.c.soinTour = d.tour;
   g.recap.soins += g.pv - avant;
   g.flux.soins += g.pv - avant;
   return g.pv - avant;
 }
 
 function donnerBouclier(d, g, n, duree) {
-  const m = Math.round(n * (actif(d, g, 'maudit') ? 0.5 : 1) * (1 + g.mods.soinsRecus));
+  const anti = actif(d, g, 'antisoin')?.valeur ?? 0;
+  const m = Math.round(n * (actif(d, g, 'maudit') ? 0.5 : 1) * (1 - anti) * (1 + g.mods.soinsRecus));
   if (m > 0) g.boucliers.push({ montant: m, fin: d.tour + duree });
   return m;
 }
@@ -361,15 +376,12 @@ function frapper(d, act, { base, type = 'phys', ignoreRob = 0 }) {
   let dmg = Math.max(1, Math.round(brut * (1 - reduction(d, c, l, ignoreRob, { type, base: act.estBase }))));
   const posture = actif(d, c, 'posture');
   if (posture) { dmg = Math.max(1, Math.round(dmg * 0.7)); delete c.effets.posture; }
-  if (actif(d, c, 'garde')) { dmg = Math.max(1, Math.round(dmg * 0.55)); delete c.effets.garde; act.morceaux.push(P('bouclier', '🧱 -45 %', 'Inébranlable')); }
   const bond = actif(d, c, 'bond');
   if (bond) dmg = Math.max(1, Math.round(dmg * (1 - bond.valeur))); // Bond éclair : hors du plafond de réduction
   blesser(d, c, dmg);
   act.touche = true; act.degats += dmg;
   if (c.mods.runique) c.c.runique[type] = Math.min(3, c.c.runique[type] + 1);
   if (actif(d, c, 'mortelle')) c.c.mortelle = (c.c.mortelle ?? 0) + dmg;
-  // Jauge d'ultime : se remplit avec les dégâts infligés et subis.
-  for (const g of [l, c]) if (!g.ultUtilise) g.jauge = Math.min(jaugeMax(g), g.jauge + REGLES.jaugeDegats * 100 * dmg / c.pvMax);
   act.morceaux.push(P('deg', crit ? `💥-${dmg}` : `-${dmg}`));
   l.recap.degats += dmg; l.recap.plusGros = Math.max(l.recap.plusGros, dmg);
 
@@ -377,9 +389,13 @@ function frapper(d, act, { base, type = 'phys', ignoreRob = 0 }) {
   const epines = (c.talent === 'epines' ? 0.2 : 0) + c.mods.epines;
   const miroir = actif(d, c, 'miroir');
   if (miroir && l !== c) { const r = blesser(d, l, dmg * miroir.valeur * (type === 'mag' ? 1 : 0.5)); if (r) act.morceaux.push(P('deg', `🪞 -${r} renvoyés`, 'Miroir arcanique')); }
-  if (type === 'phys' && epines) { const r = blesser(d, l, dmg * epines); if (r) act.morceaux.push(P('deg', `🌵 -${r} renvoyés`, c.talent === 'epines' ? 'Épines' : 'Cotte d\'épines')); }
+  if (type === 'phys' && epines) {
+    const r = blesser(d, l, dmg * epines); if (r) act.morceaux.push(P('deg', `🌵 -${r} renvoyés`, c.talent === 'epines' ? 'Épines' : 'Cotte d\'épines'));
+    if (c.mods.epines && l !== c) blessuresGraves(d, l, 0.5, 3);
+  }
   if (l.mods.fendoir) c.c.fendu = Math.min(5, c.c.fendu + 1);
-  if (l.mods.faux) { const e = c.effets.antisoin; c.effets.antisoin = { fin: Math.max(d.tour + 2, e?.fin ?? 0), valeur: Math.max(0.4, e?.valeur ?? 0) }; }
+  if (l.mods.faux) blessuresGraves(d, c, 0.5, 3);
+  if (l.mods.dague) blessuresGraves(d, c, 0.25, 2);
 
   let vol = l.mods.vampire * dmg;
   if (type === 'mag') vol += dmg * l.mods.volMag;
@@ -410,16 +426,17 @@ function soifDeSang(d, l, c, act, parts) {
 
 function outils(d, act) {
   const f = act.f;
+  const flux = act.estComp && f.talent === 'flux' ? 1.15 : 1; // Flux arcanique : compétences +15 % (dégâts, soins, boucliers)
   return {
     l: f, c: f.adv, puissance: act.puissance, coutPaye: act.coutPaye ?? 0,
     s: (g, st) => stat(d, g, st),
     chance: (p) => d.rng() < p,
     altere: (g) => aUneAlteration(d, g),
     frapper: (o) => frapper(d, act, o),
-    soigner: (g, n) => { const s = soignerBrut(d, g, n * act.puissance * act.mult); act.morceaux.push(P('soin', `+${s} PV`)); return s; },
+    soigner: (g, n) => { const s = soignerBrut(d, g, n * act.puissance * act.mult * flux); act.morceaux.push(P('soin', `+${s} PV`)); return s; },
     /** Bouclier pour ce tour seulement ; à la fin du tour, conv × le reste devient des PV (Armure sombre). */
-    bouclierConverti: (g, n, conv) => { const m = donnerBouclier(d, g, n * act.puissance * act.mult, 0); if (m > 0) g.boucliers[g.boucliers.length - 1].conv = conv; act.morceaux.push(P('bouclier', `🔮 +${m}`)); return m; },
-    bouclier: (g, n, duree) => { const m = donnerBouclier(d, g, n * act.puissance * act.mult, duree); act.morceaux.push(P('bouclier', `🔮 +${m}`)); return m; },
+    bouclierConverti: (g, n, conv) => { const m = donnerBouclier(d, g, n * act.puissance * act.mult * flux, 0); if (m > 0) g.boucliers[g.boucliers.length - 1].conv = conv; act.morceaux.push(P('bouclier', `🔮 +${m}`)); return m; },
+    bouclier: (g, n, duree) => { const m = donnerBouclier(d, g, n * act.puissance * act.mult * flux, duree); act.morceaux.push(P('bouclier', `🔮 +${m}`)); return m; },
     mana: (g, n) => { g.mana = Math.min(g.manaMax, g.mana + Math.round(n)); },
     voler: (n) => {
       const pris = Math.min(f.adv.mana, Math.round(n * act.puissance));
@@ -510,6 +527,7 @@ function apresAction(d, act) {
   if (l.talent === 'conquerant') l.c.conquerant = Math.min(5, l.c.conquerant + 1);
   if (l.mods.soinParCoup) { const s = soignerBrut(d, l, l.mods.soinParCoup); if (s) extra.push(P('soin', `+${s} PV`, 'Lame d\'apprenti')); }
   if (l.mods.torche && act.estComp && c.pv > 0) appliquer(d, l, c, 'brulure', 2, { valeur: 60 });
+  if (l.mods.grimoireMaudit && act.estComp && c.pv > 0) blessuresGraves(d, c, 0.5, 3);
   if (l.talent === 'poigne' && c.pv > 0 && ++l.c.poigne % 2 === 0) {
     const n = blesser(d, c, c.pvMax * 0.021); l.recap.degats += n;
     const s = soignerBrut(d, l, l.pvMax * 0.012);
@@ -564,7 +582,7 @@ function agir(d, f, choixId) {
   f.mana -= c.mana;
   if (c.pv) { f.pv -= c.pv; f.flux.perdu += c.pv; }
   if (act.estComp && f.mods.cristal && f.c.cristal < 400) { f.c.cristal += 60; f.manaMax += 60; }
-  if (item.ultime) { f.ultUtilise = true; f.jauge = 0; }
+  if (item.ultime) f.jauge = 0; // réutilisable : la jauge repart de zéro
   else if (act.estComp && item.recharge) f.cd[item.id] = item.recharge + 1; // +1 : le compteur baisse au début du tour suivant
   if (act.estComp && f.mods.grimoire) f.mana = Math.min(f.manaMax, f.mana + 80);
   if (item.offensive) f.c.frappeTour = d.tour;
@@ -591,7 +609,7 @@ export function debutTour(d) {
   for (const f of d.j) {
     f.boucliers = f.boucliers.filter((b) => b.fin >= d.tour);
     for (const id of Object.keys(f.cd)) if (f.cd[id] > 0) f.cd[id]--;
-    if (!f.ultUtilise) f.jauge = Math.min(jaugeMax(f), f.jauge + REGLES.jaugeParTour);
+    if (!f.ultUtilise) f.jauge = Math.min(jaugeMax(f), f.jauge + gainJauge(f) * REGLES.jaugeParTour);
     f.histPV.push(f.pv);
     if (f.mods.rempartVivant && f.pv > 0 && d.tour > 2 && f.c.frappeTour < d.tour - 1 && (f.c.rempartV ?? 0) < 5) {
       f.c.rempartV = (f.c.rempartV ?? 0) + 1;
@@ -619,7 +637,13 @@ export function debutTour(d) {
       d.lignes.push({ acteur: f.nom, action: '💠 Réservoir', parts: [P('bouclier', `🔮 +${m}`, 'Mana en trop')] });
     }
     f.mana = Math.min(f.manaMax, f.mana + gain);
-    if (f.talent === 'inebranlable' && f.pv > 0 && (d.tour - 1) % 4 === 0) f.effets.garde = { fin: d.tour + 3, valeur: 0.45 };
+    if (f.talent === 'granit' && f.pv > 0 && (d.tour - 1) % 4 === 0) {
+      // Carapace de granit : le bouclier se reforme (il remplace l'ancien, sans se cumuler)
+      f.boucliers = f.boucliers.filter((b) => !b.granit);
+      const taux = 0.03 + 0.0015 * stat(d, f, 'rob');
+      const m = donnerBouclier(d, f, f.pvMax * taux, 3);
+      if (m) { f.boucliers.at(-1).granit = true; d.lignes.push({ acteur: f.nom, action: '🪨 Carapace de granit', parts: [P('bouclier', `🔮 +${m}`)] }); }
+    }
     for (const [nom, e] of Object.entries(f.effets)) if (e.fin < d.tour) delete f.effets[nom];
   }
   // Effets différés des ultimes (Requiem, familier, explosions…).
@@ -795,7 +819,7 @@ export function choixIA(d, f) {
       case 'bond': return pv < 0.7 || d.rng() < 0.2 ? 2 : -1;
       case 'marque': return !actif(d, c, 'marque') ? 1.9 : -1;
       case 'embrasement': return !actif(d, c, 'brulure') ? 2 : -1;
-      case 'malediction': return !actif(d, c, 'maudit') ? 1.8 : -1;
+      case 'malediction': return !actif(d, c, 'antisoin') ? 1.8 : -1;
       case 'guillotine': return pvC < 0.6 ? 2.8 : 1.2;
       case 'siphon': return c.mana >= 250 ? 1.7 : 1.1;
       case 'sacrifice': return pv > 0.35 ? 2.3 : -1;

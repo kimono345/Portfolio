@@ -1,3 +1,4 @@
+import { PIECE } from '../jeu/icones.js';
 import { SlashCommandBuilder, ButtonBuilder, ButtonStyle } from 'discord.js';
 import { acheter, offres, capacite, revenuOuvriers, heuresCaisse, stats, charger as joueur } from '../jeu/moteur.js';
 import { PIOCHES, SACS, COUCHES } from '../jeu/donnees.js';
@@ -28,15 +29,15 @@ export function vue(user, note) {
     entete(user.id, '🏪 Boutique', 'Les achats sont définitifs'),
     encadre(note),
     SEP,
-    `### 🪙 ${abr(j.argent)}`,
+    `### ${PIECE} ${abr(j.argent)}`,
     SEP,
     section(p
-      ? `⛏️ **${p.nom}**\n${sub(`${COUCHES[p.coucheMax].emoji} jusqu'à ${COUCHES[p.coucheMax].nom} · ${fourchette(p.qte)} par coup · chance +${Math.round(p.chance * 100)} %`)}\n${sub(`Actuelle : ${PIOCHES[j.pioche].nom}`)}`
-      : `⛏️ **${PIOCHES[j.pioche].nom}**\n${sub('Meilleure pioche du jeu')}`, boutonAchat(user, j, 'pioche', p)),
+      ? `${p.emoji} **${p.nom}**\n${sub(`${COUCHES[p.coucheMax].emoji} jusqu'à ${COUCHES[p.coucheMax].nom} · ${fourchette(p.qte)} par coup · chance +${Math.round(p.chance * 100)} %`)}\n${sub(`Actuelle : ${PIOCHES[j.pioche].nom}`)}`
+      : `${PIOCHES[j.pioche].emoji} **${PIOCHES[j.pioche].nom}**\n${sub('Meilleure pioche du jeu')}`, boutonAchat(user, j, 'pioche', p)),
     section(o.sac
-      ? `🎒 **${o.sac.nom}**\n${sub(`${capacite(j)} → **${o.sac.capacite}** places`)}`
-      : `🎒 **${SACS[j.sac].nom}**\n${sub('Plus grand sac du jeu')}`, boutonAchat(user, j, 'sac', o.sac)),
-    section(`👷 **Ouvrier n°${j.ouvriers + 1}**\n${sub(`+${abr(revenuOuvriers({ ...j, ouvriers: 1 }, st))} 🪙/h, même hors ligne · caisse max ${heuresCaisse(st)} h`)}`,
+      ? `${o.sac.emoji} **${o.sac.nom}**\n${sub(`${capacite(j)} → **${o.sac.capacite}** places`)}`
+      : `${SACS[j.sac].emoji} **${SACS[j.sac].nom}**\n${sub('Plus grand sac du jeu')}`, boutonAchat(user, j, 'sac', o.sac)),
+    section(`👷 **Ouvrier n°${j.ouvriers + 1}**\n${sub(`+${abr(revenuOuvriers({ ...j, ouvriers: 1 }, st))} ${PIECE}/h, même hors ligne · caisse max ${heuresCaisse(st)} h`)}`,
       boutonAchat(user, j, 'ouvrier', o.ouvrier)),
     SEP,
     menuNav(user.id, 'boutique'),

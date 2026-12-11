@@ -1,3 +1,4 @@
+import { PIECE } from '../jeu/icones.js';
 import { SlashCommandBuilder, ButtonBuilder, ButtonStyle, StringSelectMenuBuilder } from 'discord.js';
 import {
   sac, capacite, prixMarchand, dureeRemontee, enVoyage, barre, gardes, aVendre, choisirGardes, vendre, charger as joueur,
@@ -26,13 +27,13 @@ export function vue(user, note) {
     return carte(COUCHES[j.couche].couleur, blocs);
   }
 
-  blocs.push(SEP, `💰 **${abr(total)} 🪙** à vendre`, sub(`en remontant · ${abr(marchand)} 🪙 au marchand${g.size ? ' · les 🔒 ne sont pas vendus' : ''}`));
+  blocs.push(SEP, `💰 **${abr(total)} ${PIECE}** à vendre`, sub(`en remontant · ${abr(marchand)} ${PIECE} au marchand${g.size ? ' · les 🔒 ne sont pas vendus' : ''}`));
   for (const [c, couche] of COUCHES.entries()) {
     // Du plus précieux au moins précieux
     const ici = items.filter((m) => m.couche === c).sort((a, b) => b.prix * b.qte - a.prix * a.qte);
     if (!ici.length) continue;
     blocs.push(SEP, sub(`${couche.emoji} ${couche.nom.toUpperCase()}`),
-      ...ici.map((m) => `${RARETES[m.rarete].emoji} ${m.emoji} **${m.nom}** ×${m.qte} · ${abr(m.prix * m.qte)} 🪙${g.has(m.id) ? ' · 🔒' : ''}`));
+      ...ici.map((m) => `${RARETES[m.rarete].emoji} ${m.emoji} **${m.nom}** ×${m.qte} · ${abr(m.prix * m.qte)} ${PIECE}${g.has(m.id) ? ' · 🔒' : ''}`));
   }
 
   // Les 25 minerais les plus précieux (limite des menus Discord)
@@ -78,7 +79,7 @@ export async function bouton(interaction, [action, proprietaire]) {
     if (enVoyage(joueur(user))) return interaction.reply(info('Tu es en pleine remontée.'));
     const res = vendre(user, interaction.values[0]);
     if (res.erreur) return interaction.reply(info(res.erreur));
-    return interaction.update(vue(user, `🤝 ${res.qte} ${res.minerai.emoji} ${res.minerai.nom} vendu${res.qte > 1 ? 's' : ''} · +${abr(res.gain)} 🪙`));
+    return interaction.update(vue(user, `🤝 ${res.qte} ${res.minerai.emoji} ${res.minerai.nom} vendu${res.qte > 1 ? 's' : ''} · +${abr(res.gain)} ${PIECE}`));
   }
   await interaction.update(vue(user));
 }

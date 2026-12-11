@@ -1,3 +1,4 @@
+import { PIECE } from './icones.js';
 // Règles des talismans (forge, équipement, gemmes, amélioration) et des voies (talents).
 import * as db from '../db.js';
 import { charger, fmt } from './moteur.js';
@@ -105,7 +106,7 @@ export function ameliorer(user, tid) {
     if (!t) return { erreur: 'Talisman introuvable.' };
     if (t.niveau >= NIVEAU_MAX) return { erreur: 'Ce talisman est déjà au niveau maximum.' };
     const cout = coutAmelioration(t);
-    if (j.argent < cout.prix) return { erreur: `Il te manque ${fmt(cout.prix - j.argent)} 🪙.` };
+    if (j.argent < cout.prix) return { erreur: `Il te manque ${fmt(cout.prix - j.argent)} ${PIECE}.` };
     if ((stockDe(j.id).get(cout.minerai) ?? 0) < cout.qte) {
       const m = MINERAIS.get(cout.minerai);
       return { erreur: `Il te faut ${cout.qte} ${m.emoji} ${m.nom} dans ton sac.` };
@@ -189,7 +190,7 @@ export function changerVoie(user) {
   const j = charger(user);
   if (!j.voie) return { erreur: 'Tu n\'as pas encore de voie.' };
   const prix = prixChangementVoie(niveau(j.xp));
-  if (j.argent < prix) return { erreur: `Il te manque ${fmt(prix - j.argent)} 🪙.` };
+  if (j.argent < prix) return { erreur: `Il te manque ${fmt(prix - j.argent)} ${PIECE}.` };
   j.argent -= prix;
   j.voie = '';
   j.talents = '{}';

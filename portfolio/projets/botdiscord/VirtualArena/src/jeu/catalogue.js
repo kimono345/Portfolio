@@ -165,7 +165,7 @@ export const COMPETENCES = [
   },
   {
     id: 'embrasement', nom: 'Embrasement', emoji: '🌋', cout: 200, type: 'FOR+INT', tags: ['dot', 'anti-soin'], offensive: true,
-    texte: 'Brûlure 3 tours (100 dégâts par tour, ignore les résistances) + -40 % de soins reçus pendant 3 tours',
+    texte: 'Brûlure 3 tours (100 dégâts par tour, ignore les résistances) + Blessures graves : -40 % de soins et de boucliers reçus pendant 3 tours',
     effet: (x) => {
       x.appliquer(x.c, 'brulure', 3, { valeur: Math.round(100 * x.puissance), resistible: true });
       x.appliquer(x.c, 'antisoin', 3, { valeur: 0.4 });
@@ -247,11 +247,10 @@ export const COMPETENCES = [
   },
   {
     id: 'malediction', nom: 'Malédiction', emoji: '🕯️', cout: 250, type: 'INT', tags: ['débuff', 'anti-soin'],
-    texte: '100 + 14×INT dégâts magiques, puis -50 % de soins et de boucliers reçus par la cible pendant 3 tours',
+    texte: '100 + 14×INT dégâts magiques, puis Blessures graves : -50 % de soins et de boucliers reçus par la cible pendant 3 tours',
     offensive: true,
     effet: (x) => {
       if (!x.frapper({ base: 100 + 14 * x.s(x.l, 'int'), type: MAG }).touche) return;
-      x.appliquer(x.c, 'maudit', 3, { valeur: 0.5, resistible: true });
       x.appliquer(x.c, 'antisoin', 3, { valeur: 0.5 });
     },
   },
@@ -398,8 +397,8 @@ export const TALENTS = [
   { id: 'conquerant', nom: 'Conquérant', emoji: '🏴', texte: '+3,8 % de dégâts cumulés à chaque attaque réussie (max 5) ; à 5 cumuls, soigne 10 % des dégâts infligés' },
   { id: 'electrocution', nom: 'Électrocution', emoji: '⚡', texte: 'Toucher 3 tours d\'affilée déclenche une explosion de 80 + 16×(FOR ou INT, la plus haute)' },
   { id: 'poigne', nom: 'Poigne de l\'immortel', emoji: '✊', texte: 'Une attaque réussie sur 2 inflige +2,1 % des PV max de la cible et te soigne de 1,2 % de tes PV max' },
-  { id: 'flux', nom: 'Flux arcanique', emoji: '🌊', texte: 'Régénération de Mana portée de 15 % à 45 % par tour, et tes compétences coûtent 10 % de Mana en moins' },
-  { id: 'inebranlable', nom: 'Inébranlable', emoji: '🧱', texte: 'Tous les 4 tours (tours 1, 5, 9…), le prochain coup reçu est réduit de 45 %' },
+  { id: 'flux', nom: 'Flux arcanique', emoji: '🌊', texte: 'Régénération de Mana portée de 15 % à 50 % par tour ; tes compétences coûtent 15 % de Mana en moins et font +15 % de dégâts, de soins et de boucliers' },
+  { id: 'granit', nom: 'Carapace de granit', emoji: '🪨', texte: 'Tous les 4 tours (tours 1, 5, 9…), un bouclier de 3 % de tes PV max (+0,15 % par point de ROB) se reforme. Il ne se cumule pas' },
   { id: 'sangsue', nom: 'Sangsue', emoji: '🧛', texte: 'Soigne 15 % des dégâts infligés par tes compétences' },
   { id: 'berserker', nom: 'Berserker', emoji: '😤', texte: '+1 % de dégâts par tranche de 3 % de PV manquants' },
   { id: 'epines', nom: 'Épines', emoji: '🌵', texte: 'Renvoie 20 % des dégâts physiques subis' },

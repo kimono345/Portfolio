@@ -1,6 +1,6 @@
-// Ultimes : 1 par build, utilisable une seule fois par duel, quand la jauge est pleine.
-// La jauge se remplit de 4 par tour et avec les dégâts infligés et subis. Sa taille dépend de l'ultime :
-// rapide 70 (prêt vers le tour 8), normal 100 (tour 12), lent 130 (tour 15), mesuré en simulation.
+// Ultimes : 1 par build, lançable à chaque fois que la jauge est pleine (elle repart alors de zéro).
+// La jauge se remplit de 17 par tour (pas avec les dégâts). Sa taille dépend de l'ultime :
+// rapide 70 (tous les 5 tours), normal 100 (6 tours), lent 130 (8 tours).
 //
 // Même format que les compétences (effet(x) reçoit les outils du moteur), avec en plus :
 //   x.programmer(n, fn)          lance fn(y) au début du tour dans n tours (y = nouveaux outils)
@@ -16,8 +16,8 @@ export const ULTIMES = [
   // ── Force
   {
     id: 'jugement', nom: 'Jugement', emoji: '⚔️', pour: 'for', offensive: true,
-    texte: '145 + 18×FOR dégâts physiques + 11 % des PV manquants de la cible',
-    effet: (x) => x.frapper({ base: 145 + 18 * x.s(x.l, 'for') + 0.11 * (x.c.pvMax - x.c.pv), type: PHYS }),
+    texte: '130 + 16×FOR dégâts physiques + 10 % des PV manquants de la cible',
+    effet: (x) => x.frapper({ base: 130 + 16 * x.s(x.l, 'for') + 0.1 * (x.c.pvMax - x.c.pv), type: PHYS }),
   },
   {
     id: 'rage_indomptable', nom: 'Rage indomptable', emoji: '😡', pour: 'for',
@@ -40,11 +40,11 @@ export const ULTIMES = [
   },
   {
     id: 'requiem', nom: 'Requiem', emoji: '🔔', pour: 'int', offensive: true,
-    texte: 'Au début du tour suivant : 340 + 34×INT dégâts magiques, impossibles à contrer',
+    texte: 'Au début du tour suivant : 300 + 30×INT dégâts magiques, impossibles à contrer',
     effet: (x) => {
       x.log('🔔 le glas sonne…');
       const int = x.s(x.l, 'int');
-      x.programmer(1, (y) => y.frapper({ base: 340 + 34 * int, type: MAG }));
+      x.programmer(1, (y) => y.frapper({ base: 300 + 30 * int, type: MAG }));
     },
   },
   {
@@ -58,18 +58,18 @@ export const ULTIMES = [
   },
   {
     id: 'familier', nom: 'Invocation du familier', emoji: '🐻', pour: 'int', offensive: true,
-    texte: 'Un familier attaque la cible au début de chacun des 4 prochains tours (90 + 10×INT dégâts magiques)',
+    texte: 'Un familier attaque la cible au début de chacun des 4 prochains tours (80 + 9×INT dégâts magiques)',
     effet: (x) => {
       x.effet(x.l, 'familier', 4);
       const int = x.s(x.l, 'int');
-      for (let k = 1; k <= 4; k++) x.programmer(k, (y) => y.frapper({ base: 90 + 10 * int, type: MAG }));
+      for (let k = 1; k <= 4; k++) x.programmer(k, (y) => y.frapper({ base: 80 + 9 * int, type: MAG }));
       x.log('🐻 le familier arrive');
     },
   },
   {
     id: 'emprise', nom: 'Emprise du néant', emoji: '⛓️', pour: 'int', offensive: true,
-    texte: 'Étourdit la cible (sans test de Ténacité), puis 100 + 14×INT dégâts par tour pendant 2 tours',
-    effet: (x) => { x.etourdir(x.c); x.effet(x.c, 'emprise', 2, { valeur: Math.round(100 + 14 * x.s(x.l, 'int')) }); },
+    texte: 'Étourdit la cible (sans test de Ténacité), puis 85 + 12×INT dégâts par tour pendant 2 tours',
+    effet: (x) => { x.etourdir(x.c); x.effet(x.c, 'emprise', 2, { valeur: Math.round(85 + 12 * x.s(x.l, 'int')) }); },
   },
   {
     id: 'priere', nom: 'Prière', emoji: '🙏', pour: 'int',
@@ -88,8 +88,8 @@ export const ULTIMES = [
   // ── Agilité
   {
     id: 'mille_lames', nom: 'Mille lames', emoji: '🌑', pour: 'agi', offensive: true,
-    texte: '6 coups de 30 + 6×AGI dégâts physiques',
-    effet: (x) => { for (let i = 0; i < 6; i++) x.frapper({ base: 30 + 6 * x.s(x.l, 'agi'), type: PHYS }); },
+    texte: '6 coups de 27 + 5,5×AGI dégâts physiques',
+    effet: (x) => { for (let i = 0; i < 6; i++) x.frapper({ base: 27 + 5.5 * x.s(x.l, 'agi'), type: PHYS }); },
   },
   {
     id: 'mortelle', nom: 'Marque mortelle', emoji: '🎯', pour: 'agi', offensive: true,
@@ -103,10 +103,10 @@ export const ULTIMES = [
   },
   {
     id: 'tir_precision', nom: 'Tir de précision', emoji: '🔭', pour: 'agi', offensive: true,
-    texte: '250 + 25×AGI dégâts physiques, ignore les boucliers',
+    texte: '215 + 22×AGI dégâts physiques, ignore les boucliers',
     effet: (x) => {
       const b = x.c.boucliers; x.c.boucliers = [];
-      x.frapper({ base: 250 + 25 * x.s(x.l, 'agi'), type: PHYS });
+      x.frapper({ base: 215 + 22 * x.s(x.l, 'agi'), type: PHYS });
       x.c.boucliers = b;
     },
   },
@@ -128,8 +128,8 @@ export const ULTIMES = [
   },
   {
     id: 'festin', nom: 'Festin', emoji: '🦖', pour: 'vit', offensive: true,
-    texte: '150 + 7,5 % de tes PV max en dégâts physiques, qui te soignent de 50 %',
-    effet: (x) => { const r = x.frapper({ base: 150 + 0.075 * x.l.pvMax, type: PHYS }); if (r.degats) x.soigner(x.l, r.degats * 0.5); },
+    texte: '140 + 6,5 % de tes PV max en dégâts physiques, qui te soignent de 50 %',
+    effet: (x) => { const r = x.frapper({ base: 140 + 0.065 * x.l.pvMax, type: PHYS }); if (r.degats) x.soigner(x.l, r.degats * 0.5); },
   },
   {
     id: 'intervention', nom: 'Intervention divine', emoji: '😇', pour: null, prioritaire: true,
@@ -139,8 +139,8 @@ export const ULTIMES = [
   // ── Esprit / tous
   {
     id: 'raz', nom: 'Raz-de-marée', emoji: '🌊', pour: 'esp', offensive: true,
-    texte: 'Remplit tout ton Mana, puis inflige 55 % de ton Mana max en dégâts magiques',
-    effet: (x) => { x.mana(x.l, x.l.manaMax); x.frapper({ base: 0.55 * x.l.manaMax, type: MAG }); },
+    texte: 'Remplit tout ton Mana, puis inflige 45 % de ton Mana max en dégâts magiques',
+    effet: (x) => { x.mana(x.l, x.l.manaMax); x.frapper({ base: 0.45 * x.l.manaMax, type: MAG }); },
   },
   {
     id: 'royaume', nom: 'Royaume des ombres', emoji: '🕳️', pour: null, offensive: true,
@@ -161,13 +161,18 @@ export const VITESSES = {
   lent: { jauge: 130, emoji: '🔶', nom: 'lent' },
 };
 const VITESSE = {
-  tenebres: 'rapide', tir_precision: 'rapide', mille_lames: 'rapide', familier: 'rapide', priere: 'rapide',
+  tenebres: 'rapide', tir_precision: 'rapide', priere: 'rapide',
   jugement: 'lent', couperet: 'lent', rage_indomptable: 'lent', royaume: 'lent', intervention: 'lent', retour: 'lent',
+  raz: 'lent', festin: 'lent', rayon: 'lent', hemorragie: 'lent', force_nature: 'lent',
 };
+// Ultimes défensifs : leur jauge se remplit moins vite, pour qu'ils ne reviennent pas aussi souvent que les ultimes offensifs.
+const DEFENSIFS = new Set(['priere', 'rage_indomptable', 'volonte_colosse']);
+export const GAIN_DEFENSIF = 0.65;
 for (const u of ULTIMES) {
   u.cout = 0; u.ultime = true; u.type = 'Ultime';
   u.vitesse = VITESSE[u.id] ?? 'normal';
   u.charge = VITESSES[u.vitesse].jauge;
+  u.defensif = DEFENSIFS.has(u.id);
 }
 
 export const ultime = (id) => ULTIMES.find((u) => u.id === id);

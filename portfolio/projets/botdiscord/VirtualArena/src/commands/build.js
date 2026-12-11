@@ -153,7 +153,7 @@ function ecranKit(p, note, groupe) {
       TALENTS.map((x) => ({ label: x.nom, value: x.id, emoji: x.emoji, description: court(x.texte), default: x.id === p.talent }))),
     desc(t),
     SEP,
-    `**⚡ Ultime** · 1 fois par duel, quand la jauge est pleine${p.ultime ? '' : ' · *choisi d\'office*'}`,
+    `**⚡ Ultime** · à chaque fois que la jauge est pleine${p.ultime ? '' : ' · *choisi d\'office*'}`,
     menu(`build:ultime:${p.id}`, `${u.nom} (choisi d'office selon ta stat principale)`,
       ULTIMES.map((x) => ({ label: `${x.nom}${x.pour ? ` · ${x.pour.toUpperCase()}` : ''} · ${VITESSES[x.vitesse].emoji} ${x.vitesse}`, value: x.id, emoji: x.emoji, description: court(x.texte), default: x.id === p.ultime }))),
     desc(u),

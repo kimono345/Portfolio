@@ -1,3 +1,4 @@
+import { PIECE } from '../jeu/icones.js';
 import { SlashCommandBuilder, ButtonBuilder, ButtonStyle, StringSelectMenuBuilder } from 'discord.js';
 import { recettes, fabriquer, boostsActifs, charger as joueur } from '../jeu/moteur.js';
 import { verrou, debloque } from '../jeu/deblocage.js';
@@ -51,7 +52,7 @@ export function vueForge(user, panoplie = 'prospecteur', note) {
   const pctForge = (x) => `${(Math.round(x * 1000) / 10).toLocaleString('fr-FR')} %`;
 
   return carte(COUCHES[j.couche].couleur, [
-    entete(user.id, '🔨 Établi', `Forge à talismans · tu as ${abr(j.argent)} 🪙`),
+    entete(user.id, '🔨 Établi', `Forge à talismans · tu as ${abr(j.argent)} ${PIECE}`),
     encadre(note),
     onglets(user, 'forge'),
     SEP,
@@ -62,7 +63,7 @@ export function vueForge(user, panoplie = 'prospecteur', note) {
     ...TALISMANS.filter((t) => t.panoplie === id).map((t) => {
       const r = recetteTalisman(j, t.id);
       return section(
-        `${t.emoji} **${t.nom}**\n${t.effet(puissance({ rarete: 0, niveau: 0 }))}\n${sub(`${ingredients(r.ingredients)} · ${j.argent >= r.prix ? `${abr(r.prix)} 🪙` : `**${abr(r.prix)} 🪙**`}`)}`,
+        `${t.emoji} **${t.nom}**\n${t.effet(puissance({ rarete: 0, niveau: 0 }))}\n${sub(`${ingredients(r.ingredients)} · ${j.argent >= r.prix ? `${abr(r.prix)} ${PIECE}` : `**${abr(r.prix)} ${PIECE}**`}`)}`,
         new ButtonBuilder().setCustomId(`etabli:forger:${user.id}:${t.id}`).setLabel('Forger').setEmoji('🔥')
           .setStyle(r.faisable ? ButtonStyle.Success : ButtonStyle.Secondary).setDisabled(!r.faisable),
       );

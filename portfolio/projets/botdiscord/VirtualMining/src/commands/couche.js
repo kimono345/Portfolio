@@ -6,7 +6,7 @@ export const data = new SlashCommandBuilder()
   .setName('couche')
   .setDescription('Choisis la couche où tu mines')
   .addIntegerOption((o) => o.setName('couche').setDescription('Où descendre ?').setRequired(true)
-    .addChoices(...COUCHES.map((c, i) => ({ name: `${c.emoji} ${c.nom} (${c.profondeur})`, value: i }))));
+    .addChoices(...COUCHES.map((c, i) => ({ name: `${c.uni} ${c.nom} (${c.profondeur})`, value: i }))));
 
 export async function execute(interaction) {
   const res = changerCouche(interaction.user, interaction.options.getInteger('couche'));

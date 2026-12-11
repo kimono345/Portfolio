@@ -50,7 +50,7 @@ export function perso(user, member) {
 }
 
 // Éléments retirés du catalogue → leur remplaçant (les anciens builds restent valides).
-const REMPLACES = { precis: 'taillade', premier_sang: 'predateur', bastion: 'inebranlable' };
+const REMPLACES = { precis: 'taillade', premier_sang: 'predateur', bastion: 'granit', inebranlable: 'granit' };
 const maj = (id) => REMPLACES[id] ?? id;
 const majKit = (k) => k && { ...k, attaque: maj(k.attaque), talent: maj(k.talent) };
 

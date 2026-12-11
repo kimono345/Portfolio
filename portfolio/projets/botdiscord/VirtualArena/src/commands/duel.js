@@ -13,7 +13,7 @@ import { boost, RARETES } from '../jeu/boosts.js';
 import { VITESSES } from '../jeu/ultimes.js';
 import { talent } from '../jeu/catalogue.js';
 import {
-  carte, rangee, bouton as btn, section, info, sub, SEP, COULEURS, teinte, TEINTES, blocAnsi, largeur, caler, teintePV, barreTeinte, fr,
+  carte, rangee, bouton as btn, section, info, sub, SEP, COULEURS, teinte, TEINTES, blocAnsi, largeur, caler, teintePV, barreTeinte, barreFine, fr,
 } from '../jeu/ui.js';
 
 export const data = new SlashCommandBuilder()
@@ -102,14 +102,14 @@ function blocCombattants(D) {
     const bouclier = f.boucliers.reduce((s, b) => s + b.montant, 0);
     const { perdu, soins, absorbe } = f.flux;
     const pv = `${String(f.pv).padStart(4)}/${f.pvMax}`;
-    lignes.push(`❤️ ${barreTeinte(f.pv, f.pvMax, teintePV(f.pv, f.pvMax))} ${caler(pv, 9)}`
+    lignes.push(`❤️ ${barreFine(f.pv, f.pvMax, teintePV(f.pv, f.pvMax), { perdu: D.avant ? perdu : 0, bouclier })} ${caler(pv, 9)}`
       + (bouclier ? ` ${teinte('bouclier', `🔮${bouclier}`)}` : '')
       + (D.avant && (perdu || soins || absorbe)
         ? `  ${[perdu && teinte('deg', `-${perdu}`), soins && teinte('soin', `+${soins}`), absorbe && teinte('bouclier', `🔮-${absorbe}`)].filter(Boolean).join(' ')}`
         : '')
       + (f.pv <= 0 ? `  ${teinte('deg', '💀 K.O.')}` : ''));
     const va = Math.round(100 * vitesseAttaque(d, f));
-    lignes.push(`🔷 ${barreTeinte(f.mana, f.manaMax, TEINTES.mana)} ${String(f.mana).padStart(4)}/${f.manaMax}${va ? `  ${teinte('info', `⏩ VA ${va} %`)}` : ''}`);
+    lignes.push(`🔷 ${barreFine(f.mana, f.manaMax, TEINTES.mana)} ${String(f.mana).padStart(4)}/${f.manaMax}${va ? `  ${teinte('info', `⏩ VA ${va} %`)}` : ''}`);
     if (f.ultime) {
       lignes.push(`⚡ ${f.ultUtilise ? teinte('info', `${f.ultime.emoji} ${f.ultime.nom} utilisé`)
         : jaugePct(f) >= 100 ? teinte('bonus', `${f.ultime.emoji} ${f.ultime.nom} : ULTIME PRÊT`)
