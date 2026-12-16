@@ -214,14 +214,25 @@ Complète le PDF « Cahier des charges – Bot Discord Gacha ». En cas de confl
 
 ## Armes (moteur commun, jouables dans le jeu web)
 Étape 3 du plan, liste validée par Killian. Le bot Discord a les effets dans son moteur mais aucune façon d'avoir une arme : ses combats ne changent pas.
-- Une arme par personnage, stats fixes, niveau 1 à 10 avec l'Or (100, 150 ou 200 x niveau). Stats doublées au niveau 10. Catalogue : src/jeu/armes.js ; effets : battle.js (chercher u.arme).
+- Une arme par personnage, stats fixes. Niveau, éveil et gains : voir « Armes : éveil, Flammes et série ». Catalogue : src/jeu/armes.js ; effets : battle.js (chercher u.arme).
 - Réglé par simulation, une arme de niveau 10 sur une classe conseillée : environ +5 points de victoires en R, +8 en SR, +12 en SSR.
   Valeurs changées par rapport à la proposition : Bouclier PV 7, Dague VIT 4, Grimoire ATK 7 et 35 %, Sceptre PV 6 et soins +20 %, Égide PV 7 et bouclier 8 %,
   Calice PV 8 et soins +60 % sous 50 % PV, Chaînes 5 % et 5 %. Les PV valent plus sur un DPS que sur un healer : les ennemis visent les plus fragiles.
-- Gain : une arme à la première victoire du jour de chaque entraînement. Garantie SSR à la 10e en Difficile et Extrême (compteur commun).
+- Gain : une arme à la première victoire du jour de chaque entraînement, puis une chance à chaque victoire. Garantie SSR à la 10e en Difficile et Extrême (compteur commun).
 - Extrême : 2 SR et 2 SSR de niveau 30, éveil +1, armes R ou SR de niveau 5. Environ 14 % de victoires avec 1 SSR et 3 SR de niveau 20 armés, 83 % avec 2 SSR de niveau 25.
 - Combats sans arme identiques à avant (3 000 vérifiés) : EQUILIBRAGE reste à 9. La tier list est calculée sans arme.
 - Image d'une arme : illustrations/armes/<id>.png puis npm run web. Sans image, dessin provisoire (DESSINS, jouer/armes.js).
+
+## Armes : éveil, Flammes et série (jeu web)
+Validé par Killian, d'après Etheria : chaque victoire rapporte un peu d'Or et une chance d'arme. Pas de fusion (refusée) : les armes progressent comme les personnages.
+- Un seul exemplaire de chaque arme. La regagner : +1 éveil (+5 au plus), puis de l'Or (200, 600, 2 000). Plus de vente.
+- Niveau maximum selon l'éveil (10 à 35), même coût qu'un personnage de même rareté. Stats x2 au niveau 10 (comme avant), x3 au niveau 35. Effet plus fort aux éveils +2 et +4.
+- Une arme à fond sur une classe conseillée : environ +4 à 14 points de victoires en R, +10 à 18 en SR, +14 à 19 en SSR. Égide 8, 9, 10 % : avec 14 %, elle dépassait les SSR.
+- Flammes : 10 au plus, une toutes les 30 min. La première victoire du jour est gratuite, chaque victoire suivante en brûle une, une défaite rien. Sans Flamme, on peut se battre sans rien gagner.
+- Par victoire : Facile 50 Or et 10 % d'arme, Normal 100 et 15 %, Difficile 200 et 20 %, Extrême 300 et 25 %. Arme garantie à la 10e victoire sans en avoir
+  (en vrai 15, 18, 22 et 26 %). Réglages : NIVEAUX et DELAI_FLAMME dans jouer/moteur/web.js.
+- Enchaîner x5 : combats automatiques calculés d'un coup, dans un entraînement déjà gagné une fois, dans la limite des Flammes.
+- Anciennes sauvegardes : les doublons deviennent des éveils, le meilleur niveau est gardé, l'Or dépensé en trop est rendu (fusionner, db.js).
 
 ## Ysolde, Tisseuse de Songes (Lumière, debuffer + support)
 - Songe : charge (c.songe, 2 au plus) gardée jusqu'à son usage, annule un malus ou un étourdissement. Passe après l'immunité et Hestia (resiste).

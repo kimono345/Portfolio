@@ -3,8 +3,8 @@
 // combat(equipeA, equipeB, seed) → { gagnant, tours, journal, unites } : combat entièrement automatique.
 // derouler(equipeA, equipeB, seed, true) : même combat, mais il s'arrête à chaque action du camp A pour demander un choix.
 // Un combat manuel se rejoue à l'identique avec combat(equipeA, equipeB, seed, choix).
-// Une équipe = 4 entrées { def, level, stars, arme } (def = personnage du catalogue ; arme = { id, niveau }, facultative). La place ne sert qu'à l'affichage.
-import { bonusArme } from './armes.js';
+// Une équipe = 4 entrées { def, level, stars, arme } (def = personnage du catalogue ; arme = { id, niveau, stars }, facultative). La place ne sert qu'à l'affichage.
+import { bonusArme, valeurArme } from './armes.js';
 
 export const REGLES = {
   energieMax: 100,
@@ -91,7 +91,8 @@ function creerUnite(entree, camp, pos) {
   return {
     uid: `${camp}${pos}`, camp, pos, def: entree.def, id: entree.def.id, nom: entree.def.nom,
     element: entree.def.element, role: entree.def.role, stars: entree.stars ?? 1, level: entree.level ?? 1,
-    arme: entree.arme ?? null, base: s, pvMax: s.pv, pv: s.pv, energie: 0,
+    arme: entree.arme ? { ...entree.arme, v: valeurArme(entree.arme) } : null, base: s, // v : valeur de l'effet de l'arme
+    pvMax: s.pv, pv: s.pv, energie: 0,
     mods: { atk: 0, def: 0, vit: 0, crit: 0, critDmg: 0 }, // bonus permanents (passifs)
     effets: [], boucliers: [],
     jauge: 0, vit: s.vit, rang: 0, n: 0, // jauge de tour (0 à 100), VIT du moment, départage, nombre de tours déjà joués
@@ -244,8 +245,8 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     const maelis = allieVivant(src, 'maelis');
     if (maelis) n *= 1 + p3(maelis, 0.1, 0.15);
     n *= Math.max(0, 1 - somme(cible, 'antisoin'));
-    if (src.arme?.id === 'sceptre') n *= 1.2;
-    if (src.arme?.id === 'calice' && cible.pv < cible.pvMax * 0.5) n *= 1.6;
+    if (src.arme?.id === 'sceptre') n *= 1 + src.arme.v / 100;
+    if (src.arme?.id === 'calice' && cible.pv < cible.pvMax * 0.5) n *= 1 + src.arme.v / 100;
     if (tour >= REGLES.soinsDebut) n *= Math.max(0, 1 - REGLES.rampeParTour * (tour - REGLES.soinsDebut + 1));
     const avant = cible.pv;
     cible.pv = Math.min(cible.pvMax, cible.pv + Math.round(n));
@@ -292,7 +293,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
       cible.pv = 0; cible.jauge = 0; cible.c.maree = 0; cible.c.songe = 0; ko = true; src.stats.ko++; log(`💀 ${nomC(cible)} est K.O.`);
       for (const m of ennemis(cible)) if (m.id === 'malrik') invoquer(m);
       if (src.id === 'garrak' && src.camp !== cible.camp && src.pv > 0) { avancer(src, 50); log(`⏩ ${nomC(src)} avance sa jauge de tour de 50 %`); }
-      if (src.arme?.id === 'crepuscule' && !src.c.lame && src.camp !== cible.camp && src.pv > 0) { src.c.lame = true; avancer(src, 30); log(`🌒 Lame du Crépuscule : ${nomC(src)} avance sa jauge de tour de 30 %`); }
+      if (src.arme?.id === 'crepuscule' && !src.c.lame && src.camp !== cible.camp && src.pv > 0) { src.c.lame = true; avancer(src, src.arme.v); log(`🌒 Lame du Crépuscule : ${nomC(src)} avance sa jauge de tour de ${src.arme.v} %`); }
       const solenne = allieVivant(cible, 'solenne');
       if (solenne) { const e = p3(solenne, 20, 30); for (const a of allies(cible)) a.energie = Math.min(REGLES.energieMax, a.energie + e); log(`☀️ Halo de ${nomC(solenne)} : +${e} énergie aux alliés`); }
     }
@@ -327,7 +328,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     if (u.id === 'fenna' && actif(cible, 'lent')) n *= 1 + p3(u, 0.1, 0.15);
     if (u.id === 'ombrelin' && cible.pv < cible.pvMax / 2) n *= 1 + p3(u, 0.15, 0.22);
     if ((u.id === 'vespera' || u.id === 'belladone') && affaibli(cible)) n *= 1 + p3(u, 0.15, 0.22);
-    if (u.arme?.id === 'arc' && cible.pv > cible.pvMax * 0.7) n *= 1.1;
+    if (u.arme?.id === 'arc' && cible.pv > cible.pvMax * 0.7) n *= 1 + u.arme.v / 100;
     const morvaine = allieVivant(u, 'morvaine');
     if (morvaine && affaibli(cible)) n *= 1 + p3(morvaine, 0.1, 0.15);
     const morgue = allieVivant(u, 'morgue');
@@ -448,15 +449,15 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
   function attaquer(u) {
     const c = cibleUnique(u);
     if (c) (BASIQUES[u.id] ?? ((x, y) => frapper(x, y, 1.0)))(u, c);
-    if (u.arme?.id === 'grimoire' && c?.pv > 0 && u.pv > 0 && rng() < 0.35) petitEffet(c, 'defMoins', 1, 0.1, u.arme);
+    if (u.arme?.id === 'grimoire' && c?.pv > 0 && u.pv > 0 && rng() < u.arme.v / 100) petitEffet(c, 'defMoins', 1, 0.1, u.arme);
     return c;
   }
 
   /** Sablier d'Éon et Chaînes du Néant : après la capacité de celui qui les porte. */
   function armeCapacite(u) {
     if (u.pv <= 0) return;
-    if (u.arme?.id === 'sablier') { const l = allies(u).filter((a) => a !== u); if (l.length) { const a = l.reduce((x, y) => (y.jauge < x.jauge ? y : x)); avancer(a, 20); log(`⏳ Sablier d'Éon : ${nomC(a)} avance sa jauge de tour de 20 %`); } }
-    if (u.arme?.id === 'chaines') { const l = ennemis(u); if (l.length) { const e = l.reduce((x, y) => (y.jauge > x.jauge ? y : x)); avancer(e, -20); log(`⛓️ Chaînes du Néant : ${nomC(e)} recule sa jauge de tour de 20 %`); } }
+    if (u.arme?.id === 'sablier') { const l = allies(u).filter((a) => a !== u); if (l.length) { const a = l.reduce((x, y) => (y.jauge < x.jauge ? y : x)); avancer(a, u.arme.v); log(`⏳ Sablier d'Éon : ${nomC(a)} avance sa jauge de tour de ${u.arme.v} %`); } }
+    if (u.arme?.id === 'chaines') { const l = ennemis(u); if (l.length) { const e = l.reduce((x, y) => (y.jauge > x.jauge ? y : x)); avancer(e, -u.arme.v); log(`⛓️ Chaînes du Néant : ${nomC(e)} recule sa jauge de tour de ${u.arme.v} %`); } }
   }
 
   // ── Capacités actives
@@ -616,7 +617,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
   for (const u of unites) {
     if (u.id === 'mirabelle') doubleDe(u);
     if (u.id === 'malrik') u.c.ombres = p3(u, 1, 2);
-    if (u.arme?.id === 'egide') u.boucliers.push({ montant: Math.round(u.pvMax * 0.08), fin: REGLES.toursSecurite * 9 });
+    if (u.arme?.id === 'egide') u.boucliers.push({ montant: Math.round((u.pvMax * u.arme.v) / 100), fin: REGLES.toursSecurite * 9 });
   }
 
   for (const u of unites) u.rang = rng();

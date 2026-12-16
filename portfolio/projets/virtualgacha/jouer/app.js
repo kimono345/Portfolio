@@ -1,6 +1,6 @@
 // Jeu web VirtualGacha : écrans, invocation animée et sauvegarde. Les règles viennent du bot (moteur/jeu/, voir « npm run web »).
 import * as db from './moteur/db.js';
-import { demarrer, acheter, attenteCoffre, ouvrirCoffre, COFFRE, NIVEAUX, gainPret, CALENDRIER, parcours, casePrete, aPrendre, debutsFinis, choixArme, prendreObjectif, prendreCase } from './moteur/web.js';
+import { demarrer, acheter, attenteCoffre, ouvrirCoffre, COFFRE, NIVEAUX, gainPret, CALENDRIER, parcours, casePrete, aPrendre, debutsFinis, choixArme, flammes, prendreObjectif, prendreCase } from './moteur/web.js';
 import { PERSONNAGES, personnage } from './moteur/jeu/personnages.js';
 import { RARETES, ELEMENTS, ROLES, ECO, ORDRE_RARETES, eveil, niveauMax, coutNiveau } from './moteur/jeu/regles.js';
 import { chanceSSR, seuilsSSR, sansSSR } from './moteur/jeu/invocation.js';
@@ -87,7 +87,7 @@ function accueil() {
   return `<div class="acc${entre ? ' entre' : ''}" style="--a:${VERRE[p.element][0]};--b:${VERRE[p.element][1]};--c:${VERRE[p.element][2]}"><div class="decor" aria-hidden="true"><img class="flou" src="${grande(p.id)}" alt=""><div class="scn"><img src="${grande(p.id)}" alt=""></div>${lames}</div>
 <div class="qui k${p.rarete}"><ul class="bad"><li class="${p.rarete}">${p.rarete}</li><li><img class="ic" src="../icones/el_${p.element}.png" alt="">${ELEMENTS[p.element].nom}</li><li><img class="ic" src="../icones/ro_${p.role}.png" alt="">${ROLES[p.role].nom}</li></ul>
 <h2>${nom}</h2>${suite ? `<p class="epi">${suite[0].toUpperCase()}${suite.slice(1)}</p>` : ''}<p class="etat"><span>Niveau <b>${v.level}</b></span><span>Éveil <b>+${eveil(v.stars)}</b></span><a href="#${p.id}">Voir sa fiche</a></p>
-<div class="agir">${offre}${combat ? `<a class="bt${offre ? '' : ' fort'} grand go" href="#combat">Reprendre le combat<small>Entraînement ${NIVEAUX[combat.niveau].nom}</small></a>` : `<a class="bt${offre ? '' : ' fort'} grand go" href="#equipe">Combattre<small>${gains ? `${gains} récompense${gains > 1 ? 's' : ''} à gagner` : 'Récompenses du jour reçues'}</small></a>`}</div>
+<div class="agir">${offre}${combat ? `<a class="bt${offre ? '' : ' fort'} grand go" href="#combat">Reprendre le combat<small>Entraînement ${NIVEAUX[combat.niveau].nom}</small></a>` : `<a class="bt${offre ? '' : ' fort'} grand go" href="#equipe">Combattre<small>${gains ? `${gains} récompense${gains > 1 ? 's' : ''} à gagner` : (flammes().n ? `${flammes().n} Flamme${flammes().n > 1 ? 's' : ''} à brûler` : 'Plus de Flamme pour l’instant')}</small></a>`}</div>
 <ul class="vigs" aria-label="Ton équipe">${vignettes}</ul></div>${jours}${boutonDebuts()}</div>`;
 }
 
@@ -95,8 +95,16 @@ const MENU = `<h3>Son</h3><p><button class="bt" data-a="son" id="ts"></button></
 <div class="bts gauche"><button class="bt" data-a="code">Copier mon code</button><button class="bt" data-a="coller">J’ai un code</button><button class="bt" data-a="effacer">Recommencer à zéro</button></div>
 <h3>Guide</h3><p>Tous les personnages en détail, la tier list et les meilleures équipes.</p><div class="bts gauche"><a class="bt" href="../">Ouvrir le guide</a></div>`;
 
-/** Textes qui changent chaque seconde : les deux récompenses de l'accueil. */
+let flammesVues = null;
+/** Textes qui changent chaque seconde : les deux récompenses de l'accueil et les Flammes. */
 function minuteries() {
+  const f = $('fl-t');
+  if (f) {
+    const { n, attente } = flammes();
+    f.textContent = attente ? `La prochaine revient dans ${duree(attente)}.` : 'C’est plein.';
+    if (flammesVues !== null && flammesVues !== n && !boite.open) { flammesVues = n; afficher(); return; }
+    flammesVues = n;
+  } else flammesVues = null;
   const d = $('bd'), c = $('bc');
   if (!d) return;
   const poser = (b, pret, texte, attente) => { b.disabled = !pret; b.querySelector('em').textContent = pret ? texte : `Dans ${duree(attente)}`; };

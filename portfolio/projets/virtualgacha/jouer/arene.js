@@ -6,8 +6,9 @@ import { ROLES } from './moteur/jeu/regles.js';
 import { INFOS } from './moteur/jeu/infos.js';
 import { vitrail, eclater, VERRE } from './decor.js';
 import { son } from './sons.js';
-import { imageArme } from './armes.js';
-import { arme, texteBonus } from './moteur/jeu/armes.js';
+import { PITY_ARME, joueur } from './moteur/db.js';
+import { imageArme, carteButin } from './armes.js';
+import { arme } from './moteur/jeu/armes.js';
 import * as fx from './effets.js';
 import { $, nb, cristaux, or, grande, petite, court, toast, calme } from './outils.js';
 
@@ -55,7 +56,7 @@ export function monterArene(el, apres) {
 
 export function quitterArene() {
   jeton++;
-  if (p?.etat.done && gain) toast(`Victoire ! +${nb(gain.cristaux)} Cristaux et +${nb(gain.or)} Or et ${arme(gain.arme.arme).nom}.`);
+  if (p?.etat.done && gain) toast(`Victoire ! ${[gain.cristaux && `+${nb(gain.cristaux)} Cristaux`, `+${nb(gain.or)} Or`, gain.arme && arme(gain.arme.arme).nom].filter(Boolean).join(', ')}.`);
   fx.fermer();
   zone = p = gain = null; attend = false;
   document.body.classList.remove('combat');
@@ -370,8 +371,9 @@ function resultat() {
   son(gagne ? 'victoire' : 'defaite');
   zone.innerHTML = `<section class="autel fin${gagne ? ' gagne' : ''}"><div class="in"><h2 tabindex="-1">${gagne ? 'Victoire !' : res.gagnant ? 'Défaite' : 'Match nul'}</h2>
 <p>Entraînement ${n.nom}, en ${res.tours} tour${res.tours > 1 ? 's' : ''}.</p>
-<p class="prix">${gain ? `Première victoire du jour : +${cristaux(gain.cristaux)}, +${or(gain.or)} et une arme` : gagne ? 'La récompense du jour était déjà reçue.' : 'Rien n’est perdu. Monte le niveau de ton équipe, équipe des armes ou change sa composition, puis réessaie.'}</p>
-${gain ? `<a class="arm butin k${arme(gain.arme.arme).rarete}" href="#armes">${imageArme(gain.arme.arme)}<span><b>${arme(gain.arme.arme).nom}</b><span>Arme ${arme(gain.arme.arme).rarete} · ${texteBonus({ id: gain.arme.arme, niveau: 1 })}</span>${arme(gain.arme.arme).effet ? `<span>${arme(gain.arme.arme).effet}.</span>` : ''}<em>Voir mes armes</em></span></a>` : ''}
+<p class="prix">${gain?.premiere ? `Première victoire du jour : +${cristaux(gain.cristaux)}, +${or(gain.or)} et une arme` : gain ? `+${or(gain.or)}${gain.arme ? ' et une arme' : `. Pas d’arme cette fois, elle est garantie dans ${PITY_ARME - joueur().sans_arme} victoire${PITY_ARME - joueur().sans_arme > 1 ? 's' : ''} au plus.`}` : gagne ? 'Plus de Flamme : cette victoire ne rapporte rien. Une Flamme revient toutes les 30 minutes.' : 'Rien n’est perdu. Monte le niveau de ton équipe, équipe des armes ou change sa composition, puis réessaie.'}</p>
+${gain?.arme ? carteButin(gain.arme) : ''}
+
 <div class="bts"><button class="bt fort" data-c="rejouer">Rejouer en ${n.nom}</button><a class="bt" href="#equipe">Retour à l’équipe</a></div></div></section>
 <div class="in"><div class="lig mvp k${m.def.rarete}">${vitrail(m.def, `src="${grande(m.id)}"`, { format: 'b' })}<div><h3>Meilleur personnage : ${m.nom}</h3><p>${m.camp === 'A' ? 'Ton équipe' : 'Équipe adverse'}, ${ROLES[m.role].nom}. ${nb(m.stats.degats)} dégâts${m.stats.soins ? ` et ${nb(m.stats.soins)} PV soignés` : ''}.</p></div></div>
 <div class="deux">${tableau(res, 'A', 'Ton équipe')}${tableau(res, 'B', 'Ennemis')}</div>

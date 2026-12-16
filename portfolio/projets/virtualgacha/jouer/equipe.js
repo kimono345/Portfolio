@@ -1,16 +1,25 @@
 // Écran Équipe : les 4 places, le choix d'un personnage et les combats d'entraînement.
 import * as db from './moteur/db.js';
-import { NIVEAUX, gainPret, commencer, abandonner } from './moteur/web.js';
+import { NIVEAUX, gainPret, commencer, abandonner, flammes, serieMax, enchainer, SERIE } from './moteur/web.js';
 import { personnage } from './moteur/jeu/personnages.js';
 import { ROLES, ELEMENTS, ORDRE_RARETES } from './moteur/jeu/regles.js';
 import { puissance, slotsDe, equipeAuto, placer } from './moteur/jeu/equipe.js';
 import { vitrail } from './decor.js';
-import { puceArme } from './armes.js';
+import { arme } from './moteur/jeu/armes.js';
+import { puceArme, imageArme, apport } from './armes.js';
+import { son } from './sons.js';
 import { MOI, nb, cristaux, or, grande, petite, court, toast, boite, ouvrirBoite, ANNULER } from './outils.js';
 
 const TYPE = [['un DPS', ['dps']], ['un Debuffer', ['debuffer']], ['un Controller ou un Support', ['controller', 'support']], ['un Healer', ['healer']]];
 /** Lignes de l'équipe, null pour une place vide. */
 const lignes = () => slotsDe(MOI).map((id) => (id ? db.persoParId(id) : null));
+
+/** Flammes : une par victoire récompensée, après la première du jour. Le temps restant est tenu à jour par app.js (minuteries). */
+const barreFlammes = ({ n }) => `<div class="flammes"><p aria-label="${n} Flammes sur ${db.FLAMMES_MAX}">${Array.from({ length: db.FLAMMES_MAX }, (_, i) => `<svg viewBox="20 1 20 25" aria-hidden="true"${i < n ? ' class="on"' : ''}><path d="M30 3Q39 13 35 19 33 23 30 23 27 23 25 19 22 13 30 3z"/></svg>`).join('')}</p><p><b>${n} Flamme${n > 1 ? 's' : ''} sur ${db.FLAMMES_MAX}</b><span id="fl-t"></span><span class="mut">La première victoire du jour est gratuite. Chaque victoire suivante brûle une Flamme et rapporte de l’Or, et parfois une arme. Une défaite ne coûte rien.</span></p></div>`;
+function boutonSerie(k, plein) {
+  const n = serieMax(k), jamais = db.joueur()[`gain_${k}`] === null;
+  return `<button class="bt serie" data-a="serie" data-n="${k}"${n && plein ? '' : ' disabled'}>${jamais ? 'Gagne une fois pour enchaîner' : n ? `Enchaîner x${n}` : 'Plus de Flamme'}</button>`;
+}
 
 export function ecranEquipe() {
   if (!db.persos(MOI).length) return '<div class="in"><h2>Équipe</h2><p class="mut" style="margin:6px 0 18px">Il te faut des personnages pour former une équipe. Ta première invocation x10 est offerte.</p><a class="bt fort" href="#invocation">Aller au portail</a></div>';
@@ -21,14 +30,14 @@ export function ecranEquipe() {
     const p = personnage(r.character_id);
     return `<li><button class="place k${p.rarete}" data-a="place" data-n="${i}">${vitrail(p, `src="${grande(p.id)}"`)}<b>${court(p.nom)}</b><span><img class="ic" src="../icones/ro_${p.role}.png" alt="">${ROLES[p.role].nom}</span><span>niv. ${r.level}</span></button>${puceArme(r)}</li>`;
   }).join('');
-  const enCours = db.partie();
+  const enCours = db.partie(), feu = flammes();
   const combats = enCours
     ? `<div class="lig"><div><h3>Combat en cours</h3><p>Entraînement ${NIVEAUX[enCours.niveau].nom}. Il reprend là où tu l’as laissé.</p></div><div class="bts"><button class="bt" data-a="abandonner">Abandonner</button><a class="bt fort" href="#combat">Reprendre</a></div></div>`
-    : `<div class="portes">${Object.entries(NIVEAUX).map(([k, n], i) => `<button class="porte p${i}" data-a="combattre" data-n="${k}"${pleins.length ? '' : ' disabled'}><i aria-hidden="true">${['I', 'II', 'III', 'IV'][i]}</i><span><b>${n.nom}</b><span>${n.ennemis}</span>${gainPret(k) ? `<em>${cristaux(n.cristaux)} ${or(n.or)} <span>+ 1 arme</span></em>` : '<span class="mut">Récompense du jour reçue</span>'}</span></button>`).join('')}</div>`;
+    : `<div class="portes">${Object.entries(NIVEAUX).map(([k, n], i) => `<div class="pas"><button class="porte p${i}" data-a="combattre" data-n="${k}"${pleins.length ? '' : ' disabled'}><i aria-hidden="true">${['I', 'II', 'III', 'IV'][i]}</i><span><b>${n.nom}</b><span>${n.ennemis}</span>${gainPret(k) ? `<em>${cristaux(n.cristaux)} ${or(n.or)} <span>+ 1 arme</span></em>` : feu.n ? `<em>${or(n.victoire.or)} <span>${Math.round(n.victoire.arme * 100)} % d’avoir une arme</span></em>` : '<span class="mut">Plus de Flamme : combat sans récompense</span>'}</span></button>${boutonSerie(k, pleins.length)}</div>`).join('')}</div>`;
   return `<div class="in"><div class="tit"><div><h2>Équipe</h2><p class="mut">Puissance ${nb(pleins.reduce((a, r) => a + puissance(r), 0))}. Touche une place pour changer de personnage.</p></div><button class="bt" data-a="auto">Équipe auto</button></div>
 <ul class="eq">${places}</ul>
 <p class="mut">${manque.length ? `Il manque ${manque.join(', ').replace(/, ([^,]*)$/, ' et $1')}. Une équipe avec tous les rôles est plus solide.` : 'Tous les rôles sont là.'}</p>
-<section class="entr"><h2>Entraînement</h2><p class="regle-j">Un héros joue quand sa <b>jauge de tour</b> est pleine. Plus sa vitesse est haute, plus elle se remplit vite, et plus il joue souvent.</p>${combats}</section></div>`;
+<section class="entr"><h2>Entraînement</h2><p class="regle-j">Un héros joue quand sa <b>jauge de tour</b> est pleine. Plus sa vitesse est haute, plus elle se remplit vite, et plus il joue souvent.</p>${barreFlammes(feu)}${combats}</section></div>`;
 }
 
 // ── Choix du personnage d'une place
@@ -58,5 +67,16 @@ export const ACTIONS_EQUIPE = {
   retirer() { db.transaction(() => db.majEquipe(MOI, slotsDe(MOI).map((id, i) => (i === place ? null : id)))); boite.close(); },
   auto() { db.transaction(() => db.majEquipe(MOI, equipeAuto(MOI))); toast('Meilleure équipe formée.'); },
   combattre(b) { if (commencer(b.dataset.n)) location.hash = 'combat'; },
+  serie(b) {
+    const k = b.dataset.n, l = enchainer(k);
+    if (!l) return toast('Impossible d’enchaîner pour l’instant.');
+    const g = l.map((x) => x.gain).filter(Boolean), total = (c) => g.reduce((t, x) => t + x[c], 0), v = l.filter((x) => x.gagne).length, armes = g.map((x) => x.arme).filter(Boolean), encore = serieMax(k);
+    son(armes.length ? 'SSR' : v ? 'gain' : 'defaite');
+    ouvrirBoite(`${v} victoire${v > 1 ? 's' : ''} sur ${l.length}`, `<p class="gros">${total('cristaux') ? `+${cristaux(total('cristaux'))} ` : ''}+${or(total('or'))}</p><ol class="serie-l">${l.map((x, i) => `<li class="${x.gagne ? 'ok' : ''}"><b>Combat ${i + 1}</b><span>${x.gagne ? 'Victoire' : 'Défaite'}, ${x.tours} tour${x.tours > 1 ? 's' : ''}</span><span>${x.gain ? `+${or(x.gain.or)}` : ''}</span></li>`).join('')}</ol>
+${armes.length ? `<h3>Butin</h3><ul class="arms">${armes.map((r) => `<li><div class="arm k${arme(r.arme).rarete}">${imageArme(r.arme)}<span><b>${arme(r.arme).nom}</b><span>Arme ${arme(r.arme).rarete}</span><em>${apport(r)}</em></span></div></li>`).join('')}</ul>` : `<p class="mut">Pas d’arme cette fois. Elle est garantie dans ${db.PITY_ARME - db.joueur().sans_arme} victoire${db.PITY_ARME - db.joueur().sans_arme > 1 ? 's' : ''} au plus.</p>`}
+${v < l.length ? '<p class="mut">Les défaites n’ont pas coûté de Flamme. En série, tes héros jouent seuls : à la main, tu peux faire mieux.</p>' : ''}`,
+    `${encore ? `<button class="bt fort" data-a="serie" data-n="${k}">Encore x${encore}</button>` : ''}<button class="bt" data-a="annuler">Fermer</button>`);
+    boite.scrollTop = 0; (boite.querySelector('[data-a=serie]') ?? boite.querySelector('[data-a=annuler]')).focus({ preventScroll: true });
+  },
   abandonner() { abandonner(); toast('Combat abandonné.'); },
 };

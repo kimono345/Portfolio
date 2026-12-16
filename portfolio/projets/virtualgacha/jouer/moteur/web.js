@@ -4,9 +4,9 @@ import { ECO, parClasse } from './jeu/regles.js';
 import { PERSONNAGES } from './jeu/personnages.js';
 import { pourCombat, versMoteur, slotsDe } from './jeu/equipe.js';
 import { jourDe } from './jeu/compte.js';
-import { derouler, choixValide, EQUILIBRAGE, REGLES_RAPIDES } from './jeu/battle.js';
+import { derouler, combat, choixValide, EQUILIBRAGE, REGLES_RAPIDES } from './jeu/battle.js';
 import { invoquer, payer } from './jeu/invocation.js';
-import { ARMES, ARME_MAX, coutArme, prixArme } from './jeu/armes.js';
+import { ARMES, arme, coutArme, plafondArme, ARME_EVEIL_MAX, DOUBLON_ARME } from './jeu/armes.js';
 
 export const DEPART = { crystals: 2000, gold: 5000 };
 export const COFFRE = { cristaux: 100, or: 500, delai: 4 * 3600 * 1000 };
@@ -85,13 +85,13 @@ export function prendreCase() {
 // ── Entraînement
 /**
  * Mêmes ennemis que /entrainement sur Discord (src/commands/entrainement.js), sauf Extrême. Récompense : première victoire du jour, propre au jeu web.
- * armes : chances de l'arme gagnée (SSR, SR, sinon R) ; stars et niveauArme : éveil et armes des ennemis.
+ * armes : chances de l'arme gagnée (SSR, SR, sinon R) ; victoire : Or et chance d'avoir une arme aux victoires suivantes, contre une Flamme ; stars et niveauArme : éveil et armes des ennemis.
  */
 export const NIVEAUX = {
-  facile: { nom: 'Facile', level: 1, raretes: ['R', 'R', 'R', 'R'], ennemis: '4 R de niveau 1', cristaux: 20, or: 300, armes: { SSR: 0, SR: 0.1 } },
-  normal: { nom: 'Normal', level: 10, raretes: ['R', 'R', 'R', 'SR'], ennemis: '3 R et 1 SR de niveau 10', cristaux: 40, or: 600, armes: { SSR: 0.03, SR: 0.37 } },
-  difficile: { nom: 'Difficile', level: 20, raretes: ['R', 'SR', 'SR', 'SSR'], ennemis: '1 R, 2 SR et 1 SSR de niveau 20', cristaux: 60, or: 1000, armes: { SSR: 0.12, SR: 0.58 }, pity: true },
-  extreme: { nom: 'Extrême', level: 30, stars: 2, niveauArme: 5, raretes: ['SR', 'SR', 'SSR', 'SSR'], ennemis: '2 SR et 2 SSR de niveau 30, avec des armes', cristaux: 80, or: 1500, armes: { SSR: 0.15, SR: 0.75 }, pity: true },
+  facile: { nom: 'Facile', level: 1, raretes: ['R', 'R', 'R', 'R'], ennemis: '4 R de niveau 1', cristaux: 20, or: 300, armes: { SSR: 0, SR: 0.1 }, victoire: { or: 50, arme: 0.1 } },
+  normal: { nom: 'Normal', level: 10, raretes: ['R', 'R', 'R', 'SR'], ennemis: '3 R et 1 SR de niveau 10', cristaux: 40, or: 600, armes: { SSR: 0.03, SR: 0.37 }, victoire: { or: 100, arme: 0.15 } },
+  difficile: { nom: 'Difficile', level: 20, raretes: ['R', 'SR', 'SR', 'SSR'], ennemis: '1 R, 2 SR et 1 SSR de niveau 20', cristaux: 60, or: 1000, armes: { SSR: 0.12, SR: 0.58 }, pity: true, victoire: { or: 200, arme: 0.2 } },
+  extreme: { nom: 'Extrême', level: 30, stars: 2, niveauArme: 5, raretes: ['SR', 'SR', 'SSR', 'SSR'], ennemis: '2 SR et 2 SSR de niveau 30, avec des armes', cristaux: 80, or: 1500, armes: { SSR: 0.15, SR: 0.75 }, pity: true, victoire: { or: 300, arme: 0.25 } },
 };
 export const gainPret = (niveau) => db.joueur()[`gain_${niveau}`] !== jourDe();
 
@@ -100,23 +100,45 @@ function equipeAdverse({ raretes, level, stars = 1, niveauArme = 0 }, rng) {
   for (const r of raretes) { const pool = PERSONNAGES.filter((p) => p.rarete === r && !choix.includes(p)); choix.push(pool[Math.floor(rng() * pool.length)]); }
   return choix.sort(parClasse).map((p) => {
     const l = niveauArme ? ARMES.filter((a) => a.rarete !== 'SSR' && a.roles.includes(p.role)) : [];
-    return { id: p.id, level, stars, ...(l.length && { arme: { id: l[Math.floor(rng() * l.length)].id, niveau: niveauArme } }) };
+    return { id: p.id, level, stars, ...(l.length && { arme: { id: l[Math.floor(rng() * l.length)].id, niveau: niveauArme, stars: 1 } }) };
   });
 }
 
+// ── Flammes : une par victoire récompensée, après la première du jour. Une revient toutes les 30 minutes.
+export const DELAI_FLAMME = 30 * 60 * 1000;
+/** { n, attente } : Flammes disponibles et temps (ms) avant la suivante (0 si c'est plein). */
+export function flammes(t = Date.now()) {
+  const j = db.joueur(), passe = Math.max(0, t - j.flammes_t), n = Math.min(db.FLAMMES_MAX, j.flammes + Math.floor(passe / DELAI_FLAMME));
+  return { n, attente: n >= db.FLAMMES_MAX ? 0 : DELAI_FLAMME - (passe % DELAI_FLAMME) };
+}
+function brulerFlamme(t = Date.now()) {
+  const { n, attente } = flammes(t);
+  // Plein : le temps commence maintenant ; sinon, on garde l'avance prise sur la suivante
+  db.majJoueur(MOI, { flammes: n - 1, flammes_t: attente ? t - (DELAI_FLAMME - attente) : t });
+}
+
 // ── Armes
-/** Arme gagnée à la première victoire du jour. Sans SSR pendant PITY_ARME - 1 victoires en Difficile ou en Extrême, la suivante en donne une. */
+/** Ajoute une arme : nouvelle, +1 éveil si on l'a déjà, ou de l'Or à l'éveil maximum. → { id, arme, nouveau, stars, or } */
+function recevoirArme(nom) {
+  const a = db.armes().find((x) => x.arme === nom);
+  if (!a) return { id: db.ajouterArme(nom).id, arme: nom, nouveau: true, stars: 1, or: 0 };
+  if (a.stars < ARME_EVEIL_MAX) { db.majArme(a.id, { stars: a.stars + 1 }); return { id: a.id, arme: nom, nouveau: false, stars: a.stars + 1, or: 0 }; }
+  const or = DOUBLON_ARME[arme(nom).rarete];
+  db.majJoueur(MOI, { gold: db.joueur().gold + or });
+  return { id: a.id, arme: nom, nouveau: false, stars: a.stars, or };
+}
+/** Arme gagnée en combat. Sans SSR pendant PITY_ARME - 1 armes en Difficile ou en Extrême, la suivante en est une. */
 function gagnerArme({ armes, pity }, rng) {
   const j = db.joueur(), r = rng(), rarete = (pity && j.sans_arme_ssr >= db.PITY_ARME - 1) || r < armes.SSR ? 'SSR' : r < armes.SSR + armes.SR ? 'SR' : 'R', l = ARMES.filter((a) => a.rarete === rarete);
   if (rarete === 'SSR') db.majJoueur(MOI, { sans_arme_ssr: 0 }); else if (pity) db.majJoueur(MOI, { sans_arme_ssr: j.sans_arme_ssr + 1 });
-  return db.ajouterArme(l[Math.floor(rng() * l.length)].id);
+  return recevoirArme(l[Math.floor(rng() * l.length)].id);
 }
 /** Arme SSR du 7e jour. Renvoie l'arme reçue, ou null. */
 export function choisirArme(id) {
   return db.transaction(() => {
     if (!choixArme() || ARMES.find((a) => a.id === id)?.rarete !== 'SSR') return null;
     db.majJoueur(MOI, { arme_choisie: 1 });
-    return db.ajouterArme(id);
+    return recevoirArme(id);
   });
 }
 /** Donne l'arme au personnage (elle quitte celui qui la portait, et il rend la sienne) ; persoId null : la retire. */
@@ -128,10 +150,11 @@ export function equiperArme(id, persoId) {
     return true;
   });
 }
-/** Niveau atteignable avec cet Or : +1, ou 'max'. → { niveau, cout } */
+/** Niveau atteignable avec cet Or : +n niveaux, ou 'max', dans la limite de l'éveil. → { niveau, cout } */
 export function calculerArme(a, gold, n) {
+  const plafond = plafondArme(a.stars);
   let niveau = a.niveau, cout = 0;
-  while (niveau < (n === 'max' ? ARME_MAX : Math.min(ARME_MAX, a.niveau + 1)) && cout + coutArme(a.arme, niveau) <= gold) cout += coutArme(a.arme, niveau++);
+  while (niveau < (n === 'max' ? plafond : Math.min(plafond, a.niveau + n)) && cout + coutArme(a.arme, niveau) <= gold) cout += coutArme(a.arme, niveau++);
   return { niveau, cout };
 }
 export function ameliorerArme(id, n) {
@@ -143,15 +166,33 @@ export function ameliorerArme(id, n) {
     return c;
   });
 }
-/** Vend une arme que personne ne porte. Renvoie l'Or reçu, ou null. */
-export function vendreArme(id) {
+/**
+ * Récompense d'une victoire : la première du jour (Cristaux, Or et une arme), puis de l'Or et une chance d'arme contre une Flamme.
+ * → { premiere, cristaux, or, arme (recevoirArme, ou null) }, ou null s'il n'y a plus de Flamme.
+ */
+function recompenser(niveau, rng) {
+  const N = NIVEAUX[niveau], premiere = gainPret(niveau);
+  if (!premiere && !flammes().n) return null;
+  const cristaux = premiere ? N.cristaux : 0, or = premiere ? N.or : N.victoire.or;
+  if (!premiere) brulerFlamme();
+  const j = db.joueur(), chance = premiere || j.sans_arme >= db.PITY_ARME - 1 || rng() < N.victoire.arme;
+  db.majJoueur(MOI, { crystals: j.crystals + cristaux, gold: j.gold + or, sans_arme: chance ? 0 : j.sans_arme + 1, ...(premiere && { [`gain_${niveau}`]: jourDe() }) });
+  return { premiere, cristaux, or, arme: chance ? gagnerArme(N, rng) : null };
+}
+
+// ── Combats en série
+export const SERIE = 5;
+/** Combats que la série peut jouer : jamais plus que de victoires récompensées. 0 tant qu'on n'a pas gagné cet entraînement une fois. */
+export const serieMax = (niveau) => (db.joueur()[`gain_${niveau}`] === null ? 0 : Math.min(SERIE, flammes().n + Number(gainPret(niveau))));
+/** Joue la série en automatique, sans l'afficher. Renvoie un { gagne, tours, gain } par combat, ou null si elle est impossible. */
+export function enchainer(niveau, rng = Math.random) {
   return db.transaction(() => {
-    const a = db.armeParId(id);
-    if (!a || a.perso) return null;
-    const prix = prixArme({ id: a.arme, niveau: a.niveau });
-    db.supprimerArme(id);
-    db.majJoueur(MOI, { gold: db.joueur().gold + prix });
-    return prix;
+    const moi = pourCombat(MOI), n = serieMax(niveau);
+    if (!moi.length || !n || db.partie()) return null;
+    return Array.from({ length: n }, () => {
+      const r = combat(versMoteur(moi), versMoteur(equipeAdverse(NIVEAUX[niveau], rng)), Math.floor(rng() * 2 ** 31), null, REGLES_RAPIDES), gagne = r.gagnant === 'A';
+      return { gagne, tours: r.tours, gain: gagne ? recompenser(niveau, rng) : null };
+    });
   });
 }
 
@@ -181,7 +222,7 @@ export const abandonner = () => db.transaction(() => db.supprimerPartie());
 
 /**
  * Joue un choix ('a:B0', 'c', 'c:A1', 'ia', ou 'auto' pour finir) et l'enregistre. Si le combat se termine, il est effacé et la récompense donnée.
- * Renvoie { gain } (gain : { cristaux, or, arme } ou null), ou null si le combat a changé dans un autre onglet ou si le choix est impossible.
+ * Renvoie { gain } (voir recompenser), ou null si le combat a changé dans un autre onglet ou si le choix est impossible.
  */
 export function jouer(p, choix, rng = Math.random) {
   return db.transaction(() => {
@@ -191,9 +232,6 @@ export function jouer(p, choix, rng = Math.random) {
     p.choix.push(choix);
     if (!p.etat.done) { db.majPartie(MOI, { ...s, choix: p.choix }); return { gain: null }; }
     db.supprimerPartie();
-    if (p.etat.value.gagnant !== 'A' || !gainPret(p.niveau)) return { gain: null };
-    const j = db.joueur(), { cristaux, or } = NIVEAUX[p.niveau];
-    db.majJoueur(MOI, { crystals: j.crystals + cristaux, gold: j.gold + or, [`gain_${p.niveau}`]: jourDe() });
-    return { gain: { cristaux, or, arme: gagnerArme(NIVEAUX[p.niveau], rng) } };
+    return { gain: p.etat.value.gagnant === 'A' ? recompenser(p.niveau, rng) : null };
   });
 }
