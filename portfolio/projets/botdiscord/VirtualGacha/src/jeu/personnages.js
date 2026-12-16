@@ -131,7 +131,7 @@ export const PERSONNAGES = [
 
   // ── Vague 1 de SSR
   P('kaira', 'Kaïra, Lame du Zénith', 'SSR', 'lumiere', 'dps',
-    { nom: 'Zénith', texte: '270 % ATK sur une cible en ignorant 40 % de sa DEF' },
+    { nom: 'Zénith', texte: '270 % ATK sur une cible en ignorant 40 % de sa DEF. Toujours critique si elle a plus de 70 % PV' },
     { nom: 'Aube tranchante', texte: '+25 % de dégâts critiques contre une cible au-dessus de 70 % PV' }, { crit: 18 }),
   P('morvaine', 'Morvaine, Reine des Corbeaux', 'SSR', 'ombre', 'debuffer+controller',
     { nom: 'Nuée', texte: '-25 % ATK à tous les ennemis (2 tours) et leur vole 15 énergie chacun, partagée entre les alliés' },
@@ -166,7 +166,7 @@ export const PERSONNAGES = [
     { nom: 'Foyer sacré', texte: 'Alliés : 30 % de chances de résister à chaque malus ou étourdissement, et +10 énergie pour celui qui résiste' }),
   P('dragan', 'Dragan, Comte Écarlate', 'SSR', 'ombre', 'dps+healer',
     { nom: 'Festin de sang', texte: '220 % ATK à une cible, récupère 60 % des dégâts en PV' },
-    { nom: 'Soif', texte: 'Ses attaques lui rendent 20 % des dégâts en PV ; +20 % ATK tant qu\'il a plus de 70 % PV' }),
+    { nom: 'Soif', texte: 'Ses attaques lui rendent 20 % des dégâts en PV ; +20 % ATK tant qu\'il a plus de 50 % PV' }),
   P('belladone', 'Belladone, Dame des Ronces', 'SSR', 'nature', 'debuffer+dps',
     { nom: 'Étreinte d\'épines', texte: '90 % ATK à tous les ennemis, -30 % DEF et soins reçus -30 % pendant 2 tours' },
     { nom: 'Épine fatale', texte: '+15 % de dégâts contre les cibles affaiblies (un malus actif)' }),
@@ -254,7 +254,7 @@ const BASIQUES = {
  */
 const REGLAGE = {
   // SSR
-  valka: 1.07, ondine: 0.89, vaelor: 1.22, pyros: 1.00, mareon: 1.18, sylvaris: 0.98, grondhal: 1.28, solenne: 1.17, kaira: 1.16, morvaine: 1.05, elwyn: 0.93, ashkar: 1.03, mirabelle: 1.30, isaure: 1.18, malrik: 1.14,
+  valka: 1.07, ondine: 0.89, vaelor: 1.22, pyros: 1.00, mareon: 1.18, sylvaris: 0.98, grondhal: 1.28, solenne: 1.17, kaira: 1.07, morvaine: 1.05, elwyn: 0.93, ashkar: 1.03, mirabelle: 1.30, isaure: 1.18, malrik: 1.14,
   orphea: 0.83, naia: 0.87, hestia: 1.20, dragan: 1.13, belladone: 1.30,
   // SR
   ignara: 0.99, varn: 0.93, sylve: 0.80, kesh: 0.84, aurel: 1.06, pyra: 1.16, garrak: 1.05, maelis: 0.91, ronce: 1.02, seraphin: 1.09, vespera: 1.07, kael: 1.16,

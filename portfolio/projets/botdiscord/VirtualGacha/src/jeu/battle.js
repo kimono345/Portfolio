@@ -22,7 +22,7 @@ export const REGLES = {
  * Version des valeurs de combat, enregistrée avec chaque combat. À augmenter dès qu'une stat, une capacité ou une règle change :
  * un combat d'une autre version ne peut plus être rejoué à l'identique (voir rejouable).
  */
-export const EQUILIBRAGE = 7;
+export const EQUILIBRAGE = 8;
 export const REGLES_COMMUNES = { equilibrage: EQUILIBRAGE };
 export const rejouable = (regles) => regles?.equilibrage === EQUILIBRAGE;
 /** Règles des combats joués à la main : plus courts (environ 23 actions du joueur au lieu de 41), avec autant de capacités. */
@@ -143,7 +143,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     let m = 1 + u.mods.atk + somme(u, 'atkPlus') - somme(u, 'atkMoins');
     if (u.id === 'brannoc' && u.pv > u.pvMax / 2) m += p3(u, 0.1, 0.15);
     if (u.id === 'valka') m += 0.05 * u.c.valka;
-    if (u.id === 'dragan' && u.pv > u.pvMax * 0.7) m += 0.2;
+    if (u.id === 'dragan' && u.pv > u.pvMax * 0.5) m += 0.2;
     if (u.id === 'bruyere') m += p3(u, 0.05, 0.08) * koEnnemis(u);
     if (u.id === 'garrak') m += p3(u, 0.03, 0.04) * Math.floor((1 - u.pv / u.pvMax) * 10);
     return u.base.atk * Math.max(0.1, m);
@@ -265,8 +265,8 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     return part;
   }
 
-  /** Coup sur une cible : ATK × mult × élément × défense × hasard, avec crit. ombre : coup d'une ombre de Malrik, qui ne charge pas la jauge de la cible. */
-  function frapper(u, cible, mult, { perce = 0, ombre = false } = {}) {
+  /** Coup sur une cible : ATK × mult × élément × défense × hasard, avec crit. ombre : coup d'une ombre de Malrik, qui ne charge pas la jauge de la cible ; sur : toujours critique. */
+  function frapper(u, cible, mult, { perce = 0, ombre = false, sur = false } = {}) {
     if (!cible || cible.pv <= 0) return 0;
     let n = R.degats * atk(u) * mult * multElement(u.element, cible.element) * (100 / (100 + defense(cible) * (1 - perce))) * (0.95 + 0.1 * rng());
     if (u.id === 'fenna' && actif(cible, 'lent')) n *= 1 + p3(u, 0.1, 0.15);
@@ -282,7 +282,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     n *= 1 - somme(cible, 'reduc');
     let tauxCrit = u.base.crit + u.mods.crit + somme(u, 'critPlus');
     if (u.id === 'cendrine' && actif(cible, 'brulure')) tauxCrit += p3(u, 10, 15);
-    const crit = rng() < tauxCrit / 100;
+    const crit = rng() < tauxCrit / 100 || sur;
     if (crit) { n *= (u.base.critDmg + u.mods.critDmg + (u.id === 'aurel' ? p3(u, 0, 10) : 0) + (u.id === 'kaira' && cible.pv > cible.pvMax * 0.7 ? p3(u, 25, 35) : 0)) / 100; if (u.id === 'valka') u.c.valka = Math.min(p3(u, 5, 8), u.c.valka + 1); }
     const partages = partager(u, cible, n); n -= partages;
     const iEvt = evts.length, enForme = cible.pv > cible.pvMax * 0.7;
@@ -449,7 +449,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
       }
     },
     solenne: (u) => { for (const e of ennemis(u)) frapper(u, e, a5(u, 1.4, 1.7) * (e.pv > e.pvMax * 0.7 ? 1.5 : 1)); },
-    kaira: (u) => frapper(u, cibleUnique(u), 2.7, { perce: a5(u, 0.4, 0.6) }),
+    kaira: (u) => { const c = cibleUnique(u); if (c) frapper(u, c, 2.7, { perce: a5(u, 0.4, 0.6), sur: c.pv > c.pvMax * 0.7 }); },
     morvaine: (u) => {
       const v = a5(u, 0.25, 0.35);
       for (const e of ennemis(u)) ajouterEffet(e, 'atkMoins', 2, v, u);

@@ -34,7 +34,7 @@
 "sylvaris": {"apporte":"ATK +, DEF +, PV +","conseil":"Garde sa capacité pour juste avant celles de tes DPS. Son bonus de PV au début du combat aide toutes les équipes, même sans rien faire."},
 "grondhal": {"apporte":"Zone, Étourdit, Protection","conseil":"Il protège toute l'équipe sans rien faire. Sa capacité peut étourdir plusieurs ennemis d'un coup : lance-la quand ils sont encore nombreux."},
 "solenne": {"apporte":"Zone, Énergie","conseil":"Lance sa capacité tôt, quand les ennemis ont encore plus de 70 % de PV : elle frappe alors moitié plus fort."},
-"kaira": {"apporte":"Cible unique, Perce DEF","conseil":"Vise d'abord un ennemi en pleine forme : son passif renforce ses critiques au-dessus de 70 % de PV. Sa capacité traverse une partie de la défense, parfaite contre les personnages solides."},
+"kaira": {"apporte":"Cible unique, Perce DEF","conseil":"Garde sa capacité pour un ennemi au-dessus de 70 % de PV : elle est toujours critique et traverse une partie de sa défense. Parfaite pour abattre un personnage solide dès le début."},
 "morvaine": {"apporte":"ATK -, Vol d'énergie","conseil":"Lance Nuée dès que possible : elle baisse l'ATK ennemie et donne leur énergie à ton équipe. Tant que les ennemis ont un malus, toute ton équipe frappe plus fort."},
 "elwyn": {"apporte":"Soin, Bouclier, Purge","conseil":"Attaque avec elle dès que tu peux : chaque coup soigne l'allié le plus blessé, et ce qui dépasse devient un bouclier. Rien n'est perdu, même quand l'équipe va bien."},
 "ashkar": {"apporte":"Zone, Brûlure","conseil":"Son Souffle fait bien plus mal sur les ennemis qui brûlent déjà. Joue-le avec d'autres personnages qui brûlent : chaque brûlure lui rend aussi de l'énergie."},
@@ -44,6 +44,6 @@
 "orphea": {"apporte":"ATK +, Énergie, Soin","conseil":"Ses mélodies partent toutes seules à chaque action : le plus important est de la garder en vie. Lance Grand Chœur juste avant les capacités de tes DPS pour profiter du bonus d'ATK."},
 "naia": {"apporte":"Soin, Partage des PV, Immortalité","conseil":"Lance Eaux éternelles quand un allié est presque mort et que les autres vont bien : toute l'équipe passe au même niveau de PV, puis elle est soignée. Elle répartit aussi une partie des coups reçus, et ses attaques soignent ces petites blessures."},
 "hestia": {"apporte":"Provocation, Immunité, Énergie","conseil":"Garde Cercle de feu pour le moment où l'équipe adverse va poser ses malus ou étourdir. Excellente contre Morvaine, Belladone ou Grondhal."},
-"dragan": {"apporte":"Vol de vie, Cible unique","conseil":"Garde-le au-dessus de 70 % de PV pour son bonus d'ATK. Son vol de vie le soigne quand il frappe fort : plus tu montes son ATK, plus il tient longtemps."},
+"dragan": {"apporte":"Vol de vie, Cible unique","conseil":"Garde-le au-dessus de la moitié de ses PV pour son bonus d'ATK. Son vol de vie le soigne quand il frappe fort : plus tu montes son ATK, plus il tient longtemps."},
 "belladone": {"apporte":"Zone, DEF -, Anti-soin","conseil":"Ouvre le combat avec sa capacité : la baisse de défense profite à toute l'équipe et la baisse de soins gêne les healers adverses. Ensuite, attaque l'ennemi que tu veux éliminer en premier : il subit plus de dégâts de toute l'équipe pendant 2 tours."}
 }

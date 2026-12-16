@@ -52,7 +52,6 @@ nav button:hover{color:var(--ink)}nav button[aria-selected=true]{color:var(--ink
 .rg>*{background:#2a2d34;padding:12px 6px}
 .rg.h>*{padding:10px 8px;text-align:center;font-weight:800}.rg.h i{display:inline-block;width:10px;height:10px;margin-inline-end:7px}
 .rg h3{margin:0;background:var(--c);color:#17181c;display:flex;flex-direction:column;justify-content:center;align-items:center;font:800 24px/1.1 "Nunito Sans",system-ui,sans-serif;text-align:center}
-.rg h3 small{font:700 12px/1.3 "Nunito Sans",system-ui,sans-serif;margin-top:4px}
 .ce{display:flex;flex-wrap:wrap;gap:14px 4px;justify-content:center;align-content:flex-start}
 .pe{width:92px;text-align:center;color:inherit;text-decoration:none;font-size:13px;line-height:1.3}
 .pe img{width:68px;height:68px;display:block;margin:0 auto 4px;border:3px solid var(--k)}
@@ -77,14 +76,38 @@ nav button:hover{color:var(--ink)}nav button[aria-selected=true]{color:var(--ink
 @media(max-width:1000px){.tm div{grid-template-columns:1fr 1fr}}
 @media(max-width:820px){.duo{grid-template-columns:1fr;gap:18px}.duo>img{max-width:420px;margin:auto}.deux{grid-template-columns:1fr}#fiche .st,#fiche .st tbody{display:table;width:100%}#fiche .st tbody{display:table-row-group}#fiche .st thead{display:table-header-group}#fiche .st tr{display:table-row}#fiche .st td{padding:8px 8px 8px 0;border-bottom:1px solid var(--line)}}
 @media(max-width:520px){.tm a{grid-template-columns:1fr;gap:6px}}
+/* Finitions */
+.ic,.qui .ic{width:22px;height:22px;flex:none;vertical-align:-5px;image-rendering:auto;margin-inline-end:6px}
+#tete a{overflow:hidden;position:relative}#tete img{transition:transform .25s}#tete a:hover img,#tete a:focus-visible img{transform:scale(1.12)}
+header .in{padding-block:8px 6px}header p{font-size:17px}
+nav{position:sticky;top:0;z-index:4;background:var(--bg)}
+input,select{border-radius:8px;border-width:2px;height:48px}input:hover,select:hover{border-color:var(--mut)}
+.qui{gap:16px}.qui img:not(.ic){width:100px;height:100px;border:3px solid var(--k);border-radius:12px;image-rendering:auto}
+.nom{font-size:19px}.r{border-radius:5px;margin-bottom:5px}.qui .t,.cl{line-height:1.7}
+col.a{width:28%}
+#b tr{transition:background .15s}#b tr:hover{background:var(--soft)}#b td{padding-block:20px}#b td:first-child{padding-left:12px}
+.txt b{font-size:17px}.txt .pl{margin-bottom:8px}
+#tl{border-radius:14px;overflow:hidden;gap:3px;padding:3px}.rg{gap:3px}.rg>*{padding:16px 6px}
+.rg.h>*{padding:12px 8px;font-size:17px;border-bottom:4px solid var(--ro,transparent)}
+.rg h3{font-size:27px}
+.pe img{width:78px;height:78px;border-radius:12px;image-rendering:auto;transition:transform .15s}.pe:hover img{transform:translateY(-3px) scale(1.06)}.pe b{font-size:15px}
+.duo>img{border:4px solid var(--k);border-radius:16px;box-shadow:0 10px 30px #0006}
+.bad li{border-radius:7px;padding:5px 12px;display:flex;align-items:center}
+.deux{gap:18px}.deux>div,.base{background:var(--soft);border-radius:12px;padding:18px 22px}.base{margin:0 0 18px}
+.tm{background:var(--soft);border:0;border-radius:12px;padding:18px 22px 22px;margin-bottom:16px}.tm a{align-items:center}.tm a[aria-current]{background:none}.tm a[aria-current] b{color:var(--up)}
+.tm img{border-radius:12px;image-rendering:auto;transition:transform .15s}.tm a:hover img{transform:scale(1.05)}
+footer li b{color:var(--up)}
+@media(max-width:820px){.rg.h{display:none}#b td:first-child{padding-left:0}#b td{padding-block:0}#b tr:hover{background:none}.rg h3{font-size:20px}.ce::before{margin-bottom:-4px}}
+@media(max-width:480px){.qui img:not(.ic){width:88px;height:88px}.tm{padding:16px 14px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 [hidden]{display:none!important}
 </style></head><body>
 <div id="fiche" hidden></div>
 <header id="hd"><div class="in"><h1>Personnages de VirtualGacha</h1><p>{T} personnages : {SSR} SSR, {SR} SR et {R} R. Statistiques au niveau 1, éveil +0.</p></div><div id="tete"></div></header>
 <nav id="nv"><div class="in" role="tablist"><button role="tab" id="o1" aria-controls="perso" aria-selected="true">Personnages</button><button role="tab" id="o2" aria-controls="tier" aria-selected="false" tabindex="-1">Tier list</button></div></nav>
-<main class="in" id="mn"><section id="tier" role="tabpanel" aria-labelledby="o2" hidden><p class="note">Plus un personnage est haut, plus il fait gagner son équipe. Touche un portrait pour ouvrir sa fiche et ses meilleures équipes.</p><div id="tl"></div>
+<main class="in" id="mn"><section id="tier" role="tabpanel" aria-labelledby="o2" hidden><p class="note">Chaque personnage est classé face à ceux de son rôle : T0, ce sont les meilleurs de la colonne. Touche un portrait pour ouvrir sa fiche et ses meilleures équipes.</p><div id="tl"></div>
 <ul class="leg"><li><i class="kSSR"></i>SSR<li><i class="kSR"></i>SR<li><i class="kR"></i>R</ul>
-<p class="note">Le pourcentage est le taux de victoire sur 3 600 combats simulés par personnage, en automatique. Il joue dans une équipe de SSR contre une autre équipe de SSR, au même niveau et au même éveil. En combat manuel, un personnage bien joué peut valoir mieux que son rang.</p></section>
+<p class="note">Classement tiré de combats automatiques, au même niveau et au même éveil. Un T0 se compare seulement aux autres personnages de son rôle. En combat manuel, un personnage bien joué peut valoir mieux que son rang.</p></section>
 <div id="perso" role="tabpanel" aria-labelledby="o1"><form id="f">
 <label>Rechercher<input id="q" type="search" placeholder="Nom, brûlure, bouclier…"></label>
 <label>Rareté<select id="r"><option value="">Toutes<option>SSR<option>SR<option>R</select></label>
@@ -107,27 +130,30 @@ nav button:hover{color:var(--ink)}nav button[aria-selected=true]{color:var(--ink
 <script>{/*D*/
 const E={feu:'Feu',eau:'Eau',nature:'Nature',lumiere:'Lumière',ombre:'Ombre'},O={dps:'DPS',debuffer:'Debuffer',controller:'Controller',support:'Support',healer:'Healer'},K={SSR:0,SR:1,R:2},$=(i)=>document.getElementById(i);
 const im=(d,alt)=>`<img src="cartes/${d.id}.png?v=${d.v}" width="120" height="120" loading="lazy" alt="${alt}">`,pl=(s)=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/’/g,"'").toLowerCase();
-const tx=(x,l,v,b)=>`<td class="txt" data-l="${l}">${b&&b!=='100 % ATK à un ennemi'?`<p class="pl" style="margin-bottom:8px">Attaque de base : ${b}</p>`:''}<b>${x[0]}</b><p>${x[1]}</p>${x[2]?`<p class="pl">${x[2]}</p>`:''}<p class="ev">Éveil +${v} : ${x[3]}</p></td>`;
+const ic=(k,v)=>`<img class="ic" src="icones/${k}_${v}.png" width="22" height="22" alt="">`;
+const tx=(x,l,v,b)=>`<td class="txt" data-l="${l}">${b&&b!=='100 % ATK à un ennemi'?`<p class="pl">Attaque de base : ${b}</p>`:''}<b>${x[0]}</b><p>${x[1]}</p>${x[2]?`<p class="pl">${x[2]}</p>`:''}<p class="ev">Éveil +${v} : ${x[3]}</p></td>`;
 const TEL=matchMedia('(max-width:700px)'),tete=()=>{const l=D.filter(d=>d.r==='SSR'),k=Math.ceil(l.length/(TEL.matches?5:11));$('tete').innerHTML=Array.from({length:k},(_,i)=>`<div>${l.slice(Math.round(i*l.length/k),Math.round((i+1)*l.length/k)).map(d=>`<a href="#${d.id}" aria-label="${d.n}">${im(d,'')}</a>`).join('')}</div>`).join('')};tete();TEL.addEventListener('change',tete);
-const L=D.map(d=>({d,c:pl([d.n,d.r,E[d.e],O[d.o],...d.k.map(k=>O[k]),d.b,...d.a,...d.p].join(' ')),h:`<tr data-id="${d.id}"><td><div class="qui">${im(d,d.n)}<div><div class="nom"><a href="#${d.id}">${d.n}</a></div><span class="r ${d.r}">${d.r}</span><div class="t">${E[d.e]}</div><div class="cl">${O[d.o]}</div>${d.k.length?`<div class="t">+ ${d.k.map(k=>O[k]).join(", ")}</div>`:""}</div></div></td><td><dl><dt>PV<dd>${d.s.pv.toLocaleString('fr-FR')}<dt>ATK<dd>${d.s.atk}<dt>DEF<dd>${d.s.def}<dt>Vitesse<dd>${d.s.vit}<dt>Crit<dd>${d.s.crit} %<dt>Dégâts crit<dd>${d.s.critDmg} %</dl></td>${tx(d.a,'Capacité',4,d.b)}${tx(d.p,'Passif',2)}</tr>`}));
+const L=D.map(d=>({d,c:pl([d.n,d.r,E[d.e],O[d.o],...d.k.map(k=>O[k]),d.b,...d.a,...d.p].join(' ')),h:`<tr data-id="${d.id}"><td><div class="qui k${d.r}">${im(d,d.n)}<div><div class="nom"><a href="#${d.id}">${d.n}</a></div><span class="r ${d.r}">${d.r}</span><div class="t">${ic('el',d.e)}${E[d.e]}</div><div class="cl">${ic('ro',d.o)}${O[d.o]}</div>${d.k.length?`<div class="t">+ ${d.k.map(k=>O[k]).join(", ")}</div>`:""}</div></div></td><td><dl><dt>PV<dd>${d.s.pv.toLocaleString('fr-FR')}<dt>ATK<dd>${d.s.atk}<dt>DEF<dd>${d.s.def}<dt>Vitesse<dd>${d.s.vit}<dt>Crit<dd>${d.s.crit} %<dt>Dégâts crit<dd>${d.s.critDmg} %</dl></td>${tx(d.a,'Capacité',4,d.b)}${tx(d.p,'Passif',2)}</tr>`}));
 const go=()=>{const q=pl($('q').value.trim()),t=$('t').value;
 const l=L.filter(({d,c})=>c.includes(q)&&['r','e','o'].every(k=>!$(k).value||d[k]===$(k).value)).sort((x,y)=>(t==='nom'?0:t?y.d.s[t]-x.d.s[t]:K[x.d.r]-K[y.d.r])||x.d.n.localeCompare(y.d.n,'fr'));
 $('b').innerHTML=l.map(x=>x.h).join('');$('vide').hidden=!!l.length};
 $('f').addEventListener('input',go);$('f').addEventListener('submit',e=>e.preventDefault());go();
-const CO={dps:'#ef5b5b',debuffer:'#b57be0',controller:'#4fa3e0',support:'#f2c14e',healer:'#5ccf86'},RG=[['T0',56,'#f0605d'],['T0.5',53,'#f28066'],['T1',45,'#f7a35c'],['T2',35,'#f9c070'],['T3',17.5,'#f7dc83'],['T4',9,'#c9ec7f'],['T5',0,'#86e39a']];
-$('tl').innerHTML='<div class="rg h"><div>Rang</div>'+Object.keys(O).map(o=>`<div><i style="background:${CO[o]}"></i>${O[o]}</div>`).join('')+'</div>'+RG.map(([n,m,c],i)=>{const l=D.filter(d=>d.w>=m&&(!i||d.w<RG[i-1][1])).sort((a,b)=>b.w-a.w);
-return !l.length?'':`<div class="rg" style="--c:${c}"><h3>${n}<small>${[...new Set([l.at(-1),l[0]].map(d=>Math.round(d.w)))].join(' à ')}\u00a0%</small></h3>${Object.keys(O).map(o=>`<div class="ce" data-l="${O[o]}">${l.filter(d=>d.o===o).map(d=>`<a class="pe k${d.r}" href="#${d.id}">${im(d,'')}<b>${d.n.split(/,| l'/)[0]}</b><span>${d.g.replace(/ ([+-])/g,'\u00a0$1')}</span></a>`).join('')}</div>`).join('')}</div>`}).join('');
+const CO={dps:'#ef5b5b',debuffer:'#b57be0',controller:'#4fa3e0',support:'#f2c14e',healer:'#5ccf86'},RG=[['T0','#f0605d'],['T0.5','#f28066'],['T1','#f7a35c'],['T2','#f9c070'],['T3','#f7dc83'],['T4','#c9ec7f'],['T5','#86e39a']];
+// Rang dans son rôle : écart de victoires avec le meilleur du rôle (T0 à T2), puis niveau général pour ceux qui sont loin derrière (T3 à T5)
+const best=Object.fromEntries(Object.keys(O).map(o=>[o,Math.max(...D.filter(d=>d.o===o).map(d=>d.w))])),rang=(d)=>{const e=best[d.o]-d.w;return RG[d.w<35?(d.w>=17.5?4:d.w>=9?5:6):e<=2?0:e<=5?1:e<=10?2:3]};
+$('tl').innerHTML='<div class="rg h"><div>Rang</div>'+Object.keys(O).map(o=>`<div style="--ro:${CO[o]}">${ic('ro',o)}${O[o]}</div>`).join('')+'</div>'+RG.map((r)=>{const [n,c]=r,l=D.filter(d=>rang(d)===r).sort((a,b)=>b.w-a.w);
+return !l.length?'':`<div class="rg" style="--c:${c}"><h3>${n}</h3>${Object.keys(O).map(o=>`<div class="ce" data-l="${O[o]}">${l.filter(d=>d.o===o).map(d=>`<a class="pe k${d.r}" href="#${d.id}">${im(d,'')}<b>${d.n.split(/,| l'/)[0]}</b><span>${d.g.replace(/ ([+-])/g,'\u00a0$1')}</span></a>`).join('')}</div>`).join('')}</div>`}).join('');
 const on=(t)=>{$('tier').hidden=!t;$('perso').hidden=t;$('o1').setAttribute('aria-selected',!t);$('o2').setAttribute('aria-selected',t);$('o1').tabIndex=t?-1:0;$('o2').tabIndex=t?0:-1};
 const N=(d)=>d.n.split(/,| l'/)[0],FB={feu:'#8c2a16',eau:'#12507a',nature:'#1f5b34',lumiere:'#855407',ombre:'#43266b'};
 const EL={feu:'Avantage contre la Nature, désavantage contre l’Eau.',eau:'Avantage contre le Feu, désavantage contre la Nature.',nature:'Avantage contre l’Eau, désavantage contre le Feu.',lumiere:'Lumière et Ombre se font plus de dégâts l’une à l’autre.',ombre:'Ombre et Lumière se font plus de dégâts l’une à l’autre.'};
-const fiche=(d)=>{const rg=RG.find(r=>d.w>=r[1]),f=(x)=>Math.round(x).toLocaleString('fr-FR'),m=2.02*1.5,s=d.s;
+const fiche=(d)=>{const rg=rang(d),f=(x)=>Math.round(x).toLocaleString('fr-FR'),m=2.02*1.5,s=d.s;
 const ca=(l,x,v)=>`<div><h3>${l} : ${x[0]}</h3><p>${x[1].replace(/\.$/,'')}.</p>${x[2]?`<p class="t">${x[2]}.</p>`:''}<p class="ev">Éveil +${v} : ${x[3]}.</p></div>`;
 const li=(n,k,g)=>`<tr><td>${n}<td>${k==='crit'||k==='critDmg'?s[k]+'\u00a0%':f(s[k])}<td>${g?f(s[k]*m):k==='vit'?s[k]:s[k]+'\u00a0%'}</tr>`;
 const T=['Équipe la plus forte','Une autre bonne équipe','Sans coéquipier SSR'];
-return `<div class="hero" style="--el:${FB[d.e]};--rk:${rg[2]}"><div class="in"><a class="ret" href="#${liste}">← ${liste==='tier-list'?'Retour à la tier list':'Tous les personnages'}</a><div class="duo"><img src="img/${d.id}.jpg?v=${d.v}" alt="Portrait de ${N(d)}" style="background-image:url(cartes/${d.id}.png?v=${d.v})"><div><h1>${d.n}</h1><ul class="bad"><li class="${d.r}">${d.r}<li>${E[d.e]}<li>${[d.o,...d.k].map(k=>O[k]).join(' + ')}<li class="rk">Rang ${rg[0]}</ul><p class="co">${d.j}</p><p>${EL[d.e]}</p><p><b>Apporte :</b> ${d.g.replace(/ ([+-])/g,'\u00a0$1')}</p></div></div></div></div>
+return `<div class="hero k${d.r}" style="--el:${FB[d.e]};--rk:${rg[1]}"><div class="in"><a class="ret" href="#${liste}">← ${liste==='tier-list'?'Retour à la tier list':'Tous les personnages'}</a><div class="duo"><img src="img/${d.id}.jpg?v=${d.v}" alt="Portrait de ${N(d)}" style="background-image:url(cartes/${d.id}.png?v=${d.v})"><div><h1>${d.n}</h1><ul class="bad"><li class="${d.r}">${d.r}<li>${ic('el',d.e)}${E[d.e]}<li>${ic('ro',d.o)}${[d.o,...d.k].map(k=>O[k]).join(' + ')}<li class="rk">Rang ${rg[0]}</ul><p class="co">${d.j}</p><p>${EL[d.e]}</p><p><b>Apporte :</b> ${d.g.replace(/ ([+-])/g,'\u00a0$1')}</p></div></div></div></div>
 <div class="in"><section class="bl"><h2>Ses meilleures équipes</h2>${d.q.map(([t,w],i)=>`<div class="tm"><h3>${T[i]}</h3><p class="t">${w}\u00a0% de victoires</p><div>${t.map(id=>D.find(x=>x.id===id)).map(x=>`<a class="k${x.r}" href="#${x.id}"${x===d?' aria-current="page"':''}>${im(x,'')}<span><b>${N(x)}</b><i>${O[x.o]}, ${x.r}</i>${x.g.replace(/ ([+-])/g,'\u00a0$1')}</span></a>`).join('')}</div></div>`).join('')}
 <p class="t">Équipes trouvées en simulant toutes les combinaisons en combat automatique. Les victoires sont mesurées contre des équipes équilibrées du même genre, tirées au hasard, au même niveau et au même éveil.</p></section>
-<section class="bl"><h2>Attaque, capacité et passif</h2><p><b>Attaque de base</b> : ${d.b}.</p><div class="deux">${ca('Capacité',d.a,4)}${ca('Passif',d.p,2)}</div></section>
+<section class="bl"><h2>Attaque, capacité et passif</h2><p class="base"><b>Attaque de base</b> : ${d.b}.</p><div class="deux">${ca('Capacité',d.a,4)}${ca('Passif',d.p,2)}</div></section>
 <section class="bl"><h2>Statistiques</h2><table class="st"><thead><tr><th>Stat<th>Niveau 1<th>Niveau 35, éveil +5</thead><tbody>${li('PV','pv',1)}${li('ATK','atk',1)}${li('DEF','def',1)}${li('Vitesse','vit')}${li('Taux de critique','crit')}${li('Dégâts critiques','critDmg')}</tbody></table></section></div>`};
 let liste='personnages',pos=0,ouv=false;
 const va=()=>{const h=location.hash.slice(1),d=D.find(x=>x.id===h);

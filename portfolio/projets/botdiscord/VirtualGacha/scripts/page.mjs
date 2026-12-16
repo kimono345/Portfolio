@@ -32,7 +32,7 @@ console.log(changes.length + retires.length ? [neufs.length && `Nouveaux : ${nom
 
 if (changes.length || retires.length) {
   // 3. Tier list : tout le monde, car les équipes adverses ont changé
-  (await simuler(ids.map((id) => ['rang', { id, n: 900 }]), avancement('Tier list'))).forEach((w, i) => { D[ids[i]].rang = w; });
+  (await simuler(ids.map((id) => ['rang', { id, n: 2000 }]), avancement('Tier list'))).forEach((w, i) => { D[ids[i]].rang = w; });
   // 4. Équipes : recherche complète si lui ou un de ses coéquipiers a changé, sinon seulement les équipes avec un nouveau
   const taches = [], ou = [];
   for (const id of ids) for (const sans of [false, true]) {
@@ -46,7 +46,9 @@ if (changes.length || retires.length) {
 }
 
 // 5. Grandes images des fiches (720 px, JPEG) : seulement les nouvelles ou modifiées
-mkdirSync(IMG, { recursive: true }); mkdirSync(CARTES, { recursive: true });
+const ICONES = path.join(SITE, 'icones'); // éléments et rôles
+for (const d of [IMG, CARTES, ICONES]) mkdirSync(d, { recursive: true });
+for (const f of readdirSync(path.join(racine, 'icones'))) copyFileSync(path.join(racine, 'icones', f), path.join(ICONES, f));
 for (const [d, ext] of [[IMG, '.jpg'], [CARTES, '.png']]) for (const f of readdirSync(d)) if (!ids.includes(path.basename(f, ext))) rmSync(path.join(d, f));
 for (const id of ids) copyFileSync(path.join(racine, 'images/cartes', `${id}.png`), path.join(CARTES, `${id}.png`));
 const aFaire = ids.map((id) => [path.join(racine, 'illustrations', `${id}.png`), path.join(IMG, `${id}.jpg`)]).filter(([a, b]) => !existsSync(b) || statSync(a).mtimeMs > statSync(b).mtimeMs);

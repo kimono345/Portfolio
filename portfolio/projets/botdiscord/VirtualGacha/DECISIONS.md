@@ -255,3 +255,14 @@ Complète le PDF « Cahier des charges – Bot Discord Gacha ». En cas de confl
   brûlures et renvois), 2 tours. Compte comme un malus pour son passif, Morvaine, Hestia et les purges. L'anti-soin de sa capacité reste.
 - Stats inchangées : 43 → 51 % de victoires. EQUILIBRAGE 6 → 7.
 - Site : un rang de tier list vide est caché (il bloquait toutes les fiches) ; limite du T0 58 → 56 %.
+
+## Tier list : classement par rôle
+- Le rang compare un personnage au meilleur de son rôle, plus à tout le monde : écart de victoires jusqu'à 2 points T0, 5 T0.5, 10 T1, au-delà T2.
+  Sous 35 % de victoires : T3 (17,5 % et plus), T4 (9 %), T5. Fonction rang dans page/modele.html, qui remplace les limites RG. Plus de pourcentage affiché.
+- Un style sombre avec cartes et panneaux par rôle a été essayé puis refusé : garder le style d'origine.
+
+## Kaïra et Dragan renforcés
+- Kaïra : sa capacité est toujours critique sur une cible au-dessus de 70 % PV (option sur de frapper). REGLAGE 1.16 → 1.07, sinon 61 % de victoires.
+- Dragan : +20 % ATK au-dessus de 50 % PV au lieu de 70 %. REGLAGE inchangé (1.13).
+- But : deux DPS en T0.5, à 2 ou 3 points de Solenne. Très sensible aux stats : 0.05 de REGLAGE change Dragan de 10 points environ.
+- Tier list mesurée sur 8 000 combats par personnage au lieu de 3 600 (page.mjs), car les rangs par rôle sont serrés. EQUILIBRAGE 7 → 8.
