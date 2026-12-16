@@ -22,7 +22,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.deployment.outputs.page_url || steps.deployment2.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
 
@@ -42,5 +42,19 @@ jobs:
         with:
           path: portfolio
 
+      # GitHub met parfois quelques secondes à retrouver le paquet qu'il vient de recevoir :
+      # on attend un peu, et on essaie une deuxième fois si la publication échoue.
+      - name: Attendre que le paquet soit disponible
+        run: sleep 30
+
       - id: deployment
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+
+      - name: Attendre avant le deuxième essai
+        if: steps.deployment.outcome == 'failure'
+        run: sleep 60
+
+      - id: deployment2
+        if: steps.deployment.outcome == 'failure'
         uses: actions/deploy-pages@v4
