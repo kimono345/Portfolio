@@ -2,9 +2,9 @@
 import { readFileSync } from 'node:fs';
 
 export const RARETES = {
-  R: { nom: 'R', emoji: '🔹', couleur: 0x5dade2, mult: 1.0, taux: 0.90, doublon: 10 },
-  SR: { nom: 'SR', emoji: '🔸', couleur: 0xa569bd, mult: 1.3, taux: 0.09, doublon: 40 },
-  SSR: { nom: 'SSR', emoji: '🌟', couleur: 0xf5b041, mult: 1.7, taux: 0.01, doublon: 200 },
+  R: { nom: 'R', etoiles: 3, emoji: '🔹', couleur: 0x5dade2, mult: 1.0, taux: 0.90, doublon: 10 },
+  SR: { nom: 'SR', etoiles: 4, emoji: '🔸', couleur: 0xa569bd, mult: 1.3, taux: 0.09, doublon: 40 },
+  SSR: { nom: 'SSR', etoiles: 5, emoji: '🌟', couleur: 0xf5b041, mult: 1.9, taux: 0.01, doublon: 200 },
 };
 export const ORDRE_RARETES = ['SSR', 'SR', 'R'];
 
@@ -25,13 +25,17 @@ export const ELEMENTS = {
   ombre: element('ombre', 'Ombre', '🌑', true),
 };
 
+/** Les 5 classes, dans l'ordre d'affichage d'une équipe. */
 export const ROLES = {
-  guerrier: { nom: 'Guerrier', ...icone('ro_guerrier', '⚔️') },
-  mage: { nom: 'Mage', ...icone('ro_mage', '🔮') },
-  tank: { nom: 'Tank', ...icone('ro_tank', '🛡️') },
-  soigneur: { nom: 'Soigneur', ...icone('ro_soigneur', '💚') },
+  dps: { nom: 'DPS', ...icone('ro_dps', '⚔️') },
+  debuffer: { nom: 'Debuffer', ...icone('ro_debuffer', '☠️') },
+  controller: { nom: 'Controller', ...icone('ro_controller', '⛓️') },
   support: { nom: 'Support', ...icone('ro_support', '✨') },
+  healer: { nom: 'Healer', ...icone('ro_healer', '💚') },
 };
+const ORDRE_ROLES = Object.keys(ROLES);
+/** Trie des personnages par classe. */
+export const parClasse = (a, b) => ORDRE_ROLES.indexOf(a.role) - ORDRE_ROLES.indexOf(b.role);
 
 export const ECO = {
   prixInvocation: 100,
@@ -39,7 +43,7 @@ export const ECO = {
   pityDouce: 50,        // dès la 50e invocation sans SSR, la chance de SSR monte à chaque essai…
   pity: 80,             // …jusqu'à 100 % : SSR garanti à la 80e au plus
   partRares: 0.25,      // dans chaque rareté : 25 % pour Lumière / Ombre
-  etoilesMax: 5,
+  etoilesMax: 6,          // colonne stars : 6 = éveil +5
   daily: 150,
   dailySerie: 10,       // +10 par jour de série
   dailySerieMax: 50,
@@ -64,11 +68,18 @@ export const ECO = {
   quetesBonusOr: 500,
 };
 
-/** Niveau maximum selon les étoiles : 1★ 10, 2★ 15, 3★ 20, 4★ 25, 5★ 30. */
+/** Niveau maximum selon l'éveil (colonne stars) : +0 → 10, +1 → 15, +2 → 20, +3 → 25, +4 → 30, +5 → 35. */
 export const niveauMax = (stars) => 5 + 5 * stars;
 /** Or pour passer du niveau n au niveau n+1. */
 export const coutNiveau = (rarete, n) => Math.round(ECO.orNiveau * n * ECO.coutRarete[rarete]);
 
 export const CRISTAL = '💎';
 export const OR = '🪙';
-export const etoiles = (n) => '★'.repeat(n) + '☆'.repeat(ECO.etoilesMax - n);
+// Affichage : les étoiles montrent la RARETÉ (R ★★★, SR ★★★★, SSR ★★★★★) ; l'éveil (colonne stars, 1 à 6,
+// +1 par doublon) s'affiche « éveil +0 » à « éveil +5 ».
+/** Étoiles de rareté : ★★★★★ pour une SSR. */
+export const etoilesRarete = (rarete) => '★'.repeat(RARETES[rarete].etoiles);
+/** Niveau d'éveil affiché (0 à 5) à partir de la colonne stars (1 à 6). */
+export const eveil = (stars) => stars - 1;
+/** « éveil +2 » */
+export const txtEveil = (stars) => `éveil +${eveil(stars)}`;

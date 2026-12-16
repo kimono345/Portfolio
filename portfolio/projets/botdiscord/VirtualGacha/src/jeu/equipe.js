@@ -2,6 +2,7 @@
 import * as db from '../db.js';
 import { personnage } from './personnages.js';
 import { statsDe } from './battle.js';
+import { parClasse } from './regles.js';
 
 /** Puissance indicative d'un exemplaire (pour trier et pour l'équipe automatique). */
 export function puissance(row) {
@@ -11,13 +12,28 @@ export function puissance(row) {
   return Math.round(s.pv / 4 + s.atk * 3 + s.def * 2 + s.vit);
 }
 
-const PREMIERE_LIGNE = { tank: 0, guerrier: 1, support: 2, mage: 3, soigneur: 4 };
+/** Places d'une équipe type (4 places) : chacune remplie vaut un bonus dans l'équipe automatique. */
+const TYPE = [['dps'], ['debuffer'], ['controller', 'support'], ['healer']];
+const BONUS = 0.08;
 
-/** Les 4 meilleurs personnages, tanks et guerriers devant. */
+/** Meilleure équipe possible : la puissance d'abord, avec un bonus pour chaque place de l'équipe type qui est remplie. */
 export function equipeAuto(userId) {
-  const meilleurs = db.persos(userId).sort((a, b) => puissance(b) - puissance(a)).slice(0, 4);
-  meilleurs.sort((a, b) => PREMIERE_LIGNE[personnage(a.character_id).role] - PREMIERE_LIGNE[personnage(b.character_id).role]);
-  return [0, 1, 2, 3].map((i) => meilleurs[i]?.id ?? null);
+  const tries = db.persos(userId).map((r) => ({ r, role: personnage(r.character_id)?.role, n: puissance(r) })).filter((x) => x.role).sort((a, b) => b.n - a.n);
+  // Candidats : les 8 plus puissants, et les 2 meilleurs de chaque place.
+  const pool = [...new Set([...tries.slice(0, 8), ...TYPE.flatMap((roles) => tries.filter((x) => roles.includes(x.role)).slice(0, 2))])];
+  const taille = Math.min(4, pool.length);
+  let meilleure = [], score = -1;
+  const essayer = (debut, eq) => {
+    if (eq.length === taille) {
+      const s = eq.reduce((a, x) => a + x.n, 0) * (1 + BONUS * TYPE.filter((roles) => eq.some((x) => roles.includes(x.role))).length);
+      if (s > score) { score = s; meilleure = eq; }
+      return;
+    }
+    for (let i = debut; i < pool.length; i++) essayer(i + 1, [...eq, pool[i]]);
+  };
+  essayer(0, []);
+  meilleure = [...meilleure].sort(parClasse);
+  return [0, 1, 2, 3].map((i) => meilleure[i]?.r.id ?? null);
 }
 
 /** Slots de l'équipe du joueur. La première fois, l'équipe automatique est enregistrée. */

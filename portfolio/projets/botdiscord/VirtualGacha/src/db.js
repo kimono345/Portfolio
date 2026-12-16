@@ -37,7 +37,7 @@ db.exec(`
   );
   CREATE TABLE IF NOT EXISTS teams (
     user_id TEXT PRIMARY KEY,
-    slot_1 INTEGER, slot_2 INTEGER, slot_3 INTEGER, slot_4 INTEGER  -- owned_characters.id ; 1-2 : première ligne, 3-4 : seconde
+    slot_1 INTEGER, slot_2 INTEGER, slot_3 INTEGER, slot_4 INTEGER  -- owned_characters.id, de gauche à droite
   );
   CREATE TABLE IF NOT EXISTS battles (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -46,8 +46,13 @@ db.exec(`
     mode TEXT NOT NULL,          -- 'duel' ou 'tour'
     seed INTEGER NOT NULL,
     winner TEXT,                 -- 'A' (attaquant), 'B' (défenseur) ou NULL
-    teams TEXT NOT NULL,         -- équipes au moment du combat (JSON), pour le rejouer à l'identique
+    teams TEXT NOT NULL,         -- [équipe A, équipe B, choix d'un combat manuel, ses règles] (JSON), pour le rejouer à l'identique
     date INTEGER NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS live_battles (
+    user_id TEXT PRIMARY KEY,
+    data TEXT NOT NULL,          -- combat manuel en cours (JSON) : équipes, seed, infos, règles, choix déjà faits
+    updated_at INTEGER NOT NULL
   );
   CREATE INDEX IF NOT EXISTS idx_owned_user ON owned_characters (user_id);
   CREATE INDEX IF NOT EXISTS idx_history_user ON summon_history (user_id);
@@ -78,6 +83,10 @@ const q = {
     ON CONFLICT (user_id) DO UPDATE SET slot_1 = excluded.slot_1, slot_2 = excluded.slot_2, slot_3 = excluded.slot_3, slot_4 = excluded.slot_4`),
   combat: db.prepare('INSERT INTO battles (attacker_id, defender_id, mode, seed, winner, teams, date) VALUES (?, ?, ?, ?, ?, ?, ?)'),
   combatParId: db.prepare('SELECT * FROM battles WHERE id = ?'),
+  partie: db.prepare('SELECT data FROM live_battles WHERE user_id = ?'),
+  majPartie: db.prepare(`INSERT INTO live_battles (user_id, data, updated_at) VALUES (?, ?, ?)
+    ON CONFLICT (user_id) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at`),
+  supprimerPartie: db.prepare('DELETE FROM live_battles WHERE user_id = ?'),
   classementTour: db.prepare('SELECT user_id, tower_best FROM players WHERE tower_best > 0 ORDER BY tower_best DESC, created_at LIMIT ?'),
   statsDuels: db.prepare(`SELECT
     SUM(CASE WHEN (attacker_id = $u AND winner = 'A') OR (defender_id = $u AND winner = 'B') THEN 1 ELSE 0 END) AS gagnes,
@@ -109,6 +118,10 @@ export function noterCombat({ attaquant, defenseur, mode, seed, gagnant, equipes
   return Number(q.combat.run(attaquant, defenseur ?? null, mode, seed, gagnant ?? null, JSON.stringify(equipes), Date.now()).lastInsertRowid);
 }
 export const combat = (bid) => q.combatParId.get(bid) ?? null;
+/** Combat manuel en cours du joueur, ou null. */
+export function partie(id) { const r = q.partie.get(id); return r ? JSON.parse(r.data) : null; }
+export const majPartie = (id, data) => q.majPartie.run(id, JSON.stringify(data), Date.now());
+export const supprimerPartie = (id) => q.supprimerPartie.run(id);
 export const classementTour = (n = 10) => q.classementTour.all(n);
 export function statsDuels(id) { const r = q.statsDuels.get({ u: id }); return { gagnes: r.gagnes ?? 0, perdus: r.perdus ?? 0 }; }
 export const rangTour = (best) => q.rangTour.get(best).rang;
@@ -122,7 +135,7 @@ export function majJoueur(id, champs) {
 }
 
 // Suppression du compte : toutes les tables qui contiennent le joueur.
-const TABLES_JOUEUR = [['players', 'user_id'], ['owned_characters', 'user_id'], ['summon_history', 'user_id'], ['teams', 'user_id'], ['battles', 'attacker_id']];
+const TABLES_JOUEUR = [['players', 'user_id'], ['owned_characters', 'user_id'], ['summon_history', 'user_id'], ['teams', 'user_id'], ['live_battles', 'user_id'], ['battles', 'attacker_id']];
 export function supprimerCompte(id) {
   transaction(() => { for (const [t, c] of TABLES_JOUEUR) db.prepare(`DELETE FROM ${t} WHERE ${c} = ?`).run(id); });
 }

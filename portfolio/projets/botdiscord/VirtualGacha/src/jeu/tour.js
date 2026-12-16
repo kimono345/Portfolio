@@ -2,17 +2,15 @@
 import * as db from '../db.js';
 import { rngDe } from './battle.js';
 import { PERSONNAGES } from './personnages.js';
-import { ECO, niveauMax } from './regles.js';
+import { ECO, niveauMax, parClasse } from './regles.js';
 import { jourDe } from './compte.js';
-
-const PLACE = { tank: 0, guerrier: 1, support: 2, mage: 3, soigneur: 4 };
 
 export const estBoss = (f) => f % 10 === 0;
 export const estPalier = (f) => f % ECO.tourPalier === 0;
 
 /** Étoiles et niveau des ennemis d'un étage : +1★ tous les 10 étages, niveau = étage (dans la limite des étoiles). */
 export function rangEtage(f) {
-  const stars = Math.min(5, 1 + Math.floor(f / 10));
+  const stars = Math.min(5, /* les ennemis s'arrêtent à l'éveil +4 : la Tour ne change pas */ 1 + Math.floor(f / 10));
   return { stars, level: Math.min(niveauMax(stars), f) };
 }
 
@@ -38,7 +36,7 @@ export function equipeEtage(f) {
     pris.add(p.id);
     return p;
   });
-  choix.sort((a, b) => PLACE[a.role] - PLACE[b.role]);
+  choix.sort(parClasse);
   const { stars, level } = rangEtage(f);
   const force = forceEtage(f);
   return choix.map((p) => ({ id: p.id, level, stars, force }));

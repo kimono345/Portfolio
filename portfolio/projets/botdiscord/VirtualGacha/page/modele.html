@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Personnages de VirtualGacha</title>
+<meta name="description" content="Les {T} personnages de VirtualGacha : tableau, tier list par classe, fiches détaillées et meilleures équipes.">
+<meta property="og:type" content="website"><meta property="og:title" content="Personnages de VirtualGacha"><meta property="og:description" content="Tier list, fiches et meilleures équipes des {T} personnages."><meta property="og:url" content="https://kimono345.github.io/Portfolio/projets/virtualgacha/"><meta property="og:image" content="https://kimono345.github.io/Portfolio/projets/virtualgacha/img/dragan.jpg"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="cartes/dragan.png">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@600&family=Nunito+Sans:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#10201f);--ink:light-dark(#142423,#e9f2ef);--mut:light-dark(#4c605e,#a5bab6);--line:light-dark(#d3dedb,#2b403d);--band:light-dark(#0d5c56,#0a3f3b);--up:light-dark(#8a3d00,#ffc27a);--soft:light-dark(#eef5f3,#182c2a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Nunito Sans",system-ui,sans-serif;overflow-x:clip}
+header{background:var(--band);color:#fff}
+.in{max-width:1240px;margin:auto;padding:0 max(16px,3vw)}
+h1,h2{font-family:"Pixelify Sans",system-ui,sans-serif;font-weight:600}
+h1{font-size:clamp(32px,5vw,50px);line-height:1.05;margin:0;padding-top:28px}
+header p{margin:8px 0 20px;max-width:64ch}
+#tete div{display:flex}#tete a{flex:1}
+#tete a{display:block}#tete img{width:100%;height:auto;display:block}
+img{image-rendering:pixelated}
+form{display:grid;grid-template-columns:2fr repeat(4,1fr);gap:10px;padding-block:20px}
+label{font-size:14px;font-weight:600;color:var(--mut)}
+input,select{display:block;width:100%;height:44px;margin-top:2px;padding:0 10px;font:16px "Nunito Sans",system-ui,sans-serif;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:4px}
+:focus-visible{outline:3px solid #e2741b;outline-offset:2px}
+@media(max-width:760px){form{grid-template-columns:1fr 1fr}form label:first-child{grid-column:1/-1}}
+table{width:100%;border-collapse:collapse}
+th{text-align:start;font-size:14px;color:var(--mut);padding:8px 12px 8px 0;border-bottom:2px solid var(--ink)}
+td{vertical-align:top;padding:16px 20px 16px 0;border-bottom:1px solid var(--line)}
+tr{scroll-margin-top:12px}
+col.a{width:25%}col.b{width:17%}
+.qui{display:flex;gap:12px}.qui img{width:84px;height:84px;flex:none}
+.nom{font-weight:800;font-size:18px;line-height:1.2;margin-bottom:4px}
+.r{font-weight:800;padding:0 7px;border-radius:3px;color:#fff;font-size:14px;display:inline-block}
+.SSR{background:#a85a00}.SR{background:#7d3f98}.R{background:#216a9c}
+.cl{font-weight:800;font-size:15px}
+.t{font-size:14px;color:var(--mut)}
+dl{display:grid;grid-template-columns:auto auto;gap:0 12px;margin:0;font-size:14px;max-width:170px}
+dt{color:var(--mut)}dd{margin:0;text-align:end;font-weight:800;font-variant-numeric:tabular-nums}
+.txt b{display:block}.txt p{margin:2px 0 0}.txt .pl{color:var(--mut);font-size:14px}.txt .ev{color:var(--up);font-size:14px;font-weight:600}
+#vide{padding:32px 0}
+footer{background:var(--soft);margin-top:40px;padding-block:32px}
+h2{font-size:28px;margin:0 0 12px}
+footer ul{margin:0;padding:0;list-style:none;columns:2;column-gap:40px}footer li{break-inside:avoid;margin-bottom:10px}
+@media(max-width:820px){thead,colgroup{display:none}table,tbody{display:block}tr{display:grid;grid-template-columns:1fr auto;gap:12px;padding:18px 0;border-bottom:1px solid var(--line)}td{padding:0;border:0}td.txt{grid-column:1/-1}td.txt::before{content:attr(data-l);font-size:14px;color:var(--mut)}footer ul{columns:1}}
+@media(max-width:480px){.qui{display:block}dl{min-width:130px}}
+nav{border-bottom:1px solid var(--line);margin-bottom:4px}nav .in{display:flex;gap:4px}
+nav button{font:800 17px "Nunito Sans",system-ui,sans-serif;color:var(--mut);background:none;border:0;border-bottom:4px solid transparent;padding:14px 14px 10px;min-height:48px;cursor:pointer}
+nav button:hover{color:var(--ink)}nav button[aria-selected=true]{color:var(--ink);border-color:#e2741b}
+#tier .note{max-width:75ch;margin:20px 0}
+#tl{background:#1b1d22;color:#f0f1f4;display:grid;gap:4px;padding:4px}
+.rg{display:grid;grid-template-columns:76px repeat(5,1fr);gap:4px}
+.rg>*{background:#2a2d34;padding:12px 6px}
+.rg.h>*{padding:10px 8px;text-align:center;font-weight:800}.rg.h i{display:inline-block;width:10px;height:10px;margin-inline-end:7px}
+.rg h3{margin:0;background:var(--c);color:#17181c;display:flex;flex-direction:column;justify-content:center;align-items:center;font:800 24px/1.1 "Nunito Sans",system-ui,sans-serif;text-align:center}
+.rg h3 small{font:700 12px/1.3 "Nunito Sans",system-ui,sans-serif;margin-top:4px}
+.ce{display:flex;flex-wrap:wrap;gap:14px 4px;justify-content:center;align-content:flex-start}
+.pe{width:92px;text-align:center;color:inherit;text-decoration:none;font-size:13px;line-height:1.3}
+.pe img{width:68px;height:68px;display:block;margin:0 auto 4px;border:3px solid var(--k)}
+.pe:hover b{text-decoration:underline}.pe b{display:block;font-size:14px}.pe span{color:#9fe0b4}
+.leg{display:flex;flex-wrap:wrap;gap:6px 18px;margin:14px 0 0;padding:0;list-style:none;font-size:14px}.leg i{display:inline-block;width:14px;height:14px;border:3px solid;margin-inline-end:6px;vertical-align:-2px}
+.pe.SSR,.pe.SR,.pe.R{background:none}.kSSR{--k:#f5a623}.kSR{--k:#b57be0}.kR{--k:#4fa3e0}.leg i{border-color:var(--k)}
+@media(max-width:820px){.rg.h{display:none}.rg{grid-template-columns:60px 1fr;row-gap:0}.ce:not(:last-child){border-bottom:4px solid #1b1d22}.rg h3{grid-row:1/span 5;padding:8px 2px}.ce{grid-column:2;justify-content:flex-start}.ce:empty{display:none}.ce::before{content:attr(data-l);flex-basis:100%;font-weight:800;font-size:14px;margin-bottom:-8px}}
+#b tr{cursor:pointer}#b .nom a{color:inherit;text-decoration:none}#b tr:hover .nom a,#b .nom a:focus-visible{text-decoration:underline}
+#fiche h1{font-size:clamp(30px,4.6vw,50px);padding:0}#fiche h2{margin:0 0 12px}
+.hero{background:var(--el);color:#fff}.hero .in{padding-block:16px 28px}
+.ret{display:inline-flex;align-items:center;min-height:44px;color:#fff;font-weight:800}
+.duo{display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:36px;align-items:center;margin-top:8px}
+.duo>img{width:100%;aspect-ratio:1;display:block;image-rendering:auto;background-size:cover}
+.bad{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0;padding:0;list-style:none}.bad li{background:#0006;padding:3px 11px;border-radius:3px;font-weight:700;font-size:15px}.bad .SSR{background:#a85a00}.bad .SR{background:#7d3f98}.bad .R{background:#216a9c}.bad .rk{background:var(--rk);color:#17181c}
+.hero p{margin:0 0 12px;max-width:60ch}.hero .co{font-size:18px}
+.bl{padding-top:36px}.deux{display:grid;grid-template-columns:1fr 1fr;gap:28px 48px}.deux h3{margin:0 0 6px;font-size:19px}.deux p{margin:0 0 6px;max-width:60ch}.ev{color:var(--up);font-weight:600}
+.st{width:100%;max-width:760px}.st td,.st th{padding:8px 12px 8px 0;border-bottom:1px solid var(--line);vertical-align:middle}.st td:nth-child(n+2),.st th:nth-child(n+2){text-align:end;font-variant-numeric:tabular-nums;font-weight:800}.st tr{cursor:auto}
+.tm{border-top:1px solid var(--line);padding:18px 0 22px}.tm h3{margin:0;font-size:19px}.tm .t{margin:0 0 14px}
+.tm div{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.tm a{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;color:inherit;text-decoration:none;font-size:14px;line-height:1.35;align-items:start}.tm a:hover b{text-decoration:underline}
+.tm img{width:96px;height:96px;display:block;border:3px solid var(--k)}.tm b,.tm i{color:var(--ink)}.tm b{display:block;font-size:16px}.tm i{font-style:normal;font-weight:700;display:block}.tm a span{color:var(--mut)}.tm a[aria-current]{background:var(--soft)}
+@media(max-width:1000px){.tm div{grid-template-columns:1fr 1fr}}
+@media(max-width:820px){.duo{grid-template-columns:1fr;gap:18px}.duo>img{max-width:420px;margin:auto}.deux{grid-template-columns:1fr}#fiche .st,#fiche .st tbody{display:table;width:100%}#fiche .st tbody{display:table-row-group}#fiche .st thead{display:table-header-group}#fiche .st tr{display:table-row}#fiche .st td{padding:8px 8px 8px 0;border-bottom:1px solid var(--line)}}
+@media(max-width:520px){.tm a{grid-template-columns:1fr;gap:6px}}
+[hidden]{display:none!important}
+</style></head><body>
+<div id="fiche" hidden></div>
+<header id="hd"><div class="in"><h1>Personnages de VirtualGacha</h1><p>{T} personnages : {SSR} SSR, {SR} SR et {R} R. Statistiques au niveau 1, éveil +0.</p></div><div id="tete"></div></header>
+<nav id="nv"><div class="in" role="tablist"><button role="tab" id="o1" aria-controls="perso" aria-selected="true">Personnages</button><button role="tab" id="o2" aria-controls="tier" aria-selected="false" tabindex="-1">Tier list</button></div></nav>
+<main class="in" id="mn"><section id="tier" role="tabpanel" aria-labelledby="o2" hidden><p class="note">Plus un personnage est haut, plus il fait gagner son équipe. Touche un portrait pour ouvrir sa fiche et ses meilleures équipes.</p><div id="tl"></div>
+<ul class="leg"><li><i class="kSSR"></i>SSR<li><i class="kSR"></i>SR<li><i class="kR"></i>R</ul>
+<p class="note">Le pourcentage est le taux de victoire sur 3 600 combats simulés par personnage, en automatique. Il joue dans une équipe de SSR contre une autre équipe de SSR, au même niveau et au même éveil. En combat manuel, un personnage bien joué peut valoir mieux que son rang.</p></section>
+<div id="perso" role="tabpanel" aria-labelledby="o1"><form id="f">
+<label>Rechercher<input id="q" type="search" placeholder="Nom, brûlure, bouclier…"></label>
+<label>Rareté<select id="r"><option value="">Toutes<option>SSR<option>SR<option>R</select></label>
+<label>Élément<select id="e"><option value="">Tous<option value="feu">Feu<option value="eau">Eau<option value="nature">Nature<option value="lumiere">Lumière<option value="ombre">Ombre</select></label>
+<label>Classe<select id="o"><option value="">Toutes<option value="dps">DPS<option value="debuffer">Debuffer<option value="controller">Controller<option value="support">Support<option value="healer">Healer</select></label>
+<label>Trier par<select id="t"><option value="">Rareté<option value="nom">Nom<option value="pv">PV<option value="atk">ATK<option value="def">DEF<option value="vit">Vitesse<option value="crit">Taux de crit</select></label>
+</form>
+<table><colgroup><col class="a"><col class="b"><col><col></colgroup><thead><tr><th>Personnage<th>Stats<th>Capacité<th>Passif</thead><tbody id="b"></tbody></table><p id="vide" hidden>Aucun personnage ne correspond. Enlève un filtre.</p></div></main>
+<footer><div class="in"><h2>Règles utiles pour lire le tableau</h2><ul>
+<li><b>Énergie :</b> la capacité part à 100. Chacun commence à 50, gagne 25 par action et 10 par coup reçu (38 et 15 en entraînement).</li>
+<li><b>Éléments :</b> Feu bat Nature, Nature bat Eau, Eau bat Feu : +25 % de dégâts, et -25 % dans l’autre sens. Lumière et Ombre se font +25 % l’une à l’autre.</li>
+<li><b>Brûlure :</b> 30 % de l’ATK du lanceur à chaque tour.</li>
+<li><b>Classes :</b> le DPS fait les dégâts, le Debuffer affaiblit les ennemis, le Controller les empêche d’agir, le Support renforce l’équipe, le Healer la garde en vie. Équipe type : un DPS, un Debuffer, un Controller ou un Support, un Healer.</li>
+<li><b>Étourdissement :</b> le personnage perd sa prochaine action.</li>
+<li><b>Provocation :</b> les ennemis doivent viser ce personnage. Kael l’ignore.</li>
+<li><b>Attaque de base :</b> à chaque tour, un personnage attaque, ou lance sa capacité si son énergie est à 100. Les SSR ont une attaque de base à eux, et tous les Healers soignent en attaquant.</li>
+<li><b>Niveau :</b> +3 % de PV, ATK et DEF par niveau. La vitesse et le crit ne bougent pas.</li>
+<li><b>Éveil :</b> +10 % de PV, ATK et DEF par éveil, jusqu’à +5. Chaque éveil monte aussi le niveau maximum de 5 : 10 sans éveil, 35 à l’éveil +5. L’éveil +2 renforce le passif, l’éveil +4 la capacité.</li>
+</ul></div></footer>
+<script>{/*D*/
+const E={feu:'Feu',eau:'Eau',nature:'Nature',lumiere:'Lumière',ombre:'Ombre'},O={dps:'DPS',debuffer:'Debuffer',controller:'Controller',support:'Support',healer:'Healer'},K={SSR:0,SR:1,R:2},$=(i)=>document.getElementById(i);
+const im=(d,alt)=>`<img src="cartes/${d.id}.png?v=${d.v}" width="120" height="120" loading="lazy" alt="${alt}">`,pl=(s)=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/’/g,"'").toLowerCase();
+const tx=(x,l,v,b)=>`<td class="txt" data-l="${l}">${b&&b!=='100 % ATK à un ennemi'?`<p class="pl" style="margin-bottom:8px">Attaque de base : ${b}</p>`:''}<b>${x[0]}</b><p>${x[1]}</p>${x[2]?`<p class="pl">${x[2]}</p>`:''}<p class="ev">Éveil +${v} : ${x[3]}</p></td>`;
+const TEL=matchMedia('(max-width:700px)'),tete=()=>{const l=D.filter(d=>d.r==='SSR'),k=Math.ceil(l.length/(TEL.matches?5:11));$('tete').innerHTML=Array.from({length:k},(_,i)=>`<div>${l.slice(Math.round(i*l.length/k),Math.round((i+1)*l.length/k)).map(d=>`<a href="#${d.id}" aria-label="${d.n}">${im(d,'')}</a>`).join('')}</div>`).join('')};tete();TEL.addEventListener('change',tete);
+const L=D.map(d=>({d,c:pl([d.n,d.r,E[d.e],O[d.o],...d.k.map(k=>O[k]),d.b,...d.a,...d.p].join(' ')),h:`<tr data-id="${d.id}"><td><div class="qui">${im(d,d.n)}<div><div class="nom"><a href="#${d.id}">${d.n}</a></div><span class="r ${d.r}">${d.r}</span><div class="t">${E[d.e]}</div><div class="cl">${O[d.o]}</div>${d.k.length?`<div class="t">+ ${d.k.map(k=>O[k]).join(", ")}</div>`:""}</div></div></td><td><dl><dt>PV<dd>${d.s.pv.toLocaleString('fr-FR')}<dt>ATK<dd>${d.s.atk}<dt>DEF<dd>${d.s.def}<dt>Vitesse<dd>${d.s.vit}<dt>Crit<dd>${d.s.crit} %<dt>Dégâts crit<dd>${d.s.critDmg} %</dl></td>${tx(d.a,'Capacité',4,d.b)}${tx(d.p,'Passif',2)}</tr>`}));
+const go=()=>{const q=pl($('q').value.trim()),t=$('t').value;
+const l=L.filter(({d,c})=>c.includes(q)&&['r','e','o'].every(k=>!$(k).value||d[k]===$(k).value)).sort((x,y)=>(t==='nom'?0:t?y.d.s[t]-x.d.s[t]:K[x.d.r]-K[y.d.r])||x.d.n.localeCompare(y.d.n,'fr'));
+$('b').innerHTML=l.map(x=>x.h).join('');$('vide').hidden=!!l.length};
+$('f').addEventListener('input',go);$('f').addEventListener('submit',e=>e.preventDefault());go();
+const CO={dps:'#ef5b5b',debuffer:'#b57be0',controller:'#4fa3e0',support:'#f2c14e',healer:'#5ccf86'},RG=[['T0',56,'#f0605d'],['T0.5',53,'#f28066'],['T1',45,'#f7a35c'],['T2',35,'#f9c070'],['T3',17.5,'#f7dc83'],['T4',9,'#c9ec7f'],['T5',0,'#86e39a']];
+$('tl').innerHTML='<div class="rg h"><div>Rang</div>'+Object.keys(O).map(o=>`<div><i style="background:${CO[o]}"></i>${O[o]}</div>`).join('')+'</div>'+RG.map(([n,m,c],i)=>{const l=D.filter(d=>d.w>=m&&(!i||d.w<RG[i-1][1])).sort((a,b)=>b.w-a.w);
+return !l.length?'':`<div class="rg" style="--c:${c}"><h3>${n}<small>${[...new Set([l.at(-1),l[0]].map(d=>Math.round(d.w)))].join(' à ')}\u00a0%</small></h3>${Object.keys(O).map(o=>`<div class="ce" data-l="${O[o]}">${l.filter(d=>d.o===o).map(d=>`<a class="pe k${d.r}" href="#${d.id}">${im(d,'')}<b>${d.n.split(/,| l'/)[0]}</b><span>${d.g.replace(/ ([+-])/g,'\u00a0$1')}</span></a>`).join('')}</div>`).join('')}</div>`}).join('');
+const on=(t)=>{$('tier').hidden=!t;$('perso').hidden=t;$('o1').setAttribute('aria-selected',!t);$('o2').setAttribute('aria-selected',t);$('o1').tabIndex=t?-1:0;$('o2').tabIndex=t?0:-1};
+const N=(d)=>d.n.split(/,| l'/)[0],FB={feu:'#8c2a16',eau:'#12507a',nature:'#1f5b34',lumiere:'#855407',ombre:'#43266b'};
+const EL={feu:'Avantage contre la Nature, désavantage contre l’Eau.',eau:'Avantage contre le Feu, désavantage contre la Nature.',nature:'Avantage contre l’Eau, désavantage contre le Feu.',lumiere:'Lumière et Ombre se font plus de dégâts l’une à l’autre.',ombre:'Ombre et Lumière se font plus de dégâts l’une à l’autre.'};
+const fiche=(d)=>{const rg=RG.find(r=>d.w>=r[1]),f=(x)=>Math.round(x).toLocaleString('fr-FR'),m=2.02*1.5,s=d.s;
+const ca=(l,x,v)=>`<div><h3>${l} : ${x[0]}</h3><p>${x[1].replace(/\.$/,'')}.</p>${x[2]?`<p class="t">${x[2]}.</p>`:''}<p class="ev">Éveil +${v} : ${x[3]}.</p></div>`;
+const li=(n,k,g)=>`<tr><td>${n}<td>${k==='crit'||k==='critDmg'?s[k]+'\u00a0%':f(s[k])}<td>${g?f(s[k]*m):k==='vit'?s[k]:s[k]+'\u00a0%'}</tr>`;
+const T=['Équipe la plus forte','Une autre bonne équipe','Sans coéquipier SSR'];
+return `<div class="hero" style="--el:${FB[d.e]};--rk:${rg[2]}"><div class="in"><a class="ret" href="#${liste}">← ${liste==='tier-list'?'Retour à la tier list':'Tous les personnages'}</a><div class="duo"><img src="img/${d.id}.jpg?v=${d.v}" alt="Portrait de ${N(d)}" style="background-image:url(cartes/${d.id}.png?v=${d.v})"><div><h1>${d.n}</h1><ul class="bad"><li class="${d.r}">${d.r}<li>${E[d.e]}<li>${[d.o,...d.k].map(k=>O[k]).join(' + ')}<li class="rk">Rang ${rg[0]}</ul><p class="co">${d.j}</p><p>${EL[d.e]}</p><p><b>Apporte :</b> ${d.g.replace(/ ([+-])/g,'\u00a0$1')}</p></div></div></div></div>
+<div class="in"><section class="bl"><h2>Ses meilleures équipes</h2>${d.q.map(([t,w],i)=>`<div class="tm"><h3>${T[i]}</h3><p class="t">${w}\u00a0% de victoires</p><div>${t.map(id=>D.find(x=>x.id===id)).map(x=>`<a class="k${x.r}" href="#${x.id}"${x===d?' aria-current="page"':''}>${im(x,'')}<span><b>${N(x)}</b><i>${O[x.o]}, ${x.r}</i>${x.g.replace(/ ([+-])/g,'\u00a0$1')}</span></a>`).join('')}</div></div>`).join('')}
+<p class="t">Équipes trouvées en simulant toutes les combinaisons en combat automatique. Les victoires sont mesurées contre des équipes équilibrées du même genre, tirées au hasard, au même niveau et au même éveil.</p></section>
+<section class="bl"><h2>Attaque, capacité et passif</h2><p><b>Attaque de base</b> : ${d.b}.</p><div class="deux">${ca('Capacité',d.a,4)}${ca('Passif',d.p,2)}</div></section>
+<section class="bl"><h2>Statistiques</h2><table class="st"><thead><tr><th>Stat<th>Niveau 1<th>Niveau 35, éveil +5</thead><tbody>${li('PV','pv',1)}${li('ATK','atk',1)}${li('DEF','def',1)}${li('Vitesse','vit')}${li('Taux de critique','crit')}${li('Dégâts critiques','critDmg')}</tbody></table></section></div>`};
+let liste='personnages',pos=0,ouv=false;
+const va=()=>{const h=location.hash.slice(1),d=D.find(x=>x.id===h);
+for(const i of ['hd','nv','mn'])$(i).hidden=!!d;$('fiche').hidden=!d;
+if(d){$('fiche').innerHTML=fiche(d);ouv=true;scrollTo(0,0);return}
+liste=h==='tier-list'?h:'personnages';on(h==='tier-list');if(ouv){ouv=false;$('fiche').innerHTML='';scrollTo(0,pos)}};
+$('o1').onclick=()=>{location.hash='personnages'};$('o2').onclick=()=>{location.hash='tier-list'};
+document.querySelector('[role=tablist]').addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){const t=$('tier').hidden;on(t);$(t?'o2':'o1').focus();$(t?'o2':'o1').click()}});
+document.addEventListener('click',e=>{if(!ouv)pos=scrollY;const r=e.target.closest('#b tr');if(r&&!e.target.closest('a')&&!String(getSelection()))location.hash=r.dataset.id},true);
+addEventListener('hashchange',va);va();
+}</script></body></html>

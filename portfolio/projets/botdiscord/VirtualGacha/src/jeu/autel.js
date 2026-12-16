@@ -1,8 +1,8 @@
 // Affichage d'une invocation : animation en plusieurs éditions du message, puis révélation.
 import { ButtonStyle, AttachmentBuilder, MediaGalleryBuilder, MediaGalleryItemBuilder } from 'discord.js';
 import { plancheInvocation } from './planche.js';
-import { RARETES, ORDRE_RARETES, ECO, CRISTAL, ELEMENTS, ROLES, etoiles } from './regles.js';
-import { carte, sub, SEP, rangee, bouton, nb, etiquettes, pause, COULEURS, avecPortrait, fichierPortrait, grandPortrait } from './ui.js';
+import { RARETES, ORDRE_RARETES, ECO, CRISTAL, ELEMENTS, ROLES, eveil, txtEveil } from './regles.js';
+import { carte, sub, SEP, rangee, bouton, nb, etiquettes, pause, COULEURS, avecPortrait, fichierPortrait, grandPortrait, illustre } from './ui.js';
 import * as db from '../db.js';
 import { chanceSSR } from './invocation.js';
 
@@ -14,8 +14,8 @@ const meilleure = (res) => ORDRE_RARETES.find((r) => res.some((x) => x.perso.rar
 /** Texte du résultat d'un tirage : nouveau, éveil ou Cristaux. */
 function issue(x) {
   if (x.nouveau) return '✨ **Nouveau !**';
-  if (x.cristaux) return `déjà ${etoiles(ECO.etoilesMax)} : +${x.cristaux} ${CRISTAL}`;
-  return `⬆️ éveil ${etoiles(x.etoiles)}`;
+  if (x.cristaux) return `déjà ${txtEveil(ECO.etoilesMax)} (max) : +${x.cristaux} ${CRISTAL}`;
+  return `⬆️ ${txtEveil(x.etoiles)}`;
 }
 
 /** Boutons pour rejouer, avec le solde et le pity. */
@@ -54,8 +54,8 @@ function ecrans(userId, res, titre) {
   if (n === 1) {
     const x = res[0], p = x.perso;
     fin = carte(RARETES[p.rarete].couleur, [
-      p.rarete === 'SSR' ? grandPortrait(p.id) : null,
-      (p.rarete === 'SSR' ? (id, l) => l : avecPortrait)(p.id, [`### ${RARETES[p.rarete].emoji} ${p.nom}`, etiquettes(p), `${issue(x)}`]),
+      illustre(p.id) ? grandPortrait(p.id) : null,
+      (illustre(p.id) ? (id, l) => l : avecPortrait)(p.id, [`### ${RARETES[p.rarete].emoji} ${p.nom}`, etiquettes(p), `${issue(x)}`]),
       sub(`Active · ${p.active.nom} : ${p.active.texte}`),
       sub(`Passif · ${p.passive.nom} : ${p.passive.texte}`),
       ...piedInvocation(userId),
@@ -78,7 +78,7 @@ function ecrans(userId, res, titre) {
     }
     // Secours : vignette du meilleur tirage (rareté la plus haute, un nouveau personnage en priorité).
     const vedette = [...res].sort((a, b) => ORDRE_RARETES.indexOf(a.perso.rarete) - ORDRE_RARETES.indexOf(b.perso.rarete) || b.nouveau - a.nouveau)[0].perso;
-    const grand = vedette.rarete === 'SSR';
+    const grand = illustre(vedette.id);
     fin = carte(RARETES[top].couleur, [
       grand ? grandPortrait(vedette.id) : null,
       grand ? [`### 🌠 ${titre}`, sub(compte)] : avecPortrait(vedette.id, [`### 🌠 ${titre}`, sub(compte)]),

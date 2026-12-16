@@ -24,7 +24,7 @@ export async function execute(interaction) {
 /** Texte du résultat d'une amélioration. */
 export function messageAmelioration(r) {
   if (r.ok) return sub(`✅ Niveau ${r.avant} → **${r.apres}** pour ${nb(r.cout)} ${OR}`);
-  if (r.raison === 'plafond') return sub('🔒 Niveau maximum pour ses étoiles.');
+  if (r.raison === 'plafond') return sub('🔒 Niveau maximum pour son éveil.');
   if (r.raison === 'or') return sub(`❌ Pas assez d'Or : il manque ${nb(r.manque)} ${OR}.`);
   return sub('❌ Personnage introuvable.');
 }

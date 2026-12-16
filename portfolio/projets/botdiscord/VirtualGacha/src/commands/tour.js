@@ -2,13 +2,13 @@ import { SlashCommandBuilder, ButtonStyle } from 'discord.js';
 import { randomInt } from 'node:crypto';
 import * as db from '../db.js';
 import { suivre, degatsDe } from '../jeu/quetes.js';
-import { combat } from '../jeu/battle.js';
+import { combat, REGLES_COMMUNES } from '../jeu/battle.js';
 import { personnage } from '../jeu/personnages.js';
 import { pourCombat, versMoteur, puissance } from '../jeu/equipe.js';
 import { resume } from '../jeu/rapport.js';
 import { equipeEtage, recompenseEtage, victoiresDuJour, noterEtage, estBoss, estPalier } from '../jeu/tour.js';
 import { prochainMinuit } from '../jeu/compte.js';
-import { ECO, OR, CRISTAL, RARETES, ELEMENTS, ROLES, etoiles } from '../jeu/regles.js';
+import { ECO, OR, CRISTAL, RARETES, ELEMENTS, ROLES, txtEveil } from '../jeu/regles.js';
 import { carte, sub, SEP, rangee, bouton as btn, info, nb, COULEURS } from '../jeu/ui.js';
 
 export const data = new SlashCommandBuilder()
@@ -41,7 +41,7 @@ function ecran(userId, nom, message = null) {
     `**${estBoss(f) ? '👑 Boss' : 'Équipe ennemie'}**`,
     ennemis.map((e) => {
       const p = personnage(e.id);
-      return `${RARETES[p.rarete].emoji} ${ELEMENTS[p.element].emoji}${ROLES[p.role].emoji} **${p.nom}** · ${etoiles(e.stars)} · niv. ${e.level}`;
+      return `${RARETES[p.rarete].emoji} ${ELEMENTS[p.element].emoji}${ROLES[p.role].emoji} **${p.nom}** · ${txtEveil(e.stars)} · niv. ${e.level}`;
     }),
     sub(`Puissance ennemie ${nb(puissanceEquipe(ennemis))} · la tienne ${nb(puissanceEquipe(moi))}`),
     SEP,
@@ -79,8 +79,8 @@ async function combattre(interaction, userId, f) {
   if (!moi.length) return interaction.reply(info('Ton équipe est vide : `/equipe`.'));
   const ennemis = equipeEtage(f);
   const seed = randomInt(2 ** 31);
-  const res = combat(versMoteur(moi), versMoteur(ennemis), seed);
-  const idCombat = db.noterCombat({ attaquant: userId, defenseur: null, mode: 'tour', seed, gagnant: res.gagnant, equipes: [moi, ennemis] });
+  const res = combat(versMoteur(moi), versMoteur(ennemis), seed, null, REGLES_COMMUNES);
+  const idCombat = db.noterCombat({ attaquant: userId, defenseur: null, mode: 'tour', seed, gagnant: res.gagnant, equipes: [moi, ennemis, null, REGLES_COMMUNES] });
   const r = noterEtage(userId, f, res.gagnant === 'A');
 
   let recompense;

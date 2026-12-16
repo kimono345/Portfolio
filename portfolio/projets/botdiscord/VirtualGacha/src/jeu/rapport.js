@@ -19,8 +19,8 @@ function blocEquipe(res, camp, titre) {
   ];
 }
 
-/** Résumé d'un combat. noms = [attaquant, défenseur]. */
-export function resume(res, { titre, noms, recompense, boutons = [] }) {
+/** Résumé d'un combat. noms = [attaquant, défenseur] ; image = { bloc, fichier } de l'arène (facultatif). */
+export function resume(res, { titre, noms, recompense, boutons = [], image = null }) {
   const g = res.gagnant;
   const m = mvp(res);
   const couleur = g === 'A' ? COULEURS.succes : g === 'B' ? COULEURS.erreur : COULEURS.neutre;
@@ -28,13 +28,14 @@ export function resume(res, { titre, noms, recompense, boutons = [] }) {
     `### ${titre}`,
     g ? `🏆 **${noms[g === 'A' ? 0 : 1]}** gagne en ${res.tours} tours` : `🤝 Match nul après ${res.tours} tours`,
     sub(`⭐ MVP : ${m.nom} (${nb(m.stats.degats)} dégâts${m.stats.soins ? `, ${nb(m.stats.soins)} soins` : ''})`),
+    image?.bloc,
     SEP,
     blocEquipe(res, 'A', `🔵 ${noms[0]}`),
     SEP,
     blocEquipe(res, 'B', `🔴 ${noms[1]}`),
     recompense ? [SEP, recompense] : null,
     boutons.length ? rangee(boutons) : null,
-  ]);
+  ], { fichiers: [image?.fichier] });
 }
 
 /** Pages du journal : les tours sont regroupés jusqu'à environ 3 000 caractères par page. */

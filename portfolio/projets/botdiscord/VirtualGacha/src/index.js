@@ -33,5 +33,4 @@ client.on(Events.InteractionCreate, async (interaction) => {
     else await interaction.reply(reply).catch(() => {});
   }
 });
-
 client.login(process.env.DISCORD_TOKEN);

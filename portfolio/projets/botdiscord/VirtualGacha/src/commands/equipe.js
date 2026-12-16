@@ -1,26 +1,48 @@
-import { SlashCommandBuilder, StringSelectMenuBuilder, ButtonStyle } from 'discord.js';
+import { SlashCommandBuilder, StringSelectMenuBuilder, ButtonStyle, AttachmentBuilder, MediaGalleryBuilder, MediaGalleryItemBuilder } from 'discord.js';
 import * as db from '../db.js';
 import { personnage } from '../jeu/personnages.js';
-import { RARETES, ELEMENTS, ROLES, etoiles } from '../jeu/regles.js';
+import { RARETES, ELEMENTS, ROLES, txtEveil } from '../jeu/regles.js';
 import { slotsDe, placer, equipeAuto, puissance } from '../jeu/equipe.js';
 import { statsDe } from '../jeu/battle.js';
-import { carte, sub, SEP, rangee, bouton as btn, info, nb, COULEURS } from '../jeu/ui.js';
+import { imageEquipe } from '../jeu/image-equipe.js';
+import { carte, classes, sub, SEP, rangee, bouton as btn, info, nb, COULEURS } from '../jeu/ui.js';
 
 export const data = new SlashCommandBuilder()
   .setName('equipe')
-  .setDescription('Composer ton équipe de 4 et choisir le placement');
+  .setDescription('Composer ton équipe de 4 personnages');
 
-const PLACES = ['🛡️ Avant gauche', '🛡️ Avant droit', '🏹 Arrière gauche', '🏹 Arrière droit'];
+const PLACES = ['Place 1', 'Place 2', 'Place 3', 'Place 4'];
 
 function lignePerso(r) {
   if (!r) return '*vide*';
   const p = personnage(r.character_id);
   const s = statsDe({ def: p, level: r.level, stars: r.stars });
-  return `${RARETES[p.rarete].emoji} ${ELEMENTS[p.element].emoji}${ROLES[p.role].emoji} **${p.nom}** · ${etoiles(r.stars)} · niv. ${r.level}\n`
+  return `${RARETES[p.rarete].emoji} ${ELEMENTS[p.element].emoji}${ROLES[p.role].emoji} **${p.nom}** · ${txtEveil(r.stars)} · niv. ${r.level}\n`
     + sub(`❤️ ${nb(s.pv)} · ⚔️ ${s.atk} · 🛡️ ${s.def} · 💨 ${s.vit} · 🎯 ${s.crit} %`);
 }
 
-function ecran(userId, nom) {
+/** Image des 4 cartes : { bloc, fichier }, ou null si elle n'a pas pu être faite (l'équipe s'affiche alors en texte). */
+function illustration(rows, choisie) {
+  try {
+    const fichier = new AttachmentBuilder(imageEquipe(rows, choisie), { name: 'equipe.png' });
+    return { fichier, bloc: new MediaGalleryBuilder().addItems(new MediaGalleryItemBuilder().setURL('attachment://equipe.png')) };
+  } catch (err) { console.error('Image de l\'équipe :', err); return null; }
+}
+
+/** Personnage de la place choisie : ses capacités, pour décider sans ouvrir sa fiche. */
+function detail(r) {
+  if (!r) return '*Place vide : choisis un personnage dans le menu.*';
+  const p = personnage(r.character_id);
+  return [
+    `${ELEMENTS[p.element].emoji} **${p.nom}** · ${classes(p)} · ${txtEveil(r.stars)} · niv. ${r.level}`,
+    sub(`⚔️ **Attaque de base** : ${p.basique}`),
+    sub(`⚡ **${p.active.nom}** : ${p.active.texte}`),
+    sub(`🔸 **${p.passive.nom}** : ${p.passive.texte}`),
+  ];
+}
+
+/** choisie : place (0 à 3) que le menu remplit. Un seul menu : avec 4 menus de 25 choix, Discord refuse le message (trop lourd). */
+function ecran(userId, nom, choisie = 0) {
   const slots = slotsDe(userId);
   const rows = slots.map((id) => (id ? db.persoParId(id) : null));
   // Discord limite un menu à 25 choix : l'équipe actuelle d'abord, puis les plus puissants.
@@ -35,24 +57,27 @@ function ecran(userId, nom) {
       const p = personnage(r.character_id);
       const ou = slots.indexOf(r.id);
       return {
-        label: `${p.nom} ${'★'.repeat(r.stars)}`.slice(0, 100), value: String(r.id), emoji: ELEMENTS[p.element].emojiMenu, default: ou === i,
-        description: `${p.rarete} · ${ROLES[p.role].nom} · puissance ${nb(puissance(r))}${ou >= 0 && ou !== i ? ` · déjà ${PLACES[ou].slice(3).toLowerCase()}` : ''}`,
+        label: `${p.nom} · ${txtEveil(r.stars)}`.slice(0, 100), value: String(r.id), emoji: ELEMENTS[p.element].emojiMenu, default: ou === i,
+        description: `${p.rarete} · ${ROLES[p.role].nom} · puissance ${nb(puissance(r))}${ou >= 0 && ou !== i ? ` · déjà ${PLACES[ou].toLowerCase()}` : ''}`,
       };
     })));
+  const image = illustration(rows, choisie);
   return carte(COULEURS.info, [
     `### ⚔️ Équipe de ${nom}`,
-    sub(`Puissance totale : ${nb(total)} · les ennemis frappent la première ligne tant qu'elle tient debout`),
-    SEP,
-    '**Première ligne**',
-    `${PLACES[0]} · ${lignePerso(rows[0])}`,
-    `${PLACES[1]} · ${lignePerso(rows[1])}`,
-    '**Seconde ligne**',
-    `${PLACES[2]} · ${lignePerso(rows[2])}`,
-    `${PLACES[3]} · ${lignePerso(rows[3])}`,
-    SEP,
-    [0, 1, 2, 3].map(menu),
+    sub(`Puissance totale : ${nb(total)}`),
+    image ? image.bloc : [
+      SEP,
+      `${PLACES[0]} · ${lignePerso(rows[0])}`,
+      `${PLACES[1]} · ${lignePerso(rows[1])}`,
+      `${PLACES[2]} · ${lignePerso(rows[2])}`,
+      `${PLACES[3]} · ${lignePerso(rows[3])}`,
+      SEP,
+    ],
+    detail(rows[choisie]),
+    rangee(PLACES.map((x, i) => btn(`equipe:place:${userId}:${i}`, x, i === choisie ? ButtonStyle.Success : ButtonStyle.Secondary))),
+    menu(choisie),
     rangee(btn(`equipe:auto:${userId}`, 'Équipe automatique', ButtonStyle.Primary, '✨')),
-  ]);
+  ], { fichiers: [image?.fichier] });
 }
 
 export async function execute(interaction) {
@@ -70,5 +95,5 @@ export async function bouton(interaction, [action, proprio, slot]) {
     if (!r || r.user_id !== proprio) return interaction.reply(info('Ce personnage n\'est pas à toi.'));
     placer(proprio, Number(slot), r.id);
   }
-  return interaction.update(ecran(proprio, interaction.user.displayName));
+  return interaction.update(ecran(proprio, interaction.user.displayName, PLACES[slot] ? Number(slot) : 0));
 }

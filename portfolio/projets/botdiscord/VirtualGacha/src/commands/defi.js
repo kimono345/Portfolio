@@ -2,7 +2,7 @@ import { SlashCommandBuilder, ButtonStyle } from 'discord.js';
 import { randomInt } from 'node:crypto';
 import * as db from '../db.js';
 import { suivre, degatsDe } from '../jeu/quetes.js';
-import { combat } from '../jeu/battle.js';
+import { combat, rejouable, REGLES_COMMUNES } from '../jeu/battle.js';
 import { pourCombat, versMoteur } from '../jeu/equipe.js';
 import { recompenseDuel } from '../jeu/compte.js';
 import { resume, ecranJournal } from '../jeu/rapport.js';
@@ -25,8 +25,8 @@ async function duel(interaction, attaquant, defenseur, envoyer) {
   if (!equipes[1].length) return interaction.reply(info(`${defenseur.displayName} n'a aucun personnage dans son équipe.`));
 
   const seed = randomInt(2 ** 31);
-  const res = combat(versMoteur(equipes[0]), versMoteur(equipes[1]), seed);
-  const idCombat = db.noterCombat({ attaquant: attaquant.id, defenseur: defenseur.id, mode: 'duel', seed, gagnant: res.gagnant, equipes });
+  const res = combat(versMoteur(equipes[0]), versMoteur(equipes[1]), seed, null, REGLES_COMMUNES);
+  const idCombat = db.noterCombat({ attaquant: attaquant.id, defenseur: defenseur.id, mode: 'duel', seed, gagnant: res.gagnant, equipes: [...equipes, null, REGLES_COMMUNES] });
   const r = recompenseDuel(attaquant.id, res.gagnant === 'A');
   const recompense = r.limite
     ? sub(`Plus de récompense aujourd'hui (${ECO.duelsRecompenses} duels récompensés par jour). Le duel compte quand même.`)
@@ -55,7 +55,8 @@ export async function bouton(interaction, [action, a, b]) {
     const c = db.combat(Number(a));
     if (!c) return interaction.reply(info('Ce combat n\'existe plus.'));
     const equipes = JSON.parse(c.teams);
-    const res = combat(versMoteur(equipes[0]), versMoteur(equipes[1]), c.seed);
+    if (!rejouable(equipes[3])) return interaction.reply(info('Ce combat date d\'une ancienne version du jeu : son détail n\'est plus disponible.'));
+    const res = combat(versMoteur(equipes[0]), versMoteur(equipes[1]), c.seed, equipes[2] ?? null, equipes[3]);
     const ecran = ecranJournal(res, c.id, Number(b), 'Journal du combat');
     // Premier clic : nouveau message éphémère ; ◀ ▶ : mise à jour de ce message.
     return interaction.message?.flags?.has?.(64) ? interaction.update(ecran) : interaction.reply(ecran);

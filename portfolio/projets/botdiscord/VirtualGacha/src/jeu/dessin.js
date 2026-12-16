@@ -4,7 +4,7 @@
 // Le dessin se fait dans un repère « modèle » (pieds en (0, 0), tête vers y = -30) agrandi d'un facteur k :
 // la même description sert aux portraits (scripts/portraits.mjs) et aux cartes de l'invocation x10 (planche.js).
 // Sans dépendance (encodeurs PNG et GIF inclus).
-import { deflateSync } from 'node:zlib';
+import { deflateSync, inflateSync } from 'node:zlib';
 
 export const FORMAT = {
   R: { N: 42, E: 7, k: 1, sol: 39, images: 4, delai: 24 },
@@ -189,6 +189,21 @@ const DESSINS = {
   mareon: D({ peau: '#a4c8cc', cheveux: '#155a78', yeux: '#5ae0e8', coiffure: 'long', frange: 'meche', tenue: 'armure', c1: '#a83a2a', c2: '#e8b442', arme: 'trident', expr: 'fier', sourcils: 'colere', cape: '#0c3a50', corail: true }),
   sylvaris: D({ peau: '#f4d4b2', cheveux: '#5ac04a', yeux: '#3f9a3a', coiffure: 'long', tenue: 'robe', c1: '#2a5a2a', c2: '#e8c860', arme: 'batonBranche', expr: 'sourire', sourcils: 'doux', oreilles: true, tete: ['bois'], fleur: '#ff9ac0' }),
   grondhal: D({ peau: '#8a8580', cheveux: '#3a3a3a', yeux: '#7aff6a', coiffure: 'chauve', frange: 'aucune', carrure: 'golem', expr: 'serieux' }),
+  // ── SSR, vague 1
+  kaira: D({ peau: '#f6d8bc', cheveux: '#e6eaf4', yeux: '#e0a020', coiffure: 'queue', frange: 'meche', tenue: 'armure', c1: '#f2eee4', c2: '#e8b442', arme: 'lameZenith', expr: 'fier', sourcils: 'colere', ailes: 'lumiere', tete: ['diademe'] }),
+  morvaine: D({ peau: '#dcd0d8', cheveux: '#3a2452', yeux: '#b070ff', coiffure: 'long', frange: 'meche', tenue: 'robe', c1: '#2c2240', c2: '#8a5ad0', arme: 'sceptre', expr: 'fier', tete: ['plumes'], cape: '#120a1a', col: true }),
+  elwyn: D({ peau: '#f4dcc0', cheveux: '#8ad86a', yeux: '#3fae4f', coiffure: 'long', tenue: 'robe', c1: '#eef8e0', c2: '#5aa04a', arme: 'batonBranche', expr: 'sourire', sourcils: 'doux', joues: true, oreilles: true, tete: ['couronneFleurs'] }),
+  ashkar: D({ peau: '#e6b090', cheveux: '#6a1a12', yeux: '#ffb020', coiffure: 'pique', frange: 'zigzag', tenue: 'robe', c1: '#3a1614', c2: '#ff7a2a', arme: 'orbe', expr: 'fier', sourcils: 'colere', tete: ['cornes'], cornes: '#b89878', cornesPointe: '#fff0d8', cornesDragon: true, ailes: 'dragon', queue: '#8a2a1a', col: true }),
+  // ── SSR, vague 2
+  mirabelle: D({ peau: '#f7dcc4', cheveux: '#4ad0d8', yeux: '#1d9ab0', coiffure: 'long', frange: 'meche', tenue: 'robe', c1: '#1d2c5a', c2: '#e8f2ff', arme: 'sceptre', expr: 'sourire', sourcils: 'doux', joues: true, tete: ['chapeau'], chapeau: '#1a2650', cape: '#1a8a9a' }),
+  isaure: D({ peau: '#f9e0cc', cheveux: '#f0a898', yeux: '#e0a020', coiffure: 'long', frange: 'meche', tenue: 'armure', c1: '#fbf4ea', c2: '#e8b442', arme: 'epeeLumiere', expr: 'serieux', sourcils: 'doux', tete: ['aureole'], cape: '#f4c0c8' }),
+  malrik: D({ peau: '#dcd0dc', cheveux: '#1c1428', yeux: '#b050ff', coiffure: 'pique', frange: 'zigzag', tenue: 'armure', c1: '#1e1630', c2: '#7a4ac0', metal: '#3a3048', arme: 'grandeEpee', expr: 'fier', sourcils: 'colere', tete: ['couronne'], cape: '#120a1e', col: true }),
+  // ── SSR, vague 3
+  orphea: D({ peau: '#f9e0cc', cheveux: '#ffe6a8', yeux: '#e0a020', coiffure: 'long', tenue: 'robe', c1: '#fffaf0', c2: '#ffb898', arme: 'sceptreSoleil', expr: 'sourire', sourcils: 'doux', joues: true, tete: ['couronne'] }),
+  naia: D({ peau: '#f7e0cc', cheveux: '#2a5ab0', yeux: '#7ad8e8', coiffure: 'long', tenue: 'robe', c1: '#f0f8ff', c2: '#6ab8f0', arme: 'orbe', expr: 'sourire', sourcils: 'doux', tete: ['diademe'] }),
+  hestia: D({ peau: '#e8b890', cheveux: '#a8401c', yeux: '#ff8a20', coiffure: 'queue', frange: 'meche', tenue: 'armure', c1: '#a02a1a', c2: '#e8b442', arme: 'grandBouclier', expr: 'fier', cape: '#c0301a', tete: ['diademe'] }),
+  dragan: D({ peau: '#e4dce0', cheveux: '#e4e4ee', yeux: '#e02038', coiffure: 'long', frange: 'meche', tenue: 'tunique', c1: '#1c1218', c2: '#a01830', arme: 'epee', expr: 'fier', sourcils: 'colere', oreilles: true, cape: '#7a1024', col: true }),
+  belladone: D({ peau: '#ecd4c4', cheveux: '#1f5a34', yeux: '#b050e0', coiffure: 'long', frange: 'meche', tenue: 'robe', c1: '#1f4028', c2: '#8a3ab0', arme: 'batonBranche', expr: 'fier', tete: ['couronneFleurs'] }),
   solenne: D({ peau: '#f9e2ce', cheveux: '#fff0a8', yeux: '#e8a020', coiffure: 'long', tenue: 'robe', c1: '#f4eefc', c2: '#e8a030', arme: 'sceptreSoleil', expr: 'sourire', sourcils: 'doux', tete: ['couronneSolaire'], cape: '#d88a2a' }),
 };
 
@@ -330,9 +345,21 @@ function teteAccessoires(T, d, ctx) {
       T.peindre(et(ell(0, -33.2 + dy, 5.4, 1.6), (x, y) => !ell(0, -33.2 + dy, 3.6, 0.65)(x, y)), (x, y) => (x < 0 ? or.h : or.l), { trait: false });
     }
     if (a === 'cornes') {
-      const r = rampe('#3a2c4a');
-      const corne = poly([[-3.8, -28.6], [-6.2, -29.4], [-8.4, -32.5], [-11.2, -34.6], [-9.2, -31.2], [-7, -27.6]]);
-      T.peindre(miroir(corne), (x, y) => (y < -33.4 ? rampe('#c8b8d8').l : ton(r, vol(0, -31, 8, 3)(Math.abs(x) * (x < 0 ? -1 : 1), y))), { groupe: 'cornes' });
+      const r = rampe(d.cornes ?? '#3a2c4a');
+      const corne = d.cornesDragon
+        ? poly([[-2.8, -28], [-6.8, -28.6], [-9.4, -31.4], [-10.8, -35.8], [-8.2, -33], [-5.8, -31.4], [-3.2, -30.8]])
+        : poly([[-3.8, -28.6], [-6.2, -29.4], [-8.4, -32.5], [-11.2, -34.6], [-9.2, -31.2], [-7, -27.6]]);
+      T.peindre(miroir(corne), (x, y) => (y < -33.4 ? rampe(d.cornesPointe ?? '#c8b8d8').l : ton(r, vol(0, -31, 8, 3)(Math.abs(x) * (x < 0 ? -1 : 1), y))), { groupe: 'cornes' });
+    }
+    if (a === 'plumes') { // couronne de plumes noires à pointes violettes
+      const r = rampe('#2a1a3a'), bout = rampe('#9a6ae0');
+      T.peindre(pointes([[-44, 4, 0.8], [-22, 5.6, 0.4], [0, 6.8, 0], [22, 5.6, -0.4], [44, 4, -0.8]], 0, -24, 6.2, 1.2), (x, y) => (y < -33.6 ? bout.l : ton(r, vol(-1, -31, 5, 4)(x, y))), { groupe: 'plumes' });
+      T.peindre(ell(0, -30.6, 1, 1), gemme, { t: plat(0.15), trait: false });
+    }
+    if (a === 'couronneFleurs') { // couronne de feuilles et de fleurs
+      const feuille = rampe('#5ab04a');
+      T.peindre(et(CAP(), rect(-9, -27.6, 9, -25.6)), feuille, { t: (x) => (Math.floor(x + 20) % 2 ? 0.25 : 0.55) });
+      [['#ff9ac0', -6], ['#fff4f8', -3], ['#ffd84a', 0], ['#fff4f8', 3], ['#ff9ac0', 6]].forEach(([c, x]) => T.peindre(ell(x, -26.8 - (Math.abs(x) < 4 ? 0.6 : 0), 1.05, 1.05), rampe(c), { t: vol(x - 0.5, -27.5, 1, 1), trait: false }));
     }
     if (a === 'bois') {
       const r = rampe('#c8a070');
@@ -371,6 +398,22 @@ function ailes(T, d, ctx) {
     const r = rampe('#f6f2ff');
     const g = [[-3, -15.5], [-8.5, -21], [-12.5, -20.5], [-13.6, -16.5], [-12.2, -12.8], [-10, -10], [-7.5, -10.8], [-4, -11]];
     for (const s of [-1, 1]) T.peindre(poly(tourner(g, 1).map(([x, y]) => [x * -s, y])), r, { t: (x, y) => borne(0.25 + ((Math.abs(x) * 1.3 + y) % 3 < 1 ? 0.35 : 0) + (y > -13 ? 0.2 : 0)), groupe: 'ailes' });
+  }
+  if (d.ailes === 'lumiere') { // grandes ailes de lumière
+    const r = rampe('#ffe08a');
+    const g = [[-3, -15.5], [-9, -23], [-14.5, -25], [-17.5, -21.5], [-16.5, -16.5], [-14.5, -12.5], [-11, -9.5], [-7.5, -10.5], [-4, -11]];
+    const lueur = 0.5 + 0.5 * Math.sin(ctx.phase);
+    for (const s of [-1, 1]) T.peindre(poly(tourner(g, 1).map(([x, y]) => [x * -s, y])), r, { t: (x, y) => borne(0.05 + (((Math.abs(x) * 1.2 + y) % 3 + 3) % 3 < 1.1 ? 0.5 : 0) + (y > -13.5 ? 0.3 : 0) - lueur * 0.05), groupe: 'ailes' });
+  }
+  if (d.ailes === 'dragon') { // ailes membraneuses
+    const peau = rampe('#7a2418'), os = rampe('#3a120c');
+    const g = [[-3, -15.5], [-7, -21.5], [-12, -26], [-17, -27.6], [-15.4, -23], [-17.6, -19], [-14, -17.6], [-15, -13], [-11, -12.6], [-10.4, -9.6], [-6, -11]];
+    for (const s of [-1, 1]) {
+      const pts = tourner(g, 1).map(([x, y]) => [x * -s, y]);
+      T.peindre(poly(pts), peau, { t: (x, y) => borne(0.5 + (y > -16 ? 0.15 : 0) - (Math.abs(x) > 12 ? 0.15 : 0)), groupe: 'ailes' });
+      const [ox, oy] = pts[0];
+      T.peindre(ou(trait(ox, oy, pts[3][0], pts[3][1], 0.5), trait(ox, oy, pts[5][0], pts[5][1], 0.4), trait(ox, oy, pts[7][0], pts[7][1], 0.4), trait(pts[1][0], pts[1][1], pts[3][0], pts[3][1], 0.55)), os, { t: plat(0.5), groupe: 'ailes' });
+    }
   }
   if (d.ailes === 'feu') {
     const feu = [rampe('#ff5a1a'), rampe('#ffa020'), rampe('#ffe27a')];
@@ -469,6 +512,16 @@ function arme(T, d, H, ctx) {
       for (let i = 0; i < 6; i++) flamme(hx + 1.9 + (i % 2) * 0.6, hy - 5 - i * 3.4, 2.6 + (i % 3) * 0.8, i * 1.7);
       break;
     }
+    case 'lameZenith': { // grande lame de lumière
+      const r = rampe('#fff6dc');
+      lame(hx - 1.5, hx + 1.5, hy - 24, hy - 2.8, r);
+      T.peindre(rect(hx - 0.4, hy - 22.5, hx + 0.4, hy - 4), rampe('#ffd84a'), { t: plat(0.25 - lueur * 0.25), trait: false });
+      T.peindre(ou(rect(hx - 3, hy - 3.2, hx + 3, hy - 1.7), poly([[hx - 3, hy - 3.2], [hx - 5.4, hy - 5.4], [hx - 4.4, hy - 2.2]]), poly([[hx + 3, hy - 3.2], [hx + 5.4, hy - 5.4], [hx + 4.4, hy - 2.2]])), or, { t: vol(hx - 2, hy - 3, 3, 1), groupe: 'garde' });
+      T.peindre(ell(hx, hy - 2.45, 0.8, 0.8), aura, { t: plat(0.1), trait: false });
+      T.peindre(ell(hx, hy + 2.4, 1.1, 1.1), or, { t: plat(0.3), groupe: 'garde' });
+      for (let i = 0; i < 4; i++) { const k = Math.sin(ctx.phase * 2 + i * 1.9); if (k > 0.3) T.px(T.X(hx + (i % 2 ? 2.2 : -2.2)), T.Y(hy - 7 - i * 4.5), k > 0.75 ? BLANC : clair.h); }
+      break;
+    }
     case 'lance': case 'trident': {
       const manche = d.arme === 'trident' ? or : bois;
       T.peindre(rect(hx - 0.5, hy - 21, hx + 0.5, hy + 7.6), manche, { t: (x) => (x < hx ? 0.2 : 0.55), groupe: 'arme' });
@@ -532,7 +585,7 @@ function arme(T, d, H, ctx) {
       break;
     }
     case 'orbe': {
-      const oy = hy - 4.4 + Math.sin(ctx.phase) * 0.7;
+      const oy = hy - 5 + Math.sin(ctx.phase) * 0.7;
       T.peindre(ell(hx + 0.4, oy, 2.1, 2.1), aura, { t: vol(hx - 0.4, oy - 0.8, 2, 2, -0.15 - lueur * 0.2), trait: false });
       T.peindre(et(ell(hx + 0.4, oy, 3.1, 3.1), (x, y) => !ell(hx + 0.4, oy, 2.2, 2.2)(x, y), (x, y) => ((Math.floor(x * 2) + Math.floor(y * 2) + Math.floor(ctx.phase * 2)) % 4 === 0)), clair, { t: plat(0.1), trait: false });
       break;
@@ -634,6 +687,10 @@ function dessinerPersonnage(p, d, F, f) {
   const G = gabarit(d);
   if (d.ailes) ailes(T, d, ctx);
   if (d.cape) cape(T, d, ctx);
+  if (d.queue) { // queue de dragon, derrière les jambes
+    const r = rampe(d.queue), o = ctx.grand ? Math.sin(ctx.phase) * 0.6 : 0;
+    T.peindre(ou(trait(1.5, -6, 6, -2, 1.7), trait(6, -2, 10, -1.6 + o * 0.5, 1.3), trait(10, -1.6 + o * 0.5, 12.4, -4.6 + o, 0.9), poly([[12, -4 + o], [13.8, -7.4 + o], [11.4, -5.2 + o]])), r, { t: (x, y) => borne(0.35 + (y + 3) * 0.08), groupe: 'queue' });
+  }
   if ((d.tete ?? []).some((a) => a === 'capuche' || a === 'voile')) capucheArriere(T, d);
   cheveuxArriere(T, d, ctx);
   jambes(T, d, G);
@@ -654,8 +711,8 @@ function dessinerPersonnage(p, d, F, f) {
   if (d.masque) T.peindre(et(ell(0, -23, 7.6, 7.1), rect(-8, -19.4, 8, -15)), rampe(d.c2), { t: vol(-1, -18, 6, 2), groupe: 'masque' });
   cheveuxAvant(T, d);
   teteAccessoires(T, d, ctx);
-  arme(T, d, H, ctx);
-  bras(T, d, G, 1);
+  // Une orbe flotte devant la main : on la dessine après le bras.
+  if (d.arme === 'orbe') { bras(T, d, G, 1); arme(T, d, H, ctx); } else { arme(T, d, H, ctx); bras(T, d, G, 1); }
   return T;
 }
 
@@ -771,7 +828,28 @@ function effets(p, F, f, devant) {
       for (let j = 0; j < h * k; j++) pts.push([Math.round(x + Math.sin(ph * 2 + j * 0.5 + i) * 1.2), Math.round(sol - 1 - j), j < 2 ? o.s : o.b]);
     }
   }
-  if (p.id === 'pyros' && devant) { // braises qui montent
+  if (p.id === 'morvaine' && !devant) { // corbeaux qui volent autour d'elle (sur les côtés, derrière)
+    const noir = hex('#140c1c'), oeil = hex('#e0b0ff'), bord = hex('#7a5ab0');
+    const places = [[-17, -25, 0], [13, -31, 2.1], [-11, -34.5, 4.2]];
+    for (const [px, py, q] of places) {
+      const x = Math.round(cx + px * k + Math.sin(ph + q) * 2), y = Math.round(sol + py * k + Math.cos(ph * 2 + q) * 1.5);
+      const bat = Math.sin(ph * 4 + q) > 0, s = px < 0 ? -1 : 1;
+      const corps = [[0, 0], [1, 0], [2, 0], [1, 1], [-1, bat ? -1 : 1], [-2, bat ? -2 : 1], [-3, bat ? -3 : 2], [3, bat ? -1 : 1], [4, bat ? -2 : 1], [5, bat ? -3 : 2], [3 * s + 1, 0]];
+      for (const [dx, dy] of corps) for (const [ex, ey] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) pts.push([x + dx + ex, y + dy + ey, bord]);
+      for (const [dx, dy] of corps) pts.push([x + dx, y + dy, noir]);
+      pts.push([x + 1 + s, y, oeil]);
+    }
+  }
+  if (p.id === 'elwyn' && devant) { // lucioles
+    const r = hasard(11), luc = hex('#eaff8a'), halo = hex('#8ad06a');
+    for (let i = 0; i < 7; i++) {
+      const x0 = cx + (r() - 0.5) * 34 * k, y0 = sol - 6 * k - r() * 34 * k, q = r() * 6;
+      const x = Math.round(x0 + Math.sin(ph + q) * 2.5), y = Math.round(y0 + Math.cos(ph * 2 + q) * 1.5);
+      if (Math.sin(ph * 2 + q * 3) < -0.4) continue;
+      pts.push([x, y, luc], [x + 1, y, halo], [x - 1, y, halo], [x, y + 1, halo], [x, y - 1, halo]);
+    }
+  }
+  if ((p.id === 'pyros' || p.id === 'ashkar') && devant) { // braises qui montent
     const r = hasard(7), feu = rampe('#ffa020');
     for (let i = 0; i < 6; i++) { const x = cx + (r() - 0.5) * 30 * k, y = (sol - ((f / images + r()) % 1) * 40 * k); pts.push([Math.round(x + Math.sin(ph + i)), Math.round(y), i % 2 ? feu.h : feu.b]); }
   }
@@ -864,24 +942,71 @@ function palette(images) {
   }
   return boites.map((b) => { const n = b.reduce((a, c) => a + c[3], 0); return [0, 1, 2].map((ch) => Math.round(b.reduce((a, c) => a + c[ch] * c[3], 0) / n)); });
 }
+const DICO = new Uint16Array(4096 * 256); // (préfixe, couleur) → code, 0 = absent
 function lzw(indices, min) {
-  const clear = 1 << min, fin = clear + 1, out = [];
-  let taille = min + 1, suivant = fin + 1, dict = new Map(), acc = 0, bits = 0;
-  const emettre = (c) => { acc |= c << bits; bits += taille; while (bits >= 8) { out.push(acc & 255); acc >>>= 8; bits -= 8; } };
-  emettre(clear);
+  const clear = 1 << min, fin = clear + 1, out = Buffer.allocUnsafe(Math.ceil(indices.length * 1.6) + 64);
+  let n = 0, taille = min + 1, suivant = fin + 1, acc = 0, bits = 0;
+  const emettre = (c) => { acc |= c << bits; bits += taille; while (bits >= 8) { out[n++] = acc & 255; acc >>>= 8; bits -= 8; } };
+  DICO.fill(0); emettre(clear);
   let prefixe = indices[0];
   for (let i = 1; i < indices.length; i++) {
-    const k = indices[i], cle = prefixe * 256 + k;
-    const trouve = dict.get(cle);
-    if (trouve !== undefined) { prefixe = trouve; continue; }
+    const k = indices[i], cle = prefixe * 256 + k, trouve = DICO[cle];
+    if (trouve) { prefixe = trouve; continue; }
     emettre(prefixe);
-    if (suivant < 4096) { dict.set(cle, suivant++); if (suivant > 1 << taille && taille < 12) taille++; }
-    else { emettre(clear); dict = new Map(); taille = min + 1; suivant = fin + 1; }
+    if (suivant < 4096) { DICO[cle] = suivant++; if (suivant > 1 << taille && taille < 12) taille++; }
+    else { emettre(clear); DICO.fill(0); taille = min + 1; suivant = fin + 1; }
     prefixe = k;
   }
   emettre(prefixe); emettre(fin);
-  if (bits > 0) out.push(acc & 255);
-  return Buffer.from(out);
+  if (bits > 0) out[n++] = acc & 255;
+  return Buffer.from(out.subarray(0, n));
+}
+const sousBlocs = (donnees) => { const l = []; for (let i = 0; i < donnees.length; i += 255) { const b = donnees.subarray(i, i + 255); l.push(Buffer.from([b.length]), b); } l.push(Buffer.from([0])); return l; };
+
+/**
+ * GIF joué une seule fois, qui ne contient que les différences d'une image à l'autre.
+ * images : [{ idx: Uint8Array(W×H), delai }] en centièmes de s ; pal : 256 couleurs, la n° 0 sert de transparent.
+ */
+export function gifDifferences(images, W, H, pal) {
+  const table = Buffer.alloc(768); pal.forEach((c, i) => table.set(c, i * 3));
+  const ecran = Buffer.alloc(7); ecran.writeUInt16LE(W, 0); ecran.writeUInt16LE(H, 2); ecran[4] = 0xf7;
+  const parts = [Buffer.from('GIF89a'), ecran, table];
+  let avant = null;
+  for (const { idx, delai } of images) {
+    let x0 = 0, y0 = 0, x1 = W - 1, y1 = H - 1;
+    if (avant) {
+      x0 = W; y0 = H; x1 = -1; y1 = -1;
+      for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < W; x++, i++) if (idx[i] !== avant[i]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; y1 = y; }
+      if (x1 < 0) x0 = y0 = x1 = y1 = 0;
+    }
+    const w = x1 - x0 + 1, h = y1 - y0 + 1, zone = new Uint8Array(w * h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = (y0 + y) * W + x0 + x; zone[y * w + x] = avant && avant[i] === idx[i] ? 0 : idx[i]; }
+    const desc = Buffer.alloc(10); desc[0] = 0x2c; [x0, y0, w, h].forEach((v, k) => desc.writeUInt16LE(v, 1 + k * 2));
+    parts.push(Buffer.from([0x21, 0xf9, 0x04, 0x05, delai & 255, delai >> 8, 0x00, 0x00]), desc, Buffer.from([8]), ...sousBlocs(lzw(zone, 8)));
+    avant = idx;
+  }
+  parts.push(Buffer.from([0x3b]));
+  return Buffer.concat(parts);
+}
+
+/** Palette de n couleurs (médiane coupée) d'un histogramme : Map couleur 0xRRVVBB → nombre de pixels. */
+export function paletteDe(compte, n) {
+  const boite = (l) => {
+    let canal = 0, ecart = -1, poids = 0;
+    for (let ch = 0; ch < 3; ch++) { let a = 255, b = 0; for (const c of l) { if (c[ch] < a) a = c[ch]; if (c[ch] > b) b = c[ch]; } if (b - a > ecart) { ecart = b - a; canal = ch; } }
+    for (const c of l) poids += c[3];
+    return { l, canal, note: l.length < 2 ? -1 : ecart * Math.cbrt(poids) };
+  };
+  const boites = [boite([...compte].map(([k, p]) => [(k >> 16) & 255, (k >> 8) & 255, k & 255, p]))];
+  while (boites.length < n) {
+    let i = 0; boites.forEach((b, j) => { if (b.note > boites[i].note) i = j; });
+    const { l, canal, note } = boites[i];
+    if (note < 0) break;
+    l.sort((a, b) => a[canal] - b[canal]);
+    const m = l.length >> 1;
+    boites.splice(i, 1, boite(l.slice(0, m)), boite(l.slice(m)));
+  }
+  return boites.map(({ l }) => { const p = l.reduce((a, c) => a + c[3], 0); return [0, 1, 2].map((ch) => Math.round(l.reduce((a, c) => a + c[ch] * c[3], 0) / p)); });
 }
 /** GIF animé en boucle : images w×h (tableaux de couleurs), agrandies d'un facteur E, DELAI en centièmes de s. */
 export function gif(images, w, h, ECHELLE, DELAI) {
@@ -912,4 +1037,30 @@ export function gif(images, w, h, ECHELLE, DELAI) {
   }
   parts.push(Buffer.from([0x3b]));
   return Buffer.concat(parts);
+}
+
+/** Lit un PNG 8 bits (RVB ou RVBA, non entrelacé) : { w, h, get(x, y) → [r, g, b] }. */
+export function lirePng(b) {
+  let o = 8, w, h, type; const idat = [];
+  while (o < b.length) {
+    const len = b.readUInt32BE(o), t = b.toString('ascii', o + 4, o + 8), dd = b.subarray(o + 8, o + 8 + len);
+    if (t === 'IHDR') { w = dd.readUInt32BE(0); h = dd.readUInt32BE(4); type = dd[9]; if (dd[8] !== 8 || dd[12]) throw new Error('PNG non pris en charge (8 bits non entrelacé seulement)'); }
+    if (t === 'IDAT') idat.push(dd);
+    o += 12 + len;
+  }
+  const bpp = type === 6 ? 4 : type === 2 ? 3 : 0;
+  if (!bpp) throw new Error('PNG non pris en charge (RVB ou RVBA seulement)');
+  const raw = inflateSync(Buffer.concat(idat)), ligne = w * bpp, px = Buffer.alloc(h * ligne);
+  for (let y = 0; y < h; y++) {
+    const f = raw[y * (ligne + 1)], src = raw.subarray(y * (ligne + 1) + 1, (y + 1) * (ligne + 1));
+    const cur = px.subarray(y * ligne, (y + 1) * ligne), prev = y ? px.subarray((y - 1) * ligne, y * ligne) : null;
+    for (let i = 0; i < ligne; i++) {
+      const a = i >= bpp ? cur[i - bpp] : 0, bb = prev ? prev[i] : 0, c = prev && i >= bpp ? prev[i - bpp] : 0;
+      let v = src[i];
+      if (f === 1) v += a; else if (f === 2) v += bb; else if (f === 3) v += (a + bb) >> 1;
+      else if (f === 4) { const p = a + bb - c, pa = Math.abs(p - a), pb = Math.abs(p - bb), pc = Math.abs(p - c); v += pa <= pb && pa <= pc ? a : pb <= pc ? bb : c; }
+      cur[i] = v & 255;
+    }
+  }
+  return { w, h, get: (x, y) => { const k = y * ligne + x * bpp; return [px[k], px[k + 1], px[k + 2]]; } };
 }

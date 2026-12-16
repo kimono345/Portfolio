@@ -139,7 +139,7 @@ const lumiere = (x, y, cx, cy, r) => 0.5 + ((x - cx) + (y - cy)) / (2.6 * r);
   }, hex('#1a0c33'));
 }
 
-// ═════════════════════════════ Rôles (logos de classe) : icones/ro_<role>.png
+// ═════════════════════════════ Classes : icones/ro_<classe>.png
 /** Distance d'un point au segment [a, b], et position t (0 en a, 1 en b). */
 function segment(x, y, [ax, ay], [bx, by]) {
   const dx = bx - ax, dy = by - ay, t = borneT(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy));
@@ -156,7 +156,7 @@ const dansPoly = (pts) => (x, y) => {
   return dedans;
 };
 
-// ── Guerrier : deux épées croisées
+// ── DPS : deux épées croisées
 {
   const [acierH, acier, acierS] = ['#f4f7fb', '#b9c3cf', '#6f7a88'].map(hex);
   const [orH, or, orS] = ['#ffe9a0', '#e8b442', '#9a6a1a'].map(hex);
@@ -173,48 +173,42 @@ const dansPoly = (pts) => (x, y) => {
     if (lame.t >= 0.24 && lame.d < 1.05 - lame.t * 0.35) return lame.cote > 0.3 ? acierS : lame.cote < -0.3 ? acierH : acier;
     return null;
   };
-  rendre('ro_guerrier', (x, y) => epee(x, y, [2.5, 13.5], [13.5, 2.5]) ?? epee(x, y, [13.5, 13.5], [2.5, 2.5]), hex('#1c1a24'));
+  rendre('ro_dps', (x, y) => epee(x, y, [2.5, 13.5], [13.5, 2.5]) ?? epee(x, y, [13.5, 13.5], [2.5, 2.5]), hex('#1c1a24'));
 }
 
-// ── Mage : chapeau pointu étoilé
+// ── Debuffer : crâne violet
 {
-  const [clair, base, sombre] = ['#b08ae8', '#6a3ab0', '#3a1a6a'].map(hex);
-  const [bande, bandeS] = ['#ffd75a', '#c8901c'].map(hex);
-  rendre('ro_mage', (x, y) => {
-    const etoile = [[8, 7], [7, 8], [8, 8], [9, 8], [8, 9]];
-    if (etoile.some(([ex, ey]) => Math.floor(x) === ex && Math.floor(y) === ey)) return bande;
-    if (((x - 8) / 7.5) ** 2 + ((y - 13.2) / 2.1) ** 2 <= 1) return y < 13 ? mix(clair, base, 0.4) : sombre; // bord
-    // cône, pointe penchée vers la droite
-    const k = (12.5 - y) / 11; // 0 en bas, 1 en haut
-    if (k < 0 || k > 1) return null;
-    const axe = 7.6 + 4.5 * k ** 2.2, demi = 4.6 * (1 - k) + 0.3;
-    if (Math.abs(x - axe) > demi) return null;
-    if (y > 10.2 && y < 12) return x < axe ? bande : bandeS;
-    return x < axe - demi * 0.3 ? clair : x > axe + demi * 0.4 ? sombre : base;
-  }, hex('#160a2a'));
+  const [clair, base, sombre, creux] = ['#f0dcff', '#b98ae8', '#7445ad', '#2a0f45'].map(hex);
+  rendre('ro_debuffer', (x, y) => {
+    const crane = ((x - 8) / 6) ** 2 + ((y - 6.6) / 5.3) ** 2 <= 1, machoire = Math.abs(x - 8) < 3.6 && y > 9 && y < 14;
+    if (!crane && !machoire) return null;
+    if (Math.hypot(x - 5.4, (y - 7) * 0.95) < 1.7 || Math.hypot(x - 10.6, (y - 7) * 0.95) < 1.7) return creux; // yeux
+    if (Math.abs(x - 8) < 0.7 && y > 9 && y < 10.6) return creux; // nez
+    if (y > 11.6 && (Math.floor(x) === 6 || Math.floor(x) === 9)) return creux; // dents
+    const t = lumiere(x, y, 8, 8, 6);
+    return t < 0.4 ? clair : t < 0.68 ? base : sombre;
+  }, hex('#1c0a30'));
 }
 
-// ── Tank : écu d'acier à croix dorée
+// ── Controller : cadenas bleu acier
 {
-  const [acierH, acier, acierS] = ['#e8eef5', '#a7b1bf', '#5f6a78'].map(hex);
-  const [champ, champS] = ['#2f6fb0', '#1d4a80'].map(hex);
-  const [or, orS] = ['#ffd75a', '#c8901c'].map(hex);
-  const ecu = (m) => dansPoly([[2.5 + m, 1.5 + m], [13.5 - m, 1.5 + m], [13.5 - m, 8 - m * 0.2], [8, 14.8 - m * 1.3], [2.5 + m, 8 - m * 0.2]]);
-  const exterieur = ecu(0), interieur = ecu(1.4);
-  rendre('ro_tank', (x, y) => {
-    if (!exterieur(x, y)) return null;
-    if (!interieur(x, y)) return x + y < 14 ? acierH : x + y > 19 ? acierS : acier; // bordure
-    if (Math.abs(x - 8) < 1 && y > 3 && y < 12.5) return x < 8 ? or : orS; // croix
-    if (Math.abs(y - 6.5) < 1 && x > 4 && x < 12) return y < 6.5 ? or : orS;
-    return x + y < 13 ? mix(champ, acierH, 0.25) : x + y > 17 ? champS : champ;
-  }, hex('#0f1520'));
+  const [clair, base, sombre, serrure] = ['#c8ecff', '#4a9ae0', '#22588f', '#0c2440'].map(hex), [acierH, acier] = ['#eef4fa', '#93a2b4'].map(hex);
+  rendre('ro_controller', (x, y) => {
+    if (y > 7 && y < 14.5 && Math.abs(x - 8) < 5.5) {
+      if (Math.hypot(x - 8, y - 10) < 1.3 || (Math.abs(x - 8) < 0.6 && y > 10 && y < 13)) return serrure;
+      return y < 8.2 || x < 3.6 ? clair : y > 13.2 || x > 12.4 ? sombre : base;
+    }
+    const d = Math.hypot(x - 8, y - 5.6); // anse
+    if (y <= 7 && (y < 5.6 ? d < 4.4 && d > 2.3 : Math.abs(x - 8) < 4.4 && Math.abs(x - 8) > 2.3)) return x < 8 ? acierH : acier;
+    return null;
+  }, hex('#081a2e'));
 }
 
-// ── Soigneur : cœur avec une croix de soin
+// ── Healer : cœur avec une croix de soin
 {
   const [clair, base, sombre] = ['#ff9aa8', '#e8455a', '#a01a32'].map(hex);
   const blanc = hex('#ffffff'), blancS = hex('#ffe0e6');
-  rendre('ro_soigneur', (x, y) => {
+  rendre('ro_healer', (x, y) => {
     const u = (x - 8) / 6.1, v = -(y - 8.6) / 5.4;
     if ((u * u + v * v - 1) ** 3 - u * u * v ** 3 > 0) return null;
     if ((Math.abs(x - 8) < 1 && y > 5 && y < 11) || (Math.abs(y - 8) < 1 && x > 5 && x < 11)) return x > 8 || y > 8 ? blancS : blanc;
@@ -236,4 +230,4 @@ const dansPoly = (pts) => (x, y) => {
   rendre('ro_support', (x, y) => etincelle(x, y, 6.5, 9, 6.2) ?? etincelle(x, y, 12.5, 3.5, 3.2) ?? etincelle(x, y, 12.5, 12, 3), hex('#5a3a0a'));
 }
 
-console.log('10 icônes générées dans icones/ (5 éléments, 5 rôles)');
+console.log('10 icônes générées dans icones/ (5 éléments, 5 classes)');

@@ -12,7 +12,7 @@ export const QUETES = {
   ameliorer: { texte: 'Monter un personnage de niveau', cible: 1, emoji: '⬆️' },
   tour: { texte: 'Gagner 3 combats dans la Tour', cible: 3, emoji: '🗼' },
   duel: { texte: 'Lancer 2 duels', cible: 2, emoji: '⚔️' },
-  entrainement: { texte: 'Gagner un entraînement en Difficile', cible: 1, emoji: '🎯' },
+  entrainement: { texte: 'Gagner 2 entraînements', cible: 2, emoji: '🎯' },
   degats: { texte: 'Infliger 30 000 dégâts au total', cible: 30000, emoji: '💥' },
 };
 

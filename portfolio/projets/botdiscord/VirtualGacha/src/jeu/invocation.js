@@ -40,16 +40,17 @@ export function tirerPerso(rng, rarete) {
  * Fait n invocations pour un joueur (déjà payées ou gratuites). Applique pity, doublons et historique.
  * Une invocation x10 garantit au moins un SR (sur la dernière si besoin).
  * Renvoie la liste des résultats : { perso, nouveau, etoiles, cristaux }.
+ * Option de test : rarete force la rareté de chaque tirage, sans toucher à la pity.
  */
-export function invoquer(userId, n, rng = Math.random) {
+export function invoquer(userId, n, rng = Math.random, { rarete: forcee } = {}) {
   return db.transaction(() => {
     const j = db.joueur(userId);
     let pity = j.pity_counter, cristaux = 0;
     const tirages = [];
     for (let i = 0; i < n; i++) {
       const dernierX10 = n >= 10 && i === n - 1 && !tirages.some((t) => t.rarete !== 'R');
-      const rarete = tirerRarete(rng, pity, dernierX10);
-      pity = rarete === 'SSR' ? 0 : pity + 1;
+      const rarete = forcee ?? tirerRarete(rng, pity, dernierX10);
+      if (!forcee) pity = rarete === 'SSR' ? 0 : pity + 1;
       tirages.push({ rarete, perso: tirerPerso(rng, rarete) });
     }
     const res = tirages.map(({ perso }) => {

@@ -1,12 +1,12 @@
-// Fiche d'un personnage possédé : stats, capacités, bonus d'étoiles et boutons d'amélioration.
+// Fiche d'un personnage possédé : stats, capacités, bonus d'éveil et boutons d'amélioration.
 import { ButtonStyle } from 'discord.js';
 import * as db from '../db.js';
 import { personnage } from './personnages.js';
 import { statsDe } from './battle.js';
 import { puissance } from './equipe.js';
 import { calculer } from './progression.js';
-import { RARETES, OR, etoiles, niveauMax, coutNiveau } from './regles.js';
-import { carte, sub, SEP, rangee, bouton as btn, etiquettes, nb, avecPortrait, fichierPortrait, grandPortrait } from './ui.js';
+import { RARETES, OR, ECO, eveil, txtEveil, niveauMax, coutNiveau } from './regles.js';
+import { carte, sub, SEP, rangee, bouton as btn, etiquettes, nb, avecPortrait, fichierPortrait, grandPortrait, illustre } from './ui.js';
 
 const coche = (ok) => (ok ? '✅' : '🔒');
 
@@ -20,7 +20,7 @@ export async function autocompletePersos(interaction) {
     .filter(({ p }) => p && simplifier(p.nom).includes(saisie))
     .sort((a, b) => puissance(b.r) - puissance(a.r))
     .slice(0, 25)
-    .map(({ r, p }) => ({ name: `${p.nom} · ${r.stars}★ · niv. ${r.level}`, value: r.character_id }));
+    .map(({ r, p }) => ({ name: `${p.nom} · ${txtEveil(r.stars)} · niv. ${r.level}`, value: r.character_id }));
   return interaction.respond(choix);
 }
 
@@ -49,8 +49,8 @@ export function fiche(row, { message = null, ephemere = false } = {}) {
   const n = auMax ? null : statsDe({ def: p, level: row.level + 1, stars: row.stars });
 
   let progression;
-  if (row.level >= niveauMax(5)) progression = '🏆 Niveau maximum atteint.';
-  else if (auMax) progression = `🔒 Niveau maximum pour ${row.stars}★. Un doublon (étoile suivante) débloque jusqu'au niveau ${niveauMax(row.stars + 1)}.`;
+  if (row.level >= niveauMax(ECO.etoilesMax)) progression = '🏆 Niveau maximum atteint.';
+  else if (auMax) progression = `🔒 Niveau maximum pour l'${txtEveil(row.stars)}. Un doublon (éveil +${eveil(row.stars) + 1}) débloque jusqu'au niveau ${niveauMax(row.stars + 1)}.`;
   else progression = `Prochain niveau : **${nb(coutNiveau(p.rarete, row.level))}** ${OR} · Tu as ${nb(or)} ${OR}`;
 
   const choix = [[1, '+1'], [5, '+5'], ['max', 'Max']].map(([k, label]) => {
@@ -62,12 +62,12 @@ export function fiche(row, { message = null, ephemere = false } = {}) {
 
   return carte(RARETES[p.rarete].couleur, [
     message,
-    // SSR : illustration animée en grand ; sinon portrait en vignette
-    p.rarete === 'SSR' ? grandPortrait(p.id) : null,
-    (p.rarete === 'SSR' ? (id, l) => l : avecPortrait)(p.id, [
+    // Personnage illustré : illustration animée en grand ; sinon portrait en vignette
+    illustre(p.id) ? grandPortrait(p.id) : null,
+    (illustre(p.id) ? (id, l) => l : avecPortrait)(p.id, [
       `### ${p.nom}`,
       sub(etiquettes(p)),
-      `${etoiles(row.stars)} · Niveau **${row.level}**/${plafond}`,
+      `Éveil **+${eveil(row.stars)}**/${eveil(ECO.etoilesMax)} · Niveau **${row.level}**/${plafond}`,
       `Puissance ${nb(puissance(row))}`,
     ]),
     SEP,
@@ -78,10 +78,11 @@ export function fiche(row, { message = null, ephemere = false } = {}) {
       `💨 VIT **${s.vit}** · 🎯 Crit **${s.crit} %** · 💥 Dégâts crit. **${s.critDmg} %**`,
     ].join('\n'),
     SEP,
+    `⚔️ **Attaque de base** : ${p.basique}`,
     `⚡ **${p.active.nom}** : ${p.active.texte}`,
-    sub(`${coche(row.stars >= 5)} 5★ : ${p.active.texte5}`),
+    sub(`${coche(row.stars >= 5)} Éveil +4 : ${p.active.texte5}`),
     `🔸 **${p.passive.nom}** : ${p.passive.texte}`,
-    sub(`${coche(row.stars >= 3)} 3★ : ${p.passive.texte3}`),
+    sub(`${coche(row.stars >= 3)} Éveil +2 : ${p.passive.texte3}`),
     SEP,
     progression,
     auMax ? null : rangee(choix),

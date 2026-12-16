@@ -1,0 +1,84 @@
+// Simulations communes à `npm run equilibrer` et `npm run page`. Réparties sur les cœurs du PC (sauf un).
+import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
+import { cpus } from 'node:os';
+import { createHash } from 'node:crypto';
+import { PERSONNAGES as P } from '../src/jeu/personnages.js';
+import { combat, rngDe, REGLES_COMMUNES as RC, REGLES_RAPIDES as RR } from '../src/jeu/battle.js';
+
+const TYPE = [['dps'], ['debuffer'], ['controller', 'support'], ['healer']]; // équipe type
+const ORDRE = ['dps', 'debuffer', 'controller', 'support', 'healer'];
+const CAS = [[10, 1, RC], [10, 1, RR], [30, 5, RC], [30, 5, RR]];            // [niveau, étoiles, règles]
+const perso = (id) => P.find((p) => p.id === id);
+const place = (p) => TYPE.findIndex((c) => c.includes(p.role));
+const monter = (t, level, stars) => t.map((def) => ({ def, level, stars }));
+/** Vrai si a bat b ; inverse : a joue du côté B, pour qu'aucun côté ne soit avantagé. */
+const bat = (a, b, graine, regles, inverse) => (inverse ? combat(b, a, graine, null, regles).gagnant === 'B' : combat(a, b, graine, null, regles).gagnant === 'A');
+const tirage = (g) => { const r = rngDe(g); return { r, pick: (l) => l[Math.floor(r() * l.length)] }; };
+
+const TACHES = {
+  /** Victoires de id dans des équipes de sa rareté, avec PV et ATK × k. */
+  niveau({ id, k, n, graine }) {
+    const x = perso(id), pool = P.filter((p) => p.rarete === x.rarete), base = x.stats;
+    x.stats = { ...base, pv: Math.round(base.pv * k), atk: Math.round(base.atk * k) };
+    const { r, pick } = tirage(graine);
+    const equipe = (y) => { for (;;) {
+      const t = r() < 0.6 ? TYPE.map((c, i) => (y && i === place(y) ? y : pick(pool.filter((p) => c.includes(p.role))))) : [pick(pool), pick(pool), pick(pool), y ?? pick(pool)];
+      if (new Set(t).size === 4 && t.some((p) => p.role === 'dps')) return t; } };
+    const v = CAS.map(([lv, st, R]) => { let w = 0; for (let i = 0; i < n; i++) if (bat(monter(equipe(x), lv, st), monter(equipe(), lv, st), graine + i, R, i % 2)) w++; return 100 * w / n; });
+    x.stats = base;
+    return v;
+  },
+  /** Tier list : il prend la place de sa classe dans une équipe type de SSR, contre des équipes types de SSR. */
+  rang({ id, n }) {
+    const x = perso(id), SSR = P.filter((p) => p.rarete === 'SSR' && p !== x); let w = 0;
+    CAS.forEach(([lv, st, R], c) => { const { pick } = tirage(77 + c), equipe = (y) => TYPE.map((cl, i) => (y && i === place(y) ? y : pick(SSR.filter((p) => cl.includes(p.role)))));
+      for (let i = 0; i < n; i++) if (bat(monter(equipe(x), lv, st), monter(equipe(), lv, st), i, R, i % 2)) w++; });
+    return +(100 * w / n / 4).toFixed(1);
+  },
+  /** Comportement en combat : change dès que ses stats, sa capacité ou son passif changent (pas ses textes). */
+  empreinte({ id }) {
+    const fixe = (l) => l.map((i) => (i === id ? 'lucan' : i)).map(perso), h = createHash('sha1');
+    for (let i = 0; i < 12; i++) { const [lv, st, R] = CAS[i % 4], c = combat(monter([perso(id), ...fixe(['brannoc', 'alba', 'lysa'])], lv, st), monter(fixe(['pique', 'gorm', 'fenna', 'aube']), lv + 15, st), i, null, R);
+      h.update(JSON.stringify([c.gagnant, c.tours, c.unites.map((u) => [u.pv, u.energie])])); }
+    return h.digest('hex').slice(0, 12);
+  },
+  /**
+   * Meilleures équipes avec des coéquipiers SSR (2 équipes) ou sans SSR (1 équipe).
+   * avant + nouveaux : on n'essaie que les équipes qui contiennent un nouveau, face aux équipes déjà trouvées.
+   * Adversaires : équipe type, un personnage de sa rareté + 3 du même groupe que ses coéquipiers.
+   */
+  equipes({ id, sans, avant, nouveaux }) {
+    const x = perso(id), pool = P.filter((p) => p !== x && (p.rarete === 'SSR') === !sans), meme = P.filter((p) => p.rarete === x.rarete), T = [];
+    const ajout = (c) => { const t = [x, ...c].sort((a, b) => ORDRE.indexOf(a.role) - ORDRE.indexOf(b.role)); return { t, c: c.map((p) => p.id) }; };
+    for (let i = 0; i < pool.length; i++) for (let j = i + 1; j < pool.length; j++) for (let k = j + 1; k < pool.length; k++) {
+      const c = [pool[i], pool[j], pool[k]]; if ([x, ...c].some((p) => p.role === 'dps') && (!avant || c.some((p) => nouveaux.includes(p.id)))) T.push(ajout(c)); }
+    const noter = (L, g, n) => { // mêmes adversaires pour toutes les équipes d'une étape
+      const { pick } = tirage(g), A = Array.from({ length: n }, () => { for (;;) { const e = pick(meme), t = TYPE.map((c, i) => (i === place(e) ? e : pick(pool.filter((p) => c.includes(p.role))))); if (new Set(t).size === 4) return t; } });
+      for (const e of L) { let w = 0; for (let i = 0; i < n; i++) { const [lv, st] = i % 2 ? [30, 5] : [10, 1]; if (bat(monter(e.t, lv, st), monter(A[i], lv, st), g + i, RC, (i >> 1) % 2)) w++; } e.w = 100 * w / n; }
+      return L.sort((a, b) => b.w - a.w); };
+    const commun = (a, b) => a.c.filter((q) => b.c.includes(q)).length, cle = (e) => [...e.c].sort().join();
+    const vieux = (avant ?? []).map((e) => ajout(e.t.filter((q) => q !== id).map(perso)));
+    let L = noter(T, 1e5, sans ? 10 : 16).slice(0, avant ? 40 : 90).concat(vieux);
+    noter(L, 2e5, 80);
+    const [a, b] = avant ? [4, 3] : [8, 6];
+    L = noter([...new Set([...L.slice(0, a), ...L.filter((e) => commun(e, L[0]) <= 1).slice(0, b), ...vieux])], 3e5, sans ? 400 : 500);
+    const R = sans ? [L[0]] : [L[0], L.find((e) => commun(e, L[0]) <= 1)].filter(Boolean);
+    if (avant && R.map(cle).sort().join('|') === vieux.map(cle).sort().join('|')) return avant;
+    return noter(R, 4e5, 2000).map((e) => ({ t: e.t.map((p) => p.id), w: +e.w.toFixed(1) }));
+  },
+};
+
+if (!isMainThread && workerData?.simulation) parentPort.on('message', ([i, nom, args]) => parentPort.postMessage([i, TACHES[nom](args)]));
+
+/** taches : [[nom, arguments]…] → résultats dans le même ordre. suivi(faites, total) à chaque fin de tâche. */
+export function simuler(taches, suivi) {
+  return new Promise((ok, ko) => {
+    const R = Array(taches.length); let suivante = 0, faites = 0;
+    if (!taches.length) return ok(R);
+    const equipe = Array.from({ length: Math.min(taches.length, Math.max(1, cpus().length - 1)) }, () => new Worker(new URL(import.meta.url), { workerData: { simulation: true } }));
+    const fin = (f, v) => { for (const w of equipe) w.terminate(); f(v); };
+    const donner = (w) => { if (suivante < taches.length) { const i = suivante++; w.postMessage([i, ...taches[i]]); } };
+    for (const w of equipe) { w.on('error', (e) => fin(ko, e)); w.on('message', ([i, r]) => { R[i] = r; faites++; suivi?.(faites, taches.length); if (faites === taches.length) fin(ok, R); else donner(w); }); donner(w); }
+  });
+}
+export const avancement = (titre) => (n, t) => { if (process.stdout.isTTY) process.stdout.write(`\r${titre} ${n}/${t}${n === t ? '\n' : ''}`); else if (n === t) console.log(titre, t); };

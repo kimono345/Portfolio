@@ -6,7 +6,7 @@ import {
 } from 'discord.js';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
-import { RARETES, ELEMENTS, ROLES, etoiles } from './regles.js';
+import { RARETES, ELEMENTS, ROLES, etoilesRarete, txtEveil } from './regles.js';
 
 export const COULEURS = {
   neutre: 0x2c2f33,
@@ -25,10 +25,10 @@ export function bouton(id, label, style = ButtonStyle.Secondary, emoji, desactiv
   return emoji ? b.setEmoji(emoji) : b;
 }
 
-// ── Portraits (images/<id>.gif pour les SSR animés, sinon images/<id>.png ; voir scripts/portraits.mjs)
+// ── Portraits animés (images/<id>.gif ; voir scripts/portraits.mjs et scripts/illustrations.mjs)
 const IMAGES = path.join(import.meta.dirname, '..', '..', 'images');
-/** Nom du fichier du portrait (le GIF animé en priorité), ou null. */
-const nomPortrait = (id) => [`${id}.gif`, `${id}.png`].find((f) => existsSync(path.join(IMAGES, f))) ?? null;
+/** Nom du fichier du portrait, ou null s'il manque. */
+const nomPortrait = (id) => (existsSync(path.join(IMAGES, `${id}.gif`)) ? `${id}.gif` : null);
 
 /** Fichier du portrait à joindre au message (null s'il n'existe pas). */
 export function fichierPortrait(id) {
@@ -46,7 +46,10 @@ export function avecPortrait(id, lignes) {
     .setThumbnailAccessory(new ThumbnailBuilder().setURL(`attachment://${nom}`));
 }
 
-/** Illustration en grand (pour les SSR) ; null si l'image manque. */
+/** Le personnage a une illustration (npm run illustrations) : portrait affiché en grand. */
+export const illustre = (id) => existsSync(path.join(IMAGES, 'cartes', `${id}.png`));
+
+/** Illustration en grand (personnages illustrés) ; null si l'image manque. */
 export function grandPortrait(id) {
   const nom = nomPortrait(id);
   return nom ? new MediaGalleryBuilder().addItems(new MediaGalleryItemBuilder().setURL(`attachment://${nom}`)) : null;
@@ -85,11 +88,14 @@ export const info = (texte) => ({ content: texte, flags: MessageFlags.Ephemeral 
 /** Nombre lisible : 12 500 */
 export const nb = (n) => Math.round(n).toLocaleString('fr-FR');
 
-/** Étiquettes d'un personnage : 🌟 SSR · 🔥 Feu · ⚔️ Guerrier */
-export const etiquettes = (p) => `${RARETES[p.rarete].emoji} ${p.rarete} · ${ELEMENTS[p.element].emoji} ${ELEMENTS[p.element].nom} · ${ROLES[p.role].emoji} ${ROLES[p.role].nom}`;
+/** Classe et touches secondaires : ⚔️ DPS (+ 💚 Healer) */
+export const classes = (p) => `${ROLES[p.role].emoji} ${ROLES[p.role].nom}${p.touches.length ? ` (+ ${p.touches.map((t) => `${ROLES[t].emoji} ${ROLES[t].nom}`).join(', ')})` : ''}`;
 
-/** Ligne courte : 🌟 🔥⚔️ **Valka l'Embrasée** · ★★☆☆☆ · niv. 1 */
+/** Étiquettes d'un personnage : 🌟 SSR ★★★★★ · 🔥 Feu · ⚔️ DPS */
+export const etiquettes = (p) => `${RARETES[p.rarete].emoji} ${p.rarete} ${etoilesRarete(p.rarete)} · ${ELEMENTS[p.element].emoji} ${ELEMENTS[p.element].nom} · ${classes(p)}`;
+
+/** Ligne courte : 🌟 🔥⚔️ **Valka l'Embrasée** · éveil +1 · niv. 1 */
 export const ligneCourte = (p, possede) =>
-  `${RARETES[p.rarete].emoji} ${ELEMENTS[p.element].emoji}${ROLES[p.role].emoji} **${p.nom}**${possede ? ` · ${etoiles(possede.stars)} · niv. ${possede.level}` : ''}`;
+  `${RARETES[p.rarete].emoji} ${ELEMENTS[p.element].emoji}${ROLES[p.role].emoji} **${p.nom}**${possede ? ` · ${txtEveil(possede.stars)} · niv. ${possede.level}` : ''}`;
 
 export const pause = (ms) => new Promise((r) => setTimeout(r, ms));

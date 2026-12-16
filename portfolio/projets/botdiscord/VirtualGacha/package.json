@@ -8,7 +8,10 @@
     "start": "node --env-file=.env src/index.js",
     "dev": "node --watch --env-file=.env src/index.js",
     "deploy": "node --env-file=.env src/deploy-commands.js",
-    "portraits": "node scripts/portraits.mjs"
+    "portraits": "node scripts/portraits.mjs",
+    "illustrations": "node scripts/illustrations.mjs",
+    "equilibrer": "node scripts/equilibrer.mjs",
+    "page": "node scripts/page.mjs"
   },
   "dependencies": {
     "discord.js": "^14.28.1"
