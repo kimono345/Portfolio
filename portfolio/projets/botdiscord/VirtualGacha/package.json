@@ -11,7 +11,8 @@
     "portraits": "node scripts/portraits.mjs",
     "illustrations": "node scripts/illustrations.mjs",
     "equilibrer": "node scripts/equilibrer.mjs",
-    "page": "node scripts/page.mjs"
+    "page": "node scripts/page.mjs",
+    "web": "node scripts/web.mjs"
   },
   "dependencies": {
     "discord.js": "^14.28.1"

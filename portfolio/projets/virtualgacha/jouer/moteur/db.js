@@ -1,0 +1,112 @@
+// Sauvegarde du jeu web : mêmes fonctions que src/db.js du bot, mais tout est dans le localStorage du navigateur.
+// Un seul joueur par navigateur : l'identifiant demandé par les fonctions du bot est ignoré.
+import { personnage } from './jeu/personnages.js';
+import { ECO, niveauMax } from './jeu/regles.js';
+
+const CLE = 'virtualgacha-sauvegarde';
+const PREFIXE = 'VG1-';
+const MAX = 1e12;
+
+const JOUEUR = {
+  user_id: 'moi', crystals: 0, gold: 0, created_at: 0, last_daily: null, daily_streak: 0, pity_counter: 0, total_summons: 0,
+  // Propres au jeu web : x10 offerte, heure du prochain coffre, personnage favori
+  offerte: 1, coffre: 0, favori: null,
+};
+const entier = (n, min, max) => Number.isSafeInteger(n) && n >= min && n <= max;
+
+/** Vérifie une sauvegarde (navigateur ou code collé) et la remet au propre. Renvoie null si elle n'est pas valable. */
+export function verifier(s) {
+  if (!s || typeof s !== 'object' || s.v !== 1 || !s.joueur || typeof s.joueur !== 'object' || !Array.isArray(s.persos)) return null;
+  const j = { ...JOUEUR };
+  for (const k of Object.keys(JOUEUR)) if (Object.hasOwn(s.joueur, k)) j[k] = s.joueur[k];
+  j.user_id = 'moi';
+  for (const k of ['crystals', 'gold', 'daily_streak', 'total_summons']) if (!entier(j[k], 0, MAX)) return null;
+  if (!entier(j.pity_counter, 0, ECO.pity - 1) || !entier(j.offerte, 0, 1)) return null;
+  for (const k of ['created_at', 'coffre']) if (!entier(j[k], 0, 1e14)) return null;
+  if (j.last_daily !== null && !/^\d{4}-\d\d-\d\d$/.test(j.last_daily)) return null;
+  const persos = [], vus = new Set(), ids = new Set();
+  for (const p of s.persos) {
+    if (!p || typeof p !== 'object') return null;
+    if (!personnage(p.character_id)) continue; // personnage retiré du jeu depuis
+    if (!entier(p.id, 1, 1e9) || ids.has(p.id) || vus.has(p.character_id)) return null;
+    if (!entier(p.stars, 1, ECO.etoilesMax) || !entier(p.level, 1, niveauMax(p.stars)) || !entier(p.obtained_at, 0, 1e14)) return null;
+    ids.add(p.id); vus.add(p.character_id);
+    persos.push({ id: p.id, user_id: 'moi', character_id: p.character_id, level: p.level, stars: p.stars, obtained_at: p.obtained_at });
+  }
+  if (!vus.has(j.favori)) j.favori = null;
+  const equipe = Array.isArray(s.equipe) ? [0, 1, 2, 3].map((i) => (ids.has(s.equipe[i]) ? s.equipe[i] : null)) : null;
+  return { v: 1, joueur: j, persos, equipe };
+}
+
+/** 'ok' ; 'bloque' : le navigateur refuse d'enregistrer ; 'abimee' : la sauvegarde trouvée était illisible (gardée à part). */
+export let stockage = 'ok';
+let etat = null, profondeur = 0;
+
+/** Relit la sauvegarde : un autre onglet a pu la changer. */
+export function relire() {
+  if (stockage === 'bloque') return;
+  let texte;
+  try { texte = localStorage.getItem(CLE); } catch { stockage = 'bloque'; return; }
+  if (!texte) { etat = null; return; }
+  let lu = null;
+  try { lu = verifier(JSON.parse(texte)); } catch { /* illisible */ }
+  if (!lu) {
+    stockage = 'abimee';
+    try { localStorage.setItem(`${CLE}-abimee`, texte); localStorage.removeItem(CLE); } catch { stockage = 'bloque'; }
+  }
+  etat = lu;
+}
+
+function enregistrer() {
+  if (profondeur || stockage === 'bloque') return;
+  try { if (etat) localStorage.setItem(CLE, JSON.stringify(etat)); else localStorage.removeItem(CLE); }
+  catch { stockage = 'bloque'; }
+}
+
+/** Tout ou rien : si fn échoue, la sauvegarde revient à son état d'avant. Peut contenir une autre transaction. */
+export function transaction(fn) {
+  if (!profondeur) relire();
+  const avant = structuredClone(etat);
+  profondeur++;
+  let r;
+  try { r = fn(); } catch (e) { etat = avant; throw e; } finally { profondeur--; }
+  enregistrer();
+  return r;
+}
+
+export const joueur = () => (etat ? { ...etat.joueur } : null);
+export function creerJoueur(champs = {}) { etat = { v: 1, joueur: { ...JOUEUR, ...champs, created_at: Date.now() }, persos: [], equipe: null }; enregistrer(); return joueur(); }
+export const persos = () => (etat?.persos ?? []).map((p) => ({ ...p }));
+const copie = (p) => (p ? { ...p } : null);
+export const perso = (_, charId) => copie(etat?.persos.find((p) => p.character_id === charId));
+export const persoParId = (rowId) => copie(etat?.persos.find((p) => p.id === rowId));
+export function ajouterPerso(_, charId) {
+  etat.persos.push({ id: Math.max(0, ...etat.persos.map((p) => p.id)) + 1, user_id: 'moi', character_id: charId, level: 1, stars: 1, obtained_at: Date.now() });
+  enregistrer();
+}
+export function eveiller(rowId) { etat.persos.find((p) => p.id === rowId).stars++; enregistrer(); }
+export function majNiveau(rowId, level) { etat.persos.find((p) => p.id === rowId).level = level; enregistrer(); }
+export const noterInvocation = () => {}; // pas d'historique dans le jeu web
+export const equipe = () => etat?.equipe?.slice() ?? null;
+export function majEquipe(_, slots) { etat.equipe = [0, 1, 2, 3].map((i) => slots[i] ?? null); enregistrer(); }
+export function majJoueur(_, champs) {
+  for (const k of Object.keys(champs)) if (!Object.hasOwn(JOUEUR, k)) throw new Error(`Champ inconnu dans la sauvegarde : ${k}`);
+  Object.assign(etat.joueur, champs);
+  enregistrer();
+}
+export function supprimerCompte() { etat = null; enregistrer(); }
+
+/** Code à copier pour reprendre la partie sur un autre appareil. */
+export const exporter = () => PREFIXE + btoa(JSON.stringify(etat));
+/** Lit un code de sauvegarde, sans rien changer. Renvoie la sauvegarde, ou null si le code n'est pas valable. */
+export function lireCode(code) {
+  const t = String(code).replace(/\s/g, '');
+  if (!t.startsWith(PREFIXE)) return null;
+  try { return verifier(JSON.parse(atob(t.slice(PREFIXE.length)))); } catch { return null; }
+}
+export function remplacer(sauvegarde) { etat = verifier(sauvegarde); enregistrer(); }
+
+/** Appelle fn quand un autre onglet change la sauvegarde. */
+export function surveiller(fn) {
+  addEventListener('storage', (e) => { if (e.key === CLE || e.key === null) { relire(); fn(); } });
+}

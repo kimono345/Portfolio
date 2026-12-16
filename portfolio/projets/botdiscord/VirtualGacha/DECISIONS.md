@@ -266,3 +266,15 @@ Complète le PDF « Cahier des charges – Bot Discord Gacha ». En cas de confl
 - Dragan : +20 % ATK au-dessus de 50 % PV au lieu de 70 %. REGLAGE inchangé (1.13).
 - But : deux DPS en T0.5, à 2 ou 3 points de Solenne. Très sensible aux stats : 0.05 de REGLAGE change Dragan de 10 points environ.
 - Tier list mesurée sur 8 000 combats par personnage au lieu de 3 600 (page.mjs), car les rangs par rôle sont serrés. EQUILIBRAGE 7 → 8.
+
+## Jeu web, étape 1 : invocation et collection
+- Jeu solo dans le navigateur, sans serveur : `projets/virtualgacha/jouer/` (GitHub Pages). Comptes séparés de ceux du bot.
+- Une seule source pour l'équilibrage : `npm run web` recopie personnages, règles, invocation, niveaux, compte et combat dans `jouer/moteur/jeu/`
+  (ne pas modifier ces copies). `npm run page` le lance aussi. Il s'arrête avec un message si un fichier du bot utilise Node ou Discord.
+- `jouer/moteur/db.js` a les mêmes fonctions que `src/db.js`, mais sur le localStorage. `jouer/moteur/web.js` : départ 2 000 Cristaux et 5 000 Or,
+  première x10 offerte, coffre toutes les 4 h (100 Cristaux, 500 Or).
+- Le tirage est payé et enregistré avant l'animation : fermer la page ne fait rien perdre.
+- Sauvegarde vérifiée à chaque lecture (navigateur et code VG1-…). Illisible : mise de côté sous `virtualgacha-sauvegarde-abimee`, nouvelle partie.
+  Pas de protection contre la triche : le jeu est solo, tout est sur l'appareil du joueur.
+- Les numéros `?v=` de `jouer/index.html` sont mis par `npm run web` : le relancer après toute modification de `jouer/`.
+- Étapes suivantes : équipe et combat, puis Tour et quêtes.

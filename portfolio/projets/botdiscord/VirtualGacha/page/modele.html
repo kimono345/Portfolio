@@ -80,6 +80,7 @@ nav button:hover{color:var(--ink)}nav button[aria-selected=true]{color:var(--ink
 .ic,.qui .ic{width:22px;height:22px;flex:none;vertical-align:-5px;image-rendering:auto;margin-inline-end:6px}
 #tete a{overflow:hidden;position:relative}#tete img{transition:transform .25s}#tete a:hover img,#tete a:focus-visible img{transform:scale(1.12)}
 header .in{padding-block:8px 6px}header p{font-size:17px}
+.jouer{display:inline-flex;align-items:center;min-height:48px;margin:0 0 20px;padding:8px 22px;border-radius:10px;background:#b4530a;color:#fff;font-weight:800;font-size:17px;text-decoration:none}.jouer:hover{background:#97440a}
 nav{position:sticky;top:0;z-index:4;background:var(--bg)}
 input,select{border-radius:8px;border-width:2px;height:48px}input:hover,select:hover{border-color:var(--mut)}
 .qui{gap:16px}.qui img:not(.ic){width:100px;height:100px;border:3px solid var(--k);border-radius:12px;image-rendering:auto}
@@ -103,7 +104,7 @@ footer li b{color:var(--up)}
 [hidden]{display:none!important}
 </style></head><body>
 <div id="fiche" hidden></div>
-<header id="hd"><div class="in"><h1>Personnages de VirtualGacha</h1><p>{T} personnages : {SSR} SSR, {SR} SR et {R} R. Statistiques au niveau 1, éveil +0.</p></div><div id="tete"></div></header>
+<header id="hd"><div class="in"><h1>Personnages de VirtualGacha</h1><p>{T} personnages : {SSR} SSR, {SR} SR et {R} R. Statistiques au niveau 1, éveil +0.</p><a class="jouer" href="jouer/">Jouer dans le navigateur</a></div><div id="tete"></div></header>
 <nav id="nv"><div class="in" role="tablist"><button role="tab" id="o1" aria-controls="perso" aria-selected="true">Personnages</button><button role="tab" id="o2" aria-controls="tier" aria-selected="false" tabindex="-1">Tier list</button></div></nav>
 <main class="in" id="mn"><section id="tier" role="tabpanel" aria-labelledby="o2" hidden><p class="note">Chaque personnage est classé face à ceux de son rôle : T0, ce sont les meilleurs de la colonne. Touche un portrait pour ouvrir sa fiche et ses meilleures équipes.</p><div id="tl"></div>
 <ul class="leg"><li><i class="kSSR"></i>SSR<li><i class="kSR"></i>SR<li><i class="kR"></i>R</ul>

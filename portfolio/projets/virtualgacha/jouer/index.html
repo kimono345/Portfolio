@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>VirtualGacha : jouer</title>
+<meta name="description" content="Invoque, collectionne et améliore les personnages de VirtualGacha, directement dans ton navigateur.">
+<meta property="og:type" content="website"><meta property="og:title" content="VirtualGacha : jouer"><meta property="og:description" content="Invoque, collectionne et améliore les personnages, directement dans ton navigateur."><meta property="og:url" content="https://kimono345.github.io/Portfolio/projets/virtualgacha/jouer/"><meta property="og:image" content="https://kimono345.github.io/Portfolio/projets/virtualgacha/img/dragan.jpg"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="../cartes/dragan.png">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@600&family=Nunito+Sans:wght@400;600;800&display=swap">
+<link rel="stylesheet" href="./style.css?v=5045eb63">
+<script type="importmap">{"imports":{"./moteur/db.js":"./moteur/db.js?v=4e2f2491","./moteur/web.js":"./moteur/web.js?v=d23302ef","./moteur/jeu/battle.js":"./moteur/jeu/battle.js?v=01cd477d","./moteur/jeu/personnages.js":"./moteur/jeu/personnages.js?v=28298541","./moteur/jeu/regles.js":"./moteur/jeu/regles.js?v=13493fec","./moteur/jeu/invocation.js":"./moteur/jeu/invocation.js?v=54404929","./moteur/jeu/progression.js":"./moteur/jeu/progression.js?v=46dcbaf9","./moteur/jeu/compte.js":"./moteur/jeu/compte.js?v=63b66104","./moteur/jeu/equipe.js":"./moteur/jeu/equipe.js?v=2cdce30c","./moteur/jeu/infos.js":"./moteur/jeu/infos.js?v=a3546269"}}</script>
+<script type="module" src="./app.js?v=1d76b782"></script>
+</head><body>
+<svg hidden><defs>
+<symbol id="cristal" viewBox="0 0 24 24"><path fill="#1b8fc4" d="M12 1 21 8 12 23 3 8z"/><path fill="#7fdcff" d="M12 1 16 8 12 23 8 8z"/><path fill="#d6f6ff" d="M12 1 16 8H8z"/></symbol>
+<symbol id="or" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#a8650a"/><circle cx="12" cy="12" r="9" fill="#ffc83d"/><path fill="#a8650a" d="m12 6 1.8 3.9 4.2.5-3.1 2.9.8 4.2-3.7-2.1-3.7 2.1.8-4.2L6 10.4l4.2-.5z"/></symbol>
+</defs></svg>
+<header id="hd"><div class="in"><h1><a href="#accueil">VirtualGacha</a></h1><p id="bourse" aria-label="Ta bourse"></p></div></header>
+<nav aria-label="Écrans du jeu"><div class="in"><a href="#accueil">Accueil</a><a href="#invocation">Invocation</a><a href="#collection">Collection</a><a class="guide" href="../">Guide des personnages</a></div></nav>
+<p id="alerte" class="in" hidden></p>
+<main id="mn" tabindex="-1"><p class="in">Chargement du jeu…</p></main>
+<div id="toast" role="status" aria-live="polite"></div>
+<dialog id="scene" aria-label="Invocation"></dialog>
+<dialog id="boite"></dialog>
+<noscript><p class="in">Active JavaScript dans ton navigateur pour jouer.</p></noscript>
+</body></html>

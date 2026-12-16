@@ -68,3 +68,4 @@ for (const d of L) d.v = createHash('sha1').update(readFileSync(path.join(CARTES
 const n = (r) => L.filter((d) => d.r === r).length;
 writeFileSync(path.join(SITE, 'index.html'), readFileSync(path.join(PAGE, 'modele.html'), 'utf8').replace('/*D*/', () => `const D=${JSON.stringify(L)};`).replaceAll('{T}', L.length).replaceAll('{SSR}', n('SSR')).replaceAll('{SR}', n('SR')).replaceAll('{R}', n('R')));
 console.log(`Site prêt : ${L.length} personnages, ${aFaire.length} image(s) refaite(s), ${Math.round((Date.now() - t0) / 1000)} s.\nPour le voir : http://localhost/portfolio_espace/portfolio/projets/virtualgacha/\nPour le mettre en ligne : git add, commit et push du dossier portfolio/projets/virtualgacha`);
+await import('./web.mjs'); // le jeu web suit les mêmes personnages
