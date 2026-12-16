@@ -1,10 +1,12 @@
 // Met à jour le jeu web (projets/virtualgacha/jouer/) : recopie les personnages, les règles et le combat du bot.
 //   npm run web
 // Les fichiers de jouer/moteur/jeu/ sont générés : ne pas les modifier. Le reste de jouer/ s'écrit à la main.
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { PERSONNAGES } from '../src/jeu/personnages.js';
+import { ARMES } from '../src/jeu/armes.js';
+import { lirePng, png } from '../src/jeu/dessin.js';
 
 const racine = path.join(import.meta.dirname, '..'), SITE = path.join(racine, '../../virtualgacha'), JEU = path.join(SITE, 'jouer'), MOTEUR = path.join(JEU, 'moteur/jeu');
 const lire = (f) => readFileSync(f, 'utf8').replaceAll('\r\n', '\n');
@@ -19,7 +21,7 @@ const ADAPTER = {
 };
 
 mkdirSync(MOTEUR, { recursive: true });
-for (const f of ['battle.js', 'personnages.js', 'regles.js', 'invocation.js', 'progression.js', 'compte.js', 'equipe.js']) {
+for (const f of ['battle.js', 'personnages.js', 'regles.js', 'invocation.js', 'progression.js', 'compte.js', 'equipe.js', 'armes.js']) {
   let code = lire(path.join(racine, 'src/jeu', f));
   for (const [de, vers] of ADAPTER[f] ?? []) {
     if (code.split(de).length !== 2) throw new Error(`${f} a changé : adapte scripts/web.mjs. Texte introuvable : ${de.trim()}`);
@@ -38,11 +40,27 @@ const infos = Object.fromEntries(PERSONNAGES.map(({ id }) => {
   if (!textes[id]?.conseil) throw new Error(`${id} : « conseil » manquant dans page/textes.json`);
   return [id, { conseil: textes[id].conseil, cac: cac.has(id), v: hash(readFileSync(path.join(SITE, 'img', `${id}.jpg`)), readFileSync(path.join(SITE, 'cartes', `${id}.png`))).slice(0, 6) }];
 }));
-writeFileSync(path.join(MOTEUR, 'infos.js'), `// Généré par « npm run web » : ne pas modifier ici.\nexport const INFOS = ${JSON.stringify(infos)};\n`);
+
+// Images des armes : illustrations/armes/<id>.png, réduites à 256 px. Une arme sans image garde son dessin provisoire (jouer/armes.js).
+const COTE = 256, imagesArmes = {};
+mkdirSync(path.join(SITE, 'armes'), { recursive: true });
+for (const { id } of ARMES) {
+  const source = path.join(racine, 'illustrations/armes', `${id}.png`), cible = path.join(SITE, 'armes', `${id}.png`);
+  if (!existsSync(source)) continue;
+  const im = lirePng(readFileSync(source)), c = Math.min(im.w, im.h), x0 = (im.w - c) >> 1, y0 = (im.h - c) >> 1, rvb = Buffer.alloc(COTE * COTE * 3);
+  for (let y = 0; y < COTE; y++) for (let x = 0; x < COTE; x++) {
+    const s = [0, 0, 0], [xa, xb, ya, yb] = [x, x + 1, y, y + 1].map((v) => Math.floor((v * c) / COTE)); let n = 0;
+    for (let j = ya; j < Math.max(yb, ya + 1); j++) for (let i = xa; i < Math.max(xb, xa + 1); i++) { const p = im.get(x0 + i, y0 + j); for (let k = 0; k < 3; k++) s[k] += p[k]; n++; }
+    rvb.set(s.map((v) => Math.round(v / n)), (y * COTE + x) * 3);
+  }
+  writeFileSync(cible, png(COTE, COTE, rvb));
+  imagesArmes[id] = hash(readFileSync(cible)).slice(0, 6);
+}
+writeFileSync(path.join(MOTEUR, 'infos.js'), `// Généré par « npm run web » : ne pas modifier ici.\nexport const INFOS = ${JSON.stringify(infos)};\n/** Version de l'image de chaque arme (absente : pas encore d'image). */\nexport const IMAGES_ARMES = ${JSON.stringify(imagesArmes)};\n`);
 
 // Numéros de version dans index.html, pour que le navigateur prenne toujours les derniers fichiers
 const version = (f) => `./${f}?v=${hash(lire(path.join(JEU, f)))}`;
-const modules = ['outils.js', 'decor.js', 'sons.js', 'effets.js', 'equipe.js', 'arene.js', 'moteur/db.js', 'moteur/web.js', ...['battle', 'personnages', 'regles', 'invocation', 'progression', 'compte', 'equipe', 'infos'].map((m) => `moteur/jeu/${m}.js`)];
+const modules = ['outils.js', 'decor.js', 'sons.js', 'effets.js', 'armes.js', 'equipe.js', 'arene.js', 'moteur/db.js', 'moteur/web.js', ...['battle', 'personnages', 'regles', 'invocation', 'progression', 'compte', 'equipe', 'armes', 'infos'].map((m) => `moteur/jeu/${m}.js`)];
 let html = lire(path.join(JEU, 'index.html'));
 for (const [motif, par] of [
   [/(<script type="importmap">)[^<]*(<\/script>)/, (_, a, b) => `${a}${JSON.stringify({ imports: Object.fromEntries(modules.map((f) => [`./${f}`, version(f)])) })}${b}`],
@@ -53,4 +71,4 @@ for (const [motif, par] of [
   html = html.replace(motif, par);
 }
 writeFileSync(path.join(JEU, 'index.html'), html);
-console.log(`Jeu web à jour : ${PERSONNAGES.length} personnages.\nPour le voir : http://localhost/portfolio_espace/portfolio/projets/virtualgacha/jouer/`);
+console.log(`Jeu web à jour : ${PERSONNAGES.length} personnages, ${ARMES.length} armes (${Object.keys(imagesArmes).length} images).\nPour le voir : http://localhost/portfolio_espace/portfolio/projets/virtualgacha/jouer/`);

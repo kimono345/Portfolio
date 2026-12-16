@@ -5,6 +5,7 @@ import { personnage } from './moteur/jeu/personnages.js';
 import { ROLES, ELEMENTS, ORDRE_RARETES } from './moteur/jeu/regles.js';
 import { puissance, slotsDe, equipeAuto, placer } from './moteur/jeu/equipe.js';
 import { vitrail } from './decor.js';
+import { puceArme } from './armes.js';
 import { MOI, nb, cristaux, or, grande, petite, court, toast, boite, ouvrirBoite, ANNULER } from './outils.js';
 
 const TYPE = [['un DPS', ['dps']], ['un Debuffer', ['debuffer']], ['un Controller ou un Support', ['controller', 'support']], ['un Healer', ['healer']]];
@@ -18,12 +19,12 @@ export function ecranEquipe() {
   const places = eq.map((r, i) => {
     if (!r) return `<li><button class="place" data-a="place" data-n="${i}"><span class="trou"></span><b>Place ${i + 1}</b><span>Choisir</span></button></li>`;
     const p = personnage(r.character_id);
-    return `<li><button class="place k${p.rarete}" data-a="place" data-n="${i}">${vitrail(p, `src="${grande(p.id)}"`)}<b>${court(p.nom)}</b><span><img class="ic" src="../icones/ro_${p.role}.png" alt="">${ROLES[p.role].nom}</span><span>niv. ${r.level}</span></button></li>`;
+    return `<li><button class="place k${p.rarete}" data-a="place" data-n="${i}">${vitrail(p, `src="${grande(p.id)}"`)}<b>${court(p.nom)}</b><span><img class="ic" src="../icones/ro_${p.role}.png" alt="">${ROLES[p.role].nom}</span><span>niv. ${r.level}</span></button>${puceArme(r)}</li>`;
   }).join('');
   const enCours = db.partie();
   const combats = enCours
     ? `<div class="lig"><div><h3>Combat en cours</h3><p>Entraînement ${NIVEAUX[enCours.niveau].nom}. Il reprend là où tu l’as laissé.</p></div><div class="bts"><button class="bt" data-a="abandonner">Abandonner</button><a class="bt fort" href="#combat">Reprendre</a></div></div>`
-    : `<div class="portes">${Object.entries(NIVEAUX).map(([k, n], i) => `<button class="porte p${i}" data-a="combattre" data-n="${k}"${pleins.length ? '' : ' disabled'}><i aria-hidden="true">${['I', 'II', 'III'][i]}</i><span><b>${n.nom}</b><span>${n.ennemis}</span>${gainPret(k) ? `<em>${cristaux(n.cristaux)} ${or(n.or)}</em>` : '<span class="mut">Récompense du jour reçue</span>'}</span></button>`).join('')}</div>`;
+    : `<div class="portes">${Object.entries(NIVEAUX).map(([k, n], i) => `<button class="porte p${i}" data-a="combattre" data-n="${k}"${pleins.length ? '' : ' disabled'}><i aria-hidden="true">${['I', 'II', 'III', 'IV'][i]}</i><span><b>${n.nom}</b><span>${n.ennemis}</span>${gainPret(k) ? `<em>${cristaux(n.cristaux)} ${or(n.or)} <span>+ 1 arme</span></em>` : '<span class="mut">Récompense du jour reçue</span>'}</span></button>`).join('')}</div>`;
   return `<div class="in"><div class="tit"><div><h2>Équipe</h2><p class="mut">Puissance ${nb(pleins.reduce((a, r) => a + puissance(r), 0))}. Touche une place pour changer de personnage.</p></div><button class="bt" data-a="auto">Équipe auto</button></div>
 <ul class="eq">${places}</ul>
 <p class="mut">${manque.length ? `Il manque ${manque.join(', ').replace(/, ([^,]*)$/, ' et $1')}. Une équipe avec tous les rôles est plus solide.` : 'Tous les rôles sont là.'}</p>

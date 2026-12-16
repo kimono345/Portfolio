@@ -1,6 +1,6 @@
 // Jeu web VirtualGacha : écrans, invocation animée et sauvegarde. Les règles viennent du bot (moteur/jeu/, voir « npm run web »).
 import * as db from './moteur/db.js';
-import { demarrer, acheter, attenteCoffre, ouvrirCoffre, COFFRE, NIVEAUX, gainPret, CALENDRIER, parcours, casePrete, aPrendre, debutsFinis, prendreObjectif, prendreCase } from './moteur/web.js';
+import { demarrer, acheter, attenteCoffre, ouvrirCoffre, COFFRE, NIVEAUX, gainPret, CALENDRIER, parcours, casePrete, aPrendre, debutsFinis, choixArme, prendreObjectif, prendreCase } from './moteur/web.js';
 import { PERSONNAGES, personnage } from './moteur/jeu/personnages.js';
 import { RARETES, ELEMENTS, ROLES, ECO, ORDRE_RARETES, eveil, niveauMax, coutNiveau } from './moteur/jeu/regles.js';
 import { chanceSSR, seuilsSSR, sansSSR } from './moteur/jeu/invocation.js';
@@ -13,6 +13,7 @@ import { MOI, $, nb, cristaux, or, grande, petite, court, calme, toast, boite, o
 import { preparer, poussiere, vitrail, rosace, eclater, VERRE } from './decor.js';
 import { son, sonActif, reglerSon } from './sons.js';
 import { ecranEquipe, ACTIONS_EQUIPE } from './equipe.js';
+import { ecranArmes, bandeArme, onglets, ACTIONS_ARMES } from './armes.js';
 import { monterArene, quitterArene } from './arene.js';
 
 const pct = (x) => `${(x * 100).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} %`;
@@ -46,10 +47,10 @@ function montrerDebuts() {
   const j = db.joueur(), pret = casePrete(), l = parcours(), rang = (o) => (o.fait && !o.pris ? 0 : o.pris ? 2 : 1);
   const cases = CALENDRIER.map((g, i) => {
     const pris = i < j.calendrier, jour = i === j.calendrier && pret;
-    return `<li class="${pris ? 'pris' : jour ? 'jour-j' : ''}">${jour ? `<button data-a="case" aria-label="Prendre le cadeau du jour ${i + 1}">` : '<div>'}<b>Jour ${i + 1}</b><span>${pris ? 'Reçu' : gains(g)}</span>${jour ? '<em>Prendre</em></button>' : '</div>'}</li>`;
+    return `<li class="${pris ? 'pris' : jour ? 'jour-j' : ''}">${jour ? `<button data-a="case" aria-label="Prendre le cadeau du jour ${i + 1}">` : '<div>'}<b>Jour ${i + 1}</b><span>${pris ? 'Reçu' : gains(g)}</span>${i === CALENDRIER.length - 1 && !pris ? '<span>+ 1 arme SSR</span>' : ''}${jour ? '<em>Prendre</em></button>' : '</div>'}</li>`;
   }).join('');
   const objectifs = l.sort((a, b) => rang(a) - rang(b)).map((o) => `<li class="${o.pris ? 'pris' : ''}"><div><b>${o.nom}</b><span class="av"><i style="width:${(o.n / o.cible) * 100}%"></i></span><span>${o.pris ? 'Terminé' : `${o.n} sur ${o.cible} · ${gains(o)}`}</span></div>${o.pris ? '' : o.fait ? `<button class="bt fort" data-a="objectif" data-n="${o.id}">Prendre</button>` : `<a class="bt" href="#${o.ou}">Y aller</a>`}</li>`).join('');
-  ouvrirBoite('Tes débuts', `${j.calendrier < CALENDRIER.length ? `<h3>Sept jours de cadeaux</h3><p>Un cadeau par jour où tu joues. Un jour manqué ne te fait rien perdre.</p><ol class="cal">${cases}</ol>` : ''}<h3>Parcours du débutant</h3><ul class="obj">${objectifs}</ul>`, '<button class="bt" data-a="annuler">Fermer</button>');
+  ouvrirBoite('Tes débuts', `${j.calendrier < CALENDRIER.length ? `<h3>Sept jours de cadeaux</h3><p>Un cadeau par jour où tu joues. Un jour manqué ne te fait rien perdre.</p><ol class="cal">${cases}</ol>` : choixArme() ? '<div class="lig"><div><h3>Ton arme du 7e jour</h3><p>Une arme SSR, au choix parmi les quatre.</p></div><button class="bt fort" data-a="choix-arme">Choisir mon arme</button></div>' : ''}<h3>Parcours du débutant</h3><ul class="obj">${objectifs}</ul>`, '<button class="bt" data-a="annuler">Fermer</button>');
 }
 function recevoir(g) {
   if (!g) return toast('Cette récompense est déjà prise.');
@@ -209,7 +210,7 @@ const choix = (nom, titre, liste) => `<label><span class="vh">${titre}</span><se
 const noms = (objet) => Object.entries(objet).map(([k, v]) => [k, v.nom]);
 
 function collection() {
-  return `<div class="in"><div class="tit"><h2>Collection</h2><div id="compte"></div></div><form>
+  return `<div class="in">${onglets('collection')}<div class="tit"><h2>Collection</h2><div id="compte"></div></div><form>
 <label><span class="vh">Rechercher</span><input type="search" name="q" placeholder="Nom du personnage"></label>
 ${choix('possede', 'Afficher', [['', 'Tous'], ['oui', 'Obtenus'], ['non', 'Manquants']])}
 ${choix('rarete', 'Rareté', [['', 'Rareté'], ...ORDRE_RARETES.map((r) => [r, r])])}
@@ -243,7 +244,7 @@ function grille() {
 function fiche(p) {
   const r = db.perso(MOI, p.id), j = db.joueur();
   const level = r?.level ?? 1, stars = r?.stars ?? 1, plafond = niveauMax(stars), auMax = level >= plafond;
-  const s = statsDe({ def: p, level, stars }), n = r && !auMax ? statsDe({ def: p, level: level + 1, stars }) : s;
+  const s = statsDe({ def: p, level, stars, arme: r?.arme }), n = r && !auMax ? statsDe({ def: p, level: level + 1, stars, arme: r.arme }) : s;
   const stat = (nom, v, suivant, suffixe = '') => `<div><dt>${nom}</dt><dd>${nb(v)}${suffixe}${suivant > v ? `<small>${nb(suivant)} au niv. ${level + 1}</small>` : ''}</dd></div>`;
   const bonus = (requis, texte) => `<p class="bonus${stars >= requis ? ' on' : ''}">Éveil +${eveil(requis)}${stars >= requis ? ' (actif)' : ''} : ${texte}</p>`;
 
@@ -260,7 +261,7 @@ function fiche(p) {
     const fav = j.favori === p.id;
     actions = `<div class="ev"><span>Éveil +${eveil(stars)}</span>${Array.from({ length: ECO.etoilesMax - 1 }, (_, i) => `<i${i < eveil(stars) ? ' class="on"' : ''}></i>`).join('')}</div>
 <p class="niv">Niveau <b>${level}</b> sur ${plafond} · Puissance ${nb(puissance(r))}</p>
-<div class="bts">${auMax ? '' : monter}<button class="bt" data-a="favori" aria-pressed="${fav}">${fav ? 'Favori sur l’accueil' : 'Mettre en favori'}</button></div>${aide ? `<p class="aide">${aide}</p>` : ''}`;
+<div class="bts">${auMax ? '' : monter}<button class="bt" data-a="favori" aria-pressed="${fav}">${fav ? 'Favori sur l’accueil' : 'Mettre en favori'}</button></div>${bandeArme(r)}${aide ? `<p class="aide">${aide}</p>` : ''}`;
   }
   return `<div class="in"><a class="ret" href="#collection">Retour à la collection</a><section class="hero k${p.rarete}${r ? '' : ' non'}">
 <div class="fen"><div class="rayons"></div>${vitrail(p, `src="${grande(p.id)}"`, { eteint: !r })}</div><div class="inf"><h2>${p.nom}</h2>
@@ -277,7 +278,7 @@ function bourse() { const j = db.joueur(); $('bourse').innerHTML = `<span>${cris
 let ecran = null, defilement = 0, jourAffiche = jourDe();
 function afficher() {
   const h = location.hash.slice(1), p = personnage(h);
-  let nouveau = p ? p.id : ['invocation', 'collection', 'equipe', 'combat'].includes(h) ? h : 'accueil';
+  let nouveau = p ? p.id : ['invocation', 'collection', 'armes', 'equipe', 'combat'].includes(h) ? h : 'accueil';
   if (nouveau === 'combat' && ecran !== 'combat' && !db.partie()) { nouveau = 'equipe'; history.replaceState(null, '', '#equipe'); }
   const change = nouveau !== ecran;
   if (change && ecran === 'collection') defilement = $('mn').scrollTop;
@@ -292,16 +293,16 @@ function afficher() {
   if (nouveau === 'combat') {
     // L'arène se met à jour toute seule ensuite
     if (change && !monterArene($('mn'), bourse)) { toast('Ce combat datait d’une ancienne version du jeu.'); location.hash = 'equipe'; return; }
-  } else if (change || nouveau !== 'collection') $('mn').innerHTML = p ? fiche(p) : { accueil, invocation, collection, equipe: ecranEquipe }[nouveau]();
+  } else if (change || nouveau !== 'collection') $('mn').innerHTML = p ? fiche(p) : { accueil, invocation, collection, armes: ecranArmes, equipe: ecranEquipe }[nouveau]();
   if (nouveau === 'collection') { if (change) $('mn').querySelector('[name=q]').value = filtres.q; grille(); }
   minuteries();
-  const onglet = p ? 'collection' : nouveau === 'combat' ? 'equipe' : nouveau;
+  const onglet = p || nouveau === 'armes' ? 'collection' : nouveau === 'combat' ? 'equipe' : nouveau;
   for (const a of document.querySelectorAll('#dock a')) if (a.hash === `#${onglet}`) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   $('alerte').hidden = db.stockage === 'ok';
   $('alerte').textContent = db.stockage === 'bloque'
     ? 'Ton navigateur refuse d’enregistrer la partie : elle sera perdue en fermant la page. Copie ton code de sauvegarde dans le menu.'
     : 'Ta sauvegarde était illisible : une nouvelle partie a commencé. Si tu as un code de sauvegarde, colle-le dans le menu.';
-  document.title = `${p ? p.nom : { accueil: 'Jouer', invocation: 'Invocation', collection: 'Collection', equipe: 'Équipe', combat: 'Combat' }[nouveau]} : VirtualGacha`;
+  document.title = `${p ? p.nom : { accueil: 'Jouer', invocation: 'Invocation', collection: 'Collection', armes: 'Armes', equipe: 'Équipe', combat: 'Combat' }[nouveau]} : VirtualGacha`;
   if (change) {
     if (ecran !== null) $('mn').focus({ preventScroll: true });
     $('mn').scrollTop = (nouveau === 'collection' && ecran && personnage(ecran) ? defilement : 0);
@@ -312,8 +313,8 @@ function afficher() {
 }
 
 // ── Boîtes de dialogue ──────────────────────────────────────────────────────────────────
-const resume = (s) => `${s.persos.length} personnage${s.persos.length > 1 ? 's' : ''}, ${nb(s.joueur.crystals)} Cristaux et ${nb(s.joueur.gold)} Or`;
-const enCours = () => resume({ persos: db.persos(MOI), joueur: db.joueur() });
+const resume = (s) => `${s.persos.length} personnage${s.persos.length > 1 ? 's' : ''}, ${s.armes.length} arme${s.armes.length > 1 ? 's' : ''}, ${nb(s.joueur.crystals)} Cristaux et ${nb(s.joueur.gold)} Or`;
+const enCours = () => resume({ persos: db.persos(MOI), armes: db.armes(), joueur: db.joueur() });
 let aCharger = null;
 
 // ── Actions ─────────────────────────────────────────────────────────────────────────────
@@ -322,7 +323,7 @@ const ACTIONS = {
   son() { reglerSon(!sonActif()); montrerSon(); son('SR'); },
   menu() { ouvrirBoite('Menu', MENU, '<button class="bt" data-a="annuler">Fermer</button>'); montrerSon(); },
   regles() { ouvrirBoite('Chances et règles', regles(), '<button class="bt" data-a="annuler">Fermer</button>'); },
-  ...ACTIONS_EQUIPE,
+  ...ACTIONS_EQUIPE, ...ACTIONS_ARMES,
   daily() {
     const r = daily(MOI);
     if (!r.erreur) son('gain');
@@ -383,8 +384,8 @@ document.addEventListener('click', (e) => {
   if (!scene.open && !boite.open) afficher();
   else bourse();
 });
-// Fermeture d'une boîte au clavier : l'accueil montre ce qui reste à prendre
-boite.addEventListener('close', () => { if (ecran === 'accueil' && !scene.open) afficher(); });
+// Fermeture d'une boîte au clavier : l'écran montre ce qui a changé (récompense prise, arme équipée)
+boite.addEventListener('close', () => { if (ecran !== 'combat' && !scene.open) afficher(); });
 document.addEventListener('submit', (e) => e.preventDefault());
 document.addEventListener('input', (e) => { if (e.target.form && e.target.name in filtres) { filtres[e.target.name] = e.target.value; grille(); } });
 addEventListener('hashchange', () => { if ($('titre')) ACTIONS.entrer(); if (scene.open) scene.close(); if (boite.open) boite.close(); afficher(); });

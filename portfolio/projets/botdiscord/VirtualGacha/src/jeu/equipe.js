@@ -8,7 +8,7 @@ import { parClasse } from './regles.js';
 export function puissance(row) {
   const def = personnage(row.character_id);
   if (!def) return 0;
-  const s = statsDe({ def, level: row.level, stars: row.stars });
+  const s = statsDe({ def, level: row.level, stars: row.stars, arme: row.arme });
   return Math.round(s.pv / 4 + s.atk * 3 + s.def * 2 + s.vit);
 }
 
@@ -47,13 +47,13 @@ export function slotsDe(userId) {
 /** Lignes possédées dans l'équipe, dans l'ordre des slots (null pour un slot vide). */
 export const lignesEquipe = (userId) => slotsDe(userId).map((id) => (id ? db.persoParId(id) : null));
 
-/** Équipe prête pour le moteur (slots vides retirés) : [{ def, level, stars }]. */
+/** Équipe prête pour le moteur (slots vides retirés) : [{ id, level, stars, arme }]. */
 export function pourCombat(userId) {
-  return lignesEquipe(userId).filter(Boolean).map((r) => ({ id: r.character_id, level: r.level, stars: r.stars }));
+  return lignesEquipe(userId).filter(Boolean).map((r) => ({ id: r.character_id, level: r.level, stars: r.stars, ...(r.arme && { arme: r.arme }) }));
 }
 
 /** Instantané JSON → entrées du moteur. */
-export const versMoteur = (instantane) => instantane.map((x) => ({ def: personnage(x.id), level: x.level, stars: x.stars, force: x.force ?? 1 }));
+export const versMoteur = (instantane) => instantane.map((x) => ({ def: personnage(x.id), level: x.level, stars: x.stars, force: x.force ?? 1, arme: x.arme ?? null }));
 
 /** Place un personnage dans un slot ; s'il était déjà dans un autre slot, les deux s'échangent. */
 export function placer(userId, slot, rowId) {

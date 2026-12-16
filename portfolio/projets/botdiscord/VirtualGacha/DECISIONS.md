@@ -212,6 +212,17 @@ Complète le PDF « Cahier des charges – Bot Discord Gacha ». En cas de confl
 - Belladone (Nature, debuffer + dps) : défense et soins reçus en baisse, bonus contre les cibles affaiblies.
 - L'arène affiche les étiquettes IMMORTEL et IMMUNE. Les combats sans ces cinq-là donnent exactement les mêmes résultats qu'avant.
 
+## Armes (moteur commun, jouables dans le jeu web)
+Étape 3 du plan, liste validée par Killian. Le bot Discord a les effets dans son moteur mais aucune façon d'avoir une arme : ses combats ne changent pas.
+- Une arme par personnage, stats fixes, niveau 1 à 10 avec l'Or (100, 150 ou 200 x niveau). Stats doublées au niveau 10. Catalogue : src/jeu/armes.js ; effets : battle.js (chercher u.arme).
+- Réglé par simulation, une arme de niveau 10 sur une classe conseillée : environ +5 points de victoires en R, +8 en SR, +12 en SSR.
+  Valeurs changées par rapport à la proposition : Bouclier PV 7, Dague VIT 4, Grimoire ATK 7 et 35 %, Sceptre PV 6 et soins +20 %, Égide PV 7 et bouclier 8 %,
+  Calice PV 8 et soins +60 % sous 50 % PV, Chaînes 5 % et 5 %. Les PV valent plus sur un DPS que sur un healer : les ennemis visent les plus fragiles.
+- Gain : une arme à la première victoire du jour de chaque entraînement. Garantie SSR à la 10e en Difficile et Extrême (compteur commun).
+- Extrême : 2 SR et 2 SSR de niveau 30, éveil +1, armes R ou SR de niveau 5. Environ 14 % de victoires avec 1 SSR et 3 SR de niveau 20 armés, 83 % avec 2 SSR de niveau 25.
+- Combats sans arme identiques à avant (3 000 vérifiés) : EQUILIBRAGE reste à 9. La tier list est calculée sans arme.
+- Image d'une arme : illustrations/armes/<id>.png puis npm run web. Sans image, dessin provisoire (DESSINS, jouer/armes.js).
+
 ## Ysolde, Tisseuse de Songes (Lumière, debuffer + support)
 - Songe : charge (c.songe, 2 au plus) gardée jusqu'à son usage, annule un malus ou un étourdissement. Passe après l'immunité et Hestia (resiste).
 - Cauchemar : +15 % de dégâts reçus, ceux qui frappent la cible récupèrent 10 % des dégâts. Chances montées à 60 % (attaque) et
@@ -331,7 +342,7 @@ Complète le PDF « Cahier des charges – Bot Discord Gacha ». En cas de confl
 
 - Premier SSR garanti à la 40e invocation : la chance monte dès la 30e, et il tombe en moyenne à la 28e (43e avant). Ensuite, règles normales (50e et 80e). « Premier » veut dire que le joueur ne possède aucun SSR : c'est lu dans sa collection, sans nouvelle colonne. Un joueur sans SSR au-delà de 40 l'a dès son invocation suivante. Règle commune au bot et au jeu web.
 - Jeu web seulement : parcours de 9 objectifs payés une fois (2 000 Cristaux et 5 000 Or en tout) et calendrier de 7 jours (1 800 Cristaux et 10 000 Or). Un jour manqué ne fait rien perdre. Les objectifs se lisent dans la sauvegarde, donc les parties déjà commencées sont payées aussi. Le bouton « Débuts » de l'accueil disparaît quand tout est pris.
-- Le jour 7 donne 1 000 Cristaux en attendant les armes.
+- Le jour 7 donne 1 000 Cristaux et une arme SSR au choix (voir Armes).
 - Combat : x1, x2 puis x3. Le choix est gardé dans le navigateur, hors de la sauvegarde.
 
 ## Jauge de tour et vitesse (bot et jeu web)

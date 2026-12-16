@@ -6,6 +6,8 @@ import { ROLES } from './moteur/jeu/regles.js';
 import { INFOS } from './moteur/jeu/infos.js';
 import { vitrail, eclater, VERRE } from './decor.js';
 import { son } from './sons.js';
+import { imageArme } from './armes.js';
+import { arme, texteBonus } from './moteur/jeu/armes.js';
 import * as fx from './effets.js';
 import { $, nb, cristaux, or, grande, petite, court, toast, calme } from './outils.js';
 
@@ -53,13 +55,13 @@ export function monterArene(el, apres) {
 
 export function quitterArene() {
   jeton++;
-  if (p?.etat.done && gain) toast(`Victoire ! +${nb(gain.cristaux)} Cristaux et +${nb(gain.or)} Or.`);
+  if (p?.etat.done && gain) toast(`Victoire ! +${nb(gain.cristaux)} Cristaux et +${nb(gain.or)} Or et ${arme(gain.arme.arme).nom}.`);
   fx.fermer();
   zone = p = gain = null; attend = false;
   document.body.classList.remove('combat');
 }
 
-const carte = (u) => `<li><button class="u k${u.def.rarete}" data-c="cible" data-u="${u.uid}" disabled><span class="po">${vitrail(u.def, `src="${grande(u.id)}"`, { format: 'b' })}<img class="el" src="../icones/el_${u.element}.png" alt=""><span class="fis"></span><span class="et"></span><span class="fl"></span><strong hidden>K.O.</strong></span><b>${court(u.nom)}</b><span class="pv"><i class="tr"></i><i class="vi"></i><i class="bo"></i></span><span class="en"><i></i></span><span class="ju"><i></i></span><small></small></button></li>`;
+const carte = (u) => `<li><button class="u k${u.def.rarete}" data-c="cible" data-u="${u.uid}" disabled><span class="po">${vitrail(u.def, `src="${grande(u.id)}"`, { format: 'b' })}<img class="el" src="../icones/el_${u.element}.png" alt="">${u.arme ? imageArme(u.arme.id) : ''}<span class="fis"></span><span class="et"></span><span class="fl"></span><strong hidden>K.O.</strong></span><b>${court(u.nom)}</b><span class="pv"><i class="tr"></i><i class="vi"></i><i class="bo"></i></span><span class="en"><i></i></span><span class="ju"><i></i></span><small></small></button></li>`;
 
 /** Met les cartes dans l'état donné. actif : uid de celui qui joue. */
 function peindre(etat, tour, actif = null) {
@@ -368,7 +370,8 @@ function resultat() {
   son(gagne ? 'victoire' : 'defaite');
   zone.innerHTML = `<section class="autel fin${gagne ? ' gagne' : ''}"><div class="in"><h2 tabindex="-1">${gagne ? 'Victoire !' : res.gagnant ? 'Défaite' : 'Match nul'}</h2>
 <p>Entraînement ${n.nom}, en ${res.tours} tour${res.tours > 1 ? 's' : ''}.</p>
-<p class="prix">${gain ? `Première victoire du jour : +${cristaux(gain.cristaux)} et +${or(gain.or)}` : gagne ? 'La récompense du jour était déjà reçue.' : 'Rien n’est perdu. Monte le niveau de ton équipe ou change sa composition, puis réessaie.'}</p>
+<p class="prix">${gain ? `Première victoire du jour : +${cristaux(gain.cristaux)}, +${or(gain.or)} et une arme` : gagne ? 'La récompense du jour était déjà reçue.' : 'Rien n’est perdu. Monte le niveau de ton équipe, équipe des armes ou change sa composition, puis réessaie.'}</p>
+${gain ? `<a class="arm butin k${arme(gain.arme.arme).rarete}" href="#armes">${imageArme(gain.arme.arme)}<span><b>${arme(gain.arme.arme).nom}</b><span>Arme ${arme(gain.arme.arme).rarete} · ${texteBonus({ id: gain.arme.arme, niveau: 1 })}</span>${arme(gain.arme.arme).effet ? `<span>${arme(gain.arme.arme).effet}.</span>` : ''}<em>Voir mes armes</em></span></a>` : ''}
 <div class="bts"><button class="bt fort" data-c="rejouer">Rejouer en ${n.nom}</button><a class="bt" href="#equipe">Retour à l’équipe</a></div></div></section>
 <div class="in"><div class="lig mvp k${m.def.rarete}">${vitrail(m.def, `src="${grande(m.id)}"`, { format: 'b' })}<div><h3>Meilleur personnage : ${m.nom}</h3><p>${m.camp === 'A' ? 'Ton équipe' : 'Équipe adverse'}, ${ROLES[m.role].nom}. ${nb(m.stats.degats)} dégâts${m.stats.soins ? ` et ${nb(m.stats.soins)} PV soignés` : ''}.</p></div></div>
 <div class="deux">${tableau(res, 'A', 'Ton équipe')}${tableau(res, 'B', 'Ennemis')}</div>

@@ -2,7 +2,8 @@
 // combat(equipeA, equipeB, seed) → { gagnant, tours, journal, unites } : combat entièrement automatique.
 // derouler(equipeA, equipeB, seed, true) : même combat, mais il s'arrête à chaque action du camp A pour demander un choix.
 // Un combat manuel se rejoue à l'identique avec combat(equipeA, equipeB, seed, choix).
-// Une équipe = 4 entrées { def, level, stars } (def = personnage du catalogue). La place ne sert qu'à l'affichage.
+// Une équipe = 4 entrées { def, level, stars, arme } (def = personnage du catalogue ; arme = { id, niveau }, facultative). La place ne sert qu'à l'affichage.
+import { bonusArme } from './armes.js';
 
 export const REGLES = {
   energieMax: 100,
@@ -58,12 +59,14 @@ export function multElement(a, b) {
   return 1;
 }
 
-/** Stats d'un exemplaire : PV, ATK et DEF +3 % par niveau au-delà du 1er et +10 % par étoile au-delà de la 1re ; VIT +0,5 % et +2 %. */
-export function statsDe({ def, level = 1, stars = 1, force = 1 }) {
+/** Stats d'un exemplaire : PV, ATK et DEF +3 % par niveau au-delà du 1er et +10 % par étoile au-delà de la 1re ; VIT +0,5 % et +2 %. L'arme s'ajoute à la fin. */
+export function statsDe({ def, level = 1, stars = 1, force = 1, arme = null }) {
   // force : multiplicateur réservé aux équipes générées (entraînement, Tour).
   const m = (1 + REGLES.parNiveau * (level - 1)) * (1 + 0.1 * (stars - 1)) * force;
   const s = def.stats;
-  return { pv: Math.round(s.pv * m), atk: Math.round(s.atk * m), def: Math.round(s.def * m), vit: Math.round(s.vit * (1 + REGLES.vitNiveau * (level - 1)) * (1 + REGLES.vitEveil * (stars - 1))), crit: s.crit, critDmg: s.critDmg };
+  const r = { pv: Math.round(s.pv * m), atk: Math.round(s.atk * m), def: Math.round(s.def * m), vit: Math.round(s.vit * (1 + REGLES.vitNiveau * (level - 1)) * (1 + REGLES.vitEveil * (stars - 1))), crit: s.crit, critDmg: s.critDmg };
+  if (arme) for (const [k, v] of Object.entries(bonusArme(arme))) r[k] = k === 'crit' ? r.crit + v : Math.round(r[k] * (1 + v / 100));
+  return r;
 }
 
 /**
@@ -87,11 +90,11 @@ function creerUnite(entree, camp, pos) {
   return {
     uid: `${camp}${pos}`, camp, pos, def: entree.def, id: entree.def.id, nom: entree.def.nom,
     element: entree.def.element, role: entree.def.role, stars: entree.stars ?? 1, level: entree.level ?? 1,
-    base: s, pvMax: s.pv, pv: s.pv, energie: 0,
+    arme: entree.arme ?? null, base: s, pvMax: s.pv, pv: s.pv, energie: 0,
     mods: { atk: 0, def: 0, vit: 0, crit: 0, critDmg: 0 }, // bonus permanents (passifs)
     effets: [], boucliers: [],
     jauge: 0, vit: s.vit, rang: 0, n: 0, // jauge de tour (0 à 100), VIT du moment, départage, nombre de tours déjà joués
-    c: { valka: 0, survie: true, sylve: false, phenix: true, etourdi: 0, double: false, ombres: 0, grace: 0, melodie: 0, maree: 0, songe: 0, trame: 0 }, // compteurs des passifs
+    c: { valka: 0, survie: true, sylve: false, phenix: true, etourdi: 0, double: false, ombres: 0, grace: 0, melodie: 0, maree: 0, songe: 0, trame: 0, lame: false }, // compteurs des passifs
     stats: { degats: 0, soins: 0, ko: 0, recus: 0 },
   };
 }
@@ -120,8 +123,8 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
   // jauges : { uid: jauge de tour } juste avant la scène.
   const film = manuel ? [] : null;
   let scene = null;
-  const photo = () => unites.map(({ uid, camp, pos, id, nom, element, def, pvMax, pv, energie, jauge, vit, rang, n, effets, boucliers, c }) => ({
-    uid, camp, pos, id, nom, element, def, pvMax, pv, energie, jauge, vit, rang, n, effets: effets.map((e) => ({ ...e })), boucliers: boucliers.map((b) => ({ ...b })), c: { ...c },
+  const photo = () => unites.map(({ uid, camp, pos, id, nom, element, def, arme, pvMax, pv, energie, jauge, vit, rang, n, effets, boucliers, c }) => ({
+    uid, camp, pos, id, nom, element, def, arme, pvMax, pv, energie, jauge, vit, rang, n, effets: effets.map((e) => ({ ...e })), boucliers: boucliers.map((b) => ({ ...b })), c: { ...c },
   }));
   const clore = () => {
     if (!scene) return;
@@ -240,6 +243,8 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     const maelis = allieVivant(src, 'maelis');
     if (maelis) n *= 1 + p3(maelis, 0.1, 0.15);
     n *= Math.max(0, 1 - somme(cible, 'antisoin'));
+    if (src.arme?.id === 'sceptre') n *= 1.2;
+    if (src.arme?.id === 'calice' && cible.pv < cible.pvMax * 0.5) n *= 1.6;
     if (tour >= REGLES.soinsDebut) n *= Math.max(0, 1 - REGLES.rampeParTour * (tour - REGLES.soinsDebut + 1));
     const avant = cible.pv;
     cible.pv = Math.min(cible.pvMax, cible.pv + Math.round(n));
@@ -286,6 +291,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
       cible.pv = 0; cible.jauge = 0; cible.c.maree = 0; cible.c.songe = 0; ko = true; src.stats.ko++; log(`💀 ${nomC(cible)} est K.O.`);
       for (const m of ennemis(cible)) if (m.id === 'malrik') invoquer(m);
       if (src.id === 'garrak' && src.camp !== cible.camp && src.pv > 0) { avancer(src, 50); log(`⏩ ${nomC(src)} avance sa jauge de tour de 50 %`); }
+      if (src.arme?.id === 'crepuscule' && !src.c.lame && src.camp !== cible.camp && src.pv > 0) { src.c.lame = true; avancer(src, 30); log(`🌒 Lame du Crépuscule : ${nomC(src)} avance sa jauge de tour de 30 %`); }
       const solenne = allieVivant(cible, 'solenne');
       if (solenne) { const e = p3(solenne, 20, 30); for (const a of allies(cible)) a.energie = Math.min(REGLES.energieMax, a.energie + e); log(`☀️ Halo de ${nomC(solenne)} : +${e} énergie aux alliés`); }
     }
@@ -320,6 +326,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     if (u.id === 'fenna' && actif(cible, 'lent')) n *= 1 + p3(u, 0.1, 0.15);
     if (u.id === 'ombrelin' && cible.pv < cible.pvMax / 2) n *= 1 + p3(u, 0.15, 0.22);
     if ((u.id === 'vespera' || u.id === 'belladone') && affaibli(cible)) n *= 1 + p3(u, 0.15, 0.22);
+    if (u.arme?.id === 'arc' && cible.pv > cible.pvMax * 0.7) n *= 1.1;
     const morvaine = allieVivant(u, 'morvaine');
     if (morvaine && affaibli(cible)) n *= 1 + p3(morvaine, 0.1, 0.15);
     const morgue = allieVivant(u, 'morgue');
@@ -440,7 +447,15 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
   function attaquer(u) {
     const c = cibleUnique(u);
     if (c) (BASIQUES[u.id] ?? ((x, y) => frapper(x, y, 1.0)))(u, c);
+    if (u.arme?.id === 'grimoire' && c?.pv > 0 && u.pv > 0 && rng() < 0.35) petitEffet(c, 'defMoins', 1, 0.1, u.arme);
     return c;
+  }
+
+  /** Sablier d'Éon et Chaînes du Néant : après la capacité de celui qui les porte. */
+  function armeCapacite(u) {
+    if (u.pv <= 0) return;
+    if (u.arme?.id === 'sablier') { const l = allies(u).filter((a) => a !== u); if (l.length) { const a = l.reduce((x, y) => (y.jauge < x.jauge ? y : x)); avancer(a, 20); log(`⏳ Sablier d'Éon : ${nomC(a)} avance sa jauge de tour de 20 %`); } }
+    if (u.arme?.id === 'chaines') { const l = ennemis(u); if (l.length) { const e = l.reduce((x, y) => (y.jauge > x.jauge ? y : x)); avancer(e, -20); log(`⛓️ Chaînes du Néant : ${nomC(e)} recule sa jauge de tour de 20 %`); } }
   }
 
   // ── Capacités actives
@@ -600,6 +615,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
   for (const u of unites) {
     if (u.id === 'mirabelle') doubleDe(u);
     if (u.id === 'malrik') u.c.ombres = p3(u, 1, 2);
+    if (u.arme?.id === 'egide') u.boucliers.push({ montant: Math.round(u.pvMax * 0.08), fin: REGLES.toursSecurite * 9 });
   }
 
   for (const u of unites) u.rang = rng();
@@ -616,7 +632,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     if (tour > REGLES.toursSecurite) { tour = REGLES.toursSecurite; break; }
     for (const x of debout) x.jauge = Math.min(REGLES.jauge, x.jauge + dt * x.vit);
     u.jauge = REGLES.jauge; joueur = u;
-    for (const x of unites) x.c.trame = 0;
+    for (const x of unites) { x.c.trame = 0; x.c.lame = false; }
 
     // Début de son tour : brûlures, régénérations, passif de Lysa
     filmer('tour');
@@ -650,7 +666,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
       if (capacite) {
         log(`⚡ ${nomC(u)} : ${u.def.active.nom}`);
         u.energie = 0;
-        ACTIVES[u.id]?.(u); apresAction(u, null, true);
+        ACTIVES[u.id]?.(u); apresAction(u, null, true); armeCapacite(u);
       } else {
         const cible = attaquer(u);
         u.energie = Math.min(REGLES.energieMax, u.energie + R.energieAction);
