@@ -12,7 +12,7 @@ import { $, nb, cristaux, or, grande, petite, court, toast, calme } from './outi
 /** Étiquettes des effets : [mot, bonus ou malus]. */
 const EFFETS = {
   provoc: ['Provoque', 1], reduc: ['Garde', 1], atkPlus: ['ATK +', 1], defPlus: ['DEF +', 1], critPlus: ['Crit +', 1], regen: ['Régén.', 1], renvoi: ['Renvoi', 1], braise: ['Braise', 1], immortel: ['Immortel', 1], immunite: ['Immunité', 1], vitPlus: ['VIT +', 1],
-  brulure: ['Brûlure', 0], atkMoins: ['ATK −', 0], defMoins: ['DEF −', 0], lent: ['VIT −', 0], antisoin: ['Anti-soin', 0], fragile: ['Fragile', 0],
+  brulure: ['Brûlure', 0], atkMoins: ['ATK −', 0], defMoins: ['DEF −', 0], lent: ['VIT −', 0], antisoin: ['Anti-soin', 0], fragile: ['Fragile', 0], cauchemar: ['Cauchemar', 0],
 };
 
 let zone = null, maj = () => {};  // élément de la page, et mise à jour de la bourse
@@ -92,9 +92,10 @@ function peindre(etat, tour, actif = null) {
       if (u.c.ombres) mots.push([`${u.c.ombres} ombre${u.c.ombres > 1 ? 's' : ''}`, 1]);
       if (u.c.double) mots.push(['Double', 1]);
       if (u.c.maree) mots.push([`Marée ${u.c.maree}`, 1]);
+      if (u.c.songe) mots.push([`Songe ${u.c.songe}`, 1]);
       for (const e of u.effets) if (EFFETS[e.type] && e.fin > u.n && !mots.some((m) => m[0] === EFFETS[e.type][0])) mots.push(EFFETS[e.type]);
     }
-    if (!neuve && !calme.matches) for (const bien of [1, 0]) if (mots.some((m) => m[1] === bien && !avant.has(m[0]) && !/ombre|Marée/.test(m[0]))) fx.aura(geo(u.uid), bien);
+    if (!neuve && !calme.matches) for (const bien of [1, 0]) if (mots.some((m) => m[1] === bien && !avant.has(m[0]) && !/ombre|Marée/.test(m[0]) && !(m[0] === 'Songe 1' && avant.has('Songe 2')))) fx.aura(geo(u.uid), bien);
     zoneEt.innerHTML = mots.map(([m, bien]) => `<span class="${bien ? 'bien' : 'mal'}${avant.has(m) ? '' : ' neuf'}">${m}</span>`).join('');
     c.setAttribute('aria-label', `${u.camp === 'A' ? 'Allié' : 'Ennemi'} ${u.nom}, ${ko ? 'K.O.' : `${nb(u.pv)} PV sur ${nb(u.pvMax)}, énergie ${Math.round(u.energie)}, jauge de tour ${Math.round(Math.max(0, u.jauge))} %`}${mots.length ? `, ${mots.map((m) => m[0]).join(', ')}` : ''}`);
   }

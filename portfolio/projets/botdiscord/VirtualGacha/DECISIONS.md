@@ -212,6 +212,14 @@ Complète le PDF « Cahier des charges – Bot Discord Gacha ». En cas de confl
 - Belladone (Nature, debuffer + dps) : défense et soins reçus en baisse, bonus contre les cibles affaiblies.
 - L'arène affiche les étiquettes IMMORTEL et IMMUNE. Les combats sans ces cinq-là donnent exactement les mêmes résultats qu'avant.
 
+## Ysolde, Tisseuse de Songes (Lumière, debuffer + support)
+- Songe : charge (c.songe, 2 au plus) gardée jusqu'à son usage, annule un malus ou un étourdissement. Passe après l'immunité et Hestia (resiste).
+- Cauchemar : +15 % de dégâts reçus, ceux qui frappent la cible récupèrent 10 % des dégâts. Chances montées à 60 % (attaque) et
+  40 % par coup (capacité, soit environ 3 ennemis sur 4) à la demande de Killian.
+- Trame du destin (trame, battle.js) : 4 % de jauge par bonus ou malus, 8 % pour les siens, 3 fois par personnage et par action.
+  Comptent : effets (sauf la provocation), Songes et boucliers offerts. Ne comptent pas : soins, énergie, étourdissements, surplus d'Elwyn.
+- Réglage 0,78 : sans lui, 72 % de victoires. Les combats sans elle sont identiques à avant (4 000 vérifiés) : EQUILIBRAGE reste à 9.
+
 ## Ajouter un personnage, sans tout recalculer
 1. Coder : personnages.js (P et ETOILES), battle.js (capacité, passif), animation.js s'il est au corps à corps.
 2. Image : illustrations/<id>.png, puis npm run illustrations <id>.
