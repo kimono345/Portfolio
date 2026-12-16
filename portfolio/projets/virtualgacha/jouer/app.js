@@ -1,38 +1,26 @@
 // Jeu web VirtualGacha : écrans, invocation animée et sauvegarde. Les règles viennent du bot (moteur/jeu/, voir « npm run web »).
 import * as db from './moteur/db.js';
-import { demarrer, acheter, attenteCoffre, ouvrirCoffre, COFFRE } from './moteur/web.js';
+import { demarrer, acheter, attenteCoffre, ouvrirCoffre, COFFRE, NIVEAUX, gainPret, CALENDRIER, parcours, casePrete, aPrendre, debutsFinis, prendreObjectif, prendreCase } from './moteur/web.js';
 import { PERSONNAGES, personnage } from './moteur/jeu/personnages.js';
 import { RARETES, ELEMENTS, ROLES, ECO, ORDRE_RARETES, eveil, niveauMax, coutNiveau } from './moteur/jeu/regles.js';
-import { chanceSSR } from './moteur/jeu/invocation.js';
+import { chanceSSR, seuilsSSR, sansSSR } from './moteur/jeu/invocation.js';
 import { calculer, ameliorer } from './moteur/jeu/progression.js';
 import { daily, jourDe, prochainMinuit, ancienneteJours } from './moteur/jeu/compte.js';
 import { statsDe } from './moteur/jeu/battle.js';
-import { puissance } from './moteur/jeu/equipe.js';
+import { puissance, slotsDe } from './moteur/jeu/equipe.js';
 import { INFOS } from './moteur/jeu/infos.js';
+import { MOI, $, nb, cristaux, or, grande, petite, court, calme, toast, boite, ouvrirBoite, ANNULER } from './outils.js';
+import { preparer, poussiere, vitrail, rosace, eclater, VERRE } from './decor.js';
+import { son, sonActif, reglerSon } from './sons.js';
+import { ecranEquipe, ACTIONS_EQUIPE } from './equipe.js';
+import { monterArene, quitterArene } from './arene.js';
 
-const MOI = 'moi';
-const $ = (id) => document.getElementById(id);
-const nb = (n) => n.toLocaleString('fr-FR');
 const pct = (x) => `${(x * 100).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} %`;
-const ic = (nom) => `<svg class="ic" aria-hidden="true"><use href="#${nom}"/></svg>`;
-const cristaux = (n) => `<span class="nb">${nb(n)} ${ic('cristal')}<span class="vh">Cristaux</span></span>`;
-const or = (n) => `<span class="nb">${nb(n)} ${ic('or')}<span class="vh">Or</span></span>`;
-const grande = (id) => `../img/${id}.jpg?v=${INFOS[id].v}`;
-const petite = (id) => `../cartes/${id}.png?v=${INFOS[id].v}`;
 const simplifier = (t) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-const FOND = { feu: '#8c2a16', eau: '#12507a', nature: '#1f5b34', lumiere: '#855407', ombre: '#43266b' };
-const calme = matchMedia('(prefers-reduced-motion: reduce)');
 
 function duree(ms) {
   const s = Math.ceil(ms / 1000), h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
   return h ? `${h} h ${String(m).padStart(2, '0')}` : m ? `${m} min ${String(s % 60).padStart(2, '0')}` : `${s} s`;
-}
-let finToast;
-function toast(texte) {
-  $('toast').textContent = texte;
-  $('toast').classList.add('on');
-  clearTimeout(finToast);
-  finToast = setTimeout(() => $('toast').classList.remove('on'), 3200);
 }
 
 // ── Accueil ─────────────────────────────────────────────────────────────────────────────
@@ -44,29 +32,73 @@ function vedette() {
   return (fav && db.perso(MOI, fav)) || db.persos(MOI).sort((a, b) => puissance(b) - puissance(a))[0] || null;
 }
 
-const PORTAIL = '<div class="portail"><i></i><i></i><i></i></div>';
-const ligne = (titre, texte, bouton) => `<div class="lig"><div><h3>${titre}</h3><p>${texte}</p></div>${bouton}</div>`;
+/** Récompense à prendre sur l'accueil : cierge ou coffre. */
+const jour = (icone, titre, texte, attributs) => `<button class="jour" ${attributs}><svg class="${icone}" aria-hidden="true"><use href="#i-${icone}"/></svg><span><b>${titre}</b><small>${texte}</small><em></em></span></button>`;
+
+/** Bouton des récompenses de début, avec le nombre de cadeaux à prendre. Il disparaît quand tout est pris. */
+function boutonDebuts() {
+  if (debutsFinis()) return '';
+  const n = aPrendre();
+  return `<button class="debuts${n ? ' pret' : ''}" data-a="debuts" aria-label="Récompenses de début${n ? `, ${n} à prendre` : ''}"><svg aria-hidden="true"><use href="#i-cadeau"/></svg><b>Débuts</b>${n ? `<i>${n}</i>` : ''}</button>`;
+}
+const gains = (g) => [g.cristaux && cristaux(g.cristaux), g.or && or(g.or)].filter(Boolean).join(' ');
+function montrerDebuts() {
+  const j = db.joueur(), pret = casePrete(), l = parcours(), rang = (o) => (o.fait && !o.pris ? 0 : o.pris ? 2 : 1);
+  const cases = CALENDRIER.map((g, i) => {
+    const pris = i < j.calendrier, jour = i === j.calendrier && pret;
+    return `<li class="${pris ? 'pris' : jour ? 'jour-j' : ''}">${jour ? `<button data-a="case" aria-label="Prendre le cadeau du jour ${i + 1}">` : '<div>'}<b>Jour ${i + 1}</b><span>${pris ? 'Reçu' : gains(g)}</span>${jour ? '<em>Prendre</em></button>' : '</div>'}</li>`;
+  }).join('');
+  const objectifs = l.sort((a, b) => rang(a) - rang(b)).map((o) => `<li class="${o.pris ? 'pris' : ''}"><div><b>${o.nom}</b><span class="av"><i style="width:${(o.n / o.cible) * 100}%"></i></span><span>${o.pris ? 'Terminé' : `${o.n} sur ${o.cible} · ${gains(o)}`}</span></div>${o.pris ? '' : o.fait ? `<button class="bt fort" data-a="objectif" data-n="${o.id}">Prendre</button>` : `<a class="bt" href="#${o.ou}">Y aller</a>`}</li>`).join('');
+  ouvrirBoite('Tes débuts', `${j.calendrier < CALENDRIER.length ? `<h3>Sept jours de cadeaux</h3><p>Un cadeau par jour où tu joues. Un jour manqué ne te fait rien perdre.</p><ol class="cal">${cases}</ol>` : ''}<h3>Parcours du débutant</h3><ul class="obj">${objectifs}</ul>`, '<button class="bt" data-a="annuler">Fermer</button>');
+}
+function recevoir(g) {
+  if (!g) return toast('Cette récompense est déjà prise.');
+  son('gain');
+  toast(`+${[g.cristaux && `${nb(g.cristaux)} Cristaux`, g.or && `${nb(g.or)} Or`].filter(Boolean).join(' et +')}.`);
+  const haut = boite.scrollTop;
+  montrerDebuts();
+  boite.scrollTop = haut;
+  (boite.querySelector('[data-a=case],[data-a=objectif]') ?? boite.querySelector('[data-a=annuler]')).focus({ preventScroll: true });
+}
+
+let montre = null, dernier = null; // héros choisi dans les vignettes, et dernier héros affiché
+/** Héros en grand sur l'accueil : celui qu'on vient de toucher, sinon le favori. */
+const heros = () => (montre && db.persoParId(montre)) || vedette();
 
 function accueil() {
-  const j = db.joueur(), v = vedette(), p = v && personnage(v.character_id), n = db.persos(MOI).length;
-  const reste = ECO.pity - j.pity_counter;
-  return `<div class="in"><div class="acc">
-${p ? `<a class="vedette k${p.rarete}" href="#${p.id}"><img src="${grande(p.id)}" alt="" width="720" height="720"><b>${p.nom}</b><span class="mut">Niveau ${v.level}, éveil +${eveil(v.stars)}</span></a>` : `<div class="vide">${PORTAIL}</div>`}
-<div>
-${ligne('Invocation', j.offerte ? 'Ta première invocation x10 est offerte, avec au moins un SR.' : `SSR garanti dans ${reste} invocation${reste > 1 ? 's' : ''} au plus.`, `<a class="bt fort" href="#invocation">${j.offerte ? 'Ouvrir le portail' : 'Invoquer'}</a>`)}
-${ligne('Récompense du jour', dailyPret() ? `${nb(ECO.daily * (ancienneteJours(j) < ECO.joursBonus ? 2 : 1))} Cristaux au moins et ${nb(ECO.dailyOr)} Or. Reviens chaque jour pour gagner plus.` : `Reçue. Série : ${j.daily_streak} jour${j.daily_streak > 1 ? 's' : ''}.`, '<button class="bt" data-a="daily" id="bd"></button>')}
-${ligne('Coffre', `${COFFRE.cristaux} Cristaux et ${COFFRE.or} Or, toutes les 4 heures.`, '<button class="bt" data-a="coffre" id="bc"></button>')}
-${ligne('Collection', `${n} personnage${n > 1 ? 's' : ''} sur ${PERSONNAGES.length}.`, '<a class="bt" href="#collection">Voir</a>')}
-</div></div>
-<section class="sauv"><h2>Ta sauvegarde</h2><p>Ta partie s’enregistre toute seule dans ce navigateur. Elle est séparée du bot Discord. Pour changer d’appareil, ou pour ne pas la perdre si tu vides ton navigateur, copie ton code de sauvegarde.</p>
-<div class="bts"><button class="bt" data-a="code">Copier mon code</button><button class="bt" data-a="coller">J’ai un code</button><button class="bt" data-a="effacer">Recommencer à zéro</button><a class="bt" href="../">Guide des personnages</a></div></section></div>`;
+  const j = db.joueur(), v = heros(), p = v && personnage(v.character_id), gains = Object.keys(NIVEAUX).filter(gainPret).length;
+  const lames = '<i class="la"></i><i class="la"></i><i class="la"></i>';
+  const offre = j.offerte ? '<a class="bt fort grand" href="#invocation">Rallumer les premiers vitraux<small>Invocation x10 offerte</small></a>' : '';
+  const jours = `<div class="jours">${jour('cierge', 'Cierge du jour', `${nb(ECO.daily * (ancienneteJours(j) < ECO.joursBonus ? 2 : 1))} Cristaux ou plus, ${nb(ECO.dailyOr)} Or`, 'data-a="daily" id="bd"')}${jour('coffre', 'Coffre', `${COFFRE.cristaux} Cristaux, ${COFFRE.or} Or`, 'data-a="coffre" id="bc"')}</div>`;
+  if (!p) {
+    dernier = null;
+    return `<div class="acc vide"><div class="decor" aria-hidden="true"><div class="scn">${rosace(0)}</div>${lames}</div><div class="qui"><h2>Le Sanctuaire dort</h2><p class="epi">Aucun héros n’est encore réveillé.</p>${offre || '<a class="bt fort grand" href="#invocation">Aller à la rosace</a>'}</div>${jours}${boutonDebuts()}</div>`;
+  }
+  // L'illustration remplit l'écran. Son entrée n'est jouée que si le héros change.
+  const nom = court(p.nom), suite = p.nom.slice(nom.length).replace(/^,?\s*/, ''), entre = dernier !== v.id;
+  dernier = v.id;
+  const combat = db.partie();
+  const vignettes = slotsDe(MOI).map((id) => id && db.persoParId(id)).map((r) => {
+    if (!r) return '<li><a class="vig" href="#equipe" aria-label="Place vide, compléter l’équipe"><span class="plus">+</span></a></li>';
+    const q = personnage(r.character_id);
+    return `<li><button class="vig k${q.rarete}" data-a="montrer" data-n="${r.id}" aria-pressed="${r.id === v.id}" aria-label="Voir ${q.nom}"><span><img src="${grande(q.id)}" alt=""></span></button></li>`;
+  }).join('');
+  return `<div class="acc${entre ? ' entre' : ''}" style="--a:${VERRE[p.element][0]};--b:${VERRE[p.element][1]};--c:${VERRE[p.element][2]}"><div class="decor" aria-hidden="true"><img class="flou" src="${grande(p.id)}" alt=""><div class="scn"><img src="${grande(p.id)}" alt=""></div>${lames}</div>
+<div class="qui k${p.rarete}"><ul class="bad"><li class="${p.rarete}">${p.rarete}</li><li><img class="ic" src="../icones/el_${p.element}.png" alt="">${ELEMENTS[p.element].nom}</li><li><img class="ic" src="../icones/ro_${p.role}.png" alt="">${ROLES[p.role].nom}</li></ul>
+<h2>${nom}</h2>${suite ? `<p class="epi">${suite[0].toUpperCase()}${suite.slice(1)}</p>` : ''}<p class="etat"><span>Niveau <b>${v.level}</b></span><span>Éveil <b>+${eveil(v.stars)}</b></span><a href="#${p.id}">Voir sa fiche</a></p>
+<div class="agir">${offre}${combat ? `<a class="bt${offre ? '' : ' fort'} grand go" href="#combat">Reprendre le combat<small>Entraînement ${NIVEAUX[combat.niveau].nom}</small></a>` : `<a class="bt${offre ? '' : ' fort'} grand go" href="#equipe">Combattre<small>${gains ? `${gains} récompense${gains > 1 ? 's' : ''} à gagner` : 'Récompenses du jour reçues'}</small></a>`}</div>
+<ul class="vigs" aria-label="Ton équipe">${vignettes}</ul></div>${jours}${boutonDebuts()}</div>`;
 }
+
+const MENU = `<h3>Son</h3><p><button class="bt" data-a="son" id="ts"></button></p><h3>Ta sauvegarde</h3><p>Ta partie s’enregistre toute seule dans ce navigateur. Elle est séparée du bot Discord. Pour changer d’appareil, ou pour ne pas la perdre si tu vides ton navigateur, copie ton code.</p>
+<div class="bts gauche"><button class="bt" data-a="code">Copier mon code</button><button class="bt" data-a="coller">J’ai un code</button><button class="bt" data-a="effacer">Recommencer à zéro</button></div>
+<h3>Guide</h3><p>Tous les personnages en détail, la tier list et les meilleures équipes.</p><div class="bts gauche"><a class="bt" href="../">Ouvrir le guide</a></div>`;
 
 /** Textes qui changent chaque seconde : les deux récompenses de l'accueil. */
 function minuteries() {
   const d = $('bd'), c = $('bc');
   if (!d) return;
-  const poser = (b, pret, texte, attente) => { b.disabled = !pret; b.classList.toggle('fort', pret); b.textContent = pret ? texte : `Dans ${duree(attente)}`; };
+  const poser = (b, pret, texte, attente) => { b.disabled = !pret; b.querySelector('em').textContent = pret ? texte : `Dans ${duree(attente)}`; };
   poser(d, dailyPret(), 'Récupérer', prochainMinuit() - Date.now());
   poser(c, attenteCoffre() === 0, 'Ouvrir', attenteCoffre());
 }
@@ -83,18 +115,21 @@ function boutonsInvoquer(encore = '') {
 }
 
 function invocation() {
-  const j = db.joueur(), reste = ECO.pity - j.pity_counter;
-  const part = (r) => pct(RARETES[r].taux);
-  return `<section class="autel"><div class="in"><h2>Portail d’invocation</h2>${PORTAIL}
-<div class="pity"><label style="color:inherit;font-size:16px" for="pg">${reste > 1 ? `SSR garanti dans ${reste} invocations au plus` : 'SSR garanti à la prochaine invocation'}</label><progress id="pg" max="${ECO.pity}" value="${j.pity_counter}"></progress></div>
+  const j = db.joueur(), premier = sansSSR(MOI), { dure } = seuilsSSR(premier), reste = dure - j.pity_counter, quoi = premier ? 'Premier SSR' : 'SSR', verres = Math.min(80, Math.round((j.pity_counter / dure) * 80));
+  return `<section class="rite"><h2 class="vh">Invocation</h2><div class="portail">${rosace(verres)}</div>
+<div class="bas"><p class="garde"><b>${reste > 1 ? `${quoi} garanti dans ${reste} invocations au plus` : `${quoi} garanti à la prochaine invocation`}</b><span>${premier ? 'Pour ton premier SSR, chaque invocation allume deux verres' : 'Chaque invocation sans SSR allume un verre du tour'} : ${verres} sur 80.</span></p>
 <div class="bts">${boutonsInvoquer('Invoquer ')}</div>
-${j.crystals < ECO.prixInvocation && !j.offerte ? '<p class="aide">Plus assez de Cristaux ? <a href="#accueil">Le coffre et la récompense du jour</a> en donnent.</p>' : ''}</div></section>
-<div class="in"><div class="regles"><section><h2>Chances</h2><table><tr><th>Rareté<th>Par invocation</tr><tr><td>SSR<td>${part('SSR')}</tr><tr><td>SR<td>${part('SR')}</tr><tr><td>R<td>${part('R')}</tr></table></section>
-<section><h2>Règles</h2><ul>
-<li>Ta chance d’avoir un SSR à la prochaine invocation : <b>${pct(chanceSSR(j.pity_counter))}</b>. Elle monte à partir de la ${ECO.pityDouce}e invocation sans SSR, jusqu’à 100 % à la ${ECO.pity}e.</li>
-<li>Une invocation x10 donne toujours au moins un SR ou un SSR.</li>
+${j.crystals < ECO.prixInvocation && !j.offerte ? '<p>Plus assez de Cristaux ? <a href="#accueil">Le cierge du jour et le coffre</a> en donnent.</p>' : ''}<button class="lien" data-a="regles">Chances et règles</button></div></section>`;
+}
+
+function regles() {
+  const premier = sansSSR(MOI), { douce, dure } = seuilsSSR(premier);
+  const part = (r) => pct(RARETES[r].taux);
+  return `<table class="bilan"><tr><th>Rareté<th>Par invocation</tr><tr><td>SSR<td>${part('SSR')}</tr><tr><td>SR<td>${part('SR')}</tr><tr><td>R<td>${part('R')}</tr></table>
+<ul class="regles"><li>Ta chance d’avoir un SSR à la prochaine invocation : <b>${pct(chanceSSR(db.joueur().pity_counter, premier))}</b>. Elle monte à partir de la ${douce}e invocation sans SSR, jusqu’à 100 % à la ${dure}e.${premier ? ` Après ton premier SSR, ce sera à partir de la ${ECO.pityDouce}e et jusqu’à la ${ECO.pity}e.` : ''}</li>
+<li>Tu as toujours au moins un SR ou un SSR toutes les ${ECO.pitySR} invocations. La chance de SR du tableau est un minimum.</li>
 <li>Dans chaque rareté, 1 personnage sur 4 est de Lumière ou d’Ombre.</li>
-<li>Un personnage que tu as déjà gagne +1 éveil. À l’éveil +5, il rapporte des Cristaux : ${ORDRE_RARETES.map((r) => `${RARETES[r].doublon} pour un ${r}`).join(', ')}.</li></ul></section></div></div>`;
+<li>Un personnage que tu as déjà gagne +1 éveil. À l’éveil +5, il rapporte des Cristaux : ${ORDRE_RARETES.map((r) => `${RARETES[r].doublon} pour un ${r}`).join(', ')}.</li></ul>`;
 }
 
 // Scène animée. Le tirage est déjà payé et enregistré quand elle commence : la fermer ne fait rien perdre.
@@ -114,40 +149,42 @@ const gain = (r) => (r.nouveau ? '<span class="neuf">Nouveau !</span>' : r.crist
 async function jouerScene(res) {
   const moi = ++jeton, fini = () => moi !== jeton;
   const meilleure = ORDRE_RARETES.find((r) => res.some((x) => x.perso.rarete === r));
-  const lueur = { SSR: '#f5a623', SR: '#b57be0', R: '#4fa3e0' }[meilleure];
+  const lueur = { SSR: '#ff9f2e', SR: '#c27bff', R: '#59b7ff' }[meilleure];
   saut = calme.matches; avancer = null;
-  scene.innerHTML = `<div class="haut-sc"><button class="bt" data-a="passer">Tout passer</button></div><div class="sc">${PORTAIL}</div><div class="bas-sc"></div>`;
+  scene.innerHTML = `<div class="haut-sc"><button class="bt" data-a="passer">Tout passer</button></div><div class="sc"><div class="portail">${rosace(80)}</div></div><div class="bas-sc"></div>`;
+  scene.style.setProperty('--c', lueur);
   if (!scene.open) scene.showModal();
   const images = Promise.all(res.map((r) => { const i = new Image(); i.src = grande(r.perso.id); return i.decode().catch(() => {}); }));
 
-  // 1. Le portail prend la couleur de la meilleure carte
-  await attendre(350);
+  // 1. La rosace s'emballe et prend la couleur du meilleur vitrail
+  if (!saut) son('portail');
+  await attendre(250);
   if (fini()) return;
-  const portail = scene.querySelector('.portail');
-  portail.style.setProperty('--c', lueur);
-  portail.classList.add('vif');
-  await attendre(1450);
+  scene.querySelector('.portail').classList.add('vif');
+  await attendre(1750);
   if (!saut) await Promise.race([images, attendre(4000)]); // connexion lente : on n'attend pas plus
   if (fini()) return;
 
-  // 2. Les cartes, une par une
-  const cartes = `<ul class="cartes${res.length === 1 ? ' seul' : ''}">${res.map((r) => `<li class="k${r.perso.rarete}"><div class="ca"><i></i><img src="${grande(r.perso.id)}" alt=""></div><b>${r.perso.nom.split(',')[0]}</b><span>${r.perso.rarete}<span class="pt"> · </span></span>${gain(r)}</li>`).join('')}</ul>`;
+  // 2. Les vitraux s'allument un par un
   const zone = scene.querySelector('.sc');
-  zone.innerHTML = cartes;
+  zone.innerHTML = `<ul class="cartes${res.length === 1 ? ' seul' : ''}">${res.map((r) => `<li class="k${r.perso.rarete}"><div class="ca">${vitrail(r.perso, `src="${grande(r.perso.id)}"`)}</div><b>${r.perso.nom.split(',')[0]}</b>${gain(r)}</li>`).join('')}</ul>`;
   const lis = [...zone.querySelectorAll('li')], liste = zone.firstElementChild;
-  await attendre(450);
+  await attendre(500);
   for (let i = 0; i < res.length && !saut; i++) {
     if (fini()) return;
     const { perso, ...r } = res[i];
     if (perso.rarete === 'SSR') {
       liste.hidden = true;
-      zone.insertAdjacentHTML('beforeend', `<div class="gloire"><img src="${grande(perso.id)}" alt=""><h2>${perso.nom}</h2><p>SSR · ${ELEMENTS[perso.element].nom} · ${ROLES[perso.role].nom}</p><p>${gain(r)}</p><button class="bt" data-a="suite">Continuer</button></div>`);
+      zone.insertAdjacentHTML('beforeend', `<div class="gloire" style="--c:${VERRE[perso.element][1]}"><div class="rayons"></div>${vitrail(perso, `src="${grande(perso.id)}"`, { format: 'b' })}<h2>${perso.nom}</h2><p>SSR · ${ELEMENTS[perso.element].nom} · ${ROLES[perso.role].nom}</p><p>${gain(r)}</p><button class="bt" data-a="suite">Continuer</button></div>`);
+      const vit = zone.querySelector('.gloire .vit');
+      son('SSR');
+      if (!calme.matches) eclater(vit, { sens: 1, duree: 950, col: 5, lig: 6 });
       zone.querySelector('.gloire .bt').focus();
       await attendre(Infinity);
       if (fini()) return;
       zone.querySelector('.gloire').remove();
       liste.hidden = false;
-    }
+    } else son(perso.rarete);
     lis[i].classList.add('vu');
     lis[i].scrollIntoView({ block: 'nearest' });
     await attendre(perso.rarete === 'R' ? 330 : 750);
@@ -168,17 +205,17 @@ scene.addEventListener('click', (e) => { if (!e.target.closest('[data-a]')) avan
 // ── Collection ──────────────────────────────────────────────────────────────────────────
 const filtres = { q: '', possede: '', rarete: '', element: '', role: '', tri: '' };
 const options = (nom, liste) => liste.map(([v, t]) => `<option value="${v}"${filtres[nom] === v ? ' selected' : ''}>${t}</option>`).join('');
-const choix = (nom, titre, liste) => `<label>${titre}<select name="${nom}">${options(nom, liste)}</select></label>`;
+const choix = (nom, titre, liste) => `<label><span class="vh">${titre}</span><select name="${nom}">${options(nom, liste)}</select></label>`;
 const noms = (objet) => Object.entries(objet).map(([k, v]) => [k, v.nom]);
 
 function collection() {
-  return `<div class="in"><h2>Collection</h2><p class="mut" id="compte"></p><form>
-<label>Rechercher<input type="search" name="q" placeholder="Nom du personnage"></label>
+  return `<div class="in"><div class="tit"><h2>Collection</h2><div id="compte"></div></div><form>
+<label><span class="vh">Rechercher</span><input type="search" name="q" placeholder="Nom du personnage"></label>
 ${choix('possede', 'Afficher', [['', 'Tous'], ['oui', 'Obtenus'], ['non', 'Manquants']])}
-${choix('rarete', 'Rareté', [['', 'Toutes'], ...ORDRE_RARETES.map((r) => [r, r])])}
-${choix('element', 'Élément', [['', 'Tous'], ...noms(ELEMENTS)])}
-${choix('role', 'Classe', [['', 'Toutes'], ...noms(ROLES)])}
-${choix('tri', 'Trier par', [['', 'Rareté'], ['puissance', 'Puissance'], ['niveau', 'Niveau'], ['recent', 'Plus récents'], ['nom', 'Nom']])}
+${choix('rarete', 'Rareté', [['', 'Rareté'], ...ORDRE_RARETES.map((r) => [r, r])])}
+${choix('element', 'Élément', [['', 'Élément'], ...noms(ELEMENTS)])}
+${choix('role', 'Classe', [['', 'Classe'], ...noms(ROLES)])}
+${choix('tri', 'Trier par', [['', 'Tri : rareté'], ['puissance', 'Tri : puissance'], ['niveau', 'Tri : niveau'], ['recent', 'Tri : plus récents'], ['nom', 'Tri : nom']])}
 </form><ul class="gr" id="gr"></ul><p id="rien" hidden>Aucun personnage ne correspond. Enlève un filtre.</p></div>`;
 }
 
@@ -196,10 +233,10 @@ function grille() {
   });
   $('gr').innerHTML = liste.map((p) => {
     const r = aMoi.get(p.id);
-    return `<li><a class="k${p.rarete}${r ? '' : ' non'}" href="#${p.id}"><img src="${petite(p.id)}" alt="" width="120" height="120" loading="lazy"><b>${p.nom}</b><span>${p.rarete} · ${r ? `niv. ${r.level}${r.stars > 1 ? ` · +${eveil(r.stars)}` : ''}` : 'à obtenir'}</span></a></li>`;
+    return `<li><a class="k${p.rarete}${r ? '' : ' non'}" href="#${p.id}">${vitrail(p, `src="${petite(p.id)}" srcset="${petite(p.id)} 120w, ${grande(p.id)} 720w" sizes="200px" loading="lazy"`, { eteint: !r })}<b>${p.nom.split(',')[0]}</b><span>${r ? `niv. ${r.level}${r.stars > 1 ? ` · +${eveil(r.stars)}` : ''}` : 'à obtenir'}</span></a></li>`;
   }).join('');
   $('rien').hidden = liste.length > 0;
-  $('compte').textContent = `${aMoi.size} personnages sur ${PERSONNAGES.length} : ${ORDRE_RARETES.map((r) => { const t = PERSONNAGES.filter((p) => p.rarete === r); return `${t.filter((p) => aMoi.has(p.id)).length}/${t.length} ${r}`; }).join(', ')}.`;
+  $('compte').innerHTML = `<p><b>${aMoi.size} vitraux allumés sur ${PERSONNAGES.length}</b> : ${ORDRE_RARETES.map((r) => { const t = PERSONNAGES.filter((p) => p.rarete === r); return `${t.filter((p) => aMoi.has(p.id)).length}/${t.length} ${r}`; }).join(', ')}</p><progress max="${PERSONNAGES.length}" value="${aMoi.size}" aria-label="Vitraux allumés"></progress>`;
 }
 
 // ── Fiche ───────────────────────────────────────────────────────────────────────────────
@@ -211,7 +248,7 @@ function fiche(p) {
   const bonus = (requis, texte) => `<p class="bonus${stars >= requis ? ' on' : ''}">Éveil +${eveil(requis)}${stars >= requis ? ' (actif)' : ''} : ${texte}</p>`;
 
   let actions;
-  if (!r) actions = '<p class="niv">Tu n’as pas encore ce personnage. Ses statistiques sont celles du niveau 1.</p><a class="bt fort" href="#invocation">Aller au portail</a>';
+  if (!r) actions = '<p class="niv">Son vitrail est éteint : tu n’as pas encore ce personnage. Ses statistiques sont celles du niveau 1.</p><a class="bt fort" href="#invocation">Aller à la rosace</a>';
   else {
     const monter = [[1, '+1 niveau'], [5, '+5 niveaux'], ['max', 'Niveau max']].map(([k, nom]) => {
       const c = calculer(r, j.gold, k), ok = c.niveau > level;
@@ -219,70 +256,83 @@ function fiche(p) {
     }).join('');
     const aide = auMax
       ? (stars >= ECO.etoilesMax ? 'Niveau maximum atteint.' : `Niveau maximum pour l’éveil +${eveil(stars)}. Un doublon débloque les niveaux jusqu’à ${niveauMax(stars + 1)}.`)
-      : j.gold < coutNiveau(p.rarete, level) ? `Il te manque ${nb(coutNiveau(p.rarete, level) - j.gold)} Or pour le prochain niveau. Le coffre et la récompense du jour en donnent.` : '';
+      : j.gold < coutNiveau(p.rarete, level) ? `Il te manque ${nb(coutNiveau(p.rarete, level) - j.gold)} Or pour le prochain niveau. Le coffre, le cierge du jour et l’entraînement en donnent.` : '';
     const fav = j.favori === p.id;
     actions = `<div class="ev"><span>Éveil +${eveil(stars)}</span>${Array.from({ length: ECO.etoilesMax - 1 }, (_, i) => `<i${i < eveil(stars) ? ' class="on"' : ''}></i>`).join('')}</div>
 <p class="niv">Niveau <b>${level}</b> sur ${plafond} · Puissance ${nb(puissance(r))}</p>
 <div class="bts">${auMax ? '' : monter}<button class="bt" data-a="favori" aria-pressed="${fav}">${fav ? 'Favori sur l’accueil' : 'Mettre en favori'}</button></div>${aide ? `<p class="aide">${aide}</p>` : ''}`;
   }
-  return `<section class="hero k${p.rarete}" style="--el:${FOND[p.element]}"><div class="in"><a class="ret" href="#collection">Retour à la collection</a>
-<div class="duo${r ? '' : ' non'}"><img src="${grande(p.id)}" alt="" width="720" height="720"><div><h2>${p.nom}</h2>
-<ul class="bad"><li class="${p.rarete}">${p.rarete}</li><li><img class="ic" src="../icones/el_${p.element}.png" alt="">${ELEMENTS[p.element].nom}</li><li><img class="ic" src="../icones/ro_${p.role}.png" alt="">${ROLES[p.role].nom}</li></ul>${actions}</div></div></div></section>
-<div class="in"><section class="bl"><h2>Statistiques</h2><dl class="st">${stat('PV', s.pv, n.pv)}${stat('ATK', s.atk, n.atk)}${stat('DEF', s.def, n.def)}${stat('Vitesse', s.vit)}${stat('Taux critique', s.crit, 0, ' %')}${stat('Dégâts critiques', s.critDmg, 0, ' %')}</dl></section>
-<section class="bl"><h2>Attaque, capacité et passif</h2><p class="pan plein"><b>Attaque de base</b> : ${p.basique}.</p><div class="deux">
-<div class="pan"><h3>${p.active.nom}</h3><p class="mut">Capacité</p><p>${p.active.texte}.</p>${bonus(5, p.active.texte5)}</div>
-<div class="pan"><h3>${p.passive.nom}</h3><p class="mut">Passif</p><p>${p.passive.texte}.</p>${bonus(3, p.passive.texte3)}</div></div></section>
-<section class="bl"><h2>Comment le jouer</h2><p class="pan">${INFOS[p.id].conseil}</p><p style="margin-top:14px"><a href="../#${p.id}">Voir ses meilleures équipes dans le guide</a></p></section></div>`;
+  return `<div class="in"><a class="ret" href="#collection">Retour à la collection</a><section class="hero k${p.rarete}${r ? '' : ' non'}">
+<div class="fen"><div class="rayons"></div>${vitrail(p, `src="${grande(p.id)}"`, { eteint: !r })}</div><div class="inf"><h2>${p.nom}</h2>
+<ul class="bad"><li class="${p.rarete}">${p.rarete}</li><li><img class="ic" src="../icones/el_${p.element}.png" alt="">${ELEMENTS[p.element].nom}</li><li><img class="ic" src="../icones/ro_${p.role}.png" alt="">${ROLES[p.role].nom}</li></ul>${actions}
+<dl class="st">${stat('PV', s.pv, n.pv)}${stat('ATK', s.atk, n.atk)}${stat('DEF', s.def, n.def)}${stat('Vitesse', s.vit, n.vit)}${stat('Taux critique', s.crit, 0, ' %')}${stat('Dégâts critiques', s.critDmg, 0, ' %')}</dl></div></section>
+<section class="pans"><div class="pan"><h3>${p.active.nom}</h3><p class="mut">Capacité</p><p>${p.active.texte}.</p>${bonus(5, p.active.texte5)}</div>
+<div class="pan"><h3>${p.passive.nom}</h3><p class="mut">Passif</p><p>${p.passive.texte}.</p>${bonus(3, p.passive.texte3)}</div>
+<div class="pan"><h3>Attaque de base</h3><p>${p.basique}.</p></div>
+<div class="pan"><h3>Comment le jouer</h3><p>${INFOS[p.id].conseil}</p><p><a href="../#${p.id}">Ses meilleures équipes dans le guide</a></p></div></section></div>`;
 }
 
 // ── Affichage ───────────────────────────────────────────────────────────────────────────
+function bourse() { const j = db.joueur(); $('bourse').innerHTML = `<span>${cristaux(j.crystals)}</span><span>${or(j.gold)}</span>`; }
 let ecran = null, defilement = 0, jourAffiche = jourDe();
 function afficher() {
   const h = location.hash.slice(1), p = personnage(h);
-  const nouveau = p ? p.id : ['invocation', 'collection'].includes(h) ? h : 'accueil';
+  let nouveau = p ? p.id : ['invocation', 'collection', 'equipe', 'combat'].includes(h) ? h : 'accueil';
+  if (nouveau === 'combat' && ecran !== 'combat' && !db.partie()) { nouveau = 'equipe'; history.replaceState(null, '', '#equipe'); }
   const change = nouveau !== ecran;
-  if (change && ecran === 'collection') defilement = scrollY;
+  if (change && ecran === 'collection') defilement = $('mn').scrollTop;
   // Garde le bouton sélectionné au clavier quand on réaffiche le même écran
   const actif = !change && document.activeElement?.closest('#mn [data-a]'), repere = actif && `[data-a="${actif.dataset.a}"]${actif.dataset.n ? `[data-n="${actif.dataset.n}"]` : ''}`;
-  const j = db.joueur();
-  $('bourse').innerHTML = `<span>${cristaux(j.crystals)}</span><span>${or(j.gold)}</span>`;
-  if (change || nouveau !== 'collection') $('mn').innerHTML = p ? fiche(p) : { accueil, invocation, collection }[nouveau]();
+  bourse();
+  // La lumière de la nef prend la couleur du personnage à l'écran
+  const eclaire = p ?? (nouveau === 'accueil' && heros() && personnage(heros().character_id));
+  document.body.style.setProperty('--lum', eclaire ? VERRE[eclaire.element][1] : '#ffd98a');
+  document.body.dataset.ecran = p ? 'fiche' : nouveau;
+  if (change && ecran === 'combat') quitterArene();
+  if (nouveau === 'combat') {
+    // L'arène se met à jour toute seule ensuite
+    if (change && !monterArene($('mn'), bourse)) { toast('Ce combat datait d’une ancienne version du jeu.'); location.hash = 'equipe'; return; }
+  } else if (change || nouveau !== 'collection') $('mn').innerHTML = p ? fiche(p) : { accueil, invocation, collection, equipe: ecranEquipe }[nouveau]();
   if (nouveau === 'collection') { if (change) $('mn').querySelector('[name=q]').value = filtres.q; grille(); }
   minuteries();
-  const onglet = p ? 'collection' : nouveau;
-  for (const a of document.querySelectorAll('nav a')) if (a.hash === `#${onglet}`) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+  const onglet = p ? 'collection' : nouveau === 'combat' ? 'equipe' : nouveau;
+  for (const a of document.querySelectorAll('#dock a')) if (a.hash === `#${onglet}`) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   $('alerte').hidden = db.stockage === 'ok';
   $('alerte').textContent = db.stockage === 'bloque'
-    ? 'Ton navigateur refuse d’enregistrer la partie : elle sera perdue en fermant la page. Copie ton code de sauvegarde sur l’accueil.'
-    : 'Ta sauvegarde était illisible : une nouvelle partie a commencé. Si tu as un code de sauvegarde, colle-le sur l’accueil.';
-  document.title = `${p ? p.nom : { accueil: 'Jouer', invocation: 'Invocation', collection: 'Collection' }[nouveau]} : VirtualGacha`;
+    ? 'Ton navigateur refuse d’enregistrer la partie : elle sera perdue en fermant la page. Copie ton code de sauvegarde dans le menu.'
+    : 'Ta sauvegarde était illisible : une nouvelle partie a commencé. Si tu as un code de sauvegarde, colle-le dans le menu.';
+  document.title = `${p ? p.nom : { accueil: 'Jouer', invocation: 'Invocation', collection: 'Collection', equipe: 'Équipe', combat: 'Combat' }[nouveau]} : VirtualGacha`;
   if (change) {
     if (ecran !== null) $('mn').focus({ preventScroll: true });
-    scrollTo(0, nouveau === 'collection' && ecran && personnage(ecran) ? defilement : 0);
+    $('mn').scrollTop = (nouveau === 'collection' && ecran && personnage(ecran) ? defilement : 0);
+    if (ecran !== null) son('clic');
   } else if (repere) ($('mn').querySelector(`${repere}:not(:disabled)`) ?? $('mn')).focus({ preventScroll: true });
   ecran = nouveau;
   jourAffiche = jourDe();
 }
 
 // ── Boîtes de dialogue ──────────────────────────────────────────────────────────────────
-const boite = $('boite');
-function ouvrirBoite(titre, contenu, boutons) {
-  boite.innerHTML = `<h2 id="tb">${titre}</h2>${contenu}<div class="bts">${boutons}</div>`;
-  boite.setAttribute('aria-labelledby', 'tb');
-  if (!boite.open) boite.showModal();
-}
 const resume = (s) => `${s.persos.length} personnage${s.persos.length > 1 ? 's' : ''}, ${nb(s.joueur.crystals)} Cristaux et ${nb(s.joueur.gold)} Or`;
 const enCours = () => resume({ persos: db.persos(MOI), joueur: db.joueur() });
-const ANNULER = '<button class="bt" data-a="annuler">Annuler</button>';
 let aCharger = null;
 
 // ── Actions ─────────────────────────────────────────────────────────────────────────────
 const ACTIONS = {
+  entrer() { $('titre').remove(); $('jeu').inert = false; son('entrer'); $('mn').focus({ preventScroll: true }); },
+  son() { reglerSon(!sonActif()); montrerSon(); son('SR'); },
+  menu() { ouvrirBoite('Menu', MENU, '<button class="bt" data-a="annuler">Fermer</button>'); montrerSon(); },
+  regles() { ouvrirBoite('Chances et règles', regles(), '<button class="bt" data-a="annuler">Fermer</button>'); },
+  ...ACTIONS_EQUIPE,
   daily() {
     const r = daily(MOI);
+    if (!r.erreur) son('gain');
     toast(r.erreur ? 'Tu as déjà reçu la récompense du jour.' : `+${nb(r.cristaux)} Cristaux et +${nb(r.or)} Or. Série : ${r.serie} jour${r.serie > 1 ? 's' : ''}.`);
   },
-  coffre() { if (ouvrirCoffre()) toast(`+${COFFRE.cristaux} Cristaux et +${COFFRE.or} Or.`); },
+  debuts: montrerDebuts,
+  objectif(b) { recevoir(prendreObjectif(b.dataset.n)); },
+  case() { recevoir(prendreCase()); },
+  montrer(b) { montre = Number(b.dataset.n); son('SR'); },
+  coffre() { if (ouvrirCoffre()) { son('gain'); toast(`+${COFFRE.cristaux} Cristaux et +${COFFRE.or} Or.`); } },
   invoquer(b) {
     const res = acheter(Number(b.dataset.n));
     if (!res) return toast('Tu n’as pas assez de Cristaux.');
@@ -291,11 +341,13 @@ const ACTIONS = {
   passer, suite: () => avancer?.(), fermer: () => scene.close(),
   monter(b) {
     const r = ameliorer(MOI, db.perso(MOI, ecran)?.id, b.dataset.n === 'max' ? 'max' : Number(b.dataset.n));
+    if (r.ok) { son('niveau'); queueMicrotask(() => document.querySelector('.hero .vit')?.classList.add('monte')); }
     toast(r.ok ? `${personnage(ecran).nom} passe au niveau ${r.apres}.` : 'Impossible de monter ce personnage pour l’instant.');
   },
   favori() {
     const fav = db.joueur().favori === ecran ? null : ecran;
     db.transaction(() => db.majJoueur(MOI, { favori: fav }));
+    montre = null;
     toast(fav ? `${personnage(fav).nom} est maintenant sur ton accueil.` : 'Favori retiré.');
   },
   async code() {
@@ -329,13 +381,27 @@ document.addEventListener('click', (e) => {
   demarrer(); // relit la sauvegarde, au cas où un autre onglet l'a changée
   ACTIONS[b.dataset.a](b);
   if (!scene.open && !boite.open) afficher();
-  else $('bourse').innerHTML = `<span>${cristaux(db.joueur().crystals)}</span><span>${or(db.joueur().gold)}</span>`;
+  else bourse();
 });
+// Fermeture d'une boîte au clavier : l'accueil montre ce qui reste à prendre
+boite.addEventListener('close', () => { if (ecran === 'accueil' && !scene.open) afficher(); });
 document.addEventListener('submit', (e) => e.preventDefault());
 document.addEventListener('input', (e) => { if (e.target.form && e.target.name in filtres) { filtres[e.target.name] = e.target.value; grille(); } });
-addEventListener('hashchange', () => { if (scene.open) scene.close(); if (boite.open) boite.close(); afficher(); });
+addEventListener('hashchange', () => { if ($('titre')) ACTIONS.entrer(); if (scene.open) scene.close(); if (boite.open) boite.close(); afficher(); });
 setInterval(() => { if (ecran === 'accueil' && jourAffiche !== jourDe()) afficher(); else minuteries(); }, 1000);
 db.surveiller(() => { demarrer(); if (!scene.open) afficher(); });
 
+function montrerSon() {
+  document.body.classList.toggle('sans-son', !sonActif());
+  for (const b of document.querySelectorAll('[data-a=son]')) b.setAttribute('aria-pressed', sonActif());
+  if ($('ts')) $('ts').textContent = `Son : ${sonActif() ? 'activé' : 'coupé'}`;
+}
+
+preparer();
+poussiere(calme);
+montrerSon();
+// Écran titre à l'arrivée, sauf si l'adresse mène à un écran précis
+if (location.hash) $('titre').remove();
+else { document.querySelector('.ti-r').innerHTML = rosace(80); $('titre').hidden = false; $('jeu').inert = true; $('titre').querySelector('.bt').focus(); }
 demarrer();
 afficher();

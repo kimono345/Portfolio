@@ -8,11 +8,24 @@ const PREFIXE = 'VG1-';
 const MAX = 1e12;
 
 const JOUEUR = {
-  user_id: 'moi', crystals: 0, gold: 0, created_at: 0, last_daily: null, daily_streak: 0, pity_counter: 0, total_summons: 0,
+  user_id: 'moi', crystals: 0, gold: 0, created_at: 0, last_daily: null, daily_streak: 0, pity_counter: 0, pity_sr: 0, total_summons: 0,
   // Propres au jeu web : x10 offerte, heure du prochain coffre, personnage favori
   offerte: 1, coffre: 0, favori: null,
+  // Jour (AAAA-MM-JJ) de la dernière victoire récompensée dans chaque difficulté de l'entraînement
+  gain_facile: null, gain_normal: null, gain_difficile: null,
+  // Débuts : objectifs déjà payés, cases du calendrier déjà prises (0 à 7) et jour de la dernière
+  parcours: [], calendrier: 0, calendrier_jour: null,
 };
+const JOURS = ['calendrier_jour', 'last_daily', 'gain_facile', 'gain_normal', 'gain_difficile'];
 const entier = (n, min, max) => Number.isSafeInteger(n) && n >= min && n <= max;
+
+/** Combat en cours : renvoyé au propre, ou null s'il n'est pas valable (le reste de la sauvegarde est gardé). */
+function verifierPartie(p) {
+  const equipe = (e) => Array.isArray(e) && e.length >= 1 && e.length <= 4 && e.every((x) => x && personnage(x.id) && entier(x.stars, 1, ECO.etoilesMax) && entier(x.level, 1, niveauMax(ECO.etoilesMax)));
+  if (!p || !Array.isArray(p.equipes) || p.equipes.length !== 2 || !p.equipes.every(equipe) || !entier(p.seed, 0, 2 ** 32) || !entier(p.equilibrage, 1, 1e6)) return null;
+  if (!['facile', 'normal', 'difficile'].includes(p.niveau) || !Array.isArray(p.choix) || p.choix.length > 2000 || !p.choix.every((c) => /^(ia|c|[ac]:[AB][0-3])$/.test(c))) return null;
+  return { equipes: p.equipes.map((e) => e.map(({ id, level, stars }) => ({ id, level, stars }))), seed: p.seed, niveau: p.niveau, equilibrage: p.equilibrage, choix: [...p.choix] };
+}
 
 /** Vérifie une sauvegarde (navigateur ou code collé) et la remet au propre. Renvoie null si elle n'est pas valable. */
 export function verifier(s) {
@@ -20,10 +33,12 @@ export function verifier(s) {
   const j = { ...JOUEUR };
   for (const k of Object.keys(JOUEUR)) if (Object.hasOwn(s.joueur, k)) j[k] = s.joueur[k];
   j.user_id = 'moi';
+  if (!Array.isArray(j.parcours) || !entier(j.calendrier, 0, 7)) return null;
+  j.parcours = [...new Set(j.parcours.filter((x) => typeof x === 'string' && /^[a-z0-9]{1,20}$/.test(x)))].slice(0, 50);
   for (const k of ['crystals', 'gold', 'daily_streak', 'total_summons']) if (!entier(j[k], 0, MAX)) return null;
-  if (!entier(j.pity_counter, 0, ECO.pity - 1) || !entier(j.offerte, 0, 1)) return null;
+  if (!entier(j.pity_counter, 0, ECO.pity - 1) || !entier(j.pity_sr, 0, ECO.pitySR - 1) || !entier(j.offerte, 0, 1)) return null;
   for (const k of ['created_at', 'coffre']) if (!entier(j[k], 0, 1e14)) return null;
-  if (j.last_daily !== null && !/^\d{4}-\d\d-\d\d$/.test(j.last_daily)) return null;
+  for (const k of JOURS) if (j[k] !== null && !/^\d{4}-\d\d-\d\d$/.test(j[k])) return null;
   const persos = [], vus = new Set(), ids = new Set();
   for (const p of s.persos) {
     if (!p || typeof p !== 'object') return null;
@@ -35,7 +50,7 @@ export function verifier(s) {
   }
   if (!vus.has(j.favori)) j.favori = null;
   const equipe = Array.isArray(s.equipe) ? [0, 1, 2, 3].map((i) => (ids.has(s.equipe[i]) ? s.equipe[i] : null)) : null;
-  return { v: 1, joueur: j, persos, equipe };
+  return { v: 1, joueur: j, persos, equipe, partie: verifierPartie(s.partie) };
 }
 
 /** 'ok' ; 'bloque' : le navigateur refuse d'enregistrer ; 'abimee' : la sauvegarde trouvée était illisible (gardée à part). */
@@ -75,7 +90,7 @@ export function transaction(fn) {
 }
 
 export const joueur = () => (etat ? { ...etat.joueur } : null);
-export function creerJoueur(champs = {}) { etat = { v: 1, joueur: { ...JOUEUR, ...champs, created_at: Date.now() }, persos: [], equipe: null }; enregistrer(); return joueur(); }
+export function creerJoueur(champs = {}) { etat = { v: 1, joueur: { ...JOUEUR, ...champs, created_at: Date.now() }, persos: [], equipe: null, partie: null }; enregistrer(); return joueur(); }
 export const persos = () => (etat?.persos ?? []).map((p) => ({ ...p }));
 const copie = (p) => (p ? { ...p } : null);
 export const perso = (_, charId) => copie(etat?.persos.find((p) => p.character_id === charId));
@@ -89,6 +104,10 @@ export function majNiveau(rowId, level) { etat.persos.find((p) => p.id === rowId
 export const noterInvocation = () => {}; // pas d'historique dans le jeu web
 export const equipe = () => etat?.equipe?.slice() ?? null;
 export function majEquipe(_, slots) { etat.equipe = [0, 1, 2, 3].map((i) => slots[i] ?? null); enregistrer(); }
+/** Combat en cours : { equipes, seed, niveau, equilibrage, choix }, ou null. */
+export const partie = () => (etat?.partie ? structuredClone(etat.partie) : null);
+export function majPartie(_, p) { etat.partie = structuredClone(p); enregistrer(); }
+export function supprimerPartie() { etat.partie = null; enregistrer(); }
 export function majJoueur(_, champs) {
   for (const k of Object.keys(champs)) if (!Object.hasOwn(JOUEUR, k)) throw new Error(`Champ inconnu dans la sauvegarde : ${k}`);
   Object.assign(etat.joueur, champs);

@@ -4,7 +4,7 @@ import { plancheInvocation } from './planche.js';
 import { RARETES, ORDRE_RARETES, ECO, CRISTAL, ELEMENTS, ROLES, eveil, txtEveil } from './regles.js';
 import { carte, sub, SEP, rangee, bouton, nb, etiquettes, pause, COULEURS, avecPortrait, fichierPortrait, grandPortrait, illustre } from './ui.js';
 import * as db from '../db.js';
-import { chanceSSR } from './invocation.js';
+import { chanceSSR, seuilsSSR, sansSSR } from './invocation.js';
 
 const LUEURS = { R: 'bleue', SR: 'violette', SSR: '**dorée** ✨' };
 const DELAI = 1300;
@@ -20,13 +20,13 @@ function issue(x) {
 
 /** Boutons pour rejouer, avec le solde et le pity. */
 export function piedInvocation(userId) {
-  const j = db.joueur(userId);
+  const j = db.joueur(userId), premier = sansSSR(userId), { douce, dure } = seuilsSSR(premier), quoi = premier ? 'premier SSR' : 'SSR';
   return [
     SEP,
-    `${CRISTAL} **${nb(j.crystals)}** Cristaux · 🎯 pity **${j.pity_counter}/${ECO.pity}**`,
-    sub(j.pity_counter + 1 >= ECO.pityDouce
-      ? `🔥 Pity douce active : **${(chanceSSR(j.pity_counter) * 100).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} %** de SSR à la prochaine · garanti dans ${ECO.pity - j.pity_counter} au plus`
-      : `Chances de SSR en hausse dès la ${ECO.pityDouce}e invocation · SSR garanti à la ${ECO.pity}e au plus`),
+    `${CRISTAL} **${nb(j.crystals)}** Cristaux · 🎯 pity **${Math.min(j.pity_counter, dure - 1)}/${dure}**`,
+    sub(j.pity_counter + 1 >= douce
+      ? `🔥 Pity douce active : **${(chanceSSR(j.pity_counter, premier) * 100).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} %** de SSR à la prochaine · garanti dans ${Math.max(1, dure - j.pity_counter)} au plus`
+      : `Chances de SSR en hausse dès la ${douce}e invocation · ${quoi} garanti à la ${dure}e au plus`),
     rangee(
       bouton(`invoquer:x1:${userId}`, `x1 · ${ECO.prixInvocation}`, ButtonStyle.Primary, '🔮', j.crystals < ECO.prixInvocation),
       bouton(`invoquer:x10:${userId}`, `x10 · ${nb(ECO.prixX10)}`, ButtonStyle.Success, '🌠', j.crystals < ECO.prixX10),

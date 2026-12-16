@@ -1,0 +1,61 @@
+// Écran Équipe : les 4 places, le choix d'un personnage et les combats d'entraînement.
+import * as db from './moteur/db.js';
+import { NIVEAUX, gainPret, commencer, abandonner } from './moteur/web.js';
+import { personnage } from './moteur/jeu/personnages.js';
+import { ROLES, ELEMENTS, ORDRE_RARETES } from './moteur/jeu/regles.js';
+import { puissance, slotsDe, equipeAuto, placer } from './moteur/jeu/equipe.js';
+import { vitrail } from './decor.js';
+import { MOI, nb, cristaux, or, grande, petite, court, toast, boite, ouvrirBoite, ANNULER } from './outils.js';
+
+const TYPE = [['un DPS', ['dps']], ['un Debuffer', ['debuffer']], ['un Controller ou un Support', ['controller', 'support']], ['un Healer', ['healer']]];
+/** Lignes de l'équipe, null pour une place vide. */
+const lignes = () => slotsDe(MOI).map((id) => (id ? db.persoParId(id) : null));
+
+export function ecranEquipe() {
+  if (!db.persos(MOI).length) return '<div class="in"><h2>Équipe</h2><p class="mut" style="margin:6px 0 18px">Il te faut des personnages pour former une équipe. Ta première invocation x10 est offerte.</p><a class="bt fort" href="#invocation">Aller au portail</a></div>';
+  const eq = lignes(), pleins = eq.filter(Boolean), roles = pleins.map((r) => personnage(r.character_id).role);
+  const manque = TYPE.filter(([, l]) => !l.some((x) => roles.includes(x))).map(([n]) => n);
+  const places = eq.map((r, i) => {
+    if (!r) return `<li><button class="place" data-a="place" data-n="${i}"><span class="trou"></span><b>Place ${i + 1}</b><span>Choisir</span></button></li>`;
+    const p = personnage(r.character_id);
+    return `<li><button class="place k${p.rarete}" data-a="place" data-n="${i}">${vitrail(p, `src="${grande(p.id)}"`)}<b>${court(p.nom)}</b><span><img class="ic" src="../icones/ro_${p.role}.png" alt="">${ROLES[p.role].nom}</span><span>niv. ${r.level}</span></button></li>`;
+  }).join('');
+  const enCours = db.partie();
+  const combats = enCours
+    ? `<div class="lig"><div><h3>Combat en cours</h3><p>Entraînement ${NIVEAUX[enCours.niveau].nom}. Il reprend là où tu l’as laissé.</p></div><div class="bts"><button class="bt" data-a="abandonner">Abandonner</button><a class="bt fort" href="#combat">Reprendre</a></div></div>`
+    : `<div class="portes">${Object.entries(NIVEAUX).map(([k, n], i) => `<button class="porte p${i}" data-a="combattre" data-n="${k}"${pleins.length ? '' : ' disabled'}><i aria-hidden="true">${['I', 'II', 'III'][i]}</i><span><b>${n.nom}</b><span>${n.ennemis}</span>${gainPret(k) ? `<em>${cristaux(n.cristaux)} ${or(n.or)}</em>` : '<span class="mut">Récompense du jour reçue</span>'}</span></button>`).join('')}</div>`;
+  return `<div class="in"><div class="tit"><div><h2>Équipe</h2><p class="mut">Puissance ${nb(pleins.reduce((a, r) => a + puissance(r), 0))}. Touche une place pour changer de personnage.</p></div><button class="bt" data-a="auto">Équipe auto</button></div>
+<ul class="eq">${places}</ul>
+<p class="mut">${manque.length ? `Il manque ${manque.join(', ').replace(/, ([^,]*)$/, ' et $1')}. Une équipe avec tous les rôles est plus solide.` : 'Tous les rôles sont là.'}</p>
+<section class="entr"><h2>Entraînement</h2><p class="regle-j">Un héros joue quand sa <b>jauge de tour</b> est pleine. Plus sa vitesse est haute, plus elle se remplit vite, et plus il joue souvent.</p>${combats}</section></div>`;
+}
+
+// ── Choix du personnage d'une place
+let place = 0;
+const filtres = { rarete: '', role: '', element: '' };
+function liste() {
+  const slots = slotsDe(MOI);
+  const l = db.persos(MOI).map((r) => ({ r, p: personnage(r.character_id), n: puissance(r) }))
+    .filter(({ p }) => Object.entries(filtres).every(([k, v]) => !v || p[k] === v)).sort((a, b) => b.n - a.n);
+  boite.querySelector('.gr').innerHTML = l.map(({ r, p, n }) => {
+    const s = slots.indexOf(r.id);
+    return `<li><button class="k${p.rarete}" data-a="mettre" data-n="${r.id}"${s === place ? ' aria-pressed="true"' : ''}>${vitrail(p, `src="${petite(p.id)}"`, { format: 'b' })}<b>${court(p.nom)}</b><span>${ROLES[p.role].nom}</span><span>niv. ${r.level} · ${nb(n)}</span>${s >= 0 ? `<em>Place ${s + 1}</em>` : ''}</button></li>`;
+  }).join('') || '<li class="rien">Aucun personnage. Enlève un filtre.</li>';
+}
+const choix = (nom, titre, l, tous = 'Toutes') => `<label>${titre}<select name="${nom}"><option value="">${tous}</option>${l.map(([v, t]) => `<option value="${v}"${filtres[nom] === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>`;
+const noms = (o) => Object.entries(o).map(([k, v]) => [k, v.nom]);
+boite.addEventListener('input', (e) => { if (e.target.name in filtres) { filtres[e.target.name] = e.target.value; liste(); } });
+
+export const ACTIONS_EQUIPE = {
+  place(b) {
+    place = Number(b.dataset.n);
+    ouvrirBoite(`Place ${place + 1}`, `<div class="fi">${choix('rarete', 'Rareté', ORDRE_RARETES.map((r) => [r, r]))}${choix('role', 'Classe', noms(ROLES))}${choix('element', 'Élément', noms(ELEMENTS), 'Tous')}</div><ul class="gr"></ul>`,
+      `${lignes()[place] ? '<button class="bt" data-a="retirer">Laisser vide</button>' : ''}${ANNULER}`);
+    liste();
+  },
+  mettre(b) { db.transaction(() => placer(MOI, place, Number(b.dataset.n))); boite.close(); },
+  retirer() { db.transaction(() => db.majEquipe(MOI, slotsDe(MOI).map((id, i) => (i === place ? null : id)))); boite.close(); },
+  auto() { db.transaction(() => db.majEquipe(MOI, equipeAuto(MOI))); toast('Meilleure équipe formée.'); },
+  combattre(b) { if (commencer(b.dataset.n)) location.hash = 'combat'; },
+  abandonner() { abandonner(); toast('Combat abandonné.'); },
+};

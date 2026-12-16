@@ -42,6 +42,10 @@ export const ECO = {
   prixX10: 1000,
   pityDouce: 50,        // dès la 50e invocation sans SSR, la chance de SSR monte à chaque essai…
   pity: 80,             // …jusqu'à 100 % : SSR garanti à la 80e au plus
+  premierDouce: 30,     // tant qu'un joueur n'a aucun SSR : la chance monte dès la 30e invocation…
+  premierSSR: 40,       // …et le premier SSR est garanti à la 40e
+  pityDouceSR: 8,       // même principe pour les SR, compteur caché : la chance monte dès la 8e invocation sans SR…
+  pitySR: 10,           // …SR garanti à la 10e
   partRares: 0.25,      // dans chaque rareté : 25 % pour Lumière / Ombre
   etoilesMax: 6,          // colonne stars : 6 = éveil +5
   daily: 150,

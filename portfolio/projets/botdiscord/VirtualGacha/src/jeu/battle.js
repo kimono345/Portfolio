@@ -11,6 +11,10 @@ export const REGLES = {
   energieCoup: 10,
   avantage: 0.25,          // bonus / malus d'élément
   parNiveau: 0.03,         // +3 % de PV / ATK / DEF par niveau au-delà du 1er
+  jauge: 100,              // jauge de tour : elle monte selon la VIT ; pleine, le personnage joue et elle repart à 0
+  vitNiveau: 0.005,        // +0,5 % de VIT par niveau au-delà du 1er…
+  vitEveil: 0.02,          // …et +2 % par éveil
+  soinsDebut: 25,          // à partir de ce tour, les soins baissent de 10 % par tour, puis plus personne n'est immortel (soinsDebut + 10)
   rampeDebut: 15,          // à partir de ce tour, les dégâts augmentent…
   rampeParTour: 0.1,       // …de 10 % par tour (cumulés)
   toursSecurite: 100,      // arrêt technique (ne devrait jamais servir)
@@ -22,7 +26,7 @@ export const REGLES = {
  * Version des valeurs de combat, enregistrée avec chaque combat. À augmenter dès qu'une stat, une capacité ou une règle change :
  * un combat d'une autre version ne peut plus être rejoué à l'identique (voir rejouable).
  */
-export const EQUILIBRAGE = 8;
+export const EQUILIBRAGE = 9;
 export const REGLES_COMMUNES = { equilibrage: EQUILIBRAGE };
 export const rejouable = (regles) => regles?.equilibrage === EQUILIBRAGE;
 /** Règles des combats joués à la main : plus courts (environ 23 actions du joueur au lieu de 41), avec autant de capacités. */
@@ -54,12 +58,28 @@ export function multElement(a, b) {
   return 1;
 }
 
-/** Stats d'un exemplaire : +3 % par niveau au-delà du 1er, +10 % par étoile au-delà de la 1re (PV, ATK, DEF). */
+/** Stats d'un exemplaire : PV, ATK et DEF +3 % par niveau au-delà du 1er et +10 % par étoile au-delà de la 1re ; VIT +0,5 % et +2 %. */
 export function statsDe({ def, level = 1, stars = 1, force = 1 }) {
   // force : multiplicateur réservé aux équipes générées (entraînement, Tour).
   const m = (1 + REGLES.parNiveau * (level - 1)) * (1 + 0.1 * (stars - 1)) * force;
   const s = def.stats;
-  return { pv: Math.round(s.pv * m), atk: Math.round(s.atk * m), def: Math.round(s.def * m), vit: s.vit, crit: s.crit, critDmg: s.critDmg };
+  return { pv: Math.round(s.pv * m), atk: Math.round(s.atk * m), def: Math.round(s.def * m), vit: Math.round(s.vit * (1 + REGLES.vitNiveau * (level - 1)) * (1 + REGLES.vitEveil * (stars - 1))), crit: s.crit, critDmg: s.critDmg };
+}
+
+/**
+ * Prochain à jouer : { u, dt }, dt = temps avant que sa jauge soit pleine. liste : { uid, jauge, vit, rang }.
+ * rang, tiré au début du combat, départage ceux qui sont prêts en même temps.
+ */
+function suivant(liste) {
+  let m = null, dt = Infinity;
+  for (const u of liste) { const d = Math.max(0, (REGLES.jauge - u.jauge) / u.vit); if (!m || d < dt - 1e-9 || (d < dt + 1e-9 && u.rang < m.rang)) { m = u; dt = d; } }
+  return { u: m, dt };
+}
+/** Les n prochains à jouer (uid), si personne ne change de vitesse d'ici là. unites : celles du combat ou d'une scène du film. */
+export function prochains(unites, n) {
+  const l = unites.filter((u) => u.pv > 0).map(({ uid, jauge, vit, rang }) => ({ uid, jauge, vit, rang })), ordre = [];
+  while (l.length && ordre.length < n) { const { u, dt } = suivant(l); for (const x of l) x.jauge += dt * x.vit; u.jauge = 0; ordre.push(u.uid); }
+  return ordre;
 }
 
 function creerUnite(entree, camp, pos) {
@@ -70,7 +90,8 @@ function creerUnite(entree, camp, pos) {
     base: s, pvMax: s.pv, pv: s.pv, energie: 0,
     mods: { atk: 0, def: 0, vit: 0, crit: 0, critDmg: 0 }, // bonus permanents (passifs)
     effets: [], boucliers: [],
-    c: { valka: 0, survie: true, sylve: false, phenix: true, etourdi: 0, double: false, ombres: 0, grace: 0, melodie: 0 }, // compteurs des passifs
+    jauge: 0, vit: s.vit, rang: 0, n: 0, // jauge de tour (0 à 100), VIT du moment, départage, nombre de tours déjà joués
+    c: { valka: 0, survie: true, sylve: false, phenix: true, etourdi: 0, double: false, ombres: 0, grace: 0, melodie: 0, maree: 0 }, // compteurs des passifs
     stats: { degats: 0, soins: 0, ko: 0, recus: 0 },
   };
 }
@@ -92,39 +113,44 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
   const unites = [...equipeA.map((e, i) => creerUnite(e, 'A', i)), ...equipeB.map((e, i) => creerUnite(e, 'B', i))];
   const journal = [];
   const evts = []; // dégâts et soins dans l'ordre, pour l'image de l'arène : { uid, n, soin, crit }
-  let tour = 0;
+  let tour = 0;       // horloge du combat : un personnage de VIT moyenne joue une fois par tour
+  let joueur = null;  // celui dont c'est le tour
   // Film d'un combat manuel, pour l'animation : une scène par action = { uid, type, nom, evts, tour, etat (après l'action) }.
-  // type : debut, tour (brûlures, régénérations), attaque, capacite, etourdi.
+  // type : debut, tour (brûlures et soins au début du tour d'un personnage), attaque, capacite, etourdi.
+  // jauges : { uid: jauge de tour } juste avant la scène.
   const film = manuel ? [] : null;
   let scene = null;
-  const photo = () => unites.map(({ uid, camp, pos, id, nom, element, def, pvMax, pv, energie, effets, boucliers, c }) => ({
-    uid, camp, pos, id, nom, element, def, pvMax, pv, energie, effets: effets.map((e) => ({ ...e })), boucliers: boucliers.map((b) => ({ ...b })), c: { ...c },
+  const photo = () => unites.map(({ uid, camp, pos, id, nom, element, def, pvMax, pv, energie, jauge, vit, rang, n, effets, boucliers, c }) => ({
+    uid, camp, pos, id, nom, element, def, pvMax, pv, energie, jauge, vit, rang, n, effets: effets.map((e) => ({ ...e })), boucliers: boucliers.map((b) => ({ ...b })), c: { ...c },
   }));
   const clore = () => {
     if (!scene) return;
     const { de, ...s } = scene; scene = null;
     if (s.type === 'tour' && evts.length === de) return; // rien à montrer
+    majVit();
     film.push({ ...s, evts: evts.slice(de), etat: photo() });
   };
-  const filmer = (type, u = null) => { if (film) { clore(); scene = { uid: u?.uid ?? null, type, nom: type === 'capacite' ? u.def.active.nom : null, tour, de: evts.length }; } };
+  const filmer = (type, u = null) => { if (film) { clore(); scene = { uid: u?.uid ?? null, type, nom: type === 'capacite' ? u.def.active.nom : null, tour, jauges: Object.fromEntries(unites.map((x) => [x.uid, x.jauge])), de: evts.length }; } };
   const log = (t) => journal.push({ tour, t });
 
   const vivants = (camp) => unites.filter((u) => u.camp === camp && u.pv > 0);
   const allies = (u) => vivants(u.camp);
   const ennemis = (u) => vivants(u.camp === 'A' ? 'B' : 'A');
-  const actif = (u, type) => u.effets.find((e) => e.type === type && e.fin > tour);
-  const somme = (u, type) => u.effets.filter((e) => e.type === type && e.fin > tour).reduce((a, e) => a + e.valeur, 0);
+  // Durées : « 2 tours » = les 2 prochains tours de celui qui porte l'effet. Posé pendant son propre tour, celui-ci ne compte pas.
+  const finDe = (u, duree) => u.n + duree + (u === joueur ? 1 : 0);
+  const actif = (u, type) => u.effets.find((e) => e.type === type && e.fin > u.n);
+  const somme = (u, type) => u.effets.filter((e) => e.type === type && e.fin > u.n).reduce((a, e) => a + e.valeur, 0);
   const hasard = (l) => l[Math.floor(rng() * l.length)];
   const ajouterEffet = (u, type, duree, valeur = 0, src = null) => {
     if (MALUS.includes(type) && resiste(u)) return;
     u.effets = u.effets.filter((e) => !(e.type === type && e.src === src));
-    u.effets.push({ type, fin: tour + duree, valeur, src });
+    u.effets.push({ type, fin: finDe(u, duree), valeur, src });
   };
   /** Effet d'une attaque de base : ne remplace jamais le même effet, plus fort, posé par la capacité du même personnage. */
-  const petitEffet = (u, type, duree, valeur, src) => { if (u.pv > 0 && !u.effets.some((e) => e.type === type && e.src === src && e.fin > tour && e.valeur > valeur)) ajouterEffet(u, type, duree, valeur, src); };
+  const petitEffet = (u, type, duree, valeur, src) => { if (u.pv > 0 && !u.effets.some((e) => e.type === type && e.src === src && e.fin > u.n && e.valeur > valeur)) ajouterEffet(u, type, duree, valeur, src); };
 
   const MALUS = ['brulure', 'lent', 'atkMoins', 'defMoins', 'antisoin', 'fragile'];
-  const affaibli = (u) => u.effets.some((e) => MALUS.includes(e.type) && e.fin > tour);
+  const affaibli = (u) => u.effets.some((e) => MALUS.includes(e.type) && e.fin > u.n);
   /** Hestia : l'équipe est immunisée pendant Cercle de feu, sinon chaque malus (ou étourdissement) peut être évité. */
   const resiste = (u) => {
     if (actif(u, 'immunite')) { log(`🕯️ ${nomC(u)} est immunisé`); return true; }
@@ -134,7 +160,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     return true;
   };
   /** Retire un seul malus. */
-  const purgerUn = (u) => { const i = u.effets.findIndex((e) => MALUS.includes(e.type) && e.fin >= tour); if (i >= 0) u.effets.splice(i, 1); };
+  const purgerUn = (u) => { const i = u.effets.findIndex((e) => MALUS.includes(e.type) && e.fin > u.n); if (i >= 0) u.effets.splice(i, 1); };
   const purger = (u) => { u.effets = u.effets.filter((e) => !MALUS.includes(e.type)); u.c.etourdi = 0; };
   const allieVivant = (u, id) => allies(u).find((x) => x.id === id);
   const koEnnemis = (u) => unites.filter((x) => x.camp !== u.camp && x.pv <= 0).length;
@@ -153,7 +179,11 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     if (u.id === 'ronce' && u.pv < u.pvMax / 2) m += p3(u, 0.15, 0.22);
     return u.base.def * Math.max(0, m);
   };
-  const vit = (u) => u.base.vit + u.mods.vit - somme(u, 'lent');
+  /** VIT : tous les bonus et malus sont en pourcentage et s'additionnent. maree : +4 % par niveau de la marée d'Ondine, tant qu'elle est debout. */
+  const vit = (u) => u.base.vit * Math.max(0.3, 1 + u.mods.vit + somme(u, 'vitPlus') - somme(u, 'lent') + 0.04 * (u.pv > 0 && allieVivant(u, 'ondine')?.c.maree || 0));
+  const majVit = () => { for (const u of unites) u.vit = vit(u); };
+  /** Avance ou recule la jauge de tour. Celui qui joue vient de repartir de 0 : lui seul peut descendre plus bas (prochain tour retardé). */
+  const avancer = (u, n) => { if (u.pv > 0) u.jauge = Math.max(u === joueur ? -50 : 0, Math.min(REGLES.jauge, u.jauge + n)); };
 
   // ── Cibles
   /** Ennemis qui obligent u à les viser (Kael ignore la provocation). */
@@ -183,7 +213,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
       allies: allies(u).map((a) => a.uid),
       prete: u.energie >= REGLES.energieMax,
       vise: CIBLE_ENNEMI.has(u.id) ? 'ennemi' : CIBLE_ALLIE.has(u.id) ? 'allie' : 'zone',
-      actif: (x, type) => x.effets.some((e) => e.type === type && e.fin > tour),
+      actif: (x, type) => x.effets.some((e) => e.type === type && e.fin > x.n),
     };
   }
 
@@ -194,6 +224,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     const maelis = allieVivant(src, 'maelis');
     if (maelis) n *= 1 + p3(maelis, 0.1, 0.15);
     n *= Math.max(0, 1 - somme(cible, 'antisoin'));
+    if (tour >= REGLES.soinsDebut) n *= Math.max(0, 1 - REGLES.rampeParTour * (tour - REGLES.soinsDebut + 1));
     const avant = cible.pv;
     cible.pv = Math.min(cible.pvMax, cible.pv + Math.round(n));
     const s = cible.pv - avant;
@@ -204,7 +235,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
       const plafond = Math.round(cible.pvMax * p3(src, 0.2, 0.28));
       let b = cible.boucliers.find((x) => x.elwyn);
       if (!b) { b = { montant: 0, fin: 0, elwyn: true }; cible.boucliers.push(b); }
-      b.montant = Math.min(plafond, b.montant + Math.round(n - s)); b.fin = tour + 2;
+      b.montant = Math.min(plafond, b.montant + Math.round(n - s)); b.fin = finDe(cible, 2);
     }
     if (src.id === 'isaure') src.c.grace += s * p3(src, 0.3, 0.45); // infligé à la fin de son action (apresAction)
     if (s && quoi) log(`💚 ${nomC(cible)} +${s} PV${quoi}`);
@@ -215,9 +246,9 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     n *= 1 + somme(cible, 'fragile'); // Belladone : tous les dégâts reçus, brûlures comprises
     let reste = Math.max(1, Math.round(n));
     for (const b of cible.boucliers) { const pris = Math.min(b.montant, reste); b.montant -= pris; reste -= pris; }
-    cible.boucliers = cible.boucliers.filter((b) => b.montant > 0 && b.fin > tour);
+    cible.boucliers = cible.boucliers.filter((b) => b.montant > 0 && b.fin > cible.n);
     let ko = false;
-    if (reste >= cible.pv && actif(cible, 'immortel')) reste = cible.pv - 1; // Eaux éternelles de Naïa
+    if (reste >= cible.pv && tour < REGLES.soinsDebut + 10 && actif(cible, 'immortel')) reste = cible.pv - 1; // Eaux éternelles de Naïa
     if (reste >= cible.pv && cible.id === 'vaelor' && cible.c.survie) {
       cible.c.survie = false;
       const garde = Math.max(1, Math.round(cible.pvMax * p3(cible, 0, 0.15)));
@@ -236,8 +267,9 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
       log(`🔥 ${nomC(cible)} renaît de ses cendres (${cible.pv} PV) !`);
     }
     if (cible.pv <= 0) {
-      cible.pv = 0; ko = true; src.stats.ko++; log(`💀 ${nomC(cible)} est K.O.`);
+      cible.pv = 0; cible.jauge = 0; cible.c.maree = 0; ko = true; src.stats.ko++; log(`💀 ${nomC(cible)} est K.O.`);
       for (const m of ennemis(cible)) if (m.id === 'malrik') invoquer(m);
+      if (src.id === 'garrak' && src.camp !== cible.camp && src.pv > 0) { avancer(src, 50); log(`⏩ ${nomC(src)} avance sa jauge de tour de 50 %`); }
       const solenne = allieVivant(cible, 'solenne');
       if (solenne) { const e = p3(solenne, 20, 30); for (const a of allies(cible)) a.energie = Math.min(REGLES.energieMax, a.energie + e); log(`☀️ Halo de ${nomC(solenne)} : +${e} énergie aux alliés`); }
     }
@@ -257,7 +289,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     for (const a of autres) {
       let reste = chacun;
       for (const b of a.boucliers) { const pris = Math.min(b.montant, reste); b.montant -= pris; reste -= pris; }
-      a.boucliers = a.boucliers.filter((b) => b.montant > 0 && b.fin > tour);
+      a.boucliers = a.boucliers.filter((b) => b.montant > 0 && b.fin > a.n);
       a.pv = Math.max(1, a.pv - reste);
       a.stats.recus += chacun; src.stats.degats += chacun;
       evts.push({ uid: a.uid, n: chacun, partage: true });
@@ -277,7 +309,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     const morgue = allieVivant(u, 'morgue');
     if (morgue && cible.pv < cible.pvMax * 0.4) n *= 1 + p3(morgue, 0.15, 0.22);
     const grondhal = allieVivant(cible, 'grondhal');
-    if (grondhal) n *= 1 - p3(grondhal, 0.06, 0.1);
+    if (grondhal) n *= 1 - p3(grondhal, 0.08, 0.12);
     if (tour >= REGLES.rampeDebut) n *= 1 + REGLES.rampeParTour * (tour - REGLES.rampeDebut + 1);
     n *= 1 - somme(cible, 'reduc');
     let tauxCrit = u.base.crit + u.mods.crit + somme(u, 'critPlus');
@@ -292,7 +324,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     const el = multElement(u.element, cible.element);
     log(`${nomC(u)} → ${nomC(cible)} : -${fait}${crit ? ' 💥' : ''}${el > 1 ? ' ⬆️' : el < 1 ? ' ⬇️' : ''}${ombre ? ' 👤' : ''}${partages ? ` 💧 ${Math.round(partages)} partagés` : ''}`);
     if (cible.pv > 0 && !ombre) cible.energie = Math.min(REGLES.energieMax, cible.energie + R.energieCoup + (cible.id === 'mareon' ? p3(cible, 5, 8) : 0));
-    if (actif(cible, 'braise') && u.pv > 0) ajouterEffet(u, 'brulure', 2, REGLES.brulure * atk(cible), cible);
+    if (actif(cible, 'braise') && u.pv > 0) { ajouterEffet(u, 'brulure', 2, REGLES.brulure * atk(cible), cible); avancer(u, -10); }
     if (u.id === 'dragan') soigner(u, u, fait * p3(u, 0.2, 0.3));
     const renvoi = actif(cible, 'renvoi');
     if (renvoi && u.pv > 0) { const r = blesser(cible, u, fait * renvoi.valeur); log(`↩️ ${nomC(u)} subit ${r} renvoyés`); }
@@ -366,10 +398,10 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     kaira: (u, c) => frapper(u, c, 1.0, { perce: 0.2 }),
     ashkar: (u, c) => { frapper(u, c, 0.8); petitEffet(c, 'brulure', 1, REGLES.brulure * atk(u), u); },
     mareon: (u, c) => { frapper(u, c, 1.0); petitEffet(c, 'defMoins', 2, 0.05, u); },
-    ondine: (u, c) => { frapper(u, c, 0.9); c.energie = Math.max(0, c.energie - 8); },
+    ondine: (u, c) => { frapper(u, c, 0.9); },
     grondhal: (u, c) => { frapper(u, c, 0.75); frapperAutre(u, c, 0.75); },
     vaelor: (u, c) => { frapper(u, c, 0.9); etourdir(c, 0.1); },
-    hestia: (u, c) => { frapper(u, c, 0.8); const a = plusBlesse(u); if (a) { const m = Math.round(a.pvMax * 0.03); a.boucliers.push({ montant: m, fin: tour + 2 }); log(`🕯️ ${nomC(a)} : bouclier de ${m}`); } },
+    hestia: (u, c) => { frapper(u, c, 0.8); const a = plusBlesse(u); if (a) { const m = Math.round(a.pvMax * 0.03); a.boucliers.push({ montant: m, fin: finDe(a, 2) }); log(`🕯️ ${nomC(a)} : bouclier de ${m}`); } },
     sylvaris: (u, c) => { frapper(u, c, 0.8); const al = allies(u).filter((a) => a !== u); if (al.length) petitEffet(al.reduce((a, b) => (atk(b) > atk(a) ? b : a)), 'atkPlus', 1, 0.1, u); },
     morvaine: (u, c) => { frapper(u, c, 0.9); petitEffet(c, 'atkMoins', 2, 0.08, u); },
     belladone: (u, c) => { frapper(u, c, 0.9); petitEffet(c, 'fragile', 2, 0.15, u); },
@@ -391,17 +423,22 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     brannoc: (u) => { const c = cibleUnique(u); frapper(u, c, a5(u, 1.5, 1.9)); if (c?.pv > 0) ajouterEffet(c, 'brulure', 2, REGLES.brulure * atk(u), u); },
     pique: (u) => { for (let i = 0; i < a5(u, 2, 3); i++) frapper(u, cibleUnique(u), 0.9); },
     gorm: (u) => { ajouterEffet(u, 'provoc', 2); const r = a5(u, 0.2, 0.35); ajouterEffet(u, 'reduc', 2, r); const [pris, part] = voler(u, 10); log(`🌿 ${nomC(u)} provoque les ennemis (-${Math.round(r * 100)} % de dégâts subis), ${pris} énergie volée (+${part} par allié)`); },
-    fenna: (u) => { for (const e of ennemis(u)) { frapper(u, e, a5(u, 0.8, 1.0)); if (e.pv > 0) { ajouterEffet(e, 'lent', 2, a5(u, 10, 15), u); ajouterEffet(e, 'defMoins', 2, 0.15, u); } } },
+    fenna: (u) => { for (const e of ennemis(u)) { frapper(u, e, a5(u, 0.8, 1.0)); if (e.pv > 0) { ajouterEffet(e, 'lent', 2, a5(u, 0.1, 0.15), u); ajouterEffet(e, 'defMoins', 2, 0.15, u); } } },
     lysa: (u) => { for (const a of allies(u)) soigner(u, a, atk(u) * a5(u, 1.1, 1.4)); log(`💧 ${nomC(u)} soigne toute l'équipe`); },
-    alba: (u) => { for (const a of allies(u)) ajouterEffet(a, 'atkPlus', 2, a5(u, 0.4, 0.5), u); log(`☀️ ${nomC(u)} : +${a5(u, 40, 50)} % ATK aux alliés`); },
+    alba: (u) => { for (const a of allies(u)) { ajouterEffet(a, 'atkPlus', 2, a5(u, 0.4, 0.5), u); if (a !== u) avancer(a, 15); } log(`☀️ ${nomC(u)} : +${a5(u, 40, 50)} % ATK aux alliés, jauge de tour +15 %`); },
     ombrelin: (u) => frapper(u, cibleUnique(u, true), a5(u, 2.0, 2.6)),
     ignara: (u) => { for (const e of ennemis(u)) { frapper(u, e, a5(u, 0.8, 1.0)); if (e.pv > 0) ajouterEffet(e, 'brulure', 2, REGLES.brulure * atk(u), u); } },
-    varn: (u) => { const m = Math.round(u.pvMax * a5(u, 0.06, 0.09)); for (const a of allies(u)) a.boucliers.push({ montant: m, fin: tour + 3 }); log(`💧 ${nomC(u)} : bouclier de ${m} à toute l'équipe`); },
+    varn: (u) => { const m = Math.round(u.pvMax * a5(u, 0.06, 0.09)); for (const a of allies(u)) a.boucliers.push({ montant: m, fin: finDe(a, 3) }); log(`💧 ${nomC(u)} : bouclier de ${m} à toute l'équipe`); },
     sylve: (u) => { for (const a of allies(u)) { soigner(u, a, atk(u) * a5(u, 0.9, 1.15)); ajouterEffet(a, 'regen', a5(u, 2, 3), atk(u) * 0.4, u); } log(`🌿 ${nomC(u)} : floraison sur l'équipe`); },
     kesh: (u) => { for (const e of ennemis(u)) ajouterEffet(e, 'atkMoins', 2, a5(u, 0.18, 0.25), u); log(`💧 ${nomC(u)} : -${a5(u, 18, 25)} % ATK aux ennemis`); },
     aurel: (u) => { const f = frapper(u, cibleUnique(u), a5(u, 2.2, 2.7)); soigner(u, u, f * a5(u, 0.3, 0.4)); },
     valka: (u) => { for (let i = 0; i < a5(u, 3, 4); i++) { const en = ennemis(u); if (en.length) frapper(u, hasard(en), 1.6); } },
-    ondine: (u) => { for (const e of ennemis(u)) { frapper(u, e, a5(u, 1.3, 1.6)); e.energie = Math.max(0, e.energie - a5(u, 20, 30)); } },
+    ondine: (u) => {
+      for (const e of ennemis(u)) frapper(u, e, a5(u, 1.0, 1.3));
+      const n = a5(u, 25, 35);
+      for (const a of allies(u)) if (a !== u) avancer(a, n);
+      log(`🌊 ${nomC(u)} : jauge de tour des alliés +${n} %`);
+    },
     cendrine: (u) => {
       const en = [...ennemis(u)];
       for (let i = 0; i < a5(u, 2, 3) && en.length; i++) {
@@ -410,7 +447,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
       }
     },
     torrek: (u) => { const d = a5(u, 2, 3); ajouterEffet(u, 'provoc', d); ajouterEffet(u, 'braise', d); log(`🔥 ${nomC(u)} provoque : ceux qui le frappent brûlent`); },
-    neree: (u) => { for (const e of ennemis(u)) { frapper(u, e, 0.6); if (e.pv <= 0) continue; ajouterEffet(e, 'lent', 2, a5(u, 20, 30), u); e.energie = Math.max(0, e.energie - 15); } log(`💧 ${nomC(u)} : -${a5(u, 20, 30)} VIT et -15 énergie aux ennemis`); },
+    neree: (u) => { for (const e of ennemis(u)) { frapper(u, e, 0.6); if (e.pv <= 0) continue; ajouterEffet(e, 'lent', 2, a5(u, 0.15, 0.22), u); e.energie = Math.max(0, e.energie - 15); } log(`💧 ${nomC(u)} : -${a5(u, 15, 22)} % VIT et -15 énergie aux ennemis`); },
     bruyere: (u) => { const c = cibleUnique(u); frapper(u, c, a5(u, 1.3, 1.6)); if (c?.pv > 0) ajouterEffet(c, 'defMoins', 2, a5(u, 0.2, 0.3), u); },
     lucan: (u) => { const f = frapper(u, cibleUnique(u), a5(u, 1.4, 1.8)); soigner(u, plusBlesse(u), f * a5(u, 0.3, 0.4), ' (Frappe sacrée)'); },
     aube: (u) => { const c = plusBlesse(u); if (!c) return; purger(c); soigner(u, c, atk(u) * a5(u, 2.5, 3.2), ' (Lumière douce)'); },
@@ -423,28 +460,29 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
       log(`💧 ${nomC(u)} soigne l'équipe (+${a5(u, 12, 18)} énergie)`);
     },
     ronce: (u) => { ajouterEffet(u, 'provoc', 2); ajouterEffet(u, 'regen', 2, u.pvMax * a5(u, 0.05, 0.08), u); log(`🌿 ${nomC(u)} s'enracine et provoque`); for (const e of ennemis(u)) etourdir(e, 0.2); },
-    seraphin: (u) => { for (const a of allies(u)) { purger(a); a.boucliers.push({ montant: Math.round(a.pvMax * a5(u, 0.09, 0.12)), fin: tour + 3 }); } log(`☀️ ${nomC(u)} : bouclier et purification de l'équipe`); },
+    seraphin: (u) => { for (const a of allies(u)) { purger(a); a.boucliers.push({ montant: Math.round(a.pvMax * a5(u, 0.09, 0.12)), fin: finDe(a, 3) }); } log(`☀️ ${nomC(u)} : bouclier et purification de l'équipe`); },
     vespera: (u) => { for (const e of ennemis(u)) { frapper(u, e, a5(u, 0.9, 1.2)); if (e.pv > 0) ajouterEffet(e, 'antisoin', 2, a5(u, 0.4, 0.6), u); } },
     kael: (u) => { const c = cibleUnique(u); frapper(u, c, a5(u, 1.5, 2.0)); if (c && c.pv <= 0) { u.energie = 50; log(`🌑 ${nomC(u)} récupère 50 énergie`); } },
     pyros: (u) => {
       const morts = unites.filter((x) => x.camp === u.camp && x.pv <= 0);
       if (morts.length) {
-        const m = morts[0]; m.pv = Math.round(m.pvMax * a5(u, 0.3, 0.45)); m.effets = []; m.boucliers = []; m.energie = 0; m.c.etourdi = 0;
+        const m = morts[0]; m.pv = Math.round(m.pvMax * a5(u, 0.3, 0.45)); m.effets = []; m.boucliers = []; m.energie = 0; m.jauge = 0; m.c.etourdi = 0;
         log(`🔥 ${nomC(u)} ressuscite ${nomC(m)} (${m.pv} PV)`);
       } else { for (const a of allies(u)) soigner(u, a, atk(u) * 1.0); log(`🔥 ${nomC(u)} soigne toute l'équipe`); }
     },
     mareon: (u) => {
       const c = cibleUnique(u);
       for (let i = 0; i < a5(u, 3, 4) && c?.pv > 0; i++) {
-        frapper(u, c, 0.8);
-        const e = c.effets.find((x) => x.type === 'defMoins' && x.src === u && x.fin > tour);
-        if (e) { if (!resiste(c)) { e.valeur += 0.1; e.fin = tour + 2; } } else ajouterEffet(c, 'defMoins', 2, 0.1, u);
+        frapper(u, c, 0.95);
+        const e = c.effets.find((x) => x.type === 'defMoins' && x.src === u && x.fin > c.n);
+        if (e) { if (!resiste(c)) { e.valeur += 0.1; e.fin = finDe(c, 2); } } else ajouterEffet(c, 'defMoins', 2, 0.1, u);
       }
     },
-    sylvaris: (u) => { const v = a5(u, 0.3, 0.4); for (const a of allies(u)) { ajouterEffet(a, 'atkPlus', 2, v, u); ajouterEffet(a, 'defPlus', 2, v, u); } log(`🌿 ${nomC(u)} : +${Math.round(v * 100)} % ATK et DEF aux alliés`); },
+    sylvaris: (u) => { const v = a5(u, 0.25, 0.35); for (const a of allies(u)) { ajouterEffet(a, 'atkPlus', 2, v, u); ajouterEffet(a, 'defPlus', 2, v, u); ajouterEffet(a, 'vitPlus', 2, 0.1, u); } log(`🌿 ${nomC(u)} : +${Math.round(v * 100)} % ATK et DEF, +10 % VIT aux alliés`); },
     grondhal: (u) => {
       for (const e of ennemis(u)) {
-        frapper(u, e, 1.0);
+        frapper(u, e, 1.2);
+        avancer(e, -20);
         etourdir(e, a5(u, 0.25, 0.35));
       }
     },
@@ -483,7 +521,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     },
     malrik: (u) => {
       invoquer(u);
-      frapper(u, cibleUnique(u), 1.8);
+      frapper(u, cibleUnique(u), 2.2);
       for (let i = 0, n = u.c.ombres; i < n && u.pv > 0; i++) { const en = ennemis(u); if (en.length) frapper(u, hasard(en), a5(u, 0.5, 0.7), { ombre: true }); }
     },
     orphea: (u) => { if (u.stars >= 5) for (const a of allies(u)) purgerUn(a); for (const n of [0, 1, 2]) melodie(u, n, 2); },
@@ -492,14 +530,14 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
       const al = allies(u), k = al.reduce((s, a) => s + a.pv, 0) / al.reduce((s, a) => s + a.pvMax, 0);
       for (const a of al) a.pv = Math.max(1, Math.round(a.pvMax * k));
       log(`⚖️ ${nomC(u)} : toute l'équipe à ${Math.round(k * 100)} % PV`);
-      for (const a of al) { soigner(u, a, atk(u) * a5(u, 1.2, 1.6)); ajouterEffet(a, 'immortel', 2, 0, u); }
+      for (const a of al) { soigner(u, a, atk(u) * a5(u, 1.2, 1.6)); ajouterEffet(a, 'immortel', 1, 0, u); }
       log(`💧 ${nomC(u)} soigne l'équipe : aucun allié ne peut tomber`);
     },
     hestia: (u) => { ajouterEffet(u, 'provoc', 2); for (const a of allies(u)) { if (u.stars >= 5) purger(a); ajouterEffet(a, 'immunite', 2, 0, u); } log(`🕯️ ${nomC(u)} provoque et protège l'équipe des malus`); },
     // Son passif rend déjà une partie des dégâts : le total de la capacité est de 60 %.
     dragan: (u) => { const f = frapper(u, cibleUnique(u), a5(u, 2.2, 2.7)); soigner(u, u, f * (0.6 - p3(u, 0.2, 0.3)), ' (Festin de sang)'); },
-    belladone: (u) => { for (const e of ennemis(u)) { frapper(u, e, a5(u, 0.9, 1.2)); if (e.pv > 0) { ajouterEffet(e, 'defMoins', 2, 0.3, u); ajouterEffet(e, 'antisoin', 2, 0.3, u); } } },
-    vaelor: (u) => { const d = a5(u, 2, 3); ajouterEffet(u, 'provoc', d); ajouterEffet(u, 'renvoi', d, a5(u, 0.4, 0.55)); log(`🌑 ${nomC(u)} provoque et renvoie ${a5(u, 40, 55)} % des dégâts`); const en = ennemis(u); if (en.length) etourdir(hasard(en), 0.8); },
+    belladone: (u) => { for (const e of ennemis(u)) { frapper(u, e, a5(u, 1.1, 1.4)); if (e.pv > 0) { ajouterEffet(e, 'defMoins', 2, 0.3, u); ajouterEffet(e, 'antisoin', 2, 0.3, u); } } },
+    vaelor: (u) => { const d = a5(u, 2, 3); ajouterEffet(u, 'provoc', d); ajouterEffet(u, 'renvoi', d, a5(u, 0.5, 0.65)); log(`🌑 ${nomC(u)} provoque et renvoie ${a5(u, 50, 65)} % des dégâts`); const en = ennemis(u); if (en.length) etourdir(hasard(en), 0.8); },
   };
 
   // ── Énergie de départ, puis passifs au début du combat
@@ -509,8 +547,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     if (u.id === 'gorm') u.mods.def += p3(u, 0.1, 0.15);
     if (u.id === 'alba') for (const a of allies(u)) a.mods.def += p3(u, 0.05, 0.08);
     if (u.id === 'ignara') for (const a of allies(u)) if (a.element === 'feu') a.mods.atk += p3(u, 0.1, 0.15);
-    if (u.id === 'kesh') for (const a of allies(u)) a.mods.vit += p3(u, 10, 15);
-    if (u.id === 'ondine') for (const a of allies(u)) a.energie += p3(u, 12, 18);
+    if (u.id === 'kesh') for (const a of allies(u)) a.mods.vit += p3(u, 0.1, 0.15);
     if (u.id === 'varn') ajouterEffet(u, 'provoc', p3(u, 3, 4));
     if (u.id === 'neree') for (const a of allies(u)) if (a.element === 'eau') a.energie += p3(u, 15, 22);
     if (u.id === 'lucan') u.mods.def += p3(u, 0.1, 0.15);
@@ -534,68 +571,67 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     if (u.id === 'malrik') u.c.ombres = p3(u, 1, 2);
   }
 
+  for (const u of unites) u.rang = rng();
+  const vitMoyenne = unites.reduce((s, u) => s + u.base.vit, 0) / unites.length;
+  majVit();
   filmer('debut');
 
-  // ── Boucle des tours
-  let gagnant = null;
-  while (tour < REGLES.toursSecurite) {
-    tour++;
-    filmer('tour');
-    // Début du tour : brûlures, régénérations, passif de Lysa.
-    for (const u of unites.filter((x) => x.pv > 0)) {
-      for (const e of u.effets.filter((x) => x.fin >= tour)) {
-        if (e.type === 'brulure' && e.src && u.pv > 0) {
-          const n = blesser(e.src, u, e.valeur); log(`🔥 ${nomC(u)} brûle : -${n}`);
-          for (const a of unites) if (a.id === 'ashkar' && a.pv > 0 && a.camp !== u.camp) a.energie = Math.min(REGLES.energieMax, a.energie + p3(a, 5, 8));
-        }
-        if (e.type === 'regen' && e.src) soigner(e.src, u, e.valeur, ' (régénération)');
-      }
-      if (u.id === 'lysa' && u.pv > 0) { const c = plusBlesse(u); if (c.pv < c.pvMax) soigner(u, c, atk(u) * p3(u, 0.4, 0.6), ' (Rosée)'); }
-    }
-    for (const u of unites) u.effets = u.effets.filter((e) => e.fin >= tour);
-    if (!vivants('A').length || !vivants('B').length) break;
+  // ── Boucle des actions : celui dont la jauge de tour se remplit en premier joue
+  let gagnant = null, temps = 0;
+  while (vivants('A').length && vivants('B').length) {
+    majVit();
+    const debout = unites.filter((x) => x.pv > 0), { u, dt } = suivant(debout);
+    temps += dt; tour = Math.max(1, Math.ceil((temps * vitMoyenne) / REGLES.jauge - 1e-9));
+    if (tour > REGLES.toursSecurite) { tour = REGLES.toursSecurite; break; }
+    for (const x of debout) x.jauge = Math.min(REGLES.jauge, x.jauge + dt * x.vit);
+    u.jauge = REGLES.jauge; joueur = u;
 
-    const ordre = unites.filter((u) => u.pv > 0).map((u) => [u, vit(u) + rng() * 0.01]).sort((a, b) => b[1] - a[1]).map(([u]) => u);
-    for (const u of ordre) {
-      if (u.pv <= 0) continue;
-      if (!ennemis(u).length) break;
-      if (u.c.etourdi > 0) { filmer('etourdi', u); u.c.etourdi--; log(`💫 ${nomC(u)} est étourdi et passe son tour`); continue; }
+    // Début de son tour : brûlures, régénérations, passif de Lysa
+    filmer('tour');
+    for (const e of u.effets.filter((x) => x.fin > u.n)) {
+      if (e.type === 'brulure' && e.src && u.pv > 0) {
+        const n = blesser(e.src, u, e.valeur); log(`🔥 ${nomC(u)} brûle : -${n}`);
+        for (const a of unites) if (a.id === 'ashkar' && a.pv > 0 && a.camp !== u.camp) a.energie = Math.min(REGLES.energieMax, a.energie + p3(a, 5, 8));
+      }
+      if (e.type === 'regen' && e.src) soigner(e.src, u, e.valeur, ' (régénération)');
+    }
+    if (u.id === 'lysa' && u.pv > 0) { const c = plusBlesse(u); if (c.pv < c.pvMax) soigner(u, c, atk(u) * p3(u, 0.4, 0.6), ' (Rosée)'); }
+
+    if (u.pv > 0 && u.c.etourdi > 0) {
+      filmer('etourdi', u); u.jauge = 0; u.c.etourdi--; log(`💫 ${nomC(u)} est étourdi et passe son tour`);
+    } else if (u.pv > 0) {
+      let capacite = u.energie >= REGLES.energieMax;
       if (manuel && u.camp === 'A') {
-        clore();
+        clore(); majVit();
         const possibles = choixPossibles(u);
         const choix = yield possibles;
         if (choix === 'auto') manuel = false;
         else if (choix !== 'ia') {
           if (!choixValide(possibles, choix)) throw new Error(`Choix impossible : ${choix}`);
           const [action, uid = null] = choix.split(':');
-          u.choix = uid; u.capacite = action === 'c';
-          filmer(action === 'c' ? 'capacite' : 'attaque', u);
-          if (action === 'c') {
-            log(`⚡ ${nomC(u)} : ${u.def.active.nom}`);
-            u.energie = 0;
-            ACTIVES[u.id]?.(u); apresAction(u, null, true);
-          } else {
-            const cible = attaquer(u);
-            u.energie = Math.min(REGLES.energieMax, u.energie + R.energieAction);
-            apresAction(u, cible);
-          }
-          u.choix = null; u.capacite = false;
-          continue;
+          u.choix = uid; capacite = u.capacite = action === 'c';
         }
       }
-      if (u.energie >= REGLES.energieMax) {
-        filmer('capacite', u);
+      filmer(capacite ? 'capacite' : 'attaque', u);
+      u.jauge = 0;
+      if (u.id === 'ondine' && u.c.maree < p3(u, 5, 7)) { u.c.maree++; log(`🌊 ${nomC(u)} : la marée monte, +${u.c.maree * 4} % VIT aux alliés`); }
+      if (capacite) {
         log(`⚡ ${nomC(u)} : ${u.def.active.nom}`);
         u.energie = 0;
         ACTIVES[u.id]?.(u); apresAction(u, null, true);
       } else {
-        filmer('attaque', u);
         const cible = attaquer(u);
         u.energie = Math.min(REGLES.energieMax, u.energie + R.energieAction);
         apresAction(u, cible);
       }
+      u.choix = null; u.capacite = false;
     }
-    if (!vivants('A').length || !vivants('B').length) break;
+
+    // Fin de son tour : ses effets arrivés au bout disparaissent
+    u.n++; joueur = null;
+    u.effets = u.effets.filter((e) => e.fin > u.n);
+    u.boucliers = u.boucliers.filter((x) => x.fin > u.n);
+    if (film) clore(); // avant que le temps passe : la scène garde les jauges telles que l'action les a laissées
   }
   clore();
   const a = vivants('A').length, b = vivants('B').length;

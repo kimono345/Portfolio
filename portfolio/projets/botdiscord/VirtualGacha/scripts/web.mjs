@@ -29,17 +29,20 @@ for (const f of ['battle.js', 'personnages.js', 'regles.js', 'invocation.js', 'p
   writeFileSync(path.join(MOTEUR, f), `// Copie de src/jeu/${f} du bot, faite par « npm run web » : ne pas modifier ici.\n${code}`);
 }
 
-// Conseil de jeu et version des images (une image modifiée n'est pas reprise du cache)
+// Conseil de jeu, corps à corps ou non (animation du combat) et version des images (une image modifiée n'est pas reprise du cache)
+const CAC = lire(path.join(racine, 'src/jeu/animation.js')).match(/const CAC = new Set\((\[[^\]]*\])\)/)?.[1];
+if (!CAC) throw new Error('animation.js a changé : liste CAC introuvable, adapte scripts/web.mjs.');
+const cac = new Set(JSON.parse(CAC.replaceAll("'", '"')));
 const textes = JSON.parse(lire(path.join(racine, 'page/textes.json')));
 const infos = Object.fromEntries(PERSONNAGES.map(({ id }) => {
   if (!textes[id]?.conseil) throw new Error(`${id} : « conseil » manquant dans page/textes.json`);
-  return [id, { conseil: textes[id].conseil, v: hash(readFileSync(path.join(SITE, 'img', `${id}.jpg`)), readFileSync(path.join(SITE, 'cartes', `${id}.png`))).slice(0, 6) }];
+  return [id, { conseil: textes[id].conseil, cac: cac.has(id), v: hash(readFileSync(path.join(SITE, 'img', `${id}.jpg`)), readFileSync(path.join(SITE, 'cartes', `${id}.png`))).slice(0, 6) }];
 }));
 writeFileSync(path.join(MOTEUR, 'infos.js'), `// Généré par « npm run web » : ne pas modifier ici.\nexport const INFOS = ${JSON.stringify(infos)};\n`);
 
 // Numéros de version dans index.html, pour que le navigateur prenne toujours les derniers fichiers
 const version = (f) => `./${f}?v=${hash(lire(path.join(JEU, f)))}`;
-const modules = ['moteur/db.js', 'moteur/web.js', ...['battle', 'personnages', 'regles', 'invocation', 'progression', 'compte', 'equipe', 'infos'].map((m) => `moteur/jeu/${m}.js`)];
+const modules = ['outils.js', 'decor.js', 'sons.js', 'effets.js', 'equipe.js', 'arene.js', 'moteur/db.js', 'moteur/web.js', ...['battle', 'personnages', 'regles', 'invocation', 'progression', 'compte', 'equipe', 'infos'].map((m) => `moteur/jeu/${m}.js`)];
 let html = lire(path.join(JEU, 'index.html'));
 for (const [motif, par] of [
   [/(<script type="importmap">)[^<]*(<\/script>)/, (_, a, b) => `${a}${JSON.stringify({ imports: Object.fromEntries(modules.map((f) => [`./${f}`, version(f)])) })}${b}`],

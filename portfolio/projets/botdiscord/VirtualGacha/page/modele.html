@@ -120,13 +120,15 @@ footer li b{color:var(--up)}
 <footer><div class="in"><h2>Règles utiles pour lire le tableau</h2><ul>
 <li><b>Énergie :</b> la capacité part à 100. Chacun commence à 50, gagne 25 par action et 10 par coup reçu (38 et 15 en entraînement).</li>
 <li><b>Éléments :</b> Feu bat Nature, Nature bat Eau, Eau bat Feu : +25 % de dégâts, et -25 % dans l’autre sens. Lumière et Ombre se font +25 % l’une à l’autre.</li>
-<li><b>Brûlure :</b> 30 % de l’ATK du lanceur à chaque tour.</li>
+<li><b>Brûlure :</b> 30 % de l’ATK du lanceur au début de chaque tour du personnage qui brûle.</li>
 <li><b>Classes :</b> le DPS fait les dégâts, le Debuffer affaiblit les ennemis, le Controller les empêche d’agir, le Support renforce l’équipe, le Healer la garde en vie. Équipe type : un DPS, un Debuffer, un Controller ou un Support, un Healer.</li>
 <li><b>Étourdissement :</b> le personnage perd sa prochaine action.</li>
 <li><b>Provocation :</b> les ennemis doivent viser ce personnage. Kael l’ignore.</li>
-<li><b>Attaque de base :</b> à chaque tour, un personnage attaque, ou lance sa capacité si son énergie est à 100. Les SSR ont une attaque de base à eux, et tous les Healers soignent en attaquant.</li>
-<li><b>Niveau :</b> +3 % de PV, ATK et DEF par niveau. La vitesse et le crit ne bougent pas.</li>
-<li><b>Éveil :</b> +10 % de PV, ATK et DEF par éveil, jusqu’à +5. Chaque éveil monte aussi le niveau maximum de 5 : 10 sans éveil, 35 à l’éveil +5. L’éveil +2 renforce le passif, l’éveil +4 la capacité.</li>
+<li><b>Jauge de tour :</b> elle monte selon la vitesse. Quand elle est pleine, le personnage joue et elle repart à 0. Avec 130 de vitesse, on joue 13 fois pendant que 80 de vitesse joue 8 fois.</li>
+<li><b>Durée des effets :</b> « 2 tours » veut dire les 2 prochains tours du personnage qui porte l’effet.</li>
+<li><b>Attaque de base :</b> à son tour, un personnage attaque, ou lance sa capacité si son énergie est à 100. Les SSR ont une attaque de base à eux, et tous les Healers soignent en attaquant.</li>
+<li><b>Niveau :</b> +3 % de PV, ATK et DEF et +0,5 % de vitesse par niveau. Le crit ne bouge pas.</li>
+<li><b>Éveil :</b> +10 % de PV, ATK et DEF et +2 % de vitesse par éveil, jusqu’à +5. Chaque éveil monte aussi le niveau maximum de 5 : 10 sans éveil, 35 à l’éveil +5. L’éveil +2 renforce le passif, l’éveil +4 la capacité.</li>
 </ul></div></footer>
 <script>{/*D*/
 const E={feu:'Feu',eau:'Eau',nature:'Nature',lumiere:'Lumière',ombre:'Ombre'},O={dps:'DPS',debuffer:'Debuffer',controller:'Controller',support:'Support',healer:'Healer'},K={SSR:0,SR:1,R:2},$=(i)=>document.getElementById(i);
@@ -149,7 +151,7 @@ const N=(d)=>d.n.split(/,| l'/)[0],FB={feu:'#8c2a16',eau:'#12507a',nature:'#1f5b
 const EL={feu:'Avantage contre la Nature, désavantage contre l’Eau.',eau:'Avantage contre le Feu, désavantage contre la Nature.',nature:'Avantage contre l’Eau, désavantage contre le Feu.',lumiere:'Lumière et Ombre se font plus de dégâts l’une à l’autre.',ombre:'Ombre et Lumière se font plus de dégâts l’une à l’autre.'};
 const fiche=(d)=>{const rg=rang(d),f=(x)=>Math.round(x).toLocaleString('fr-FR'),m=2.02*1.5,s=d.s;
 const ca=(l,x,v)=>`<div><h3>${l} : ${x[0]}</h3><p>${x[1].replace(/\.$/,'')}.</p>${x[2]?`<p class="t">${x[2]}.</p>`:''}<p class="ev">Éveil +${v} : ${x[3]}.</p></div>`;
-const li=(n,k,g)=>`<tr><td>${n}<td>${k==='crit'||k==='critDmg'?s[k]+'\u00a0%':f(s[k])}<td>${g?f(s[k]*m):k==='vit'?s[k]:s[k]+'\u00a0%'}</tr>`;
+const li=(n,k,g)=>`<tr><td>${n}<td>${k==='crit'||k==='critDmg'?s[k]+'\u00a0%':f(s[k])}<td>${g?f(s[k]*m):k==='vit'?f(s[k]*1.17*1.1):s[k]+'\u00a0%'}</tr>`;
 const T=['Équipe la plus forte','Une autre bonne équipe','Sans coéquipier SSR'];
 return `<div class="hero k${d.r}" style="--el:${FB[d.e]};--rk:${rg[1]}"><div class="in"><a class="ret" href="#${liste}">← ${liste==='tier-list'?'Retour à la tier list':'Tous les personnages'}</a><div class="duo"><img src="img/${d.id}.jpg?v=${d.v}" alt="Portrait de ${N(d)}" style="background-image:url(cartes/${d.id}.png?v=${d.v})"><div><h1>${d.n}</h1><ul class="bad"><li class="${d.r}">${d.r}<li>${ic('el',d.e)}${E[d.e]}<li>${ic('ro',d.o)}${[d.o,...d.k].map(k=>O[k]).join(' + ')}<li class="rk">Rang ${rg[0]}</ul><p class="co">${d.j}</p><p>${EL[d.e]}</p><p><b>Apporte :</b> ${d.g.replace(/ ([+-])/g,'\u00a0$1')}</p></div></div></div></div>
 <div class="in"><section class="bl"><h2>Ses meilleures équipes</h2>${d.q.map(([t,w],i)=>`<div class="tm"><h3>${T[i]}</h3><p class="t">${w}\u00a0% de victoires</p><div>${t.map(id=>D.find(x=>x.id===id)).map(x=>`<a class="k${x.r}" href="#${x.id}"${x===d?' aria-current="page"':''}>${im(x,'')}<span><b>${N(x)}</b><i>${O[x.o]}, ${x.r}</i>${x.g.replace(/ ([+-])/g,'\u00a0$1')}</span></a>`).join('')}</div></div>`).join('')}

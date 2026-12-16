@@ -67,6 +67,7 @@ if (!colonnes.has('tower_best')) db.exec('ALTER TABLE players ADD COLUMN tower_b
 if (!colonnes.has('tower_day')) db.exec('ALTER TABLE players ADD COLUMN tower_day TEXT');
 if (!colonnes.has('tower_wins_today')) db.exec('ALTER TABLE players ADD COLUMN tower_wins_today INTEGER NOT NULL DEFAULT 0');
 if (!colonnes.has('duels_rewarded_today')) db.exec('ALTER TABLE players ADD COLUMN duels_rewarded_today INTEGER NOT NULL DEFAULT 0');
+if (!colonnes.has('pity_sr')) db.exec('ALTER TABLE players ADD COLUMN pity_sr INTEGER NOT NULL DEFAULT 0'); // invocations depuis le dernier SR
 
 const q = {
   joueur: db.prepare('SELECT * FROM players WHERE user_id = ?'),
@@ -126,7 +127,7 @@ export const classementTour = (n = 10) => q.classementTour.all(n);
 export function statsDuels(id) { const r = q.statsDuels.get({ u: id }); return { gagnes: r.gagnes ?? 0, perdus: r.perdus ?? 0 }; }
 export const rangTour = (best) => q.rangTour.get(best).rang;
 
-const CHAMPS = new Set(['crystals', 'gold', 'last_daily', 'daily_streak', 'pity_counter', 'total_summons', 'duels_day', 'duels_rewarded_today', 'tower_best', 'tower_day', 'tower_wins_today', 'quests_day', 'quests']);
+const CHAMPS = new Set(['crystals', 'gold', 'last_daily', 'daily_streak', 'pity_counter', 'pity_sr', 'total_summons', 'duels_day', 'duels_rewarded_today', 'tower_best', 'tower_day', 'tower_wins_today', 'quests_day', 'quests']);
 /** Met à jour des champs du joueur : majJoueur(id, { crystals: 100 }). */
 export function majJoueur(id, champs) {
   const cles = Object.keys(champs).filter((k) => CHAMPS.has(k));

@@ -3,7 +3,7 @@
 // elle est rejouée jusqu'au dernier choix (le moteur est déterministe).
 import { AttachmentBuilder, ButtonStyle, MediaGalleryBuilder, MediaGalleryItemBuilder } from 'discord.js';
 import * as db from '../db.js';
-import { derouler, choixValide, multElement, rejouable, REGLES, REGLES_RAPIDES } from './battle.js';
+import { derouler, choixValide, multElement, prochains, rejouable, REGLES, REGLES_RAPIDES } from './battle.js';
 import { versMoteur } from './equipe.js';
 import { imageArene } from './arene.js';
 import { animationArene } from './animation.js';
@@ -122,17 +122,17 @@ const vitesseDe = (p) => vitesses.get(p.userId) ?? 1;
  * si fixe, s'il n'y a rien à rejouer ou en secours ; vides si aucune des deux n'a pu être faite.
  */
 export function arene(p, { auto = false, fixe = false } = {}) {
-  const e = p.etat.value, tour = p.etat.done ? e.tours : e.tour, actif = auto ? null : e.u?.uid ?? null;
+  const e = p.etat.value, actif = auto ? null : e.u?.uid ?? null;
   const de = auto ? p.vuFilm : Math.max(p.vuFilm, e.film.length - SCENES);
   if (!fixe && de < e.film.length) try {
     const { gif, duree, debuts } = animationArene({
       vitesse: auto ? vitesseDe(p) : 1,
-      avant: e.film[de - 1], scenes: e.film.slice(de), fin: { unites: e.unites, tour, actif } });
+      avant: e.film[de - 1], scenes: e.film.slice(de), fin: { unites: e.unites, actif } });
     if (auto) p.morceau = { de, debuts, envoi: Date.now() };
     return { ...image(gif, 'arene.gif'), duree };
   } catch (err) { console.error('Animation de l\'arène :', err); }
   try {
-    return image(imageArene({ unites: e.unites, tour, actif, evts: [] }), 'arene.png');
+    return image(imageArene({ unites: e.unites, actif, evts: [] }), 'arene.png');
   } catch (err) { console.error('Image de l\'arène :', err); return { bloc: null, fichier: null }; }
 }
 
@@ -192,6 +192,7 @@ export function ecranPartie(p, { commande, titre, message = null, fixe = false }
     // Secours sans image : l'état des équipes en texte
     bloc ? null : [...ennemis, ...allies].map((x) => `${x.camp === 'A' ? '🔵' : '🔴'} ${x.nom} · ${x.pv > 0 ? `❤️ ${nb(x.pv)}/${nb(x.pvMax)} · ⚡ ${Math.round(x.energie)}` : '💀'}`),
     `**À toi : ${pastille} ${u.nom}** · ❤️ ${nb(u.pv)}/${nb(u.pvMax)} · ⚡ ${Math.round(u.energie)}/${REGLES.energieMax}`,
+    sub(`⏳ Ensuite : ${prochains(e.unites, 6).slice(1).map((uid) => e.unites.find((x) => x.uid === uid)).map((x) => `${x.camp === 'A' ? '🔵' : '🔴'} ${court(x)}`).join(' · ')}`),
     provoque ? sub('Un ennemi provoque : tu ne peux viser que lui.') : null,
     SEP,
     `⚔️ **Attaquer** : ${u.def.basique}`,

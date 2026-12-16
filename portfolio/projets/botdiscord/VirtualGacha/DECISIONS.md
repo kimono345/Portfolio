@@ -278,3 +278,65 @@ Complète le PDF « Cahier des charges – Bot Discord Gacha ». En cas de confl
   Pas de protection contre la triche : le jeu est solo, tout est sur l'appareil du joueur.
 - Les numéros `?v=` de `jouer/index.html` sont mis par `npm run web` : le relancer après toute modification de `jouer/`.
 - Étapes suivantes : équipe et combat, puis Tour et quêtes.
+
+## Jeu web, étape 2 : équipe et combat
+- `jouer/equipe.js` (4 places, choix, équipe auto, entraînement), `jouer/arene.js` (combat), `jouer/outils.js` (fonctions communes).
+- Même moteur et mêmes règles rapides que /entrainement. `arene.js` ne calcule rien : il montre les scènes du « film » du moteur.
+- Récompense propre au web : première victoire du jour par difficulté (20/300, 40/600, 60/1 000 Cristaux/Or). NIVEAUX est dans `moteur/web.js` :
+  si les ennemis de /entrainement changent dans le bot, les changer aussi là.
+- Un combat est enregistré par sa graine et ses choix, puis rejoué pour le reprendre. Si EQUILIBRAGE change, il est abandonné (rien n'est perdu).
+  La récompense est donnée dès le dernier choix, avant l'animation. Deux onglets sur le même combat : l'onglet en retard se remet à jour.
+- Une capacité de zone se lance en un appui ; une capacité ciblée est choisie d'office quand elle est prête, il reste à toucher la cible.
+- Étape suivante : Tour et quêtes.
+
+## Jeu web : identité « le Sanctuaire des vitraux »
+- Seul le jeu change de style (`jouer/`). Le site de guide garde le sien.
+- Chaque héros est un vitrail éteint que l'invocation rallume. La rosace du portail a 80 verres autour : un verre allumé par invocation sans SSR,
+  c'est le compteur de garantie. En combat, un K.O. brise le vitrail.
+- Tout le décor est dessiné en SVG par `jouer/decor.js` (cadres, rosace, éclats, nef, poussière) : aucune image ajoutée. Couleurs par élément dans VERRE.
+- Le cadre d'un vitrail dit la rareté, pas l'élément (CADRE) : R acier sobre, SR améthyste avec une pierre, SSR or avec cinq rubis, plus une plaque R/SR/SSR.
+  Avant, le cadre suivait l'élément et on confondait un R et un SSR.
+- Sons fabriqués par le navigateur (`jouer/sons.js`), aucun fichier audio. Activés au départ, coupables sur l'écran titre, dans l'en-tête et le menu.
+- Accueil : l'illustration du héros remplit l'écran, séparée du texte par trois lames de verre aux couleurs de son élément. Les vignettes de l'équipe
+  changent de héros sans toucher au favori. Les rangées de vitraux (5 places, 4 inégales, verrière symétrique) ont été refusées.
+- Écran titre seulement si l'adresse n'a pas de # : un lien direct vers un écran ne le montre pas.
+- Sauvegarde (copier, coller, effacer) et lien du guide dans le menu. Polices : Jacquard 24 pour les titres, Grenze pour le texte.
+- Si l'appareil demande moins d'animations, elles sont coupées.
+
+## Jeu web : mise en scène du combat
+- `jouer/effets.js` dessine les effets sur un calque au-dessus de l'arène (une matière par élément). `arene.js` règle le rythme. Les règles ne changent pas.
+- Une « vague » par coup : les coups sur une même carte tombent l'un après l'autre. Entre deux coups, les PV affichés sont une moyenne ;
+  le moteur ne donne que l'état final de l'action.
+- Le vitrail se fissure sous 50 % puis 25 % de PV, et se brise au K.O. Capacité d'un SSR : image en lames de verre, tranchée en deux.
+- Éviter les filtres CSS sur le fond ou sur plusieurs cartes à la fois : ils divisaient la fluidité par deux. Assombrir avec un voile ou une opacité.
+- Avec moins d'animations demandées par l'appareil : pas d'effets, juste les chiffres et les barres.
+
+## Garantie de SR (bot et jeu web)
+- Compteur caché pity_sr : la chance de SR monte dès la 8e invocation sans SR (9, 39, 70, 100 %), SR garanti à la 10e. Environ 1,58 SR pour 10 (avant : 1,2 en x10, 0,9 en x1).
+- Il est gardé d'une invocation à l'autre, donc dix x1 valent une x10. L'ancienne règle « un SR sur la dernière d'une x10 » est retirée.
+- Un SSR ne le remet pas à zéro. Un SSR tombé à la 10e passe avant : le SR vient à la suivante. Taux et pity des SSR inchangés.
+- Réglages refusés car trop généreux : montée dès la 6e (1,76), base à 13 % (1,81). Colonne ajoutée à players au démarrage du bot, sans rien effacer.
+
+## Débuts de partie (bot et jeu web), vitesse x3 (jeu web)
+
+Étape 1 d'un plan en trois étapes validé par Killian : débuts, puis jauge de tour, puis armes.
+
+- Premier SSR garanti à la 40e invocation : la chance monte dès la 30e, et il tombe en moyenne à la 28e (43e avant). Ensuite, règles normales (50e et 80e). « Premier » veut dire que le joueur ne possède aucun SSR : c'est lu dans sa collection, sans nouvelle colonne. Un joueur sans SSR au-delà de 40 l'a dès son invocation suivante. Règle commune au bot et au jeu web.
+- Jeu web seulement : parcours de 9 objectifs payés une fois (2 000 Cristaux et 5 000 Or en tout) et calendrier de 7 jours (1 800 Cristaux et 10 000 Or). Un jour manqué ne fait rien perdre. Les objectifs se lisent dans la sauvegarde, donc les parties déjà commencées sont payées aussi. Le bouton « Débuts » de l'accueil disparaît quand tout est pris.
+- Le jour 7 donne 1 000 Cristaux en attendant les armes.
+- Combat : x1, x2 puis x3. Le choix est gardé dans le navigateur, hors de la sauvegarde.
+
+## Jauge de tour et vitesse (bot et jeu web)
+
+Étape 2 du plan, validée par Killian. Avant, tout le monde jouait une fois par tour et la vitesse ne donnait que l'ordre.
+
+- Chaque personnage a une jauge de tour qui monte selon sa VIT. À 100 il joue, puis elle repart à 0. Vitesses de 80 à 130 (table VITESSE, personnages.js).
+- La VIT monte de 0,5 % par niveau et de 2 % par éveil. C'est peu exprès : elle décide du nombre d'actions, donc elle vaut beaucoup plus que l'ATK. Kael va de 130 à 167.
+- Tous les bonus et malus de VIT sont en pourcentage de la VIT de base et s'additionnent (demande de Killian pour Ondine, étendue à Kesh, Fenna, Nérée et Sylvaris).
+- « 2 tours » = les 2 prochains tours de celui qui porte l'effet. Posé pendant son propre tour, celui-ci ne compte pas. Brûlure et régénération tombent au début de son tour.
+- Le numéro de tour affiché est une horloge : un personnage de VIT moyenne joue une fois par tour. Les dégâts montent toujours dès le tour 15 ; en plus, les soins baissent dès le 25e et plus personne n'est immortel au 35e, sinon certains combats ne finissaient pas.
+- Ondine devient Support : la marée monte à chaque fois qu'elle joue (+4 % de VIT à l'équipe, 5 fois, 7 à l'éveil +2) et tout est perdu si elle tombe. Raz avance la jauge des alliés de 25 % (35 % à l'éveil +4).
+- Autres effets de jauge : Sœur Alba +15 % aux alliés, Grondhal -20 % aux ennemis, Torrek -10 % à ceux qui le frappent pendant sa provocation, Garrak +50 % quand il met un ennemi K.O. ; Sylvaris donne +10 % de VIT.
+- Les 47 personnages sont rééquilibrés. Pour ceux que les PV et l'ATK ne suffisaient pas à régler : Vaëlor (renvoi 50 %), Grondhal (Séisme 120 %, protection 8 %), Belladone (110 %), Maréon (3 × 95 %), Malrik (220 %), Sylvaris (25 %).
+- EQUILIBRAGE passe à 9 : les combats en cours sont annulés et les anciens journaux ne sont plus rejouables.
+- Écran : barre violette sous chaque carte, et bande des 6 prochains à jouer (fonction prochains du moteur, même calcul que le combat). Dans le jeu web, l'eau monte sur la rangée avec la marée d'Ondine.

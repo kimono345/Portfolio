@@ -3,13 +3,13 @@
 import { readFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
 import { lirePng, graine, hasard, gifDifferences, paletteDe, hex, mix, EL } from './dessin.js';
-import { W, H, CARTE, decor, carte, place, texte, largeur, rect } from './arene.js';
+import { W, H, CARTE, decor, carte, place, texte, largeur, rect, JAUGE, RANG } from './arene.js';
 
 const CLE = [255, 0, 254], MARGES = { g: 8, h: 18, d: 10, b: 12 }; // couleur « vide » ; débord du halo, de la flèche et de l'ombre
 const FIGE = { images: 30, delai: 1000 }; // dernière image tenue 5 min : Discord relance les GIF en boucle et peut ignorer un très long délai
 const NOIR = hex('#0b0714'), BLANC = hex('#ffffff');
 const COULEUR = { degats: '#ff6a5c', crit: '#ffd84a', soin: '#7df08a', bonus: '#ffd84a', malus: '#b06cff', feu: '#ff8a2a', etourdi: '#ffe27a' };
-const FIXES = [NOIR, BLANC, ...Object.values(COULEUR).map(hex), ...Object.values(EL).flatMap((e) => [hex(e.aura), hex(e.clair)])];
+const FIXES = [NOIR, BLANC, ...JAUGE.pleine.map(hex), ...Object.values(COULEUR).map(hex), ...Object.values(EL).flatMap((e) => [hex(e.aura), hex(e.clair)])];
 /** Corps à corps : la carte s'élance ; les autres lancent un projectile. */
 const CAC = new Set(['brannoc', 'pique', 'gorm', 'torrek', 'bruyere', 'lucan', 'nox', 'varn', 'aurel', 'garrak', 'ronce', 'kael', 'valka', 'vaelor', 'mareon', 'grondhal', 'kaira', 'isaure', 'malrik', 'hestia', 'dragan']);
 const enTexte = (t) => t.replace(/œ/g, 'oe').replace(/’/g, '\'').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9 '+!.%-]/g, '');
@@ -50,7 +50,7 @@ function change(a, b) {
 }
 
 /**
- * avant : { etat, tour } de départ ; scenes : scènes du moteur à rejouer ; fin : { unites, tour, actif } à l'arrivée.
+ * avant : { etat } de départ ; scenes : scènes du moteur à rejouer ; fin : { unites, actif } à l'arrivée.
  * vitesse : 2 = deux fois plus vite.
  * Renvoie { gif, duree, debuts } en millisecondes, sans la dernière image figée.
  */
@@ -60,17 +60,17 @@ export function animationArene({ avant, scenes, fin, vitesse = 1 }) {
   const compter = (rvb, plein, pas = 1) => { for (let i = 0; i < rvb.length / 3; i += pas) if (!plein || plein[i]) { const k = ((rvb[i * 3] & 0xfc) << 16) | ((rvb[i * 3 + 1] & 0xfc) << 8) | (rvb[i * 3 + 2] & 0xfc); compte.set(k, (compte.get(k) ?? 0) + 1); } };
   const vignettes = new Map();
   /** Carte d'une unité dans un état donné (gardée : la plupart ne changent pas d'une scène à l'autre). */
-  const vignette = (u, tour, actif) => {
-    const cle = JSON.stringify([u.uid, u.pv, u.energie, actif, u.effets.map((e) => [e.type, e.fin > tour, e.fin === tour]), u.boucliers.map((b) => [b.montant, b.fin > tour]), u.c.etourdi, u.c.ombres, u.c.double]);
+  const vignette = (u, actif) => {
+    const cle = JSON.stringify([u.uid, u.pv, u.energie, actif, u.effets.map((e) => [e.type, e.fin > u.n]), u.boucliers.map((b) => [b.montant, b.fin > u.n]), u.c.etourdi, u.c.ombres, u.c.double, u.c.maree]);
     if (!vignettes.has(cle)) {
       const [x, y] = place(u);
-      vignettes.set(cle, { ...decoupe(x - MARGES.g, y - MARGES.h, CARTE.w + MARGES.g + MARGES.d, CARTE.h + MARGES.h + MARGES.b, (b) => carte(b, u, x, y, { tour, actif })), teintes: new Map() });
+      vignettes.set(cle, { ...decoupe(x - MARGES.g, y - MARGES.h, CARTE.w + MARGES.g + MARGES.d, CARTE.h + MARGES.h + MARGES.b, (b) => carte(b, u, x, y, { actif })), teintes: new Map() });
     }
     return vignettes.get(cle);
   };
   compter(decor(), null, 7);
-  for (const u of avant.etat) { const v = vignette(u, avant.tour, false); compter(v.rvb, v.plein); }
-  for (const u of fin.unites) { const v = vignette(u, fin.tour, u.uid === fin.actif); compter(v.rvb, v.plein, u.pv > 0 ? 3 : 1); }
+  for (const u of avant.etat) { const v = vignette(u, false); compter(v.rvb, v.plein); }
+  for (const u of fin.unites) { const v = vignette(u, u.uid === fin.actif); compter(v.rvb, v.plein, u.pv > 0 ? 3 : 1); }
   const ultimes = new Map(); // uid → gros plan, pour les SSR qui lancent leur capacité
   for (const s of scenes) if (s.type === 'capacite' && !ultimes.has(s.uid)) { const g = planDe(s.etat.find((u) => u.uid === s.uid)); if (g) { ultimes.set(s.uid, g); compter(g, null, 2); } }
   const fixes = [...new Map(FIXES.map((c) => [c.join(), c])).values()];
@@ -97,6 +97,11 @@ export function animationArene({ avant, scenes, fin, vitesse = 1 }) {
     const x0 = v.x + Math.round(dx), y0 = v.y + Math.round(dy);
     for (let j = 0; j < v.h; j++) { const y = y0 + j; if (y < 0 || y >= H) continue; for (let i = 0; i < v.w; i++) { const n = idx[j * v.w + i], x = x0 + i; if (n && x >= 0 && x < W) cadre[y * W + x] = n; } }
   };
+  /** Jauge de tour, dessinée à part : elle change à chaque scène, le reste de la carte presque jamais. */
+  const remplir = (u, jauge, dx, dy) => {
+    const [x, y] = place(u), x0 = x + JAUGE.x + Math.round(dx), y0 = y + JAUGE.y + Math.round(dy), w = Math.round(JAUGE.w * Math.max(0, Math.min(1, jauge / 100)));
+    for (let j = 0; j < JAUGE.h; j++) { const n = num(...hex(JAUGE.pleine[j < 2 ? 0 : 1])), b = y0 + j; if (b >= 0 && b < H) for (let i = 0; i < w; i++) if (x0 + i >= 0 && x0 + i < W) cadre[b * W + x0 + i] = n; }
+  };
   const disque = (cx, cy, r, c) => { const n = num(...c); for (let j = -Math.ceil(r); j <= r; j++) for (let i = -Math.ceil(r); i <= r; i++) { const x = Math.round(cx + i), y = Math.round(cy + j); if (i * i + j * j <= r * r && x >= 0 && y >= 0 && x < W && y < H) cadre[y * W + x] = n; } };
   const mots = new Map();
   const ecrire = (mot, cx, cy, z, couleur) => {
@@ -107,17 +112,18 @@ export function animationArene({ avant, scenes, fin, vitesse = 1 }) {
   };
   /**
    * etat : unités ; bouge : uid → [dx, dy] ; teinte : uid → [couleur, force] ; effets : dessins par-dessus ;
-   * dessous : dessins au sol ; sombre : voile sur toute l'arène ; sans : uid de la carte à ne pas dessiner.
+   * jauges : jauges de tour à montrer à la place de celles de etat ; dessous : dessins au sol ; sombre : voile sur toute l'arène ; sans : uid de la carte à ne pas dessiner.
    */
-  const image = ({ etat, tour, actif = null, bouge = {}, teinte = {}, effets = null, dessous = null, sombre = null, sans = null }, delai) => {
+  const image = ({ etat, jauges = null, actif = null, bouge = {}, teinte = {}, effets = null, dessous = null, sombre = null, sans = null }, delai) => {
     cadre = sol.slice();
     dessous?.();
     // Les cartes qui bougent passent par-dessus, celle qui agit en dernier.
     for (const u of [...etat].sort((a, b) => (a.uid === actif) - (b.uid === actif) || !!bouge[a.uid] - !!bouge[b.uid])) {
       if (u.uid === sans) continue;
-      const v = vignette(u, tour, u.uid === actif), [c, f] = teinte[u.uid] ?? [null, 0], cle = c ? `${c}:${f}` : '';
+      const v = vignette(u, u.uid === actif), [c, f] = teinte[u.uid] ?? [null, 0], cle = c ? `${c}:${f}` : '';
       if (!v.teintes.has(cle)) v.teintes.set(cle, numeros(v, c && hex(c), f));
       poser(v, v.teintes.get(cle), ...(bouge[u.uid] ?? [0, 0]));
+      if (u.pv > 0) remplir(u, jauges?.[u.uid] ?? u.jauge, ...(bouge[u.uid] ?? [0, 0]));
     }
     if (sombre) for (let i = 0; i < cadre.length; i++) cadre[i] = sombre[cadre[i]];
     effets?.();
@@ -194,8 +200,8 @@ export function animationArene({ avant, scenes, fin, vitesse = 1 }) {
    * frappes : ennemis touchés ; teinter, nombres : voir la boucle des scènes.
    */
   const ultime = ({ s, u, base, apres, frappes, touches, teinter, nombres, rvb, sens }) => {
-    const el = u.element, nuit = voile('#05020c', 0.72), v = vignette(u, s.tour, true), carteU = numeros(v), [ux, uy] = centre(u);
-    const v2 = vignette(s.etat.find((x) => x.uid === s.uid), s.tour, true), carteA = numeros(v2); // carte après l'action (jauge vide)
+    const el = u.element, nuit = voile('#05020c', 0.72), v = vignette(u, true), carteU = numeros(v), [ux, uy] = centre(u);
+    const v2 = vignette(s.etat.find((x) => x.uid === s.uid), true), carteA = numeros(v2); // carte après l'action (jauge vide)
     const plan = new Uint8Array(PW * PH); for (let i = 0; i < plan.length; i++) plan[i] = num(rvb[i * 3], rvb[i * 3 + 1], rvb[i * 3 + 2]);
     const mx = W / 2, my = H / 2, dec = v.h / 2 - (CARTE.art + MARGES.h); // centre de la vignette par rapport à celui du dessin
     const enCarte = (idx, k, z) => agrandie(idx, v.w, v.h, ux + (mx - ux) * k, uy + dec + (my - uy - dec) * k, z);
@@ -217,7 +223,7 @@ export function animationArene({ avant, scenes, fin, vitesse = 1 }) {
     image({ ...base, effets: () => { agrandie(plan, PW, PH, mx, my, 3); titre(1.2); } }, 95);
     // 3. La carte retombe sur sa cible (ou au milieu de la rangée visée)
     const seul = touches.length === 1 ? touches[0] : null, camp = seul ? seul.camp : frappes.length ? (u.camp === 'A' ? 'B' : 'A') : u.camp;
-    const bas = camp === 'B' ? 214 : H - 8, cx = seul ? centre(seul)[0] : W / 2, cy = bas - 70, x0 = seul ? Math.max(0, cx - 120) : 0, x1 = seul ? Math.min(W, cx + 120) : W;
+    const bas = camp === 'B' ? RANG + 28 : H - 8, cx = seul ? centre(seul)[0] : W / 2, cy = bas - 70, x0 = seul ? Math.max(0, cx - 120) : 0, x1 = seul ? Math.min(W, cx + 120) : W;
     const chute = [cx, frappes.length ? cy - sens * 70 : cy], gr = `${s.uid}${s.tour}${u.id}`;
     const saut = (secousse) => Object.fromEntries(base.etat.filter((x) => x.camp === camp && x.uid !== s.uid).map((x, i) => [x.uid, [(i % 2 ? 1 : -1) * secousse * 0.4, -secousse * (1 + (i % 2) * 0.5)]]));
     image({ ...base, sombre: voile('#05020c', 0.4), sans: s.uid, effets: () => agrandie(carteU, v.w, v.h, mx, my - 70, 1.6) }, 5);
@@ -229,12 +235,12 @@ export function animationArene({ avant, scenes, fin, vitesse = 1 }) {
     image({ ...apres, dessous: () => fissures(cx, cy, el, gr, 1, 0.2) }, 10);
   };
 
-  let etat = avant.etat, tour = avant.tour;
-  image({ etat, tour }, 8);
+  let etat = avant.etat;
+  image({ etat }, 8);
   for (const s of scenes) {
     debuts.push(temps);
-    const de = (uid) => etat.find((u) => u.uid === uid), u = s.uid && de(s.uid), el = u?.element, apres = { etat: s.etat, tour: s.tour, actif: s.uid };
-    const base = { etat, tour: s.tour, actif: s.uid }, sens = u?.camp === 'A' ? -1 : 1;
+    const de = (uid) => etat.find((u) => u.uid === uid), u = s.uid && de(s.uid), el = u?.element, apres = { etat: s.etat, actif: s.uid };
+    const base = { etat, jauges: s.jauges, actif: s.uid }, sens = u?.camp === 'A' ? -1 : 1;
     const totaux = (soin) => { const m = new Map(); for (const e of s.evts) if (!!e.soin === soin) { const x = m.get(e.uid) ?? { n: 0, crit: false }; x.n += e.n; x.crit ||= !!e.crit; m.set(e.uid, x); } return m; };
     const degats = totaux(false), soins = totaux(true);
     const nombres = (monte) => {
@@ -252,7 +258,7 @@ export function animationArene({ avant, scenes, fin, vitesse = 1 }) {
     if (s.type === 'capacite' && ultimes.has(s.uid)) {
       const vises = frappes.length ? frappes : [...new Set([...soins.keys(), ...Object.keys(autres)])];
       ultime({ s, u, base, apres, frappes, touches: vises.map(de), teinter, nombres, rvb: ultimes.get(s.uid), sens });
-      ({ etat, tour } = s);
+      etat = s.etat;
       continue;
     }
     if (s.type === 'capacite') {
@@ -288,10 +294,10 @@ export function animationArene({ avant, scenes, fin, vitesse = 1 }) {
       image({ ...apres, bouge: leve, teinte: teinter(0.25, 0.25, COULEUR.feu), effets: () => { touches.forEach((uid) => gerbe(de(uid), couleurDe(uid), 60)); nombres(4); } }, 9);
       image({ ...apres, effets: () => nombres(12) }, 38);
     }
-    ({ etat, tour } = s);
+    etat = s.etat;
   }
   const duree = temps;
-  image({ etat: fin.unites, tour: fin.tour, actif: fin.actif }, FIGE.delai * vitesse);
+  image({ etat: fin.unites, actif: fin.actif }, FIGE.delai * vitesse);
   for (let i = 1; i < FIGE.images; i++) images.push(images.at(-1));
   return { gif: gifDifferences(images, W, H, pal), duree, debuts };
 }

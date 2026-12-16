@@ -17,9 +17,9 @@ export async function execute(interaction) {
   if (!db.joueur(id)) return interaction.reply(info('Crée d\'abord ton compte avec `/start`.'));
   return interaction.reply(carte(COULEURS.info, [
     '### 🔮 Autel des invocations',
-    `x1 : **${ECO.prixInvocation}** ${CRISTAL} · x10 : **${ECO.prixX10}** ${CRISTAL} (au moins un SR garanti)`,
+    `x1 : **${ECO.prixInvocation}** ${CRISTAL} · x10 : **${ECO.prixX10}** ${CRISTAL}`,
     sub(`Taux : ${Object.entries(RARETES).map(([r, x]) => `${x.emoji} ${r} ${pct(x.taux)}`).join(' · ')} · Lumière / Ombre : 25 % de chaque rareté`),
-    sub(`Pity : chances de SSR en hausse à chaque essai dès la ${ECO.pityDouce}e invocation sans SSR, SSR garanti à la ${ECO.pity}e`),
+    sub(`Pity : chances de SSR en hausse à chaque essai dès la ${ECO.pityDouce}e invocation sans SSR, SSR garanti à la ${ECO.pity}e (la ${ECO.premierSSR}e pour ton premier SSR) · SR ou mieux garanti toutes les ${ECO.pitySR} invocations`),
     ...piedInvocation(id),
   ]));
 }
