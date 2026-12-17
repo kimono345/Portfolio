@@ -265,6 +265,10 @@ Premier DPS SSR Nature. Idée de Killian : un DPS qui vole les bonus. Le personn
 - REGLAGE 0,93 : 47,8 % de victoires, au niveau des DPS non rares. 72 % face à Naïa, 39 à 43 % face aux DPS qui frappent fort (Dragan, Valka, Malrik).
 - Combats sans elle identiques (4 000 vérifiés) : EQUILIBRAGE reste à 13.
 
+## Naïa remontée après Rielle
+Rielle vole l'immunité et l'immortalité : Naïa perdait 2 points (51 → 49 %). Soin de l'ultime 8 → 9 % (éveil +4 : 12 → 13 %), de l'attaque 3 → 4 % (éveil +2 : 5 → 6 %) de ses PV max.
+Résultat : 52,2 % en équipe type, juste derrière Isaure. 10 % et 4 % essayés : 53,4 %, trop. EQUILIBRAGE 13 → 14.
+
 ## Soins par source, limite des malus et réglage général (EQUILIBRAGE 13)
 Killian a trouvé la tier list trop déséquilibrée. Dans le jeu web, les dégâts étaient multipliés par 1,75 mais pas les soins : une équipe avec healer ne gagnait que 43 % contre une équipe sans.
 - Chaque healer a sa source : ATK ou dégâts (Isaure, Pyros), PV max de l'allié (Elwyn, Sylve), ses propres PV max (Naïa, Varn, Maëlis), PV manquants de l'allié (Aube, Lysa).

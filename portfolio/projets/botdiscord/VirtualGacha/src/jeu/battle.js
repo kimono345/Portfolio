@@ -31,7 +31,7 @@ export const REGLES = {
  * Version des valeurs de combat, enregistrée avec chaque combat. À augmenter dès qu'une stat, une capacité ou une règle change :
  * un combat d'une autre version ne peut plus être rejoué à l'identique (voir rejouable).
  */
-export const EQUILIBRAGE = 13;
+export const EQUILIBRAGE = 14;
 export const REGLES_COMMUNES = { equilibrage: EQUILIBRAGE };
 export const rejouable = (regles) => regles?.equilibrage === EQUILIBRAGE;
 /** Règles des combats joués à la main : plus courts (environ 23 actions du joueur au lieu de 41), avec autant de capacités. */
@@ -479,7 +479,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     }
     // Attaques de base qui soignent : Elwyn l'allié le plus blessé (le surplus devient un bouclier), Naïa toute l'équipe
     if (u.id === 'elwyn' && cible) { const a = plusBlesse(u); if (a) soigner(u, a, a.pvMax * p3(u, 0.05, 0.08), ' (Surabondance)'); }
-    if (u.id === 'naia' && cible) for (const a of allies(u)) soigner(u, a, u.pvMax * p3(u, 0.03, 0.05), ' (Ricochet)');
+    if (u.id === 'naia' && cible) for (const a of allies(u)) soigner(u, a, u.pvMax * p3(u, 0.04, 0.06), ' (Ricochet)');
     if (u.id === 'isaure' && u.c.grace >= 1) {
       const en = ennemis(u), n = u.c.grace; u.c.grace = 0;
       if (en.length) { const c = en.reduce((a, b) => (b.pv < a.pv ? b : a)); log(`✨ Grâce vengeresse : ${nomC(c)} -${Math.round(n)}`); blesser(u, c, n); }
@@ -663,7 +663,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
       const al = allies(u), k = al.reduce((s, a) => s + a.pv, 0) / al.reduce((s, a) => s + a.pvMax, 0);
       for (const a of al) a.pv = Math.max(1, Math.round(a.pvMax * k));
       log(`⚖️ ${nomC(u)} : toute l'équipe à ${Math.round(k * 100)} % PV`);
-      for (const a of al) { purger(a); soigner(u, a, u.pvMax * a5(u, 0.08, 0.12)); ajouterEffet(a, 'immortel', 2, 0, u); ajouterEffet(a, 'immunite', 2, 0, u); }
+      for (const a of al) { purger(a); soigner(u, a, u.pvMax * a5(u, 0.09, 0.13)); ajouterEffet(a, 'immortel', 2, 0, u); ajouterEffet(a, 'immunite', 2, 0, u); }
       log(`💧 ${nomC(u)} soigne et purifie l'équipe : aucun allié ne peut tomber ni recevoir de malus`);
     },
     hestia: (u) => { ajouterEffet(u, 'provoc', 2); for (const a of allies(u)) { if (u.stars >= 5) purger(a); ajouterEffet(a, 'immunite', 2, 0, u); } log(`🕯️ ${nomC(u)} provoque et protège l'équipe des malus`); },
