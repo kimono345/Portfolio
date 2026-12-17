@@ -104,6 +104,7 @@ export function carte(buf, u, x, y, { jauge = null, actif = false, degats = 0, s
     if (u.c.double) types.unshift(['DOUBLE', '#1f8fb0']);
     if (u.c.maree) types.unshift([`MAREE ${u.c.maree}`, '#1f6fc0']);
     if (u.c.songe) types.unshift([`SONGE ${u.c.songe}`, '#b8892a']);
+    if (u.c.venin) types.unshift([`VENIN ${u.c.venin}`, '#7a2fa8']);
     [...new Map(types.map((t) => [t[0], t])).values()].slice(0, 5).forEach(([mot, coul], k) => {
       const w = largeur(mot, 2) + 6, px = x + B + 2, py = y + B + 2 + k * 16;
       rect(buf, px, py, w, 15, NOIR); rect(buf, px + 1, py + 1, w - 2, 13, hex(coul));

@@ -234,6 +234,28 @@ Validé par Killian, d'après Etheria : chaque victoire rapporte un peu d'Or et 
 - Enchaîner x5 : combats automatiques calculés d'un coup, dans un entraînement déjà gagné une fois, dans la limite des Flammes.
 - Anciennes sauvegardes : les doublons deviennent des éveils, le meilleur niveau est gardé, l'Or dépensé en trop est rendu (fusionner, db.js).
 
+## Tier list : note méta
+Remplace le classement par écart au meilleur du rôle : Kaïra, loin devant, vidait le rang T1 des DPS.
+- Note = victoires à sa place + jusqu'à 8 points de présence dans les meilleures équipes des autres (fonction note, scripts/page.mjs). Les équipes du personnage lui-même ne comptent pas.
+- Seuils fixes dans page/modele.html (SEUILS) : 58, 55, 51, 45, 20, 10. T2 contient le reste des SSR, T3 les meilleurs SR et R.
+- Les raretés restent dans la même liste (choix de Killian). Un rang vide dans un rôle est normal.
+
+## Valka, Belladone, Pyros et Mirabelle renforcés
+Les SSR Lumière et Ombre gagnaient 53 % des combats contre 47 % pour les autres, et occupaient 76 % des places des meilleures équipes. Choix de Killian : renforcer les plus faibles, ne pas baisser les forts.
+- Valka : REGLAGE 1,10 → 1,16. Pyros : REGLAGE 1,25 → 1,30, attaque qui soigne 40 → 50 % des dégâts. Mirabelle : le Double frappe à 60 % ATK au lieu de 50.
+- Belladone (PV et ATK déjà au maximum) : capacité 110 → 130 % ATK (éveil +4 : 140 → 170 %), passif 15 → 20 % (éveil +2 : 22 → 35 %), dégâts reçus de son attaque 15 → 20 %.
+- Victoires, par rôle : Valka 42 → 49 %, Belladone 40 → 49 %, Pyros 44 → 48 %, Mirabelle 47 → 50 %. EQUILIBRAGE 9 → 10.
+
+## Zahra, Reine des Scorpions (Ombre, debuffer + support)
+Inspirée de Plume (Etheria). Un premier thème (cire et cierges) a été refusé. Ombre plutôt que Feu, pour être plus rare.
+- Venin : compteur c.venin (8 doses), par dose +3 % de dégâts reçus et -2 % VIT, une dose part à la fin de chaque tour du porteur. Il compte comme un seul malus
+  (purges, passifs de Morvaine et Belladone), mais ne déclenche ni La nuée ni la Trame d'Ysolde.
+- La nuée (nuee, battle.js) : chaque coup d'un allié ajoute 1 dose, à la demande de Killian (d'abord : seulement les malus, jugé trop rare). Plus 1 par malus, 3 en tout
+  par ennemi et par action. Les coups de Zahra ne comptent pas. Hestia et les Songes arrêtent le Venin de son attaque ; celui de la nuée, seulement l'immunité.
+- Jauge des alliés +3 % après l'action d'un ennemi empoisonné (8 % chez Plume : trop avec 4 ennemis).
+- Réglage 1,11 pour 56 % de victoires, kit inchangé. Combats sans elle identiques (4 000 vérifiés).
+- À surveiller : Belladone + Ysolde + Zahra est la meilleure équipe de beaucoup de personnages (84 à 93 % de victoires).
+
 ## Ysolde, Tisseuse de Songes (Lumière, debuffer + support)
 - Songe : charge (c.songe, 2 au plus) gardée jusqu'à son usage, annule un malus ou un étourdissement. Passe après l'immunité et Hestia (resiste).
 - Cauchemar : +15 % de dégâts reçus, ceux qui frappent la cible récupèrent 10 % des dégâts. Chances montées à 60 % (attaque) et

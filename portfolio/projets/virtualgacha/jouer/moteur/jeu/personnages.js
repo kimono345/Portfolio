@@ -147,7 +147,7 @@ export const PERSONNAGES = [
   // ── Vague 2 de SSR
   P('mirabelle', 'Mirabelle, Magicienne des Reflets', 'SSR', 'eau', 'support+dps',
     { nom: 'Grand Final', texte: '+30 % de taux de crit à l\'équipe pendant 2 tours, +25 énergie à toute l\'équipe et +75 à son Double' },
-    { nom: 'Double', texte: 'L\'allié avec la plus grosse ATK est son Double : +15 énergie chaque fois qu\'elle agit, et il frappe aussi à 50 % ATK quand elle attaque' }),
+    { nom: 'Double', texte: 'L\'allié avec la plus grosse ATK est son Double : +15 énergie chaque fois qu\'elle agit, et il frappe aussi à 60 % ATK quand elle attaque' }),
   P('isaure', 'Isaure, Lame de Grâce', 'SSR', 'lumiere', 'healer+dps',
     { nom: 'Moisson sacrée', texte: '120 % ATK à tous les ennemis, 50 % des dégâts rendus en PV et partagés entre les alliés' },
     { nom: 'Grâce vengeresse', texte: '30 % des PV qu\'elle rend sont infligés à l\'ennemi le plus faible' }),
@@ -169,13 +169,16 @@ export const PERSONNAGES = [
     { nom: 'Festin de sang', texte: '220 % ATK à une cible, récupère 60 % des dégâts en PV' },
     { nom: 'Soif', texte: 'Ses attaques lui rendent 20 % des dégâts en PV ; +20 % ATK tant qu\'il a plus de 50 % PV' }),
   P('belladone', 'Belladone, Dame des Ronces', 'SSR', 'nature', 'debuffer+dps',
-    { nom: 'Étreinte d\'épines', texte: '110 % ATK à tous les ennemis, -30 % DEF et soins reçus -30 % pendant 2 tours' },
-    { nom: 'Épine fatale', texte: '+15 % de dégâts contre les cibles affaiblies (un malus actif)' }),
+    { nom: 'Étreinte d\'épines', texte: '130 % ATK à tous les ennemis, -30 % DEF et soins reçus -30 % pendant 2 tours' },
+    { nom: 'Épine fatale', texte: '+20 % de dégâts contre les cibles affaiblies (un malus actif)' }),
 
   // ── Vague 4 de SSR
   P('ysolde', 'Ysolde, Tisseuse de Songes', 'SSR', 'lumiere', 'debuffer+support',
     { nom: 'Rêve du chaos', texte: '+25 % ATK (2 tours) et 1 Songe à toute l\'équipe, puis 3 coups de 40 % ATK à tous les ennemis, avec 40 % de chances de Cauchemar par coup (2 tours)' },
     { nom: 'Trame du destin', texte: 'Chaque bonus reçu par un allié avance sa jauge de tour de 4 %, chaque malus reçu par un ennemi recule la sienne de 4 % (8 % si l\'effet vient d\'Ysolde ; 3 fois maximum par personnage et par action)' }),
+  P('zahra', 'Zahra, Reine des Scorpions', 'SSR', 'ombre', 'debuffer+support',
+    { nom: 'Tempête de dards', texte: '3 vagues de 40 % ATK à tous les ennemis, avec 50 % de chances par vague de retirer un bonus, puis -20 % DEF et -15 % ATK pendant 2 tours' },
+    { nom: 'La nuée', texte: 'Quand un allié attaque un ennemi, il lui ajoute 1 Venin, +1 par malus posé (3 maximum par ennemi et par action). Après l\'action d\'un ennemi empoisonné, la jauge de tour des alliés avance de 3 %' }),
 ];
 
 // Bonus d'étoiles : à 3★ le passif est renforcé, à 5★ la capacité active (valeurs dans battle.js).
@@ -225,8 +228,9 @@ const ETOILES = {
   naia: ['Attaques : soin de 30 % ATK au lieu de 20 % ; 20 % des dégâts répartis au lieu de 15 %', 'Soin de 160 % ATK au lieu de 120 %'],
   hestia: ['45 % de chances au lieu de 30 %', 'Retire aussi les malus déjà présents'],
   dragan: ['30 % des dégâts au lieu de 20 %', '270 % ATK au lieu de 220 %'],
-  belladone: ['+22 % de dégâts au lieu de +15 %', '140 % ATK au lieu de 110 %'],
+  belladone: ['+35 % de dégâts au lieu de +20 %', '170 % ATK au lieu de 130 %'],
   ysolde: ['6 % au lieu de 4 % (12 % pour ses propres effets)', '+35 % ATK au lieu de +25 %, 50 % de chances de Cauchemar par coup au lieu de 40 %'],
+  zahra: ['Jauge des alliés +4 % au lieu de +3 %', '-30 % DEF au lieu de -20 %'],
   malrik: ['Commence avec 2 ombres au lieu de 1', 'Les ombres frappent à 70 % ATK au lieu de 50 %'],
 };
 
@@ -245,9 +249,10 @@ const BASIQUES = {
   hestia: '80 % ATK à un ennemi, bouclier de 3 % de ses PV max à l\'allié le plus blessé (2 tours)',
   sylvaris: '80 % ATK à un ennemi, +10 % ATK à l\'allié qui a le plus d\'ATK pendant son prochain tour',
   morvaine: '90 % ATK à un ennemi, -8 % ATK pendant 2 tours',
-  belladone: '90 % ATK à un ennemi, dégâts reçus +15 % pendant 2 tours',
+  belladone: '90 % ATK à un ennemi, dégâts reçus +20 % pendant 2 tours',
   ysolde: '2 coups de 50 % ATK : le premier donne un Songe à un allié au hasard (annule le prochain malus ou étourdissement, 2 charges maximum), le second a 60 % de chances de poser Cauchemar pendant 2 tours (dégâts reçus +15 %, ceux qui frappent la cible récupèrent 10 % des dégâts en PV)',
-  pyros: '100 % ATK à un ennemi, soigne l\'allié le plus blessé de 40 % des dégâts',
+  zahra: '45 % ATK à tous les ennemis et 1 Venin à chacun (8 doses maximum ; par dose : dégâts reçus +3 % et -2 % VIT ; une dose part à la fin de chaque tour de l\'ennemi)',
+  pyros: '100 % ATK à un ennemi, soigne l\'allié le plus blessé de 50 % des dégâts',
   isaure: '90 % ATK à un ennemi, 40 % des dégâts rendus en PV et partagés entre les alliés',
   varn: '100 % ATK à un ennemi, soigne l\'allié le plus blessé de 30 % ATK',
   sylve: '100 % ATK à un ennemi, soigne l\'allié le plus blessé de 30 % ATK',
@@ -262,7 +267,7 @@ const BASIQUES = {
  */
 const REGLAGE = {
   // SSR
-  ysolde: 0.78, valka: 1.10, ondine: 1.08, vaelor: 1.30, pyros: 1.25, mareon: 1.29, sylvaris: 0.80, grondhal: 1.26, solenne: 1.30, kaira: 1.13, morvaine: 0.89, elwyn: 0.96, ashkar: 1.22, mirabelle: 1.02, isaure: 1.29, malrik: 1.27,
+  zahra: 1.11, ysolde: 0.78, valka: 1.16, ondine: 1.08, vaelor: 1.30, pyros: 1.30, mareon: 1.29, sylvaris: 0.80, grondhal: 1.26, solenne: 1.30, kaira: 1.13, morvaine: 0.89, elwyn: 0.96, ashkar: 1.22, mirabelle: 1.02, isaure: 1.29, malrik: 1.27,
   orphea: 0.89, naia: 0.86, hestia: 1.30, dragan: 1.27, belladone: 1.30,
   // SR
   ignara: 0.99, varn: 0.94, sylve: 0.71, kesh: 0.75, aurel: 1.05, pyra: 0.96, garrak: 1.12, maelis: 0.70, ronce: 1.15, seraphin: 1.23, vespera: 1.13, kael: 1.04,
@@ -274,7 +279,7 @@ const REGLAGE = {
 const VITESSE = {
   // SSR
   valka: 112, ondine: 116, vaelor: 94, pyros: 94, mareon: 98, sylvaris: 104, grondhal: 88, solenne: 90, kaira: 118, morvaine: 124, elwyn: 102, ashkar: 86, mirabelle: 128, isaure: 106, malrik: 104,
-  orphea: 116, naia: 108, hestia: 102, dragan: 100, belladone: 108, ysolde: 114,
+  orphea: 116, naia: 108, hestia: 102, dragan: 100, belladone: 108, ysolde: 114, zahra: 106,
   // SR
   ignara: 96, varn: 86, sylve: 104, kesh: 118, aurel: 106, pyra: 120, garrak: 88, maelis: 98, ronce: 80, seraphin: 100, vespera: 112, kael: 130,
   // R

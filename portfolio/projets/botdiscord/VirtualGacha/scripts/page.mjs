@@ -61,7 +61,12 @@ const PLUS = { // précisions du moteur (battle.js) absentes des textes du jeu :
   pyros: [null, 'Retire aussi ses malus en revenant'],
   aurel: [null, 'Déjà compté dans ses 170 % de dégâts critiques'],
 };
-const L = PERSONNAGES.map((p) => ({ g: textes[p.id].apporte, w: D[p.id].rang, j: textes[p.id].conseil, q: [...D[p.id].ssr].sort((a, b) => b.w - a.w).concat(D[p.id].sans).map((e) => [e.t, Math.round(e.w)]), id: p.id, n: p.nom, r: p.rarete, e: p.element, o: p.role, k: p.touches, s: p.stats, b: p.basique, a: [p.active.nom, p.active.texte, PLUS[p.id]?.[0], p.active.texte5], p: [p.passive.nom, p.passive.texte, PLUS[p.id]?.[1], p.passive.texte3] }));
+// Note méta : victoires à sa place (rang) + jusqu'à 8 points selon sa présence dans les meilleures équipes des autres
+// (équipes avec des SSR pour un SSR, sans SSR pour un SR ou un R ; racine carrée : les premières présences comptent le plus)
+const presence = { ssr: {}, sans: {} };
+for (const id of ids) for (const k of ['ssr', 'sans']) for (const e of D[id][k]) for (const x of e.t) if (x !== id) presence[k][x] = (presence[k][x] ?? 0) + 1;
+const note = (p) => { const l = presence[p.rarete === 'SSR' ? 'ssr' : 'sans']; return +(D[p.id].rang + 8 * Math.sqrt((l[p.id] ?? 0) / Math.max(...Object.values(l)))).toFixed(1); };
+const L = PERSONNAGES.map((p) => ({ g: textes[p.id].apporte, w: note(p), j: textes[p.id].conseil, q: [...D[p.id].ssr].sort((a, b) => b.w - a.w).concat(D[p.id].sans).map((e) => [e.t, Math.round(e.w)]), id: p.id, n: p.nom, r: p.rarete, e: p.element, o: p.role, k: p.touches, s: p.stats, b: p.basique, a: [p.active.nom, p.active.texte, PLUS[p.id]?.[0], p.active.texte5], p: [p.passive.nom, p.passive.texte, PLUS[p.id]?.[1], p.passive.texte3] }));
 for (const d of L) if (!d.a[3] || !d.p[3] || !Number.isFinite(d.w) || d.q.length !== 3) throw new Error(`Données incomplètes : ${d.id}`);
 // Numéro de version des images : une image modifiée n'est pas reprise du cache du navigateur
 for (const d of L) d.v = createHash('sha1').update(readFileSync(path.join(CARTES, `${d.id}.png`))).update(readFileSync(path.join(IMG, `${d.id}.jpg`))).digest('hex').slice(0, 6);
