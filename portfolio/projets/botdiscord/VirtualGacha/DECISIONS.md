@@ -234,6 +234,14 @@ Validé par Killian, d'après Etheria : chaque victoire rapporte un peu d'Or et 
 - Enchaîner x5 : combats automatiques calculés d'un coup, dans un entraînement déjà gagné une fois, dans la limite des Flammes.
 - Anciennes sauvegardes : les doublons deviennent des éveils, le meilleur niveau est gardé, l'Or dépensé en trop est rendu (fusionner, db.js).
 
+## Skadi, Gardienne des Glaces (Eau, controller + debuffer)
+Première Controller Eau. Idée : un contrôle qui donne un choix, laisser l'ennemi gelé ou briser la glace pour faire mal.
+- Givre (c.givre) : -5 % VIT, gel au 3e (c.gel). La glace retient les dégâts reçus avant les bonus de dégâts subis (c.glace), pour ne pas les compter deux fois.
+- Gelé et étourdi en même temps : un seul tour perdu. Le Givre ne déclenche ni La nuée de Zahra ni la Trame d'Ysolde, et compte comme un seul malus.
+- En automatique, Skadi vise les ennemis non gelés, et ne brise la glace que si ça met l'ennemi K.O.
+- Affaiblie après simulation (60 % de victoires) : Banquise 60 → 40 % ATK, bouclier 15 → 10 % (éveil +4 : 20 → 15 %), protection après un gel de 1 → 2 tours.
+  Les ennemis perdent environ 14 % de leurs tours. REGLAGE 0,90 : 51 % de victoires, 53 % dans une équipe classique. EQUILIBRAGE 11 → 12.
+
 ## Thémis, Juge Implacable (Lumière, DPS + debuffer)
 Inspirée de Kynessa (Etheria) : force sur les PV, un allié qui paie, des paliers qui démontent l'ennemi.
 - Dans frapper, son ATK est remplacée par 9 % de ses PV max : les bonus et malus d'ATK ne lui font rien, les PV (armes, Sylvaris) comptent deux fois.

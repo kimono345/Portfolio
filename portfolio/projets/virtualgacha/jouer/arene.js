@@ -98,10 +98,11 @@ function peindre(etat, tour, actif = null) {
       if (u.c.songe) mots.push([`Songe ${u.c.songe}`, 1]);
       if (u.c.serment) mots.push(['Serment', 1]);
       if (u.c.faute) mots.push([`Faute ${u.c.faute}`, 0]);
+      if (u.c.givre) mots.push([u.c.gel ? 'Gelé' : `Givre ${u.c.givre}`, 0]);
       if (u.c.venin) mots.push([`Venin ${u.c.venin}`, 0]);
       for (const e of u.effets) if (EFFETS[e.type] && e.fin > u.n && !mots.some((m) => m[0] === EFFETS[e.type][0])) mots.push(EFFETS[e.type]);
     }
-    if (!neuve && !calme.matches) for (const bien of [1, 0]) if (mots.some((m) => m[1] === bien && !avant.has(m[0]) && !/ombre|Marée|Venin|Faute/.test(m[0]) && !(m[0] === 'Songe 1' && avant.has('Songe 2')))) fx.aura(geo(u.uid), bien);
+    if (!neuve && !calme.matches) for (const bien of [1, 0]) if (mots.some((m) => m[1] === bien && !avant.has(m[0]) && !/ombre|Marée|Venin|Faute|Givre/.test(m[0]) && !(m[0] === 'Songe 1' && avant.has('Songe 2')))) fx.aura(geo(u.uid), bien);
     zoneEt.innerHTML = mots.map(([m, bien]) => `<span class="${bien ? 'bien' : 'mal'}${avant.has(m) ? '' : ' neuf'}">${m}</span>`).join('');
     c.setAttribute('aria-label', `${u.camp === 'A' ? 'Allié' : 'Ennemi'} ${u.nom}, ${ko ? 'K.O.' : `${nb(u.pv)} PV sur ${nb(u.pvMax)}, énergie ${Math.round(u.energie)}, jauge de tour ${Math.round(Math.max(0, u.jauge))} %`}${mots.length ? `, ${mots.map((m) => m[0]).join(', ')}` : ''}`);
   }
@@ -241,7 +242,7 @@ async function montrerScene(s) {
   if (moi !== jeton) return;
   if (u) file([s.uid, ...prochains([...noms.values()].map((x) => (x.uid === s.uid ? { ...x, jauge: 0 } : { ...x, jauge: s.jauges[x.uid] })), 5)]);
   if (u) for (const [uid, c] of cartes) c.classList.toggle('actif', uid === s.uid);
-  annonce.textContent = u ? (s.type === 'etourdi' ? `${court(u.nom)} est étourdi et passe son tour` : cap ? `${court(u.nom)} : ${s.nom}` : `${court(u.nom)} attaque`) : 'Brûlures et soins de début de tour';
+  annonce.textContent = u ? (s.type === 'etourdi' ? `${court(u.nom)} est ${s.gele ? 'gelé' : 'étourdi'} et passe son tour` : cap ? `${court(u.nom)} : ${s.nom}` : `${court(u.nom)} attaque`) : 'Brûlures et soins de début de tour';
   // Les coups sur une même carte tombent l'un après l'autre : une vague par coup
   const vagues = [], total = new Map(), depart = new Map(pvVus), final = new Map(s.etat.map((x) => [x.uid, x]));
   for (const e of s.evts) { const k = total.get(e.uid) ?? 0; total.set(e.uid, k + 1); (vagues[k] ??= []).push(e); }
@@ -261,7 +262,7 @@ async function montrerScene(s) {
     else if (cap) { bouge(cartes.get(s.uid).parentElement, [{ scale: 1 }, { scale: 1.1, offset: 0.4 }, { scale: 1 }], 500); await pause(370); } else await tirer(u, vagues, cap);
   } else if (u && s.type !== 'etourdi' && !cibles.length) { fx.onde(geo(s.uid), u.element); for (const e of vagues[0] ?? []) if (e.uid !== s.uid) fx.projectile(geo(s.uid), geo(e.uid), u.element, 0.3, 0, true); await pause(310); }
   if (moi !== jeton) return;
-  if (s.type === 'etourdi') { flotter(s.uid, 'Étourdi', 'mal'); if (anime) bouge(cartes.get(s.uid), [{ rotate: '0deg' }, { rotate: '-5deg' }, { rotate: '5deg' }, { rotate: '-3deg' }, { rotate: '0deg' }], 600); }
+  if (s.type === 'etourdi') { flotter(s.uid, s.gele ? 'Gelé' : 'Étourdi', 'mal'); if (anime) bouge(cartes.get(s.uid), [{ rotate: '0deg' }, { rotate: '-5deg' }, { rotate: '5deg' }, { rotate: '-3deg' }, { rotate: '0deg' }], 600); }
 
   for (const [k, vague] of vagues.entries()) {
     const coups = vague.filter((e) => !e.soin), crit = coups.some((e) => e.crit);

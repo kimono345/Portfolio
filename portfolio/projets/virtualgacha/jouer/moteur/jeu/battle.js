@@ -28,7 +28,7 @@ export const REGLES = {
  * Version des valeurs de combat, enregistrée avec chaque combat. À augmenter dès qu'une stat, une capacité ou une règle change :
  * un combat d'une autre version ne peut plus être rejoué à l'identique (voir rejouable).
  */
-export const EQUILIBRAGE = 11;
+export const EQUILIBRAGE = 12;
 export const REGLES_COMMUNES = { equilibrage: EQUILIBRAGE };
 export const rejouable = (regles) => regles?.equilibrage === EQUILIBRAGE;
 /** Règles des combats joués à la main : plus courts (environ 23 actions du joueur au lieu de 41), avec autant de capacités. */
@@ -96,7 +96,7 @@ function creerUnite(entree, camp, pos) {
     mods: { atk: 0, def: 0, vit: 0, crit: 0, critDmg: 0 }, // bonus permanents (passifs)
     effets: [], boucliers: [],
     jauge: 0, vit: s.vit, rang: 0, n: 0, // jauge de tour (0 à 100), VIT du moment, départage, nombre de tours déjà joués
-    c: { valka: 0, survie: true, sylve: false, phenix: true, etourdi: 0, double: false, ombres: 0, grace: 0, melodie: 0, maree: 0, songe: 0, trame: 0, lame: false, venin: 0, nuee: 0, pique: false, faute: 0, proces: 0, serment: false, appel: 0 }, // compteurs des passifs
+    c: { valka: 0, survie: true, sylve: false, phenix: true, etourdi: 0, double: false, ombres: 0, grace: 0, melodie: 0, maree: 0, songe: 0, trame: 0, lame: false, venin: 0, nuee: 0, pique: false, faute: 0, proces: 0, serment: false, appel: 0, givre: 0, gel: false, glace: 0, degel: 0, peau: false }, // compteurs des passifs
     stats: { degats: 0, soins: 0, ko: 0, recus: 0 },
   };
 }
@@ -135,7 +135,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     majVit();
     film.push({ ...s, evts: evts.slice(de), etat: photo() });
   };
-  const filmer = (type, u = null) => { if (film) { clore(); scene = { uid: u?.uid ?? null, type, nom: type === 'capacite' ? u.def.active.nom : null, tour, jauges: Object.fromEntries(unites.map((x) => [x.uid, x.jauge])), de: evts.length }; } };
+  const filmer = (type, u = null, gele = false) => { if (film) { clore(); scene = { uid: u?.uid ?? null, type, nom: type === 'capacite' ? u.def.active.nom : null, tour, gele, jauges: Object.fromEntries(unites.map((x) => [x.uid, x.jauge])), de: evts.length }; } };
   const log = (t) => journal.push({ tour, t });
 
   const vivants = (camp) => unites.filter((u) => u.camp === camp && u.pv > 0);
@@ -184,6 +184,21 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
    * à 7, plus aucun bonus. Se résiste comme un malus ; le porteur en perd une à la fin de chacun de ses tours.
    */
   const accuser = (u) => { if (u.pv > 0 && !resiste(u)) u.c.faute = Math.min(8, u.c.faute + 1); };
+  /**
+   * Givre (Skadi) : -5 % VIT par Givre. Au 3e, l'ennemi est gelé : il perd sa prochaine action et la glace retient les dégâts reçus (c.glace).
+   * Elle en rend une partie en fondant (à ce tour perdu) ou quand Skadi la brise ; ensuite, plus de Givre pendant 2 tours (c.degel).
+   */
+  const givrer = (u) => {
+    if (u.pv <= 0 || u.c.gel || u.n < u.c.degel || resiste(u)) return;
+    if (++u.c.givre >= 3) { u.c.gel = true; u.c.glace = 0; log(`❄️ ${nomC(u)} est gelé`); }
+  };
+  const viderGlace = (u) => { u.c.givre = 0; u.c.gel = false; u.c.glace = 0; };
+  /** La glace cède et rend une part des dégâts retenus. brisee : par Skadi, l'ennemi garde son action. */
+  const rendreGlace = (u, part, brisee) => {
+    const n = u.c.glace * part; viderGlace(u); u.c.degel = u.n + (brisee ? 2 : 3);
+    const s = unites.find((x) => x.id === 'skadi' && x.camp !== u.camp);
+    if (s && n >= 1) { const f = blesser(s, u, n); log(`❄️ La glace de ${nomC(u)} ${brisee ? 'se brise' : 'fond'} : -${f}`); }
+  };
   /** Serment (Thémis) : l'allié debout qui a le plus de PV max. S'il tombe, un autre prend sa place. */
   const faireJurer = (t) => {
     const al = allies(t).filter((a) => a !== t);
@@ -194,7 +209,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
   const petitEffet = (u, type, duree, valeur, src) => { if (u.pv > 0 && !u.effets.some((e) => e.type === type && e.src === src && e.fin > u.n && e.valeur > valeur)) ajouterEffet(u, type, duree, valeur, src); };
 
   const MALUS = ['brulure', 'lent', 'atkMoins', 'defMoins', 'antisoin', 'fragile', 'cauchemar'];
-  const affaibli = (u) => u.c.venin > 0 || u.c.faute > 0 || u.effets.some((e) => MALUS.includes(e.type) && e.fin > u.n);
+  const affaibli = (u) => u.c.venin > 0 || u.c.faute > 0 || u.c.givre > 0 || u.effets.some((e) => MALUS.includes(e.type) && e.fin > u.n);
   /** Hestia : l'équipe est immunisée pendant Cercle de feu, sinon chaque malus (ou étourdissement) peut être évité. Ensuite, un Songe d'Ysolde l'annule. */
   const resiste = (u) => {
     if (actif(u, 'immunite')) { log(`🕯️ ${nomC(u)} est immunisé`); return true; }
@@ -204,9 +219,9 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     u.c.songe--; log(`🌙 Le Songe de ${nomC(u)} annule le malus`);
     return true;
   };
-  /** Retire un seul malus (tout le Venin, ou toutes les Fautes, comptent pour un et partent en dernier). */
-  const purgerUn = (u) => { const i = u.effets.findIndex((e) => MALUS.includes(e.type) && e.fin > u.n); if (i >= 0) u.effets.splice(i, 1); else if (u.c.venin) u.c.venin = 0; else u.c.faute = 0; };
-  const purger = (u) => { u.effets = u.effets.filter((e) => !MALUS.includes(e.type)); u.c.etourdi = 0; u.c.venin = 0; u.c.faute = 0; };
+  /** Retire un seul malus (tout le Venin, toutes les Fautes ou tout le Givre comptent pour un et partent en dernier). */
+  const purgerUn = (u) => { const i = u.effets.findIndex((e) => MALUS.includes(e.type) && e.fin > u.n); if (i >= 0) u.effets.splice(i, 1); else if (u.c.venin) u.c.venin = 0; else if (u.c.faute) u.c.faute = 0; else viderGlace(u); };
+  const purger = (u) => { u.effets = u.effets.filter((e) => !MALUS.includes(e.type)); u.c.etourdi = 0; u.c.venin = 0; u.c.faute = 0; viderGlace(u); };
   const BONUS = ['atkPlus', 'defPlus', 'critPlus', 'vitPlus', 'regen', 'reduc', 'renvoi', 'braise', 'immortel', 'immunite'];
   /** Retire un bonus au hasard. */
   const dissiper = (u) => { const l = u.effets.filter((e) => BONUS.includes(e.type) && e.fin > u.n); if (l.length) { const x = hasard(l); u.effets = u.effets.filter((e) => e !== x); log(`🦂 ${nomC(u)} perd un bonus`); } };
@@ -228,7 +243,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     return u.base.def * Math.max(0, m);
   };
   /** VIT : tous les bonus et malus sont en pourcentage et s'additionnent. maree : +4 % par niveau de la marée d'Ondine, tant qu'elle est debout. */
-  const vit = (u) => u.base.vit * Math.max(0.3, 1 + u.mods.vit + somme(u, 'vitPlus') - somme(u, 'lent') - 0.02 * u.c.venin + 0.04 * (u.pv > 0 && allieVivant(u, 'ondine')?.c.maree || 0));
+  const vit = (u) => u.base.vit * Math.max(0.3, 1 + u.mods.vit + somme(u, 'vitPlus') - somme(u, 'lent') - 0.02 * u.c.venin - 0.05 * u.c.givre + 0.04 * (u.pv > 0 && allieVivant(u, 'ondine')?.c.maree || 0));
   const majVit = () => { for (const u of unites) u.vit = vit(u); };
   /** Avance ou recule la jauge de tour. Celui qui joue vient de repartir de 0 : lui seul peut descendre plus bas (prochain tour retardé). */
   const avancer = (u, n) => { if (u.pv > 0 && !(n > 0 && u.c.faute >= 5)) u.jauge = Math.max(u === joueur ? -50 : 0, Math.min(REGLES.jauge, u.jauge + n)); };
@@ -243,6 +258,8 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     const choisie = u.choix && en.find((e) => e.uid === u.choix);
     if (choisie && (!provoc.length || provoc.includes(choisie))) return choisie;
     if (provoc.length) return hasard(provoc);
+    // Skadi laisse la glace en place, sauf si la briser met l'ennemi K.O.
+    if (u.id === 'skadi' && en.some((e) => e.c.gel)) { const l = en.filter((e) => !e.c.gel); return en.find((e) => e.c.gel && e.c.glace * p3(u, 0.6, 0.8) >= e.pv) ?? hasard(l.length ? l : en); }
     // Les DPS visent celui qui a le moins de PV, les debuffers le plus dangereux (ATK), les autres frappent au hasard.
     if (faible) return en.reduce((a, b) => (b.pv < a.pv ? b : a));
     return u.role === 'debuffer' ? en.reduce((a, b) => (atk(b) > atk(a) ? b : a)) : hasard(en);
@@ -294,6 +311,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
   }
 
   function blesser(src, cible, n) {
+    if (cible.c.gel) cible.c.glace += n;
     n *= 1 + somme(cible, 'fragile') + somme(cible, 'cauchemar') + 0.03 * cible.c.venin; // Belladone, Ysolde et Zahra : tous les dégâts reçus, brûlures comprises
     let reste = Math.max(1, Math.round(n));
     for (const b of cible.boucliers) { const pris = Math.min(b.montant, reste); b.montant -= pris; reste -= pris; }
@@ -318,7 +336,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
       log(`🔥 ${nomC(cible)} renaît de ses cendres (${cible.pv} PV) !`);
     }
     if (cible.pv <= 0) {
-      cible.pv = 0; cible.jauge = 0; cible.c.maree = 0; cible.c.songe = 0; cible.c.venin = 0; cible.c.faute = 0; ko = true; src.stats.ko++; log(`💀 ${nomC(cible)} est K.O.`);
+      cible.pv = 0; cible.jauge = 0; cible.c.maree = 0; cible.c.songe = 0; cible.c.venin = 0; cible.c.faute = 0; viderGlace(cible); ko = true; src.stats.ko++; log(`💀 ${nomC(cible)} est K.O.`);
       if (cible.c.serment) { cible.c.serment = false; const t = allieVivant(cible, 'themis'); if (t && !t.c.appel) t.c.appel = 1; } // Grand Procès gratuit à la fin de l'action
       for (const m of ennemis(cible)) if (m.id === 'malrik') invoquer(m);
       if (src.id === 'garrak' && src.camp !== cible.camp && src.pv > 0) { avancer(src, 50); log(`⏩ ${nomC(src)} avance sa jauge de tour de 50 %`); }
@@ -383,6 +401,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     if (u.id === 'dragan') soigner(u, u, fait * p3(u, 0.2, 0.3));
     if (cauchemar && u.pv > 0) soigner(u, u, fait * 0.1, ' (Cauchemar)');
     if (!ombre) nuee(cible, u, true);
+    if (cible.id === 'skadi' && cible.pv > 0 && !u.c.peau) { u.c.peau = true; givrer(u); } // Peau de glace
     const renvoi = actif(cible, 'renvoi');
     if (renvoi && u.pv > 0) { const r = blesser(cible, u, fait * renvoi.valeur); log(`↩️ ${nomC(u)} subit ${r} renvoyés`); }
     return fait;
@@ -481,6 +500,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     },
     zahra: (u) => { for (const e of ennemis(u)) { if (u.pv <= 0) break; frapper(u, e, 0.45); if (e.pv > 0 && !resiste(e)) empoisonner(e); } log(`🦂 ${nomC(u)} empoisonne les ennemis`); },
     themis: (u, c) => { frapper(u, c, 1.0); accuser(c); },
+    skadi: (u, c) => { frapper(u, c, 0.8); if (c.pv <= 0) return; if (c.c.gel) rendreGlace(c, p3(u, 0.6, 0.8), true); else givrer(c); },
     pyros: (u, c) => { const f = frapper(u, c, 1.0); soigner(u, plusBlesse(u), f * 0.5, ' (Flamme vitale)'); },
     isaure: (u, c) => { const f = frapper(u, c, 0.9), al = allies(u); for (const a of al) soigner(u, a, (f * 0.4) / al.length, ' (Grâce)'); },
     ...Object.fromEntries([['varn', 0.3], ['sylve', 0.3], ['maelis', 0.3], ['lysa', 0.2], ['aube', 0.2]].map(([id, k]) => [id, (u, c) => { frapper(u, c, 1.0); soigner(u, plusBlesse(u), atk(u) * k, ` (${u.nom})`); }])),
@@ -550,7 +570,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     pyros: (u) => {
       const morts = unites.filter((x) => x.camp === u.camp && x.pv <= 0);
       if (morts.length) {
-        const m = morts[0]; m.pv = Math.round(m.pvMax * a5(u, 0.3, 0.45)); m.effets = []; m.boucliers = []; m.energie = 0; m.jauge = 0; m.c.etourdi = 0; m.c.venin = 0; m.c.faute = 0;
+        const m = morts[0]; m.pv = Math.round(m.pvMax * a5(u, 0.3, 0.45)); m.effets = []; m.boucliers = []; m.energie = 0; m.jauge = 0; m.c.etourdi = 0; m.c.venin = 0; m.c.faute = 0; viderGlace(m);
         log(`🔥 ${nomC(u)} ressuscite ${nomC(m)} (${m.pv} PV)`);
       } else { for (const a of allies(u)) soigner(u, a, atk(u) * 1.0); log(`🔥 ${nomC(u)} soigne toute l'équipe`); }
     },
@@ -638,6 +658,11 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
       log(`⚖️ ${nomC(u)} ouvre le Grand Procès (${n} coups)`);
       for (let i = 0; i < n && u.pv > 0; i++) for (const e of ennemis(u)) { if (u.pv <= 0) break; frapper(u, e, 4 / 9); accuser(e); }
     },
+    skadi: (u) => {
+      for (const e of ennemis(u)) { if (u.pv <= 0) return; frapper(u, e, 0.4); givrer(e); givrer(e); }
+      const d = a5(u, 1, 2), m = Math.round(u.pvMax * a5(u, 0.1, 0.15));
+      ajouterEffet(u, 'provoc', d); proteger(u, m, d, u); log(`❄️ ${nomC(u)} provoque les ennemis (bouclier de ${m})`);
+    },
     vaelor: (u) => { const d = a5(u, 2, 3); ajouterEffet(u, 'provoc', d); ajouterEffet(u, 'renvoi', d, a5(u, 0.5, 0.65)); log(`🌑 ${nomC(u)} provoque et renvoie ${a5(u, 50, 65)} % des dégâts`); const en = ennemis(u); if (en.length) etourdir(hasard(en), 0.8); },
   };
 
@@ -688,7 +713,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     if (tour > REGLES.toursSecurite) { tour = REGLES.toursSecurite; break; }
     for (const x of debout) x.jauge = Math.min(REGLES.jauge, x.jauge + dt * x.vit);
     u.jauge = REGLES.jauge; joueur = u;
-    for (const x of unites) { x.c.trame = 0; x.c.lame = false; x.c.nuee = 0; x.c.pique = false; }
+    for (const x of unites) { x.c.trame = 0; x.c.lame = false; x.c.nuee = 0; x.c.pique = false; x.c.peau = false; }
 
     // Début de son tour : brûlures, régénérations, passif de Lysa
     filmer('tour');
@@ -701,7 +726,9 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     }
     if (u.id === 'lysa' && u.pv > 0) { const c = plusBlesse(u); if (c.pv < c.pvMax) soigner(u, c, atk(u) * p3(u, 0.4, 0.6), ' (Rosée)'); }
 
-    if (u.pv > 0 && u.c.etourdi > 0) {
+    if (u.pv > 0 && u.c.gel) {
+      filmer('etourdi', u, true); u.jauge = 0; u.c.etourdi = 0; log(`❄️ ${nomC(u)} est gelé et passe son tour`); rendreGlace(u, 0.3, false);
+    } else if (u.pv > 0 && u.c.etourdi > 0) {
       filmer('etourdi', u); u.jauge = 0; u.c.etourdi--; log(`💫 ${nomC(u)} est étourdi et passe son tour`);
     } else if (u.pv > 0) {
       let capacite = u.energie >= REGLES.energieMax;
