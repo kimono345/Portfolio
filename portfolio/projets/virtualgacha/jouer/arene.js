@@ -96,10 +96,12 @@ function peindre(etat, tour, actif = null) {
       if (u.c.double) mots.push(['Double', 1]);
       if (u.c.maree) mots.push([`Marée ${u.c.maree}`, 1]);
       if (u.c.songe) mots.push([`Songe ${u.c.songe}`, 1]);
+      if (u.c.serment) mots.push(['Serment', 1]);
+      if (u.c.faute) mots.push([`Faute ${u.c.faute}`, 0]);
       if (u.c.venin) mots.push([`Venin ${u.c.venin}`, 0]);
       for (const e of u.effets) if (EFFETS[e.type] && e.fin > u.n && !mots.some((m) => m[0] === EFFETS[e.type][0])) mots.push(EFFETS[e.type]);
     }
-    if (!neuve && !calme.matches) for (const bien of [1, 0]) if (mots.some((m) => m[1] === bien && !avant.has(m[0]) && !/ombre|Marée|Venin/.test(m[0]) && !(m[0] === 'Songe 1' && avant.has('Songe 2')))) fx.aura(geo(u.uid), bien);
+    if (!neuve && !calme.matches) for (const bien of [1, 0]) if (mots.some((m) => m[1] === bien && !avant.has(m[0]) && !/ombre|Marée|Venin|Faute/.test(m[0]) && !(m[0] === 'Songe 1' && avant.has('Songe 2')))) fx.aura(geo(u.uid), bien);
     zoneEt.innerHTML = mots.map(([m, bien]) => `<span class="${bien ? 'bien' : 'mal'}${avant.has(m) ? '' : ' neuf'}">${m}</span>`).join('');
     c.setAttribute('aria-label', `${u.camp === 'A' ? 'Allié' : 'Ennemi'} ${u.nom}, ${ko ? 'K.O.' : `${nb(u.pv)} PV sur ${nb(u.pvMax)}, énergie ${Math.round(u.energie)}, jauge de tour ${Math.round(Math.max(0, u.jauge))} %`}${mots.length ? `, ${mots.map((m) => m[0]).join(', ')}` : ''}`);
   }

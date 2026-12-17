@@ -44,7 +44,7 @@ const MALUS = new Set(['brulure', 'lent', 'atkMoins', 'defMoins', 'antisoin', 'f
 function change(a, b) {
   if (b.pv <= 0) return null;
   const cle = (e) => `${e.type}:${e.fin}:${e.valeur}`, deja = new Set(a.effets.map(cle)), neufs = b.effets.filter((e) => !deja.has(cle(e)));
-  if (neufs.some((e) => MALUS.has(e.type)) || b.c.etourdi > a.c.etourdi || b.c.venin > a.c.venin) return 'malus';
+  if (neufs.some((e) => MALUS.has(e.type)) || b.c.etourdi > a.c.etourdi || b.c.venin > a.c.venin || b.c.faute > a.c.faute) return 'malus';
   const bouclier = (u) => u.boucliers.reduce((s, x) => s + x.montant, 0);
   return neufs.length || b.c.songe > a.c.songe || bouclier(b) > bouclier(a) || (a.pv <= 0 && b.pv > 0) ? 'bonus' : null;
 }
@@ -61,7 +61,7 @@ export function animationArene({ avant, scenes, fin, vitesse = 1 }) {
   const vignettes = new Map();
   /** Carte d'une unité dans un état donné (gardée : la plupart ne changent pas d'une scène à l'autre). */
   const vignette = (u, actif) => {
-    const cle = JSON.stringify([u.uid, u.pv, u.energie, actif, u.effets.map((e) => [e.type, e.fin > u.n]), u.boucliers.map((b) => [b.montant, b.fin > u.n]), u.c.etourdi, u.c.ombres, u.c.double, u.c.maree, u.c.songe, u.c.venin]);
+    const cle = JSON.stringify([u.uid, u.pv, u.energie, actif, u.effets.map((e) => [e.type, e.fin > u.n]), u.boucliers.map((b) => [b.montant, b.fin > u.n]), u.c.etourdi, u.c.ombres, u.c.double, u.c.maree, u.c.songe, u.c.venin, u.c.faute, u.c.serment]);
     if (!vignettes.has(cle)) {
       const [x, y] = place(u);
       vignettes.set(cle, { ...decoupe(x - MARGES.g, y - MARGES.h, CARTE.w + MARGES.g + MARGES.d, CARTE.h + MARGES.h + MARGES.b, (b) => carte(b, u, x, y, { actif })), teintes: new Map() });

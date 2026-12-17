@@ -234,6 +234,21 @@ Validé par Killian, d'après Etheria : chaque victoire rapporte un peu d'Or et 
 - Enchaîner x5 : combats automatiques calculés d'un coup, dans un entraînement déjà gagné une fois, dans la limite des Flammes.
 - Anciennes sauvegardes : les doublons deviennent des éveils, le meilleur niveau est gardé, l'Or dépensé en trop est rendu (fusionner, db.js).
 
+## Thémis, Juge Implacable (Lumière, DPS + debuffer)
+Inspirée de Kynessa (Etheria) : force sur les PV, un allié qui paie, des paliers qui démontent l'ennemi.
+- Dans frapper, son ATK est remplacée par 9 % de ses PV max : les bonus et malus d'ATK ne lui font rien, les PV (armes, Sylvaris) comptent deux fois.
+  D'où un profil à part (PV 1 150, ATK 70). Très sensible aux PV : 0,1 de REGLAGE change ses victoires d'environ 10 points.
+- Faute (c.faute, 8 au plus) : +6 % de ses dégâts, paliers à 3 (soins et boucliers -50 %), 5 (la jauge n'avance plus par un effet), 7 (aucun bonus). Elles restent si Thémis tombe.
+  Compte comme un seul malus pour les purges, et ne déclenche ni La nuée de Zahra ni la Trame d'Ysolde.
+- Changé après simulation : Grand Procès donne 1 Faute sûre par coup (70 % prévus) et le dernier palier est à 7 (8 prévu), sinon les paliers ne servaient presque jamais.
+  Maintenant : 28 % du temps à 3 Fautes ou plus, 10 % à 5, 4 % à 7.
+- Serment (faireJurer) : seulement sur les attaques de base de l'allié. S'il tombe, Grand Procès part à la fin de l'action en cours (c.appel), une fois par combat.
+- REGLAGE 1,05 : 53 % de victoires, 59 % dans une équipe classique, au niveau de Kaïra. EQUILIBRAGE 10 → 11.
+
+## Naïa renforcée
+- Eaux éternelles : +20 % DEF aux alliés pendant 2 tours, et immortalité pendant 2 tours au lieu de 1 (demande de Killian). Avec les mêmes stats : 55 % de victoires,
+  d'où REGLAGE 0,86 → 0,78. Au final, 44 → 49 % dans une équipe classique.
+
 ## Tier list : note méta
 Remplace le classement par écart au meilleur du rôle : Kaïra, loin devant, vidait le rang T1 des DPS.
 - Note = victoires à sa place + jusqu'à 8 points de présence dans les meilleures équipes des autres (fonction note, scripts/page.mjs). Les équipes du personnage lui-même ne comptent pas.
