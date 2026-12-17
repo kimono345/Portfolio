@@ -106,9 +106,9 @@ footer li b{color:var(--up)}
 <div id="fiche" hidden></div>
 <header id="hd"><div class="in"><h1>Personnages de VirtualGacha</h1><p>{T} personnages : {SSR} SSR, {SR} SR et {R} R. Statistiques au niveau 1, éveil +0.</p><a class="jouer" href="jouer/">Jouer dans le navigateur</a></div><div id="tete"></div></header>
 <nav id="nv"><div class="in" role="tablist"><button role="tab" id="o1" aria-controls="perso" aria-selected="true">Personnages</button><button role="tab" id="o2" aria-controls="tier" aria-selected="false" tabindex="-1">Tier list</button></div></nav>
-<main class="in" id="mn"><section id="tier" role="tabpanel" aria-labelledby="o2" hidden><p class="note">Le rang compte deux choses : la force du personnage et sa place dans les meilleures équipes des autres. Touche un portrait pour ouvrir sa fiche et ses meilleures équipes.</p><div id="tl"></div>
+<main class="in" id="mn"><section id="tier" role="tabpanel" aria-labelledby="o2" hidden><p class="note">Chaque SSR est comparé aux autres SSR de son rôle : un Healer contre les Healers, un DPS contre les DPS. Touche un portrait pour ouvrir sa fiche et ses meilleures équipes.</p><div id="tl"></div>
 <ul class="leg"><li><i class="kSSR"></i>SSR<li><i class="kSR"></i>SR<li><i class="kR"></i>R</ul>
-<p class="note">Classement tiré de combats automatiques, au même niveau et au même éveil. La note ajoute aux victoires du personnage un bonus s’il revient souvent dans les meilleures équipes. Un rang vide veut dire que personne n’a ce niveau dans ce rôle. En combat manuel, un personnage bien joué peut valoir mieux que son rang.</p></section>
+<p class="note">Classement tiré de combats automatiques, au même niveau et au même éveil. T0 : le meilleur SSR de son rôle et ceux qui gagnent presque autant (2 points de victoires au plus). T1 : autour de la moyenne de son rôle. T2 : plus de 2 points sous cette moyenne. T3 : les SR. T4 : les R. En combat manuel, un personnage bien joué peut valoir mieux que son rang.</p></section>
 <div id="perso" role="tabpanel" aria-labelledby="o1"><form id="f">
 <label>Rechercher<input id="q" type="search" placeholder="Nom, brûlure, bouclier…"></label>
 <label>Rareté<select id="r"><option value="">Toutes<option>SSR<option>SR<option>R</select></label>
@@ -127,6 +127,8 @@ footer li b{color:var(--up)}
 <li><b>Jauge de tour :</b> elle monte selon la vitesse. Quand elle est pleine, le personnage joue et elle repart à 0. Avec 130 de vitesse, on joue 13 fois pendant que 80 de vitesse joue 8 fois.</li>
 <li><b>Durée des effets :</b> « 2 tours » veut dire les 2 prochains tours du personnage qui porte l’effet.</li>
 <li><b>Attaque de base :</b> à son tour, un personnage attaque, ou lance sa capacité si son énergie est à 100. Les SSR ont une attaque de base à eux, et tous les Healers soignent en attaquant.</li>
+<li><b>Soins :</b> chaque Healer a sa source, écrite dans ses textes : les dégâts infligés ou l’ATK, ses propres PV max, les PV max de l’allié, ou les PV qui manquent à l’allié.</li>
+<li><b>Limite des malus :</b> un ennemi ne subit jamais plus de +40 % de dégâts par ses malus, et ne perd jamais plus de 50 % de DEF ni 30 % d’ATK (35 % avec Morvaine à l’éveil +4).</li>
 <li><b>Niveau :</b> +3 % de PV, ATK et DEF et +0,5 % de vitesse par niveau. Le crit ne bouge pas.</li>
 <li><b>Éveil :</b> +10 % de PV, ATK et DEF et +2 % de vitesse par éveil, jusqu’à +5. Chaque éveil monte aussi le niveau maximum de 5 : 10 sans éveil, 35 à l’éveil +5. L’éveil +2 renforce le passif, l’éveil +4 la capacité.</li>
 </ul></div></footer>
@@ -141,9 +143,10 @@ const go=()=>{const q=pl($('q').value.trim()),t=$('t').value;
 const l=L.filter(({d,c})=>c.includes(q)&&['r','e','o'].every(k=>!$(k).value||d[k]===$(k).value)).sort((x,y)=>(t==='nom'?0:t?y.d.s[t]-x.d.s[t]:K[x.d.r]-K[y.d.r])||x.d.n.localeCompare(y.d.n,'fr'));
 $('b').innerHTML=l.map(x=>x.h).join('');$('vide').hidden=!!l.length};
 $('f').addEventListener('input',go);$('f').addEventListener('submit',e=>e.preventDefault());go();
-const CO={dps:'#ef5b5b',debuffer:'#b57be0',controller:'#4fa3e0',support:'#f2c14e',healer:'#5ccf86'},RG=[['T0','#f0605d'],['T0.5','#f28066'],['T1','#f7a35c'],['T2','#f9c070'],['T3','#f7dc83'],['T4','#c9ec7f'],['T5','#86e39a']];
-// Rang : note méta (w, calculée par scripts/page.mjs) et seuils fixes de T0 à T4, le reste en T5
-const SEUILS=[58,55,51,45,20,10],rang=(d)=>{const i=SEUILS.findIndex(s=>d.w>=s);return RG[i<0?6:i]};
+const CO={dps:'#ef5b5b',debuffer:'#b57be0',controller:'#4fa3e0',support:'#f2c14e',healer:'#5ccf86'},RG=[['T0','#f0605d'],['T1','#f7a35c'],['T2','#f9c070'],['T3','#f7dc83'],['T4','#c9ec7f']];
+// Rang : un SSR est comparé aux SSR de son rôle (w : victoires en équipe type) ; SR en T3, R en T4
+const SEUIL=Object.fromEntries(Object.keys(O).map(o=>{const l=D.filter(d=>d.r==='SSR'&&d.o===o).map(d=>d.w);return[o,[Math.max(...l)-2,l.reduce((a,b)=>a+b,0)/l.length-2]]}));
+const rang=(d)=>RG[d.r==='SSR'?(d.w>=SEUIL[d.o][0]?0:d.w>=SEUIL[d.o][1]?1:2):K[d.r]+2];
 $('tl').innerHTML='<div class="rg h"><div>Rang</div>'+Object.keys(O).map(o=>`<div style="--ro:${CO[o]}">${ic('ro',o)}${O[o]}</div>`).join('')+'</div>'+RG.map((r)=>{const [n,c]=r,l=D.filter(d=>rang(d)===r).sort((a,b)=>b.w-a.w);
 return !l.length?'':`<div class="rg" style="--c:${c}"><h3>${n}</h3>${Object.keys(O).map(o=>`<div class="ce" data-l="${O[o]}">${l.filter(d=>d.o===o).map(d=>`<a class="pe k${d.r}" href="#${d.id}">${im(d,'')}<b>${d.n.split(/,| l'/)[0]}</b><span>${d.g.replace(/ ([+-])/g,'\u00a0$1')}</span></a>`).join('')}</div>`).join('')}</div>`}).join('');
 const on=(t)=>{$('tier').hidden=!t;$('perso').hidden=t;$('o1').setAttribute('aria-selected',!t);$('o2').setAttribute('aria-selected',t);$('o1').tabIndex=t?-1:0;$('o2').tabIndex=t?0:-1};

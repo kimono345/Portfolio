@@ -257,11 +257,26 @@ Inspirée de Kynessa (Etheria) : force sur les PV, un allié qui paie, des palie
 - Eaux éternelles : +20 % DEF aux alliés pendant 2 tours, et immortalité pendant 2 tours au lieu de 1 (demande de Killian). Avec les mêmes stats : 55 % de victoires,
   d'où REGLAGE 0,86 → 0,78. Au final, 44 → 49 % dans une équipe classique.
 
-## Tier list : note méta
-Remplace le classement par écart au meilleur du rôle : Kaïra, loin devant, vidait le rang T1 des DPS.
-- Note = victoires à sa place + jusqu'à 8 points de présence dans les meilleures équipes des autres (fonction note, scripts/page.mjs). Les équipes du personnage lui-même ne comptent pas.
-- Seuils fixes dans page/modele.html (SEUILS) : 58, 55, 51, 45, 20, 10. T2 contient le reste des SSR, T3 les meilleurs SR et R.
-- Les raretés restent dans la même liste (choix de Killian). Un rang vide dans un rôle est normal.
+## Soins par source, limite des malus et réglage général (EQUILIBRAGE 13)
+Killian a trouvé la tier list trop déséquilibrée. Dans le jeu web, les dégâts étaient multipliés par 1,75 mais pas les soins : une équipe avec healer ne gagnait que 43 % contre une équipe sans.
+- Chaque healer a sa source : ATK ou dégâts (Isaure, Pyros), PV max de l'allié (Elwyn, Sylve), ses propres PV max (Naïa, Varn, Maëlis), PV manquants de l'allié (Aube, Lysa).
+- Les textes donnent les valeurs du jeu web. Dans le bot, les combats durent plus longtemps : REGLES.soins = 0,6 (à 1, les équipes avec healer gagnaient 62 %). La fiche Discord le dit.
+  Les soins tirés des dégâts infligés (dernier paramètre de soigner, vol) ne sont pas touchés.
+- Limites par ennemi : +40 % de dégâts subis (Morvaine et Belladone comprises), -50 % DEF, -30 % ATK (35 % pour Morvaine seule à l'éveil +4).
+- Ces limites ne suffisaient pas : le cumul venait surtout de la jauge. La Trame d'Ysolde et La nuée de Zahra jouent donc une fois par personnage et par action (3 avant).
+- Maréon : +20 % de dégâts contre une cible à la DEF réduite. Dragan : vol de vie 20 → 25 %, ATK +20 → +30 %.
+- Tous les REGLAGE refaits ensemble (moyenne équipes libres et équipes types), de 0,65 à 1,5 au lieu de 0,7 à 1,3. But : 51,5 % pour Lumière et Ombre, 48,5 % pour les autres.
+- Naïa, réponse aux debuffers (demande de Killian) : Eaux éternelles retire tous les malus et donne 2 tours d'immunité (malus et étourdissement) à la place de +20 % DEF.
+  Avec l'ancien soin (18 %), elle gagnait 66 % : soin de l'ultime 18 → 8 % de ses PV max (éveil +4 : 24 → 12 %), REGLAGE 0,65.
+  Son immunité affaiblissait Skadi, Hestia, Thémis et Ashkar (43 à 45 %) : les SSR ont été réglés une deuxième fois autour d'elle.
+- Résultat : SSR en équipe type entre 46,5 et 51,6 % (45 à 59 avant) ; avec healer contre sans : 50 % bot, 47 % web ; trois debuffers : 78 → 61 % (web), 60 % (bot).
+  Reste le meilleur cumul : Belladone + Ysolde + Zahra, 71 %.
+- Guide : la recherche des meilleures équipes trie en trois passes (simulation.mjs), deux fois plus rapide pour les mêmes équipes. À lancer une seule fois, avant la mise en ligne.
+
+## Tier list : par rôle
+Remplace la note méta (bonus de présence), qui creusait les écarts.
+- Chaque SSR est comparé aux SSR de son rôle (victoires en équipe type). T0 : le meilleur et ceux à 2 points au plus ; T1 : jusqu'à 2 points sous la moyenne du rôle ; T2 : plus bas.
+- T3 : les SR, T4 : les R. Les raretés restent dans la même liste (choix de Killian). Un rang vide est normal, et caché.
 
 ## Valka, Belladone, Pyros et Mirabelle renforcés
 Les SSR Lumière et Ombre gagnaient 53 % des combats contre 47 % pour les autres, et occupaient 76 % des places des meilleures équipes. Choix de Killian : renforcer les plus faibles, ne pas baisser les forts.
@@ -296,7 +311,7 @@ Inspirée de Plume (Etheria). Un premier thème (cire et cierges) a été refus�
 - npm run page compare une empreinte de combat par personnage (page/donnees.json) : les textes modifiés ne relancent aucun calcul,
   une capacité ou des stats modifiées si. Un changement de règles générales relance tout (environ 10 min).
 - Pour un nouveau personnage, les équipes des autres ne sont pas refaites : on essaie seulement celles qui le contiennent.
-- Limites des rangs T0 à T5 : liste RG dans page/modele.html.
+- Limites des rangs T0 à T4 : SEUIL et rang dans page/modele.html.
 - La série complète de tests ne sert que si le moteur de combat change.
 
 ## Éveil maximum +5

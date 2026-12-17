@@ -58,13 +58,14 @@ const TACHES = {
       return L.sort((a, b) => b.w - a.w); };
     const commun = (a, b) => a.c.filter((q) => b.c.includes(q)).length, cle = (e) => [...e.c].sort().join();
     const vieux = (avant ?? []).map((e) => ajout(e.t.filter((q) => q !== id).map(perso)));
-    let L = noter(T, 1e5, sans ? 10 : 16).slice(0, avant ? 40 : 90).concat(vieux);
-    noter(L, 2e5, 80);
+    // Tri en trois passes : peu de combats pour écarter les équipes faibles, de plus en plus pour départager les bonnes
+    let L = noter(noter(T, 1e5, !sans && x.rarete !== 'SSR' ? 12 : 4).slice(0, avant ? 80 : 240), 15e4, 16).slice(0, avant ? 20 : 45).concat(vieux);
+    noter(L, 2e5, 64);
     const [a, b] = avant ? [4, 3] : [8, 6];
-    L = noter([...new Set([...L.slice(0, a), ...L.filter((e) => commun(e, L[0]) <= 1).slice(0, b), ...vieux])], 3e5, sans ? 400 : 500);
+    L = noter([...new Set([...L.slice(0, a), ...L.filter((e) => commun(e, L[0]) <= 1).slice(0, b), ...vieux])], 3e5, 200);
     const R = sans ? [L[0]] : [L[0], L.find((e) => commun(e, L[0]) <= 1)].filter(Boolean);
     if (avant && R.map(cle).sort().join('|') === vieux.map(cle).sort().join('|')) return avant;
-    return noter(R, 4e5, 2000).map((e) => ({ t: e.t.map((p) => p.id), w: +e.w.toFixed(1) }));
+    return noter(R, 4e5, 1000).map((e) => ({ t: e.t.map((p) => p.id), w: +e.w.toFixed(1) }));
   },
 };
 

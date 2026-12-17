@@ -14,13 +14,13 @@ const args = process.argv.slice(2), essai = args.includes('--essai'), voulu = Nu
 const noms = args.filter((a) => !a.startsWith('--') && !/^\d/.test(a)), ids = noms.filter((a) => PERSONNAGES.some((p) => p.id === a));
 if (!ids.length || ids.length !== noms.length) { console.log('Personnage inconnu. Exemple : npm run equilibrer dragan'); process.exit(1); }
 const L = ids.map((id) => { const p = PERSONNAGES.find((q) => q.id === id);
-  return { p, k: 1, cible: voulu ?? (['lumiere', 'ombre'].includes(p.element) ? 56 : { SSR: 50, SR: 46, R: 48 }[p.rarete]) }; });
+  return { p, k: 1, cible: voulu ?? (['lumiere', 'ombre'].includes(p.element) ? 51.5 : 48.5) }; });
 const mesurer = async (n, graine) => (await simuler(L.map((x) => ['niveau', { id: x.p.id, k: x.k, n, graine }]))).forEach((v, i) => { L[i].v = v; L[i].m = v.reduce((a, b) => a + b) / 4; });
 
 let texte = readFileSync(FICHIER, 'utf8');
 const debut = texte.indexOf('const REGLAGE = {'), lire = (id) => { const m = new RegExp(`\\b${id}: ([\\d.]+)`).exec(texte.slice(debut, texte.indexOf('};', debut))); return m ? Number(m[1]) : null; };
 for (const x of L) x.avant = lire(x.p.id);
-for (let t = 0; t < 7; t++) { await mesurer(700, 1000 * (t + 1) + 7); if (!t) for (const x of L) x.depart = x.m; for (const x of L) { const total = (x.avant ?? 1) * x.k * (1 + (x.cible - x.m) * (t < 4 ? 0.011 : 0.006)); x.k = Math.min(1.3, Math.max(0.7, total)) / (x.avant ?? 1); } }
+for (let t = 0; t < 7; t++) { await mesurer(700, 1000 * (t + 1) + 7); if (!t) for (const x of L) x.depart = x.m; for (const x of L) { const total = (x.avant ?? 1) * x.k * (1 + (x.cible - x.m) * (t < 4 ? 0.011 : 0.006)); x.k = Math.min(1.5, Math.max(0.65, total)) / (x.avant ?? 1); } }
 for (const x of L) { x.apres = Math.round((x.avant ?? 1) * x.k * 100) / 100; x.k = x.apres / (x.avant ?? 1); }
 await mesurer(2000, 5e5);
 const pub = existsSync(DONNEES) ? JSON.parse(readFileSync(DONNEES, 'utf8')) : {};

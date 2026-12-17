@@ -2,7 +2,7 @@
 import { ButtonStyle } from 'discord.js';
 import * as db from '../db.js';
 import { personnage } from './personnages.js';
-import { statsDe } from './battle.js';
+import { statsDe, REGLES } from './battle.js';
 import { puissance } from './equipe.js';
 import { calculer } from './progression.js';
 import { RARETES, OR, ECO, eveil, txtEveil, niveauMax, coutNiveau } from './regles.js';
@@ -83,6 +83,7 @@ export function fiche(row, { message = null, ephemere = false } = {}) {
     sub(`${coche(row.stars >= 5)} Éveil +4 : ${p.active.texte5}`),
     `🔸 **${p.passive.nom}** : ${p.passive.texte}`,
     sub(`${coche(row.stars >= 3)} Éveil +2 : ${p.passive.texte3}`),
+    (p.role === 'healer' && p.id !== 'isaure') || ['ronce', 'orphea'].includes(p.id) ? sub(`Dans les combats Discord, plus longs, ses soins qui ne viennent pas de dégâts comptent pour ${Math.round(REGLES.soins * 100)} % de ces valeurs.`) : null,
     SEP,
     progression,
     auMax ? null : rangee(choix),

@@ -21,6 +21,10 @@ export const REGLES = {
   rampeParTour: 0.1,       // …de 10 % par tour (cumulés)
   toursSecurite: 100,      // arrêt technique (ne devrait jamais servir)
   brulure: 0.3,            // brûlure : 30 % de l'ATK du lanceur par tour
+  soins: 0.6,             // soins qui ne viennent pas de dégâts infligés : les textes donnent la valeur des combats rapides (REGLES_RAPIDES), ceux-ci durent plus longtemps
+  fragileMax: 0.4,         // un ennemi ne subit jamais plus de +40 % de dégâts par ses malus…
+  defMoinsMax: 0.5,        // …et ne perd jamais plus de 50 % de DEF…
+  atkMoinsMax: 0.3,        // …ni plus de 30 % d'ATK (35 % avec l'éveil +4 de Morvaine, seule)
   degats: 1.6, // multiplicateur global des dégâts (règle la durée des combats)
 };
 
@@ -28,11 +32,11 @@ export const REGLES = {
  * Version des valeurs de combat, enregistrée avec chaque combat. À augmenter dès qu'une stat, une capacité ou une règle change :
  * un combat d'une autre version ne peut plus être rejoué à l'identique (voir rejouable).
  */
-export const EQUILIBRAGE = 12;
+export const EQUILIBRAGE = 13;
 export const REGLES_COMMUNES = { equilibrage: EQUILIBRAGE };
 export const rejouable = (regles) => regles?.equilibrage === EQUILIBRAGE;
 /** Règles des combats joués à la main : plus courts (environ 23 actions du joueur au lieu de 41), avec autant de capacités. */
-export const REGLES_RAPIDES = { ...REGLES_COMMUNES, degats: REGLES.degats * 1.75, energieAction: 38, energieCoup: 15 };
+export const REGLES_RAPIDES = { ...REGLES_COMMUNES, degats: REGLES.degats * 1.75, soins: 1, energieAction: 38, energieCoup: 15 };
 
 const FORT = { feu: 'nature', nature: 'eau', eau: 'feu' };
 /** Nom avec la pastille du camp : 🔵 attaquant, 🔴 défenseur. */
@@ -96,7 +100,7 @@ function creerUnite(entree, camp, pos) {
     mods: { atk: 0, def: 0, vit: 0, crit: 0, critDmg: 0 }, // bonus permanents (passifs)
     effets: [], boucliers: [],
     jauge: 0, vit: s.vit, rang: 0, n: 0, // jauge de tour (0 à 100), VIT du moment, départage, nombre de tours déjà joués
-    c: { valka: 0, survie: true, sylve: false, phenix: true, etourdi: 0, double: false, ombres: 0, grace: 0, melodie: 0, maree: 0, songe: 0, trame: 0, lame: false, venin: 0, nuee: 0, pique: false, faute: 0, proces: 0, serment: false, appel: 0, givre: 0, gel: false, glace: 0, degel: 0, peau: false }, // compteurs des passifs
+    c: { valka: 0, survie: true, sylve: false, phenix: true, etourdi: 0, double: false, ombres: 0, grace: 0, melodie: 0, maree: 0, songe: 0, trame: 0, lame: false, venin: 0, nuee: 0, faute: 0, proces: 0, serment: false, appel: 0, givre: 0, gel: false, glace: 0, degel: 0, peau: false }, // compteurs des passifs
     stats: { degats: 0, soins: 0, ko: 0, recus: 0 },
   };
 }
@@ -155,24 +159,30 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
   };
   /**
    * Trame du destin (Ysolde) : un bonus reçu par un allié avance sa jauge de tour, un malus reçu par un ennemi recule la sienne.
-   * Double si l'effet vient d'Ysolde ; 3 fois au plus par personnage et par action (c.trame, remis à 0 à chaque tour).
+   * Double si l'effet vient d'Ysolde ; une fois par personnage et par action (c.trame, remis à 0 à chaque tour).
    */
   const trame = (u, bonus, src) => {
-    const y = u.pv > 0 && u.c.trame < 3 && unites.find((x) => x.id === 'ysolde' && x.pv > 0 && (x.camp === u.camp) === bonus);
+    const y = u.pv > 0 && !u.c.trame && unites.find((x) => x.id === 'ysolde' && x.pv > 0 && (x.camp === u.camp) === bonus);
     if (!y) return;
     const n = p3(y, 4, 6) * (src === y ? 2 : 1);
     u.c.trame++; avancer(u, bonus ? n : -n);
   };
+  /** Bonus de Belladone et de Morvaine contre un ennemi affaibli : ils comptent dans la limite REGLES.fragileMax. */
+  const contreAffaibli = (src, cible) => {
+    if (!src || src.camp === cible.camp || !affaibli(cible)) return 0;
+    const m = allieVivant(src, 'morvaine');
+    return (src.id === 'belladone' ? p3(src, 0.2, 0.35) : 0) + (m ? p3(m, 0.1, 0.15) : 0);
+  };
   /** Venin (Zahra) : par dose, +3 % de dégâts reçus et -2 % VIT. Le porteur en perd une à la fin de chacun de ses tours. */
   const empoisonner = (u) => { if (u.pv > 0) u.c.venin = Math.min(8, u.c.venin + 1); };
   /**
-   * La nuée (Zahra) : un coup ou un malus de ses alliés ajoute 1 Venin à l'ennemi. Un seul pour les coups, 3 en tout par ennemi et par action
-   * (c.pique et c.nuee, remis à 0 à chaque tour). Seule l'immunité l'arrête ; les malus et les coups de Zahra ne comptent pas.
+   * La nuée (Zahra) : un coup ou un malus de ses alliés ajoute 1 Venin à l'ennemi, une fois par ennemi et par action
+   * (c.nuee, remis à 0 à chaque tour). Seule l'immunité l'arrête ; les malus et les coups de Zahra ne comptent pas.
    */
-  const nuee = (u, src, coup = false) => {
-    if (u.pv <= 0 || src?.id === 'zahra' || u.c.nuee >= 3 || (coup && u.c.pique) || actif(u, 'immunite')) return;
+  const nuee = (u, src) => {
+    if (u.pv <= 0 || src?.id === 'zahra' || u.c.nuee || actif(u, 'immunite')) return;
     if (!unites.some((x) => x.id === 'zahra' && x.pv > 0 && x.camp !== u.camp)) return;
-    u.c.nuee++; if (coup) u.c.pique = true;
+    u.c.nuee++;
     empoisonner(u);
   };
   /** Bouclier offert à un allié. */
@@ -229,16 +239,16 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
   const koEnnemis = (u) => unites.filter((x) => x.camp !== u.camp && x.pv <= 0).length;
 
   const atk = (u) => {
-    let m = 1 + u.mods.atk + somme(u, 'atkPlus') - somme(u, 'atkMoins');
+    let m = 1 + u.mods.atk + somme(u, 'atkPlus') - Math.min(Math.max(REGLES.atkMoinsMax, ...u.effets.map((e) => (e.type === 'atkMoins' && e.fin > u.n ? e.valeur : 0))), somme(u, 'atkMoins'));
     if (u.id === 'brannoc' && u.pv > u.pvMax / 2) m += p3(u, 0.1, 0.15);
     if (u.id === 'valka') m += 0.05 * u.c.valka;
-    if (u.id === 'dragan' && u.pv > u.pvMax * 0.5) m += 0.2;
+    if (u.id === 'dragan' && u.pv > u.pvMax * 0.5) m += 0.3;
     if (u.id === 'bruyere') m += p3(u, 0.05, 0.08) * koEnnemis(u);
     if (u.id === 'garrak') m += p3(u, 0.03, 0.04) * Math.floor((1 - u.pv / u.pvMax) * 10);
     return u.base.atk * Math.max(0.1, m);
   };
   const defense = (u) => {
-    let m = 1 + u.mods.def + somme(u, 'defPlus') - somme(u, 'defMoins');
+    let m = 1 + u.mods.def + somme(u, 'defPlus') - Math.min(REGLES.defMoinsMax, somme(u, 'defMoins'));
     if (u.id === 'ronce' && u.pv < u.pvMax / 2) m += p3(u, 0.15, 0.22);
     return u.base.def * Math.max(0, m);
   };
@@ -283,8 +293,10 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
   }
 
   // ── Dégâts et soins
-  function soigner(src, cible, n, quoi = '') {
+  /** vol : part de dégâts infligés, déjà à l'échelle du combat ; les autres soins suivent R.soins. */
+  function soigner(src, cible, n, quoi = '', vol = false) {
     if (!cible || cible.pv <= 0) return 0;
+    if (!vol) n *= R.soins;
     if (src.id === 'aube') n *= 1 + p3(src, 0.15, 0.22);
     const maelis = allieVivant(src, 'maelis');
     if (maelis) n *= 1 + p3(maelis, 0.1, 0.15);
@@ -312,7 +324,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
 
   function blesser(src, cible, n) {
     if (cible.c.gel) cible.c.glace += n;
-    n *= 1 + somme(cible, 'fragile') + somme(cible, 'cauchemar') + 0.03 * cible.c.venin; // Belladone, Ysolde et Zahra : tous les dégâts reçus, brûlures comprises
+    n *= 1 + Math.min(REGLES.fragileMax, somme(cible, 'fragile') + somme(cible, 'cauchemar') + 0.03 * cible.c.venin + contreAffaibli(src, cible)); // Belladone, Ysolde, Zahra et Morvaine : tous les dégâts reçus, brûlures comprises
     let reste = Math.max(1, Math.round(n));
     for (const b of cible.boucliers) { const pris = Math.min(b.montant, reste); b.montant -= pris; reste -= pris; }
     cible.boucliers = cible.boucliers.filter((b) => b.montant > 0 && b.fin > cible.n);
@@ -347,7 +359,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     // Passif de Sylve : soigne un allié qui passe sous 30 % PV (une fois par allié).
     if (!ko && cible.pv < cible.pvMax * 0.3 && !cible.c.sylve) {
       const sylve = allies(cible).find((x) => x.id === 'sylve');
-      if (sylve) { cible.c.sylve = true; soigner(sylve, cible, cible.pvMax * p3(sylve, 0.15, 0.22), ' (Sève vitale)'); }
+      if (sylve) { cible.c.sylve = true; soigner(sylve, cible, cible.pvMax * p3(sylve, 0.25, 0.35), ' (Sève vitale)'); }
     }
     return Math.round(n);
   }
@@ -375,10 +387,8 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     if (u.id === 'fenna' && actif(cible, 'lent')) n *= 1 + p3(u, 0.1, 0.15);
     if (u.id === 'ombrelin' && cible.pv < cible.pvMax / 2) n *= 1 + p3(u, 0.15, 0.22);
     if (u.id === 'vespera' && affaibli(cible)) n *= 1 + p3(u, 0.15, 0.22);
-    if (u.id === 'belladone' && affaibli(cible)) n *= 1 + p3(u, 0.2, 0.35);
     if (u.arme?.id === 'arc' && cible.pv > cible.pvMax * 0.7) n *= 1 + u.arme.v / 100;
-    const morvaine = allieVivant(u, 'morvaine');
-    if (morvaine && affaibli(cible)) n *= 1 + p3(morvaine, 0.1, 0.15);
+    if (u.id === 'mareon' && actif(cible, 'defMoins')) n *= 1 + p3(u, 0.2, 0.3);
     const morgue = allieVivant(u, 'morgue');
     if (morgue && cible.pv < cible.pvMax * 0.4) n *= 1 + p3(morgue, 0.15, 0.22);
     const grondhal = allieVivant(cible, 'grondhal');
@@ -398,8 +408,8 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     log(`${nomC(u)} → ${nomC(cible)} : -${fait}${crit ? ' 💥' : ''}${el > 1 ? ' ⬆️' : el < 1 ? ' ⬇️' : ''}${ombre ? ' 👤' : ''}${partages ? ` 💧 ${Math.round(partages)} partagés` : ''}`);
     if (cible.pv > 0 && !ombre) cible.energie = Math.min(REGLES.energieMax, cible.energie + R.energieCoup + (cible.id === 'mareon' ? p3(cible, 5, 8) : 0));
     if (actif(cible, 'braise') && u.pv > 0) { ajouterEffet(u, 'brulure', 2, REGLES.brulure * atk(cible), cible); avancer(u, -10); }
-    if (u.id === 'dragan') soigner(u, u, fait * p3(u, 0.2, 0.3));
-    if (cauchemar && u.pv > 0) soigner(u, u, fait * 0.1, ' (Cauchemar)');
+    if (u.id === 'dragan') soigner(u, u, fait * p3(u, 0.25, 0.35), '', true);
+    if (cauchemar && u.pv > 0) soigner(u, u, fait * 0.1, ' (Cauchemar)', true);
     if (!ombre) nuee(cible, u, true);
     if (cible.id === 'skadi' && cible.pv > 0 && !u.c.peau) { u.c.peau = true; givrer(u); } // Peau de glace
     const renvoi = actif(cible, 'renvoi');
@@ -428,7 +438,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     for (const a of allies(u)) {
       if (n === 0) ajouterEffet(a, 'atkPlus', 2, 0.1 * k, u);
       if (n === 1) charger(a, Math.round(10 * k));
-      if (n === 2) soigner(u, a, atk(u) * 0.4 * k);
+      if (n === 2) soigner(u, a, atk(u) * 0.7 * k);
     }
     log(`🎵 ${nomC(u)} : ${[`+${Math.round(10 * k)} % ATK aux alliés`, `+${Math.round(10 * k)} énergie aux alliés`, 'soigne l\'équipe'][n]}`);
   }
@@ -452,8 +462,8 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
       if (c) { frapper(themis, c, 5 / 9); accuser(c); }
     }
     // Attaques de base qui soignent : Elwyn l'allié le plus blessé (le surplus devient un bouclier), Naïa toute l'équipe
-    if (u.id === 'elwyn' && cible) soigner(u, plusBlesse(u), atk(u) * p3(u, 0.35, 0.5), ' (Surabondance)');
-    if (u.id === 'naia' && cible) for (const a of allies(u)) soigner(u, a, atk(u) * p3(u, 0.2, 0.3), ' (Ricochet)');
+    if (u.id === 'elwyn' && cible) { const a = plusBlesse(u); if (a) soigner(u, a, a.pvMax * p3(u, 0.05, 0.08), ' (Surabondance)'); }
+    if (u.id === 'naia' && cible) for (const a of allies(u)) soigner(u, a, u.pvMax * p3(u, 0.03, 0.05), ' (Ricochet)');
     if (u.id === 'isaure' && u.c.grace >= 1) {
       const en = ennemis(u), n = u.c.grace; u.c.grace = 0;
       if (en.length) { const c = en.reduce((a, b) => (b.pv < a.pv ? b : a)); log(`✨ Grâce vengeresse : ${nomC(c)} -${Math.round(n)}`); blesser(u, c, n); }
@@ -501,9 +511,11 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     zahra: (u) => { for (const e of ennemis(u)) { if (u.pv <= 0) break; frapper(u, e, 0.45); if (e.pv > 0 && !resiste(e)) empoisonner(e); } log(`🦂 ${nomC(u)} empoisonne les ennemis`); },
     themis: (u, c) => { frapper(u, c, 1.0); accuser(c); },
     skadi: (u, c) => { frapper(u, c, 0.8); if (c.pv <= 0) return; if (c.c.gel) rendreGlace(c, p3(u, 0.6, 0.8), true); else givrer(c); },
-    pyros: (u, c) => { const f = frapper(u, c, 1.0); soigner(u, plusBlesse(u), f * 0.5, ' (Flamme vitale)'); },
-    isaure: (u, c) => { const f = frapper(u, c, 0.9), al = allies(u); for (const a of al) soigner(u, a, (f * 0.4) / al.length, ' (Grâce)'); },
-    ...Object.fromEntries([['varn', 0.3], ['sylve', 0.3], ['maelis', 0.3], ['lysa', 0.2], ['aube', 0.2]].map(([id, k]) => [id, (u, c) => { frapper(u, c, 1.0); soigner(u, plusBlesse(u), atk(u) * k, ` (${u.nom})`); }])),
+    pyros: (u, c) => { const f = frapper(u, c, 1.0); soigner(u, plusBlesse(u), f * 0.5, ' (Flamme vitale)', true); },
+    isaure: (u, c) => { const f = frapper(u, c, 0.9), al = allies(u); for (const a of al) soigner(u, a, (f * 0.4) / al.length, ' (Grâce)', true); },
+    // Soin de l'allié le plus blessé : PV max du healer, PV max de la cible ou PV manquants de la cible
+    ...Object.fromEntries(Object.entries({ varn: (u) => u.pvMax * 0.05, maelis: (u) => u.pvMax * 0.04, sylve: (u, a) => a.pvMax * 0.03, lysa: (u, a) => (a.pvMax - a.pv) * 0.08, aube: (u, a) => (a.pvMax - a.pv) * 0.1 })
+      .map(([id, n]) => [id, (u, c) => { frapper(u, c, 1.0); const a = plusBlesse(u); if (a) soigner(u, a, n(u, a), ` (${u.nom})`); }])),
   };
   /** Second coup d'une attaque de base, sur un autre ennemi au hasard (même si la cible provoque). */
   function frapperAutre(u, cible, mult) { const en = ennemis(u).filter((e) => e !== cible); if (en.length && u.pv > 0) frapper(u, hasard(en), mult); }
@@ -528,14 +540,14 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     pique: (u) => { for (let i = 0; i < a5(u, 2, 3); i++) frapper(u, cibleUnique(u), 0.9); },
     gorm: (u) => { ajouterEffet(u, 'provoc', 2); const r = a5(u, 0.2, 0.35); ajouterEffet(u, 'reduc', 2, r); const [pris, part] = voler(u, 10); log(`🌿 ${nomC(u)} provoque les ennemis (-${Math.round(r * 100)} % de dégâts subis), ${pris} énergie volée (+${part} par allié)`); },
     fenna: (u) => { for (const e of ennemis(u)) { frapper(u, e, a5(u, 0.8, 1.0)); if (e.pv > 0) { ajouterEffet(e, 'lent', 2, a5(u, 0.1, 0.15), u); ajouterEffet(e, 'defMoins', 2, 0.15, u); } } },
-    lysa: (u) => { for (const a of allies(u)) soigner(u, a, atk(u) * a5(u, 1.1, 1.4)); log(`💧 ${nomC(u)} soigne toute l'équipe`); },
+    lysa: (u) => { for (const a of allies(u)) soigner(u, a, (a.pvMax - a.pv) * a5(u, 0.4, 0.5)); log(`💧 ${nomC(u)} soigne toute l'équipe`); },
     alba: (u) => { for (const a of allies(u)) { ajouterEffet(a, 'atkPlus', 2, a5(u, 0.4, 0.5), u); if (a !== u) avancer(a, 15); } log(`☀️ ${nomC(u)} : +${a5(u, 40, 50)} % ATK aux alliés, jauge de tour +15 %`); },
     ombrelin: (u) => frapper(u, cibleUnique(u, true), a5(u, 2.0, 2.6)),
     ignara: (u) => { for (const e of ennemis(u)) { frapper(u, e, a5(u, 0.8, 1.0)); if (e.pv > 0) ajouterEffet(e, 'brulure', 2, REGLES.brulure * atk(u), u); } },
-    varn: (u) => { const m = Math.round(u.pvMax * a5(u, 0.06, 0.09)); for (const a of allies(u)) proteger(a, m, 3, u); log(`💧 ${nomC(u)} : bouclier de ${m} à toute l'équipe`); },
-    sylve: (u) => { for (const a of allies(u)) { soigner(u, a, atk(u) * a5(u, 0.9, 1.15)); ajouterEffet(a, 'regen', a5(u, 2, 3), atk(u) * 0.4, u); } log(`🌿 ${nomC(u)} : floraison sur l'équipe`); },
+    varn: (u) => { const m = Math.round(u.pvMax * a5(u, 0.1, 0.14)); for (const a of allies(u)) proteger(a, m, 3, u); log(`💧 ${nomC(u)} : bouclier de ${m} à toute l'équipe`); },
+    sylve: (u) => { for (const a of allies(u)) { soigner(u, a, a.pvMax * a5(u, 0.1, 0.13)); ajouterEffet(a, 'regen', a5(u, 2, 3), a.pvMax * 0.04, u); } log(`🌿 ${nomC(u)} : floraison sur l'équipe`); },
     kesh: (u) => { for (const e of ennemis(u)) ajouterEffet(e, 'atkMoins', 2, a5(u, 0.18, 0.25), u); log(`💧 ${nomC(u)} : -${a5(u, 18, 25)} % ATK aux ennemis`); },
-    aurel: (u) => { const f = frapper(u, cibleUnique(u), a5(u, 2.2, 2.7)); soigner(u, u, f * a5(u, 0.3, 0.4)); },
+    aurel: (u) => { const f = frapper(u, cibleUnique(u), a5(u, 2.2, 2.7)); soigner(u, u, f * a5(u, 0.3, 0.4), '', true); },
     valka: (u) => { for (let i = 0; i < a5(u, 3, 4); i++) { const en = ennemis(u); if (en.length) frapper(u, hasard(en), 1.6); } },
     ondine: (u) => {
       for (const e of ennemis(u)) frapper(u, e, a5(u, 1.0, 1.3));
@@ -553,17 +565,17 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     torrek: (u) => { const d = a5(u, 2, 3); ajouterEffet(u, 'provoc', d); ajouterEffet(u, 'braise', d); log(`🔥 ${nomC(u)} provoque : ceux qui le frappent brûlent`); },
     neree: (u) => { for (const e of ennemis(u)) { frapper(u, e, 0.6); if (e.pv <= 0) continue; ajouterEffet(e, 'lent', 2, a5(u, 0.15, 0.22), u); e.energie = Math.max(0, e.energie - 15); } log(`💧 ${nomC(u)} : -${a5(u, 15, 22)} % VIT et -15 énergie aux ennemis`); },
     bruyere: (u) => { const c = cibleUnique(u); frapper(u, c, a5(u, 1.3, 1.6)); if (c?.pv > 0) ajouterEffet(c, 'defMoins', 2, a5(u, 0.2, 0.3), u); },
-    lucan: (u) => { const f = frapper(u, cibleUnique(u), a5(u, 1.4, 1.8)); soigner(u, plusBlesse(u), f * a5(u, 0.3, 0.4), ' (Frappe sacrée)'); },
-    aube: (u) => { const c = plusBlesse(u); if (!c) return; purger(c); soigner(u, c, atk(u) * a5(u, 2.5, 3.2), ' (Lumière douce)'); },
-    nox: (u) => { const f = frapper(u, cibleUnique(u), a5(u, 1.3, 1.6)); soigner(u, u, f * a5(u, 0.5, 0.6)); },
+    lucan: (u) => { const f = frapper(u, cibleUnique(u), a5(u, 1.4, 1.8)); soigner(u, plusBlesse(u), f * a5(u, 0.3, 0.4), ' (Frappe sacrée)', true); },
+    aube: (u) => { const c = plusBlesse(u); if (!c) return; purger(c); soigner(u, c, (c.pvMax - c.pv) * a5(u, 0.7, 0.9), ' (Lumière douce)'); },
+    nox: (u) => { const f = frapper(u, cibleUnique(u), a5(u, 1.3, 1.6)); soigner(u, u, f * a5(u, 0.5, 0.6), '', true); },
     morgue: (u) => { for (const e of ennemis(u)) { frapper(u, e, 0.5); if (e.pv > 0) ajouterEffet(e, 'defMoins', 2, a5(u, 0.25, 0.35), u); } log(`🌑 ${nomC(u)} : -${a5(u, 25, 35)} % DEF aux ennemis`); },
     pyra: (u) => { for (const a of allies(u)) { ajouterEffet(a, 'critPlus', 2, a5(u, 25, 35), u); ajouterEffet(a, 'atkPlus', 2, 0.25, u); } log(`🔥 ${nomC(u)} : +${a5(u, 25, 35)} % de crit et +25 % ATK aux alliés`); },
     garrak: (u) => { const c = cibleUnique(u); if (c) frapper(u, c, a5(u, 1.8, 2.2) * (c.pv < c.pvMax / 2 ? 1.5 : 1)); },
     maelis: (u) => {
-      for (const a of allies(u)) { soigner(u, a, atk(u) * a5(u, 1.4, 1.75)); a.energie = Math.min(REGLES.energieMax, a.energie + a5(u, 12, 18)); }
+      for (const a of allies(u)) { soigner(u, a, u.pvMax * a5(u, 0.2, 0.25)); a.energie = Math.min(REGLES.energieMax, a.energie + a5(u, 12, 18)); }
       log(`💧 ${nomC(u)} soigne l'équipe (+${a5(u, 12, 18)} énergie)`);
     },
-    ronce: (u) => { ajouterEffet(u, 'provoc', 2); ajouterEffet(u, 'regen', 2, u.pvMax * a5(u, 0.05, 0.08), u); log(`🌿 ${nomC(u)} s'enracine et provoque`); for (const e of ennemis(u)) etourdir(e, 0.2); },
+    ronce: (u) => { ajouterEffet(u, 'provoc', 2); ajouterEffet(u, 'regen', 2, u.pvMax * a5(u, 0.08, 0.12), u); log(`🌿 ${nomC(u)} s'enracine et provoque`); for (const e of ennemis(u)) etourdir(e, 0.2); },
     seraphin: (u) => { for (const a of allies(u)) { purger(a); proteger(a, Math.round(a.pvMax * a5(u, 0.09, 0.12)), 3, u); } log(`☀️ ${nomC(u)} : bouclier et purification de l'équipe`); },
     vespera: (u) => { for (const e of ennemis(u)) { frapper(u, e, a5(u, 0.9, 1.2)); if (e.pv > 0) ajouterEffet(e, 'antisoin', 2, a5(u, 0.4, 0.6), u); } },
     kael: (u) => { const c = cibleUnique(u); frapper(u, c, a5(u, 1.5, 2.0)); if (c && c.pv <= 0) { u.energie = 50; log(`🌑 ${nomC(u)} récupère 50 énergie`); } },
@@ -572,7 +584,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
       if (morts.length) {
         const m = morts[0]; m.pv = Math.round(m.pvMax * a5(u, 0.3, 0.45)); m.effets = []; m.boucliers = []; m.energie = 0; m.jauge = 0; m.c.etourdi = 0; m.c.venin = 0; m.c.faute = 0; viderGlace(m);
         log(`🔥 ${nomC(u)} ressuscite ${nomC(m)} (${m.pv} PV)`);
-      } else { for (const a of allies(u)) soigner(u, a, atk(u) * 1.0); log(`🔥 ${nomC(u)} soigne toute l'équipe`); }
+      } else { for (const a of allies(u)) soigner(u, a, atk(u) * 1.75); log(`🔥 ${nomC(u)} soigne toute l'équipe`); }
     },
     mareon: (u) => {
       const c = cibleUnique(u);
@@ -601,7 +613,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     elwyn: (u) => {
       for (const a of allies(u)) {
         purgerUn(a);
-        soigner(u, a, atk(u) * a5(u, 2.0, 2.4));
+        soigner(u, a, a.pvMax * a5(u, 0.3, 0.35));
       }
       log(`🌿 ${nomC(u)} soigne et purifie l'équipe`);
     },
@@ -621,7 +633,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
       let total = 0;
       for (const e of ennemis(u)) total += frapper(u, e, a5(u, 1.2, 1.5));
       const al = allies(u);
-      for (const a of al) soigner(u, a, (total * 0.5) / al.length, ' (Moisson sacrée)');
+      for (const a of al) soigner(u, a, (total * 0.5) / al.length, ' (Moisson sacrée)', true);
     },
     malrik: (u) => {
       invoquer(u);
@@ -634,12 +646,12 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
       const al = allies(u), k = al.reduce((s, a) => s + a.pv, 0) / al.reduce((s, a) => s + a.pvMax, 0);
       for (const a of al) a.pv = Math.max(1, Math.round(a.pvMax * k));
       log(`⚖️ ${nomC(u)} : toute l'équipe à ${Math.round(k * 100)} % PV`);
-      for (const a of al) { soigner(u, a, atk(u) * a5(u, 1.2, 1.6)); ajouterEffet(a, 'immortel', 2, 0, u); ajouterEffet(a, 'defPlus', 2, 0.2, u); }
-      log(`💧 ${nomC(u)} soigne l'équipe : aucun allié ne peut tomber, +20 % DEF`);
+      for (const a of al) { purger(a); soigner(u, a, u.pvMax * a5(u, 0.08, 0.12)); ajouterEffet(a, 'immortel', 2, 0, u); ajouterEffet(a, 'immunite', 2, 0, u); }
+      log(`💧 ${nomC(u)} soigne et purifie l'équipe : aucun allié ne peut tomber ni recevoir de malus`);
     },
     hestia: (u) => { ajouterEffet(u, 'provoc', 2); for (const a of allies(u)) { if (u.stars >= 5) purger(a); ajouterEffet(a, 'immunite', 2, 0, u); } log(`🕯️ ${nomC(u)} provoque et protège l'équipe des malus`); },
     // Son passif rend déjà une partie des dégâts : le total de la capacité est de 60 %.
-    dragan: (u) => { const f = frapper(u, cibleUnique(u), a5(u, 2.2, 2.7)); soigner(u, u, f * (0.6 - p3(u, 0.2, 0.3)), ' (Festin de sang)'); },
+    dragan: (u) => { const f = frapper(u, cibleUnique(u), a5(u, 2.2, 2.7)); soigner(u, u, f * (0.6 - p3(u, 0.25, 0.35)), ' (Festin de sang)', true); },
     belladone: (u) => { for (const e of ennemis(u)) { frapper(u, e, a5(u, 1.3, 1.7)); if (e.pv > 0) { ajouterEffet(e, 'defMoins', 2, 0.3, u); ajouterEffet(e, 'antisoin', 2, 0.3, u); } } },
     ysolde: (u) => {
       const v = a5(u, 0.25, 0.35);
@@ -713,7 +725,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     if (tour > REGLES.toursSecurite) { tour = REGLES.toursSecurite; break; }
     for (const x of debout) x.jauge = Math.min(REGLES.jauge, x.jauge + dt * x.vit);
     u.jauge = REGLES.jauge; joueur = u;
-    for (const x of unites) { x.c.trame = 0; x.c.lame = false; x.c.nuee = 0; x.c.pique = false; x.c.peau = false; }
+    for (const x of unites) { x.c.trame = 0; x.c.lame = false; x.c.nuee = 0; x.c.peau = false; }
 
     // Début de son tour : brûlures, régénérations, passif de Lysa
     filmer('tour');
@@ -724,7 +736,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
       }
       if (e.type === 'regen' && e.src) soigner(e.src, u, e.valeur, ' (régénération)');
     }
-    if (u.id === 'lysa' && u.pv > 0) { const c = plusBlesse(u); if (c.pv < c.pvMax) soigner(u, c, atk(u) * p3(u, 0.4, 0.6), ' (Rosée)'); }
+    if (u.id === 'lysa' && u.pv > 0) { const c = plusBlesse(u); if (c.pv < c.pvMax) soigner(u, c, (c.pvMax - c.pv) * p3(u, 0.15, 0.22), ' (Rosée)'); }
 
     if (u.pv > 0 && u.c.gel) {
       filmer('etourdi', u, true); u.jauge = 0; u.c.etourdi = 0; log(`❄️ ${nomC(u)} est gelé et passe son tour`); rendreGlace(u, 0.3, false);
