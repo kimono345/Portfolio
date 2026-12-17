@@ -257,6 +257,14 @@ Inspirée de Kynessa (Etheria) : force sur les PV, un allié qui paie, des palie
 - Eaux éternelles : +20 % DEF aux alliés pendant 2 tours, et immortalité pendant 2 tours au lieu de 1 (demande de Killian). Avec les mêmes stats : 55 % de victoires,
   d'où REGLAGE 0,86 → 0,78. Au final, 44 → 49 % dans une équipe classique.
 
+## Rielle, Renarde aux Neuf Queues (Nature, DPS + debuffer)
+Premier DPS SSR Nature. Idée de Killian : un DPS qui vole les bonus. Le personnage qui échange bonus et malus entre les équipes a été refusé.
+- Vol (derober, battle.js) : le bonus passe sur elle avec sa durée restante. Un bonus déjà reçu de la même source est remplacé, pas cumulé. L'immunité et l'immortalité se volent.
+  Ne se volent pas : boucliers, Songes, provocation, bonus permanents des passifs.
+- Sans bonus à voler : 10 énergie et 1 queue quand même, pour que le passif serve dans tous les combats (3 vols sur 4 en simulation).
+- REGLAGE 0,93 : 47,8 % de victoires, au niveau des DPS non rares. 72 % face à Naïa, 39 à 43 % face aux DPS qui frappent fort (Dragan, Valka, Malrik).
+- Combats sans elle identiques (4 000 vérifiés) : EQUILIBRAGE reste à 13.
+
 ## Soins par source, limite des malus et réglage général (EQUILIBRAGE 13)
 Killian a trouvé la tier list trop déséquilibrée. Dans le jeu web, les dégâts étaient multipliés par 1,75 mais pas les soins : une équipe avec healer ne gagnait que 43 % contre une équipe sans.
 - Chaque healer a sa source : ATK ou dégâts (Isaure, Pyros), PV max de l'allié (Elwyn, Sylve), ses propres PV max (Naïa, Varn, Maëlis), PV manquants de l'allié (Aube, Lysa).

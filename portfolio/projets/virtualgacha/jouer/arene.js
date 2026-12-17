@@ -93,6 +93,7 @@ function peindre(etat, tour, actif = null) {
     if (!ko) {
       if (u.c.etourdi > 0) mots.push(['Étourdi', 0]);
       if (u.c.ombres) mots.push([`${u.c.ombres} ombre${u.c.ombres > 1 ? 's' : ''}`, 1]);
+      if (u.c.queues) mots.push([`${u.c.queues} queue${u.c.queues > 1 ? 's' : ''}`, 1]);
       if (u.c.double) mots.push(['Double', 1]);
       if (u.c.maree) mots.push([`Marée ${u.c.maree}`, 1]);
       if (u.c.songe) mots.push([`Songe ${u.c.songe}`, 1]);

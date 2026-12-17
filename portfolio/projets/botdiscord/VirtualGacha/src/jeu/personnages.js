@@ -181,6 +181,9 @@ export const PERSONNAGES = [
   P('skadi', 'Skadi, Gardienne des Glaces', 'SSR', 'eau', 'controller+debuffer',
     { nom: 'Banquise', texte: '40 % ATK à tous les ennemis et 2 Givres à chacun. Skadi provoque pendant 1 tour et gagne un bouclier de 10 % de ses PV max' },
     { nom: 'Peau de glace', texte: 'Un ennemi qui frappe Skadi reçoit 1 Givre (une fois par action)' }),
+  P('rielle', 'Rielle, Renarde aux Neuf Queues', 'SSR', 'nature', 'dps+debuffer',
+    { nom: 'Grand Larcin', texte: 'Vole 1 bonus à chaque ennemi, puis frappe une cible à 240 % ATK, +10 % de dégâts par queue' },
+    { nom: 'Neuf Queues', texte: 'Un bonus volé garde sa durée restante. Chaque vol lui donne 1 queue (9 maximum) : +4 % ATK par queue jusqu\'à la fin du combat. Si l\'ennemi n\'a aucun bonus, elle lui vole 10 énergie et gagne quand même 1 queue' }, { crit: 15 }),
   P('themis', 'Thémis, Juge Implacable', 'SSR', 'lumiere', 'dps+debuffer',
     { nom: 'Grand Procès', texte: '3 coups de 4 % de ses PV max à tous les ennemis, 1 Faute par coup. 1 coup de plus à chaque utilisation (5 maximum)' },
     { nom: 'Serment', texte: 'L\'allié qui a le plus de PV prête serment. Quand il attaque, il perd 8 % de ses PV actuels, la jauge de tour de Thémis avance de 15 % et elle frappe la même cible (5 % de ses PV max, 1 Faute). S\'il tombe, elle lance Grand Procès gratuitement (une fois par combat) et un autre allié prête serment' }, { pv: 1150, atk: 70 }),
@@ -236,6 +239,7 @@ const ETOILES = {
   belladone: ['+35 % de dégâts au lieu de +20 %', '170 % ATK au lieu de 130 %'],
   ysolde: ['6 % au lieu de 4 % (12 % pour ses propres effets)', '+35 % ATK au lieu de +25 %, 50 % de chances de Cauchemar par coup au lieu de 40 %'],
   zahra: ['Jauge des alliés +4 % au lieu de +3 %', '-30 % DEF au lieu de -20 %'],
+  rielle: ['Commence le combat avec 2 queues', 'Vole jusqu\'à 2 bonus par ennemi au lieu de 1'],
   themis: ['L\'allié ne perd que 5 % de ses PV, jauge de Thémis +20 % au lieu de +15 %', 'Commence à 4 coups au lieu de 3'],
   skadi: ['La glace brisée par Skadi rend 80 % des dégâts retenus au lieu de 60 %', 'Provoque pendant 2 tours au lieu de 1, bouclier de 15 % de ses PV max au lieu de 10 %'],
   malrik: ['Commence avec 2 ombres au lieu de 1', 'Les ombres frappent à 70 % ATK au lieu de 50 %'],
@@ -260,6 +264,7 @@ const BASIQUES = {
   ysolde: '2 coups de 50 % ATK : le premier donne un Songe à un allié au hasard (annule le prochain malus ou étourdissement, 2 charges maximum), le second a 60 % de chances de poser Cauchemar pendant 2 tours (dégâts reçus +15 %, ceux qui frappent la cible récupèrent 10 % des dégâts en PV)',
   zahra: '45 % ATK à tous les ennemis et 1 Venin à chacun (8 doses maximum ; par dose : dégâts reçus +3 % et -2 % VIT ; une dose part à la fin de chaque tour de l\'ennemi)',
   skadi: '80 % ATK à un ennemi et 1 Givre (-5 % VIT). Au 3e Givre, il est gelé : il perd sa prochaine action, et la glace retient les dégâts qu\'il reçoit. Elle en rend 30 % en fondant à ce tour perdu. Si Skadi l\'attaque avant, elle la brise et en rend 60 %, mais il garde son action. Ensuite, il ne reçoit plus de Givre pendant 2 tours',
+  rielle: '100 % ATK à un ennemi, 50 % de chances de le voler (voir son passif)',
   themis: '9 % de ses PV max à un ennemi et 1 Faute (8 maximum, une part à la fin de chaque tour de l\'ennemi). Par Faute : +6 % de dégâts de Thémis. À 3 Fautes : soins et boucliers reçus -50 %. À 5 : sa jauge de tour ne peut plus être avancée. À 7 : il ne reçoit plus aucun bonus',
   pyros: '100 % ATK à un ennemi, soigne l\'allié le plus blessé de 50 % des dégâts',
   isaure: '90 % ATK à un ennemi, 40 % des dégâts rendus en PV et partagés entre les alliés',
@@ -276,7 +281,7 @@ const BASIQUES = {
  */
 const REGLAGE = {
   // SSR
-  skadi: 0.89, themis: 1.14, zahra: 1.20, ysolde: 0.85, valka: 1.23, ondine: 1.05, vaelor: 1.34, pyros: 1.30, mareon: 1.36, sylvaris: 0.79, grondhal: 1.27, solenne: 1.41, kaira: 1.16, morvaine: 0.88, elwyn: 0.85, ashkar: 1.42, mirabelle: 0.92, isaure: 1.32, malrik: 1.35,
+  rielle: 0.93, skadi: 0.89, themis: 1.14, zahra: 1.20, ysolde: 0.85, valka: 1.23, ondine: 1.05, vaelor: 1.34, pyros: 1.30, mareon: 1.36, sylvaris: 0.79, grondhal: 1.27, solenne: 1.41, kaira: 1.16, morvaine: 0.88, elwyn: 0.85, ashkar: 1.42, mirabelle: 0.92, isaure: 1.32, malrik: 1.35,
   orphea: 0.85, naia: 0.65, hestia: 1.15, dragan: 1.37, belladone: 1.29,
   // SR
   ignara: 0.99, varn: 0.94, sylve: 0.72, kesh: 0.76, aurel: 0.97, pyra: 1.08, garrak: 1.11, maelis: 0.71, ronce: 1.19, seraphin: 1.20, vespera: 1.02, kael: 0.92,
@@ -288,7 +293,7 @@ const REGLAGE = {
 const VITESSE = {
   // SSR
   valka: 112, ondine: 116, vaelor: 94, pyros: 94, mareon: 98, sylvaris: 104, grondhal: 88, solenne: 90, kaira: 118, morvaine: 124, elwyn: 102, ashkar: 86, mirabelle: 128, isaure: 106, malrik: 104,
-  orphea: 116, naia: 108, hestia: 102, dragan: 100, belladone: 108, ysolde: 114, zahra: 106, themis: 102, skadi: 98,
+  orphea: 116, naia: 108, hestia: 102, dragan: 100, belladone: 108, ysolde: 114, zahra: 106, themis: 102, skadi: 98, rielle: 122,
   // SR
   ignara: 96, varn: 86, sylve: 104, kesh: 118, aurel: 106, pyra: 120, garrak: 88, maelis: 98, ronce: 80, seraphin: 100, vespera: 112, kael: 130,
   // R

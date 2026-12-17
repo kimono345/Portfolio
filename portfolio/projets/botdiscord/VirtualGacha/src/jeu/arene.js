@@ -101,6 +101,7 @@ export function carte(buf, u, x, y, { jauge = null, actif = false, degats = 0, s
     const types = [...new Set(u.effets.filter((e) => e.fin > u.n).map((e) => e.type))].filter((k) => ETATS[k]).map((k) => ETATS[k]);
     if (u.c.etourdi > 0) types.unshift(['ETOURDI', '#8a6a10']);
     if (u.c.ombres) types.unshift([`OMBRE ${u.c.ombres}`, '#6a3ab0']);
+    if (u.c.queues) types.unshift([`QUEUE ${u.c.queues}`, '#3f8f3a']);
     if (u.c.double) types.unshift(['DOUBLE', '#1f8fb0']);
     if (u.c.maree) types.unshift([`MAREE ${u.c.maree}`, '#1f6fc0']);
     if (u.c.songe) types.unshift([`SONGE ${u.c.songe}`, '#b8892a']);

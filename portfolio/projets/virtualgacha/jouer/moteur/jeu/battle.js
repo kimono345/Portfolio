@@ -100,13 +100,13 @@ function creerUnite(entree, camp, pos) {
     mods: { atk: 0, def: 0, vit: 0, crit: 0, critDmg: 0 }, // bonus permanents (passifs)
     effets: [], boucliers: [],
     jauge: 0, vit: s.vit, rang: 0, n: 0, // jauge de tour (0 à 100), VIT du moment, départage, nombre de tours déjà joués
-    c: { valka: 0, survie: true, sylve: false, phenix: true, etourdi: 0, double: false, ombres: 0, grace: 0, melodie: 0, maree: 0, songe: 0, trame: 0, lame: false, venin: 0, nuee: 0, faute: 0, proces: 0, serment: false, appel: 0, givre: 0, gel: false, glace: 0, degel: 0, peau: false }, // compteurs des passifs
+    c: { valka: 0, survie: true, sylve: false, phenix: true, etourdi: 0, double: false, ombres: 0, grace: 0, melodie: 0, maree: 0, songe: 0, trame: 0, lame: false, venin: 0, nuee: 0, faute: 0, proces: 0, serment: false, appel: 0, givre: 0, gel: false, glace: 0, degel: 0, peau: false, queues: 0 }, // compteurs des passifs
     stats: { degats: 0, soins: 0, ko: 0, recus: 0 },
   };
 }
 
 /** Capacités qui visent une seule cible (choisie par le joueur en combat manuel) ; les autres agissent seules. */
-const CIBLE_ENNEMI = new Set(['brannoc', 'pique', 'ombrelin', 'aurel', 'bruyere', 'lucan', 'nox', 'garrak', 'kael', 'mareon', 'kaira', 'malrik', 'dragan']);
+const CIBLE_ENNEMI = new Set(['brannoc', 'pique', 'ombrelin', 'aurel', 'bruyere', 'lucan', 'nox', 'garrak', 'kael', 'mareon', 'kaira', 'malrik', 'dragan', 'rielle']);
 const CIBLE_ALLIE = new Set(['aube']);
 
 /**
@@ -235,6 +235,22 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
   const BONUS = ['atkPlus', 'defPlus', 'critPlus', 'vitPlus', 'regen', 'reduc', 'renvoi', 'braise', 'immortel', 'immunite'];
   /** Retire un bonus au hasard. */
   const dissiper = (u) => { const l = u.effets.filter((e) => BONUS.includes(e.type) && e.fin > u.n); if (l.length) { const x = hasard(l); u.effets = u.effets.filter((e) => e !== x); log(`🦂 ${nomC(u)} perd un bonus`); } };
+  /**
+   * Vol de Rielle : un bonus au hasard de la cible passe sur elle, avec sa durée restante. Sans bonus : 10 énergie. Une queue de plus à chaque vol (9 au plus).
+   * Un bonus déjà reçu de la même source est remplacé, pas cumulé (ajouterEffet).
+   */
+  const derober = (u, cible) => {
+    const l = cible.effets.filter((e) => BONUS.includes(e.type) && e.fin > cible.n);
+    if (l.length) {
+      const x = hasard(l); cible.effets = cible.effets.filter((e) => e !== x);
+      ajouterEffet(u, x.type, x.fin - cible.n, x.valeur, x.type === 'regen' ? u : x.src);
+      log(`🦊 ${nomC(u)} vole un bonus à ${nomC(cible)}`);
+    } else {
+      const n = Math.min(10, cible.energie); cible.energie -= n; u.energie = Math.min(REGLES.energieMax, u.energie + n);
+      log(`🦊 ${nomC(u)} vole ${Math.round(n)} énergie à ${nomC(cible)}`);
+    }
+    u.c.queues = Math.min(9, u.c.queues + 1);
+  };
   const allieVivant = (u, id) => allies(u).find((x) => x.id === id);
   const koEnnemis = (u) => unites.filter((x) => x.camp !== u.camp && x.pv <= 0).length;
 
@@ -242,6 +258,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     let m = 1 + u.mods.atk + somme(u, 'atkPlus') - Math.min(Math.max(REGLES.atkMoinsMax, ...u.effets.map((e) => (e.type === 'atkMoins' && e.fin > u.n ? e.valeur : 0))), somme(u, 'atkMoins'));
     if (u.id === 'brannoc' && u.pv > u.pvMax / 2) m += p3(u, 0.1, 0.15);
     if (u.id === 'valka') m += 0.05 * u.c.valka;
+    if (u.id === 'rielle') m += 0.04 * u.c.queues;
     if (u.id === 'dragan' && u.pv > u.pvMax * 0.5) m += 0.3;
     if (u.id === 'bruyere') m += p3(u, 0.05, 0.08) * koEnnemis(u);
     if (u.id === 'garrak') m += p3(u, 0.03, 0.04) * Math.floor((1 - u.pv / u.pvMax) * 10);
@@ -511,6 +528,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     zahra: (u) => { for (const e of ennemis(u)) { if (u.pv <= 0) break; frapper(u, e, 0.45); if (e.pv > 0 && !resiste(e)) empoisonner(e); } log(`🦂 ${nomC(u)} empoisonne les ennemis`); },
     themis: (u, c) => { frapper(u, c, 1.0); accuser(c); },
     skadi: (u, c) => { frapper(u, c, 0.8); if (c.pv <= 0) return; if (c.c.gel) rendreGlace(c, p3(u, 0.6, 0.8), true); else givrer(c); },
+    rielle: (u, c) => { frapper(u, c, 1.0); if (u.pv > 0 && c.pv > 0 && rng() < 0.5) derober(u, c); },
     pyros: (u, c) => { const f = frapper(u, c, 1.0); soigner(u, plusBlesse(u), f * 0.5, ' (Flamme vitale)', true); },
     isaure: (u, c) => { const f = frapper(u, c, 0.9), al = allies(u); for (const a of al) soigner(u, a, (f * 0.4) / al.length, ' (Grâce)', true); },
     // Soin de l'allié le plus blessé : PV max du healer, PV max de la cible ou PV manquants de la cible
@@ -670,6 +688,10 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
       log(`⚖️ ${nomC(u)} ouvre le Grand Procès (${n} coups)`);
       for (let i = 0; i < n && u.pv > 0; i++) for (const e of ennemis(u)) { if (u.pv <= 0) break; frapper(u, e, 4 / 9); accuser(e); }
     },
+    rielle: (u) => {
+      for (const e of ennemis(u)) for (let i = 0; i < a5(u, 1, 2); i++) if (!i || e.effets.some((x) => BONUS.includes(x.type) && x.fin > e.n)) derober(u, e);
+      frapper(u, cibleUnique(u), 2.4 * (1 + 0.1 * u.c.queues));
+    },
     skadi: (u) => {
       for (const e of ennemis(u)) { if (u.pv <= 0) return; frapper(u, e, 0.4); givrer(e); givrer(e); }
       const d = a5(u, 1, 2), m = Math.round(u.pvMax * a5(u, 0.1, 0.15));
@@ -708,6 +730,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     if (u.id === 'mirabelle') doubleDe(u);
     if (u.id === 'themis') faireJurer(u);
     if (u.id === 'malrik') u.c.ombres = p3(u, 1, 2);
+    if (u.id === 'rielle') u.c.queues = p3(u, 0, 2);
     if (u.arme?.id === 'egide') u.boucliers.push({ montant: Math.round((u.pvMax * u.arme.v) / 100), fin: REGLES.toursSecurite * 9 });
   }
 
