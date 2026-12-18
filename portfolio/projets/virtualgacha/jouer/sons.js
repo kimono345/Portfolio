@@ -1,4 +1,4 @@
-// Sons du jeu, fabriqués par le navigateur (aucun fichier) : cloches, verre et orgue. Le choix du joueur est gardé.
+// Sons du jeu, fabriqués par le navigateur (aucun fichier) : bips de console 16 bits (ondes carrées) et souffles. Le choix du joueur est gardé.
 const CLE = 'virtualgacha-son';
 let ctx = null, sortie = null, actif = true;
 try { actif = localStorage.getItem(CLE) !== '0'; } catch { /* stockage bloqué */ }
@@ -13,9 +13,9 @@ function pret() {
     if (!AC) return false;
     ctx = new AC();
     sortie = ctx.createGain(); sortie.gain.value = 0.28;
-    // Écho de la nef
+    // Léger écho
     const echo = ctx.createDelay(1), retour = ctx.createGain(), filtre = ctx.createBiquadFilter();
-    echo.delayTime.value = 0.19; retour.gain.value = 0.34; filtre.frequency.value = 2400;
+    echo.delayTime.value = 0.15; retour.gain.value = 0.22; filtre.frequency.value = 2400;
     sortie.connect(ctx.destination); sortie.connect(echo); echo.connect(filtre); filtre.connect(retour); retour.connect(echo); retour.connect(ctx.destination);
   }
   if (ctx.state === 'suspended') ctx.resume();
@@ -27,14 +27,16 @@ function note(f, { t = 0, d = 0.5, g = 0.3, type = 'sine', vers = f, attaque = 0
   v.gain.setValueAtTime(0.0001, a); v.gain.exponentialRampToValueAtTime(g, a + attaque); v.gain.exponentialRampToValueAtTime(0.0001, a + d);
   o.connect(v); v.connect(sortie); o.start(a); o.stop(a + d + 0.05);
 }
-const cloche = (f, t = 0, g = 0.25, d = 1.1) => { note(f, { t, d, g }); note(f * 2.76, { t, d: d * 0.5, g: g * 0.35 }); note(f * 5.4, { t, d: d * 0.2, g: g * 0.18 }); };
+/** Bip de console : onde carrée courte, doublée d'une note une octave plus haut. */
+const cloche = (f, t = 0, g = 0.25, d = 1.1) => { note(f, { t, d: d * 0.55, g: g * 0.45, type: 'square' }); note(f * 2, { t: t + 0.03, d: d * 0.3, g: g * 0.25, type: 'triangle' }); };
 function souffle({ t = 0, d = 0.2, g = 0.3, f = 3000, type = 'highpass' } = {}) {
   const n = ctx.createBufferSource(), b = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * d), ctx.sampleRate), x = b.getChannelData(0), fi = ctx.createBiquadFilter(), v = ctx.createGain();
   for (let i = 0; i < x.length; i++) x[i] = (Math.random() * 2 - 1) * (1 - i / x.length) ** 2;
   n.buffer = b; fi.type = type; fi.frequency.value = f; v.gain.value = g;
   n.connect(fi); fi.connect(v); v.connect(sortie); n.start(ctx.currentTime + t);
 }
-const orgue = (l, t, d, g = 0.07) => l.forEach((f) => { note(f, { t, d, g, type: 'triangle', attaque: 0.12 }); note(f * 2, { t, d, g: g * 0.5, attaque: 0.12 }); });
+/** Accord joué en arpège rapide, comme sur une console qui n'a que quelques voix. */
+const orgue = (l, t, d, g = 0.07) => l.forEach((f, i) => { note(f, { t: t + i * 0.05, d, g, type: 'triangle', attaque: 0.02 }); note(f * 2, { t: t + i * 0.05, d: d * 0.6, g: g * 0.35, type: 'square', attaque: 0.02 }); });
 
 const SONS = {
   clic: () => cloche(1320, 0, 0.07, 0.18),

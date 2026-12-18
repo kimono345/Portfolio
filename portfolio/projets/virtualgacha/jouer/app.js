@@ -69,11 +69,11 @@ const heros = () => (montre && db.persoParId(montre)) || vedette();
 function accueil() {
   const j = db.joueur(), v = heros(), p = v && personnage(v.character_id), gains = Object.keys(NIVEAUX).filter(gainPret).length;
   const lames = '<i class="la"></i><i class="la"></i><i class="la"></i>';
-  const offre = j.offerte ? '<a class="bt fort grand" href="#invocation">Rallumer les premiers vitraux<small>Invocation x10 offerte</small></a>' : '';
-  const jours = `<div class="jours">${jour('cierge', 'Cierge du jour', `${nb(ECO.daily * (ancienneteJours(j) < ECO.joursBonus ? 2 : 1))} Cristaux ou plus, ${nb(ECO.dailyOr)} Or`, 'data-a="daily" id="bd"')}${jour('coffre', 'Coffre', `${COFFRE.cristaux} Cristaux, ${COFFRE.or} Or`, 'data-a="coffre" id="bc"')}</div>`;
+  const offre = j.offerte ? '<a class="bt fort grand" href="#invocation">Synchroniser les premiers héros<small>Invocation x10 offerte</small></a>' : '';
+  const jours = `<div class="jours">${jour('cierge', 'Signal du jour', `${nb(ECO.daily * (ancienneteJours(j) < ECO.joursBonus ? 2 : 1))} Cristaux ou plus, ${nb(ECO.dailyOr)} Or`, 'data-a="daily" id="bd"')}${jour('coffre', 'Coffre', `${COFFRE.cristaux} Cristaux, ${COFFRE.or} Or`, 'data-a="coffre" id="bc"')}</div>`;
   if (!p) {
     dernier = null;
-    return `<div class="acc vide"><div class="decor" aria-hidden="true"><div class="scn">${rosace(0)}</div>${lames}</div><div class="qui"><h2>Le Sanctuaire dort</h2><p class="epi">Aucun héros n’est encore réveillé.</p>${offre || '<a class="bt fort grand" href="#invocation">Aller à la rosace</a>'}</div>${jours}${boutonDebuts()}</div>`;
+    return `<div class="acc vide"><div class="decor" aria-hidden="true"><div class="scn">${rosace(0)}</div>${lames}</div><div class="qui"><h2>Le Nexus est en veille</h2><p class="epi">Aucun héros n’est encore réveillé.</p>${offre || '<a class="bt fort grand" href="#invocation">Aller au portail</a>'}</div>${jours}${boutonDebuts()}</div>`;
   }
   // L'illustration remplit l'écran. Son entrée n'est jouée que si le héros change.
   const nom = court(p.nom), suite = p.nom.slice(nom.length).replace(/^,?\s*/, ''), entre = dernier !== v.id;
@@ -126,9 +126,9 @@ function boutonsInvoquer(encore = '') {
 function invocation() {
   const j = db.joueur(), premier = sansSSR(MOI), { dure } = seuilsSSR(premier), reste = dure - j.pity_counter, quoi = premier ? 'Premier SSR' : 'SSR', verres = Math.min(80, Math.round((j.pity_counter / dure) * 80));
   return `<section class="rite"><h2 class="vh">Invocation</h2><div class="portail">${rosace(verres)}</div>
-<div class="bas"><p class="garde"><b>${reste > 1 ? `${quoi} garanti dans ${reste} invocations au plus` : `${quoi} garanti à la prochaine invocation`}</b><span>${premier ? 'Pour ton premier SSR, chaque invocation allume deux verres' : 'Chaque invocation sans SSR allume un verre du tour'} : ${verres} sur 80.</span></p>
+<div class="bas"><p class="garde"><b>${reste > 1 ? `${quoi} garanti dans ${reste} invocations au plus` : `${quoi} garanti à la prochaine invocation`}</b><span>${premier ? 'Pour ton premier SSR, chaque invocation remplit deux segments du portail' : 'Chaque invocation sans SSR remplit un segment du portail'} : ${verres} sur 80.</span></p>
 <div class="bts">${boutonsInvoquer('Invoquer ')}</div>
-${j.crystals < ECO.prixInvocation && !j.offerte ? '<p>Plus assez de Cristaux ? <a href="#accueil">Le cierge du jour et le coffre</a> en donnent.</p>' : ''}<button class="lien" data-a="regles">Chances et règles</button></div></section>`;
+${j.crystals < ECO.prixInvocation && !j.offerte ? '<p>Plus assez de Cristaux ? <a href="#accueil">Le signal du jour et le coffre</a> en donnent.</p>' : ''}<button class="lien" data-a="regles">Chances et règles</button></div></section>`;
 }
 
 function regles() {
@@ -247,7 +247,7 @@ function grille() {
     return `<li><a class="k${p.rarete}${r ? '' : ' non'}" href="#${p.id}">${vitrail(p, `src="${petite(p.id)}" srcset="${petite(p.id)} 120w, ${grande(p.id)} 720w" sizes="200px" loading="lazy"`, { eteint: !r })}<b>${p.nom.split(',')[0]}</b><span>${r ? `niv. ${r.level}${r.stars > 1 ? ` · +${eveil(r.stars)}` : ''}` : 'à obtenir'}</span></a></li>`;
   }).join('');
   $('rien').hidden = liste.length > 0;
-  $('compte').innerHTML = `<p><b>${aMoi.size} vitraux allumés sur ${PERSONNAGES.length}</b> : ${ORDRE_RARETES.map((r) => { const t = PERSONNAGES.filter((p) => p.rarete === r); return `${t.filter((p) => aMoi.has(p.id)).length}/${t.length} ${r}`; }).join(', ')}</p><progress max="${PERSONNAGES.length}" value="${aMoi.size}" aria-label="Vitraux allumés"></progress>`;
+  $('compte').innerHTML = `<p><b>${aMoi.size} héros synchronisés sur ${PERSONNAGES.length}</b> : ${ORDRE_RARETES.map((r) => { const t = PERSONNAGES.filter((p) => p.rarete === r); return `${t.filter((p) => aMoi.has(p.id)).length}/${t.length} ${r}`; }).join(', ')}</p><progress max="${PERSONNAGES.length}" value="${aMoi.size}" aria-label="Héros synchronisés"></progress>`;
 }
 
 // ── Fiche ───────────────────────────────────────────────────────────────────────────────
@@ -259,7 +259,7 @@ function fiche(p) {
   const bonus = (requis, texte) => `<p class="bonus${stars >= requis ? ' on' : ''}">Éveil +${eveil(requis)}${stars >= requis ? ' (actif)' : ''} : ${texte}</p>`;
 
   let actions;
-  if (!r) actions = '<p class="niv">Son vitrail est éteint : tu n’as pas encore ce personnage. Ses statistiques sont celles du niveau 1.</p><a class="bt fort" href="#invocation">Aller à la rosace</a>';
+  if (!r) actions = '<p class="niv">Ce héros n’est pas encore synchronisé : tu ne l’as pas encore. Ses statistiques sont celles du niveau 1.</p><a class="bt fort" href="#invocation">Aller au portail</a>';
   else {
     const monter = [[1, '+1 niveau'], [5, '+5 niveaux'], ['max', 'Niveau max']].map(([k, nom]) => {
       const c = calculer(r, j.gold, k), ok = c.niveau > level;
@@ -267,7 +267,7 @@ function fiche(p) {
     }).join('');
     const aide = auMax
       ? (stars >= ECO.etoilesMax ? 'Niveau maximum atteint.' : `Niveau maximum pour l’éveil +${eveil(stars)}. Un doublon débloque les niveaux jusqu’à ${niveauMax(stars + 1)}.`)
-      : j.gold < coutNiveau(p.rarete, level) ? `Il te manque ${nb(coutNiveau(p.rarete, level) - j.gold)} Or pour le prochain niveau. Le coffre, le cierge du jour et l’entraînement en donnent.` : '';
+      : j.gold < coutNiveau(p.rarete, level) ? `Il te manque ${nb(coutNiveau(p.rarete, level) - j.gold)} Or pour le prochain niveau. Le coffre, le signal du jour et l’entraînement en donnent.` : '';
     const fav = j.favori === p.id;
     actions = `<div class="ev"><span>Éveil +${eveil(stars)}</span>${Array.from({ length: ECO.etoilesMax - 1 }, (_, i) => `<i${i < eveil(stars) ? ' class="on"' : ''}></i>`).join('')}</div>
 <p class="niv">Niveau <b>${level}</b> sur ${plafond} · Puissance ${nb(puissance(r))}</p>
