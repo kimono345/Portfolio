@@ -471,3 +471,5 @@ Inspirée de Plume (Etheria). Un premier thème (cire et cierges) a été refus�
 - Lame unique : 260 % (300 % à l'éveil +4), effets cumulés selon les alliés tombés : 1, ignore 30 % de DEF ; 2, refrappe à 150 % s'il met K.O. ; seul, toujours critique et 25 % des dégâts rendus en PV.
 - Killian a d'abord voulu qu'il refuse toute aide des alliés, puis l'a retiré : il reçoit soins et bonus comme les autres.
 - Combats sans les nouveaux identiques (3 000 vérifiés) : EQUILIBRAGE reste à 14. Réglage 1.19 (30 % avec 1).
+- Renforcé à la demande de Killian (il était T2 à 43,8 %) : Camouflage 3 tours au début, 2 tours après Lame unique ; par allié tombé +20 % ATK, +20 de taux de crit et +20 % VIT (25 à l'éveil +2).
+  Réglage 1.09 et non 1.05 (valeur d'equilibrer) : à 1.05 il retombait à 44 % dans la tier list ; à 1.09, 49 % en équipe type et 53,6 % en équipes libres. EQUILIBRAGE 14 → 15.

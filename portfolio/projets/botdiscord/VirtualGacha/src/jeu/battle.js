@@ -31,7 +31,7 @@ export const REGLES = {
  * Version des valeurs de combat, enregistrée avec chaque combat. À augmenter dès qu'une stat, une capacité ou une règle change :
  * un combat d'une autre version ne peut plus être rejoué à l'identique (voir rejouable).
  */
-export const EQUILIBRAGE = 14;
+export const EQUILIBRAGE = 15;
 export const REGLES_COMMUNES = { equilibrage: EQUILIBRAGE };
 export const rejouable = (regles) => regles?.equilibrage === EQUILIBRAGE;
 /** Règles des combats joués à la main : plus courts (environ 23 actions du joueur au lieu de 41), avec autant de capacités. */
@@ -289,7 +289,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     if (u.id === 'brannoc' && u.pv > u.pvMax / 2) m += p3(u, 0.1, 0.15);
     if (u.id === 'valka') m += 0.05 * u.c.valka;
     if (u.id === 'rielle') m += 0.04 * u.c.queues;
-    if (u.id === 'jin') m += p3(u, 0.15, 0.2) * tombes(u);
+    if (u.id === 'jin') m += p3(u, 0.2, 0.25) * tombes(u);
     if (u.id === 'dragan' && u.pv > u.pvMax * 0.5) m += 0.3;
     if (u.id === 'bruyere') m += p3(u, 0.05, 0.08) * koEnnemis(u);
     if (u.id === 'garrak') m += p3(u, 0.03, 0.04) * Math.floor((1 - u.pv / u.pvMax) * 10);
@@ -301,7 +301,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     return u.base.def * Math.max(0, m);
   };
   /** VIT : tous les bonus et malus sont en pourcentage et s'additionnent. maree : +4 % par niveau de la marée d'Ondine, tant qu'elle est debout. */
-  const vit = (u) => u.base.vit * Math.max(0.3, 1 + u.mods.vit + somme(u, 'vitPlus') - somme(u, 'lent') - 0.02 * u.c.venin - 0.05 * u.c.givre + 0.015 * u.c.flux + 0.04 * (u.pv > 0 && allieVivant(u, 'ondine')?.c.maree || 0) + (u.id === 'jin' ? p3(u, 0.1, 0.12) * tombes(u) : 0));
+  const vit = (u) => u.base.vit * Math.max(0.3, 1 + u.mods.vit + somme(u, 'vitPlus') - somme(u, 'lent') - 0.02 * u.c.venin - 0.05 * u.c.givre + 0.015 * u.c.flux + 0.04 * (u.pv > 0 && allieVivant(u, 'ondine')?.c.maree || 0) + (u.id === 'jin' ? p3(u, 0.2, 0.25) * tombes(u) : 0));
   const majVit = () => { for (const u of unites) u.vit = vit(u); };
   /** Avance ou recule la jauge de tour. Celui qui joue vient de repartir de 0 : lui seul peut descendre plus bas (prochain tour retardé). */
   const avancer = (u, n) => { if (u.pv > 0 && !(n > 0 && u.c.faute >= 5)) u.jauge = Math.max(u === joueur ? -50 : 0, Math.min(REGLES.jauge, u.jauge + n)); };
@@ -445,7 +445,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     if (grondhal) n *= 1 - p3(grondhal, 0.08, 0.12);
     if (tour >= REGLES.rampeDebut) n *= 1 + REGLES.rampeParTour * (tour - REGLES.rampeDebut + 1);
     n *= 1 - somme(cible, 'reduc');
-    let tauxCrit = u.base.crit + u.mods.crit + somme(u, 'critPlus') + (u.id === 'jin' ? p3(u, 10, 12) * tombes(u) : 0);
+    let tauxCrit = u.base.crit + u.mods.crit + somme(u, 'critPlus') + (u.id === 'jin' ? p3(u, 20, 25) * tombes(u) : 0);
     if (u.id === 'cendrine' && actif(cible, 'brulure')) tauxCrit += p3(u, 10, 15);
     const crit = rng() < tauxCrit / 100 || sur;
     if (crit) { n *= (u.base.critDmg + u.mods.critDmg + (u.id === 'aurel' ? p3(u, 0, 10) : 0) + (u.id === 'kaira' && cible.pv > cible.pvMax * 0.7 ? p3(u, 25, 35) : 0)) / 100; if (u.id === 'valka') u.c.valka = Math.min(p3(u, 5, 8), u.c.valka + 1); }
@@ -752,7 +752,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
       const fait = frapper(u, c, a5(u, 2.6, 3.0), { perce: debout <= 2 ? 0.3 : 0, sur: debout === 0 });
       if (debout === 0) soigner(u, u, fait * 0.25, ' (Lame unique)', true);
       if (debout <= 1 && c.pv <= 0 && u.pv > 0 && ennemis(u).length) { const f = frapper(u, cibleUnique(u), 1.5, { sur: debout === 0 }); if (debout === 0) soigner(u, u, f * 0.25, ' (Lame unique)', true); }
-      if (u.pv > 0) { ajouterEffet(u, 'camouflage', 1, 0, u); log(`🌫️ ${nomC(u)} disparaît dans la brume`); }
+      if (u.pv > 0) { ajouterEffet(u, 'camouflage', 2, 0, u); log(`🌫️ ${nomC(u)} disparaît dans la brume`); }
     },
     liora: (u) => {
       const m = Math.round(u.pvMax * p3(u, 0.15, 0.2));
@@ -814,7 +814,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     if (u.id === 'malrik') u.c.ombres = p3(u, 1, 2);
     if (u.id === 'rielle') u.c.queues = p3(u, 0, 2);
     if (u.id === 'sybil') u.c.sauvegarde = p3(u, 0, 2);
-    if (u.id === 'jin') ajouterEffet(u, 'camouflage', 2, 0, u);
+    if (u.id === 'jin') ajouterEffet(u, 'camouflage', 3, 0, u);
     if (u.arme?.id === 'egide') u.boucliers.push({ montant: Math.round((u.pvMax * u.arme.v) / 100), fin: REGLES.toursSecurite * 9 });
   }
 

@@ -197,8 +197,8 @@ export const PERSONNAGES = [
     { nom: 'Arrêt du temps', texte: '120 % ATK à tous les ennemis, recule leur jauge de tour de 20 % et les met en Silence pendant 1 tour : ils ne peuvent pas lancer leur capacité, mais gardent leur énergie' },
     { nom: 'Grains de sable', texte: 'Quand un ennemi en Silence aurait dû lancer sa capacité, il attaque à la place et Célestia gagne 15 énergie' }),
   P('jin', 'Jin, Rōnin des Brumes', 'SSR', 'eau', 'dps',
-    { nom: 'Lame unique', texte: '260 % ATK sur un ennemi, puis Camouflage pendant 1 tour. Chaque allié tombé ajoute un effet (cumulés) : 1 tombé, ignore 30 % de la DEF ; 2 tombés, s\'il met la cible K.O., frappe un autre ennemi à 150 % ; seul, toujours critique et récupère 25 % des dégâts en PV' },
-    { nom: 'Voie solitaire', texte: 'Commence avec Camouflage pendant 2 tours : il ne peut pas être visé par les coups sur une seule cible (les zones le touchent). +15 % ATK, +10 % de taux de crit et +10 % VIT par allié tombé. Dernier debout : ne peut plus être étourdi, et sa jauge de tour avance de 30 % après chaque action' }),
+    { nom: 'Lame unique', texte: '260 % ATK sur un ennemi, puis Camouflage pendant 2 tours. Chaque allié tombé ajoute un effet (cumulés) : 1 tombé, ignore 30 % de la DEF ; 2 tombés, s\'il met la cible K.O., frappe un autre ennemi à 150 % ; seul, toujours critique et récupère 25 % des dégâts en PV' },
+    { nom: 'Voie solitaire', texte: 'Commence avec Camouflage pendant 3 tours : il ne peut pas être visé par les coups sur une seule cible (les zones le touchent). +20 % ATK, +20 de taux de crit et +20 % VIT par allié tombé. Dernier debout : ne peut plus être étourdi, et sa jauge de tour avance de 30 % après chaque action' }),
   P('themis', 'Thémis, Juge Implacable', 'SSR', 'lumiere', 'dps+debuffer',
     { nom: 'Grand Procès', texte: '3 coups de 4 % de ses PV max à tous les ennemis, 1 Faute par coup. 1 coup de plus à chaque utilisation (5 maximum)' },
     { nom: 'Serment', texte: 'L\'allié qui a le plus de PV prête serment. Quand il attaque, il perd 8 % de ses PV actuels, la jauge de tour de Thémis avance de 15 % et elle frappe la même cible (5 % de ses PV max, 1 Faute). S\'il tombe, elle lance Grand Procès gratuitement (une fois par combat) et un autre allié prête serment' }, { pv: 1150, atk: 70 }),
@@ -254,7 +254,7 @@ const ETOILES = {
   belladone: ['+35 % de dégâts au lieu de +20 %', '170 % ATK au lieu de 130 %'],
   ysolde: ['6 % au lieu de 4 % (12 % pour ses propres effets)', '+35 % ATK au lieu de +25 %, 50 % de chances de Cauchemar par coup au lieu de 40 %'],
   zahra: ['Jauge des alliés +4 % au lieu de +3 %', '-30 % DEF au lieu de -20 %'],
-  jin: ['+20 % ATK, +12 % de taux de crit et +12 % VIT par allié tombé', 'Lame unique : 300 % ATK au lieu de 260 %'],
+  jin: ['+25 % ATK, +25 de taux de crit et +25 % VIT par allié tombé', 'Lame unique : 300 % ATK au lieu de 260 %'],
   severine: ['L\'exécution est définitive : la survie de Vaëlor, le retour de Pyros, l\'immortalité de Naïa et les résurrections ne marchent plus', '190 % ATK au lieu de 150 %'],
   celestia: ['Recule la jauge de tour de 30 % au lieu de 20 %', 'Silence pendant 2 tours au lieu de 1'],
   liora: ['Bouclier de la capacité : 20 % de ses PV max au lieu de 15 %', 'Braises protectrices : +15 % de dégâts au lieu de +10 %'],
@@ -306,7 +306,7 @@ const BASIQUES = {
  */
 const REGLAGE = {
   // SSR
-  jin: 1.19, severine: 0.93, celestia: 1.0, liora: 0.74, sybil: 1.06, rielle: 0.93, skadi: 0.89, themis: 1.14, zahra: 1.20, ysolde: 0.85, valka: 1.23, ondine: 1.05, vaelor: 1.34, pyros: 1.30, mareon: 1.36, sylvaris: 0.79, grondhal: 1.27, solenne: 1.41, kaira: 1.16, morvaine: 0.88, elwyn: 0.85, ashkar: 1.42, mirabelle: 0.92, isaure: 1.32, malrik: 1.35,
+  jin: 1.12, severine: 0.93, celestia: 1.0, liora: 0.74, sybil: 1.06, rielle: 0.93, skadi: 0.89, themis: 1.14, zahra: 1.20, ysolde: 0.85, valka: 1.23, ondine: 1.05, vaelor: 1.34, pyros: 1.30, mareon: 1.36, sylvaris: 0.79, grondhal: 1.27, solenne: 1.41, kaira: 1.16, morvaine: 0.88, elwyn: 0.85, ashkar: 1.42, mirabelle: 0.92, isaure: 1.32, malrik: 1.35,
   orphea: 0.85, naia: 0.65, hestia: 1.15, dragan: 1.37, belladone: 1.29,
   // SR
   ignara: 0.99, varn: 0.94, sylve: 0.72, kesh: 0.76, aurel: 0.97, pyra: 1.08, garrak: 1.11, maelis: 0.71, ronce: 1.19, seraphin: 1.20, vespera: 1.02, kael: 0.92,
