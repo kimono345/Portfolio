@@ -10,13 +10,77 @@ import { PITY_ARME, joueur } from './moteur/db.js';
 import { imageArme, carteButin } from './armes.js';
 import { arme } from './moteur/jeu/armes.js';
 import * as fx from './effets.js';
-import { $, nb, cristaux, or, grande, petite, court, toast, calme } from './outils.js';
+import { $, nb, cristaux, or, grande, petite, court, toast, calme, ouvrirBoite } from './outils.js';
 
 /** Étiquettes des effets : [mot, bonus ou malus]. */
 const EFFETS = {
   provoc: ['Provoque', 1], reduc: ['Garde', 1], atkPlus: ['ATK +', 1], defPlus: ['DEF +', 1], critPlus: ['Crit +', 1], regen: ['Régén.', 1], renvoi: ['Renvoi', 1], braise: ['Braise', 1], immortel: ['Immortel', 1], immunite: ['Immunité', 1], vitPlus: ['VIT +', 1], camouflage: ['Camouflage', 1],
   brulure: ['Brûlure', 0], atkMoins: ['ATK −', 0], defMoins: ['DEF −', 0], lent: ['VIT −', 0], antisoin: ['Anti-soin', 0], fragile: ['Fragile', 0], cauchemar: ['Cauchemar', 0], silence: ['Silence', 0],
 };
+
+/** Compteurs propres à certains personnages : [clé, bonus ou malus, étiquette (ou rien)]. L'ordre est celui de l'affichage. */
+const COMPTEURS = [
+  ['etourdi', 0, (u) => u.c.etourdi > 0 && 'Étourdi'],
+  ['ombres', 1, (u) => u.c.ombres && `${u.c.ombres} ombre${u.c.ombres > 1 ? 's' : ''}`],
+  ['queues', 1, (u) => u.c.queues && `${u.c.queues} queue${u.c.queues > 1 ? 's' : ''}`],
+  ['tourment', 1, (u) => u.c.tourment >= 1 && `Tourment ${Math.floor(u.c.tourment)}`],
+  ['sauvegarde', 1, (u) => u.c.sauvegarde && `Sauvegarde ${u.c.sauvegarde}`],
+  ['flux', 1, (u) => u.c.flux && `Flux ${u.c.flux}`],
+  ['double', 1, (u) => u.c.double && 'Double'],
+  ['maree', 1, (u) => u.c.maree && `Marée ${u.c.maree}`],
+  ['songe', 1, (u) => u.c.songe && `Songe ${u.c.songe}`],
+  ['serment', 1, (u) => u.c.serment && 'Serment'],
+  ['faute', 0, (u) => u.c.faute && `Faute ${u.c.faute}`],
+  ['givre', 0, (u) => u.c.givre && (u.c.gel ? 'Gelé' : `Givre ${u.c.givre}`)],
+  ['venin', 0, (u) => u.c.venin && `Venin ${u.c.venin}`],
+];
+const pc = (v) => `${String(Math.round(v * 1000) / 10).replace('.', ',')} %`;
+/** Ce que fait chaque effet. v : somme des valeurs (fraction, points de crit ou PV), n : compteur. */
+const DETAILS = {
+  provoc: () => 'Les ennemis sont obligés de le viser avec leurs attaques à une seule cible (Kael ignore la provocation).',
+  reduc: (v) => `Il subit ${pc(v)} de dégâts en moins.`,
+  atkPlus: (v) => `Son ATK augmente de ${pc(v)}.`,
+  defPlus: (v) => `Sa DEF augmente de ${pc(v)}.`,
+  critPlus: (v) => `Son taux critique augmente de ${Math.round(v)} points.`,
+  vitPlus: (v) => `Sa VIT augmente de ${pc(v)} : sa jauge de tour se remplit plus vite.`,
+  regen: (v) => `Au début de chacun de ses tours, il récupère environ ${nb(Math.round(v))} PV.`,
+  renvoi: (v) => `Il renvoie ${pc(v)} des dégâts qu'il subit à celui qui l'a frappé.`,
+  braise: () => 'Celui qui le frappe prend une Brûlure pendant 2 tours et sa jauge de tour recule de 10 %.',
+  immortel: () => 'Ses PV ne peuvent pas descendre sous 1 (jusqu\'au tour 35).',
+  immunite: () => 'Il ne peut recevoir aucun malus.',
+  camouflage: () => 'Les attaques à une seule cible ne peuvent pas le viser, sauf s\'il est le dernier debout.',
+  brulure: (v) => `Au début de chacun de ses tours, il perd environ ${nb(Math.round(v))} PV.`,
+  atkMoins: (v) => `Son ATK baisse de ${pc(v)} (au plus -30 % en tout).`,
+  defMoins: (v) => `Sa DEF baisse de ${pc(v)} (au plus -50 % en tout).`,
+  lent: (v) => `Sa VIT baisse de ${pc(v)} : sa jauge de tour se remplit moins vite.`,
+  antisoin: (v) => `Les soins qu'il reçoit sont réduits de ${pc(v)}.`,
+  fragile: (v) => `Il subit ${pc(v)} de dégâts en plus (au plus +40 % avec ses autres malus).`,
+  cauchemar: (v) => `Il subit ${pc(v)} de dégâts en plus, et celui qui le frappe récupère 10 % des dégâts en PV.`,
+  silence: () => 'Il ne peut pas lancer sa capacité.',
+  etourdi: () => 'Il passe sa prochaine action.',
+  ombres: (n) => `Ombres de Malrik (${n}, 4 au plus) : à chaque attaque, chaque ombre frappe aussi la cible (20 % ATK). Sa capacité les fait toutes frapper plus fort.`,
+  queues: (n) => `Queues de Rielle (${n}, 9 au plus) : +4 % ATK par queue, donc +${4 * n} %. Sa capacité frappe aussi 10 % plus fort par queue. Elle en gagne une à chaque vol.`,
+  tourment: (n) => `Tourment de Séverine (${Math.floor(n)} sur 100) : il monte quand quelqu'un perd des PV (+1 par 4 % de PV max), à chaque K.O. (+30) et à chacune de ses attaques (+10). À 100, elle lance sa capacité gratuitement.`,
+  sauvegarde: (n) => `Sauvegardes de Sybil (${n}, 6 au plus) : avant qu'un allié affaibli joue, elle en dépense une pour lui retirer 2 malus (3 à l'éveil +4) et lui donner 1 Flux.`,
+  flux: (n) => `Flux (${n}, 8 au plus) : +2 % de dégâts et +1,5 % VIT par Flux, donc +${2 * n} % de dégâts et +${String(1.5 * n).replace('.', ',')} % VIT.`,
+  double: () => 'Double de Mirabelle : quand elle attaque, il frappe aussi (60 % de son ATK) et gagne de l\'énergie.',
+  maree: (n) => `Marée d'Ondine (niveau ${n}) : toute son équipe gagne +${4 * n} % VIT (+4 % par niveau). Elle monte à chacun de ses tours.`,
+  songe: (n) => `Songe d'Ysolde : annule ${n > 1 ? `les ${n} prochains malus` : 'le prochain malus'} ou étourdissement reçus (2 au plus).`,
+  serment: () => 'Serment à Thémis : quand il attaque, il paie un peu de PV, puis Thémis avance sa jauge et frappe la même cible. S\'il tombe, Thémis lance son Grand Procès gratuitement.',
+  faute: (n) => `Fautes (${n}, 8 au plus) : Thémis lui fait +${6 * n} % de dégâts (+6 % par Faute). À 3, ses soins et boucliers reçus sont divisés par 2. À 5, sa jauge de tour ne peut plus avancer par un effet. À 7, il ne peut plus recevoir de bonus. Il en perd une à la fin de chacun de ses tours.`,
+  givre: (n, u) => (u.c.gel ? 'Gelé par Skadi : il perd sa prochaine action. La glace retient les dégâts qu\'il reçoit et en rend une partie quand elle fond ou quand Skadi la brise.' : `Givre de Skadi (${n}) : -5 % VIT par Givre, donc -${5 * n} %. Au 3e Givre, il est gelé et perd sa prochaine action.`),
+  venin: (n) => `Venin de Zahra (${n}, 8 au plus) : +3 % de dégâts reçus et -2 % VIT par dose, donc +${3 * n} % de dégâts reçus et -${2 * n} % VIT. Il en perd une à la fin de chacun de ses tours.`,
+};
+const derniers = new Map(); // dernier état affiché de chaque personnage, pour le détail des effets
+/** Fenêtre de détail d'un bonus ou d'un malus. */
+function detailEffet(uid, cle) {
+  const u = derniers.get(uid); if (!u || !DETAILS[cle]) return;
+  const l = u.effets.filter((e) => e.type === cle && e.fin > u.n), compteur = COMPTEURS.find((c) => c[0] === cle);
+  const mot = compteur ? compteur[2](u) : EFFETS[cle][0], bien = compteur ? compteur[1] : EFFETS[cle][1];
+  const texte = compteur ? DETAILS[cle](cle === 'etourdi' ? 0 : u.c[cle] === true ? 1 : u.c[cle], u) : DETAILS[cle](l.reduce((a, e) => a + e.valeur, 0));
+  const reste = l.length ? Math.max(1, ...l.map((e) => e.fin - u.n)) : 0, sources = [...new Set(l.map((e) => e.src?.nom).filter(Boolean))];
+  ouvrirBoite(`${mot} · ${court(u.nom)}`, `<p class="dt-ef ${bien ? 'bien' : 'mal'}">${bien ? 'Bonus' : 'Malus'}</p><p>${texte}</p>${reste ? `<p class="mut">Encore ${reste} tour${reste > 1 ? 's' : ''} de ${court(u.nom)}.${sources.length ? ` Posé par ${sources.map(court).join(', ')}.` : ''}</p>` : ''}`, '<button class="bt" data-a="annuler">Fermer</button>');
+}
 
 let zone = null, maj = () => {};  // élément de la page, et mise à jour de la bourse
 let p = null;       // combat en cours
@@ -62,7 +126,7 @@ export function quitterArene() {
   document.body.classList.remove('combat');
 }
 
-const carte = (u) => `<li><button class="u k${u.def.rarete}" data-c="cible" data-u="${u.uid}" disabled><span class="po">${vitrail(u.def, `src="${grande(u.id)}"`, { format: 'b' })}<img class="el" src="../icones/el_${u.element}.png" alt="">${u.arme ? imageArme(u.arme.id) : ''}<span class="fis"></span><span class="et"></span><span class="fl"></span><strong hidden>K.O.</strong></span><b>${court(u.nom)}</b><span class="pv"><i class="tr"></i><i class="vi"></i><i class="bo"></i></span><span class="en"><i></i></span><span class="ju"><i></i></span><small></small></button></li>`;
+const carte = (u) => `<li><button class="u k${u.def.rarete}" data-c="cible" data-u="${u.uid}" disabled><span class="po">${vitrail(u.def, `src="${grande(u.id)}"`, { format: 'b' })}<img class="el" src="../icones/el_${u.element}.png" alt="">${u.arme ? imageArme(u.arme.id) : ''}<span class="fis"></span><span class="fl"></span><strong hidden>K.O.</strong></span><b>${court(u.nom)}</b><span class="pv"><i class="tr"></i><i class="vi"></i><i class="bo"></i></span><span class="en"><i></i></span><span class="ju"><i></i></span><small></small></button><span class="et"></span></li>`;
 
 /** Met les cartes dans l'état donné. actif : uid de celui qui joue. */
 function peindre(etat, tour, actif = null) {
@@ -89,25 +153,14 @@ function peindre(etat, tour, actif = null) {
     en.style.width = `${ko ? 0 : (u.energie / REGLES.energieMax) * 100}%`;
     en.className = u.energie >= REGLES.energieMax ? 'plein' : '';
     // Effets en cours ; ceux qui viennent d'arriver sont animés
-    const zoneEt = c.querySelector('.et'), avant = new Set([...zoneEt.children].map((x) => x.textContent)), mots = [];
+    derniers.set(u.uid, u);
+    const zoneEt = c.parentElement.querySelector('.et'), avant = new Set([...zoneEt.children].map((x) => x.textContent)), mots = [];
     if (!ko) {
-      if (u.c.etourdi > 0) mots.push(['Étourdi', 0]);
-      if (u.c.ombres) mots.push([`${u.c.ombres} ombre${u.c.ombres > 1 ? 's' : ''}`, 1]);
-      if (u.c.queues) mots.push([`${u.c.queues} queue${u.c.queues > 1 ? 's' : ''}`, 1]);
-      if (u.c.tourment >= 1) mots.push([`Tourment ${Math.floor(u.c.tourment)}`, 1]);
-      if (u.c.sauvegarde) mots.push([`Sauvegarde ${u.c.sauvegarde}`, 1]);
-      if (u.c.flux) mots.push([`Flux ${u.c.flux}`, 1]);
-      if (u.c.double) mots.push(['Double', 1]);
-      if (u.c.maree) mots.push([`Marée ${u.c.maree}`, 1]);
-      if (u.c.songe) mots.push([`Songe ${u.c.songe}`, 1]);
-      if (u.c.serment) mots.push(['Serment', 1]);
-      if (u.c.faute) mots.push([`Faute ${u.c.faute}`, 0]);
-      if (u.c.givre) mots.push([u.c.gel ? 'Gelé' : `Givre ${u.c.givre}`, 0]);
-      if (u.c.venin) mots.push([`Venin ${u.c.venin}`, 0]);
-      for (const e of u.effets) if (EFFETS[e.type] && e.fin > u.n && !mots.some((m) => m[0] === EFFETS[e.type][0])) mots.push(EFFETS[e.type]);
+      for (const [cle, bien, mot] of COMPTEURS) { const m = mot(u); if (m) mots.push([m, bien, cle]); }
+      for (const e of u.effets) if (EFFETS[e.type] && e.fin > u.n && !mots.some((m) => m[0] === EFFETS[e.type][0])) mots.push([...EFFETS[e.type], e.type]);
     }
     if (!neuve && !calme.matches) for (const bien of [1, 0]) if (mots.some((m) => m[1] === bien && !avant.has(m[0]) && !/ombre|Marée|Venin|Faute|Givre/.test(m[0]) && !(m[0] === 'Songe 1' && avant.has('Songe 2')))) fx.aura(geo(u.uid), bien);
-    zoneEt.innerHTML = mots.map(([m, bien]) => `<span class="${bien ? 'bien' : 'mal'}${avant.has(m) ? '' : ' neuf'}">${m}</span>`).join('');
+    zoneEt.innerHTML = mots.map(([m, bien, cle]) => `<button class="${bien ? 'bien' : 'mal'}${avant.has(m) ? '' : ' neuf'}" data-c="effet" data-u="${u.uid}" data-k="${cle}" aria-label="${m} : voir le détail">${m}</button>`).join('');
     c.setAttribute('aria-label', `${u.camp === 'A' ? 'Allié' : 'Ennemi'} ${u.nom}, ${ko ? 'K.O.' : `${nb(u.pv)} PV sur ${nb(u.pvMax)}, énergie ${Math.round(u.energie)}, jauge de tour ${Math.round(Math.max(0, u.jauge))} %`}${mots.length ? `, ${mots.map((m) => m[0]).join(', ')}` : ''}`);
   }
 }
@@ -393,6 +446,7 @@ ${gain?.arme ? carteButin(gain.arme) : ''}
 
 const ACTIONS = {
   mode(b) { if (attend) { mode = b.dataset.m; commandes(); } },
+  effet(b) { detailEffet(b.dataset.u, b.dataset.k); },
   cible(b) { if (attend && faire(`${mode}:${b.dataset.u}`)) boucle(); },
   lancer() { if (attend && faire('c')) boucle(); },
   auto() { auto = !auto; if (attend) boucle(); else commandes(); },
