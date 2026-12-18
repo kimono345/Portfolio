@@ -53,21 +53,22 @@ export function tirerPerso(rng, rarete) {
  * Le compteur de SR est gardé d'une invocation à l'autre : dix x1 valent une x10.
  * Renvoie la liste des résultats : { perso, nouveau, etoiles, cristaux }.
  * Option de test : rarete force la rareté de chaque tirage, sans toucher à la pity.
+ * imposes : liste de n { rarete, perso } déjà tirés (jeu web : invocation de départ, bannière) ; la pity suit leurs raretés.
  */
-export function invoquer(userId, n, rng = Math.random, { rarete: forcee } = {}) {
+export function invoquer(userId, n, rng = Math.random, { rarete: forcee, imposes = null } = {}) {
   return db.transaction(() => {
     const j = db.joueur(userId);
     let pity = j.pity_counter, pitySR = j.pity_sr, premier = sansSSR(userId), cristaux = 0;
     const tirages = [];
     for (let i = 0; i < n; i++) {
-      const rarete = forcee ?? tirerRarete(rng, pity, pitySR, premier);
+      const rarete = imposes?.[i].rarete ?? forcee ?? tirerRarete(rng, pity, pitySR, premier);
       if (rarete === 'SSR') premier = false;
       if (!forcee) {
         pity = rarete === 'SSR' ? 0 : pity + 1;
         // Un SSR tombé à la place du SR garanti : le compteur reste au maximum, le SR vient juste après
         pitySR = rarete === 'SR' ? 0 : Math.min(pitySR + 1, ECO.pitySR - 1);
       }
-      tirages.push({ rarete, perso: tirerPerso(rng, rarete) });
+      tirages.push({ rarete, perso: imposes?.[i].perso ?? tirerPerso(rng, rarete) });
     }
     const res = tirages.map(({ perso }) => {
       const ex = db.perso(userId, perso.id);

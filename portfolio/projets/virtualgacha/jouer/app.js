@@ -1,6 +1,6 @@
 // Jeu web VirtualGacha : écrans, invocation animée et sauvegarde. Les règles viennent du bot (moteur/jeu/, voir « npm run web »).
 import * as db from './moteur/db.js';
-import { demarrer, acheter, attenteCoffre, ouvrirCoffre, COFFRE, NIVEAUX, gainPret, CALENDRIER, parcours, casePrete, aPrendre, debutsFinis, choixArme, flammes, prendreObjectif, prendreCase } from './moteur/web.js';
+import { demarrer, acheter, tirerDepart, garderDepart, departEnCours, BANNIERE, VEDETTES, banniereReste, choisirVedette, acheterBanniere, attenteCoffre, ouvrirCoffre, COFFRE, NIVEAUX, gainPret, CALENDRIER, parcours, casePrete, aPrendre, debutsFinis, choixArme, flammes, prendreObjectif, prendreCase } from './moteur/web.js';
 import { PERSONNAGES, personnage } from './moteur/jeu/personnages.js';
 import { RARETES, ELEMENTS, ROLES, ECO, ORDRE_RARETES, eveil, niveauMax, coutNiveau } from './moteur/jeu/regles.js';
 import { chanceSSR, seuilsSSR, sansSSR } from './moteur/jeu/invocation.js';
@@ -69,7 +69,7 @@ const heros = () => (montre && db.persoParId(montre)) || vedette();
 function accueil() {
   const j = db.joueur(), v = heros(), p = v && personnage(v.character_id), gains = Object.keys(NIVEAUX).filter(gainPret).length;
   const lames = '<i class="la"></i><i class="la"></i><i class="la"></i>';
-  const offre = j.offerte ? '<a class="bt fort grand" href="#invocation">Synchroniser les premiers héros<small>Invocation x10 offerte</small></a>' : '';
+  const offre = j.offerte ? '<a class="bt fort grand" href="#invocation">Synchroniser les premiers héros<small>Invocation de départ offerte</small></a>' : '';
   const jours = `<div class="jours">${jour('cierge', 'Signal du jour', `${nb(ECO.daily * (ancienneteJours(j) < ECO.joursBonus ? 2 : 1))} Cristaux ou plus, ${nb(ECO.dailyOr)} Or`, 'data-a="daily" id="bd"')}${jour('coffre', 'Coffre', `${COFFRE.cristaux} Cristaux, ${COFFRE.or} Or`, 'data-a="coffre" id="bc"')}</div>`;
   if (!p) {
     dernier = null;
@@ -116,19 +116,43 @@ function minuteries() {
 /** Boutons x1 et x10. */
 function boutonsInvoquer(encore = '') {
   const j = db.joueur();
-  const b = (n, prix, gratuit) => {
-    const manque = gratuit ? 0 : prix - j.crystals;
-    return `<button class="bt${n === 10 ? ' fort' : ''}" data-a="invoquer" data-n="${n}"${manque > 0 ? ' disabled' : ''}>${encore}x${n}<small>${gratuit ? 'Offerte' : manque > 0 ? `Il manque ${cristaux(manque)}` : cristaux(prix)}</small></button>`;
+  const b = (n, prix) => {
+    const manque = prix - j.crystals;
+    return `<button class="bt${n === 10 ? ' fort' : ''}" data-a="invoquer" data-n="${n}"${manque > 0 ? ' disabled' : ''}>${encore}x${n}<small>${manque > 0 ? `Il manque ${cristaux(manque)}` : cristaux(prix)}</small></button>`;
   };
-  return b(1, ECO.prixInvocation) + b(10, ECO.prixX10, j.offerte);
+  return b(1, ECO.prixInvocation) + b(10, ECO.prixX10);
+}
+/** Boutons de la bannière débutant : x1 et x10 (ou ce qui reste). */
+function boutonsBanniere(encore = '') {
+  const j = db.joueur(), reste = banniereReste();
+  return [1, Math.min(10, reste)].filter((n, i) => n >= 1 && (i === 0 || n > 1)).map((n) => {
+    const prix = n * BANNIERE.prix, manque = prix - j.crystals;
+    return `<button class="bt${n > 1 ? ' fort' : ''}" data-a="banniere" data-n="${n}"${manque > 0 || !j.vedette ? ' disabled' : ''}>${encore}x${n}<small>${manque > 0 ? `Il manque ${cristaux(manque)}` : cristaux(prix)}</small></button>`;
+  }).join('');
+}
+/** Encart de la bannière débutant, sous l'invocation normale. */
+function banniere() {
+  const j = db.joueur(), reste = banniereReste();
+  if (j.offerte || reste <= 0) return '';
+  const v = j.vedette && personnage(j.vedette), garantie = BANNIERE.n - j.banniere;
+  return `<div class="ban"><button class="ban-v${v ? '' : ' vide'}" data-a="vedette"${j.vedette_eue ? ' disabled' : ''} aria-label="${v ? `SSR vedette : ${v.nom}${j.vedette_eue ? '' : ', changer'}` : 'Choisir le SSR vedette'}">${v ? `<img src="${petite(v.id)}" alt="" width="120" height="120">` : '<span>?</span>'}</button>
+<div class="ban-t"><b>Bannière débutant</b><span>${reste} invocation${reste > 1 ? 's' : ''} à moitié prix.${v ? (j.vedette_eue ? ` ${court(v.nom)} obtenu !` : ` ${court(v.nom)} garanti dans ${garantie} au plus.`) : ' Choisis ton SSR vedette : il sera garanti.'}</span></div>
+<div class="bts">${v ? boutonsBanniere() : '<button class="bt fort" data-a="vedette">Choisir mon SSR</button>'}</div></div>`;
 }
 
 function invocation() {
+  if (db.joueur().offerte) {
+    const enCours = !!db.joueur().depart;
+    return `<section class="rite"><h2 class="vh">Invocation</h2><div class="portail">${cristal(80)}</div>
+<div class="bas"><p class="garde"><b>Invocation de départ : 10 héros offerts</b><span>Relance-la autant de fois que tu veux, puis garde le tirage qui te plaît. Les héros ne rejoignent ta collection qu’une fois le tirage gardé.</span></p>
+<div class="bts">${enCours ? '<button class="bt fort" data-a="revoir">Revoir mon tirage</button><button class="bt" data-a="depart">Relancer</button>' : '<button class="bt fort" data-a="depart">Invoquer x10<small>Offerte</small></button>'}</div></div></section>`;
+  }
   const j = db.joueur(), premier = sansSSR(MOI), { dure } = seuilsSSR(premier), reste = dure - j.pity_counter, quoi = premier ? 'Premier SSR' : 'SSR', verres = Math.min(80, Math.round((j.pity_counter / dure) * 80));
   return `<section class="rite"><h2 class="vh">Invocation</h2><div class="portail">${cristal(verres)}</div>
 <div class="bas"><p class="garde"><b>${reste > 1 ? `${quoi} garanti dans ${reste} invocations au plus` : `${quoi} garanti à la prochaine invocation`}</b><span>${premier ? 'Pour ton premier SSR, chaque invocation remplit la jauge du cristal deux fois plus vite' : 'Chaque invocation sans SSR remplit la jauge du cristal'} : ${verres} sur 80.</span></p>
 <div class="bts">${boutonsInvoquer('Invoquer ')}</div>
-${j.crystals < ECO.prixInvocation && !j.offerte ? '<p>Plus assez de Cristaux ? <a href="#accueil">Le signal du jour et le coffre</a> en donnent.</p>' : ''}<button class="lien" data-a="regles">Chances et règles</button></div></section>`;
+${banniere()}
+${j.crystals < ECO.prixInvocation ? '<p>Plus assez de Cristaux ? <a href="#accueil">Le signal du jour et le coffre</a> en donnent.</p>' : ''}<button class="lien" data-a="regles">Chances et règles</button></div></section>`;
 }
 
 function regles() {
@@ -155,7 +179,7 @@ function passer() { saut = true; avancer?.(); }
 
 const gain = (r) => (r.nouveau ? '<span class="neuf">Nouveau !</span>' : r.cristaux ? `<span>+${cristaux(r.cristaux)}</span>` : `<span>Éveil +${eveil(r.etoiles)}</span>`);
 
-async function jouerScene(res) {
+async function jouerScene(res, sorte = 'normal') {
   const moi = ++jeton, fini = () => moi !== jeton;
   const meilleure = ORDRE_RARETES.find((r) => res.some((x) => x.perso.rarete === r));
   const lueur = { SSR: '#ff9f2e', SR: '#c27bff', R: '#59b7ff' }[meilleure];
@@ -206,8 +230,10 @@ async function jouerScene(res) {
   for (const li of lis) li.classList.add('vu');
   saut = true;
   scene.querySelector('.haut-sc').innerHTML = `<p class="reste">${cristaux(db.joueur().crystals)}</p>`;
-  scene.querySelector('.bas-sc').innerHTML = `<div class="bts"><button class="bt" data-a="fermer">Terminer</button>${boutonsInvoquer('Encore ')}</div>`;
-  scene.querySelector('[data-a=fermer]').focus();
+  scene.querySelector('.bas-sc').innerHTML = sorte === 'depart'
+    ? '<div class="bts"><button class="bt" data-a="depart">Relancer</button><button class="bt fort" data-a="garder">Garder ce tirage</button></div>'
+    : `<div class="bts"><button class="bt" data-a="fermer">Terminer</button>${sorte === 'banniere' && banniereReste() > 0 ? boutonsBanniere('Encore ') : sorte === 'banniere' ? '' : boutonsInvoquer('Encore ')}</div>`;
+  scene.querySelector(sorte === 'depart' ? '[data-a=garder]' : '[data-a=fermer]').focus();
 }
 scene.addEventListener('cancel', (e) => { if (!saut) { e.preventDefault(); passer(); } });
 scene.addEventListener('close', () => { jeton++; passer(); scene.innerHTML = ''; afficher(); });
@@ -349,6 +375,23 @@ const ACTIONS = {
     if (!res) return toast('Tu n’as pas assez de Cristaux.');
     jouerScene(res);
   },
+  depart() { const res = tirerDepart(); if (res) jouerScene(res, 'depart'); else scene.close(); },
+  revoir() { const res = departEnCours(); if (res) jouerScene(res, 'depart'); },
+  garder() {
+    const res = garderDepart();
+    scene.close();
+    if (res) { son('gain'); toast(`Tirage gardé : ${res.filter((r) => r.nouveau).length} héros rejoignent ta collection.`); }
+  },
+  banniere(b) {
+    const res = acheterBanniere(Number(b.dataset.n));
+    if (!res) return toast(db.joueur().vedette ? 'Tu n’as pas assez de Cristaux.' : 'Choisis d’abord ton SSR vedette.');
+    jouerScene(res, 'banniere');
+  },
+  vedette() {
+    const j = db.joueur();
+    ouvrirBoite('Choisis ton SSR vedette', `<p>Il sera garanti au plus tard à la ${BANNIERE.n}e invocation de la bannière débutant. Tant que tu ne l’as pas obtenu, tu peux changer.</p><ul class="vedettes">${VEDETTES.map((p) => `<li><button class="vit-b${p.id === j.vedette ? ' choisi' : ''}" data-a="prendre-vedette" data-n="${p.id}" aria-pressed="${p.id === j.vedette}"><img src="${petite(p.id)}" alt="" width="120" height="120"><b>${court(p.nom)}</b><small>${ELEMENTS[p.element].nom} · ${ROLES[p.role].nom}</small></button></li>`).join('')}</ul>`, '<button class="bt" data-a="annuler">Fermer</button>');
+  },
+  'prendre-vedette'(b) { if (choisirVedette(b.dataset.n)) { boite.close(); son('SR'); toast(`${court(personnage(b.dataset.n).nom)} est ton SSR vedette.`); } },
   passer, suite: () => avancer?.(), fermer: () => scene.close(),
   monter(b) {
     const r = ameliorer(MOI, db.perso(MOI, ecran)?.id, b.dataset.n === 'max' ? 'max' : Number(b.dataset.n));

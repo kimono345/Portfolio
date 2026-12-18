@@ -12,6 +12,8 @@ const JOUEUR = {
   user_id: 'moi', crystals: 0, gold: 0, created_at: 0, last_daily: null, daily_streak: 0, pity_counter: 0, pity_sr: 0, total_summons: 0,
   // Propres au jeu web : x10 offerte, heure du prochain coffre, personnage favori
   offerte: 1, coffre: 0, favori: null,
+  // Invocation de départ en attente (10 identifiants, ou null), et bannière débutant : SSR vedette, invocations faites, vedette obtenu
+  depart: null, vedette: null, banniere: 0, vedette_eue: 0,
   // Jour (AAAA-MM-JJ) de la dernière victoire récompensée dans chaque difficulté de l'entraînement
   gain_facile: null, gain_normal: null, gain_difficile: null, gain_extreme: null,
   // Armes : victoires de suite sans arme SSR (Difficile et Extrême), et arme du 7e jour déjà choisie
@@ -64,6 +66,9 @@ export function verifier(s) {
   for (const k of ['crystals', 'gold', 'daily_streak', 'total_summons']) if (!entier(j[k], 0, MAX)) return null;
   if (!entier(j.pity_counter, 0, ECO.pity - 1) || !entier(j.pity_sr, 0, ECO.pitySR - 1) || !entier(j.offerte, 0, 1)) return null;
   if (!entier(j.sans_arme_ssr, 0, PITY_ARME - 1) || !entier(j.arme_choisie, 0, 1)) return null;
+  if (!entier(j.banniere, 0, 20) || !entier(j.vedette_eue, 0, 1)) return null;
+  if (j.depart !== null && !(Array.isArray(j.depart) && j.depart.length === 10 && j.depart.every((id) => personnage(id)))) j.depart = null;
+  if (j.vedette !== null && personnage(j.vedette)?.rarete !== 'SSR') j.vedette = null;
   if (!entier(j.sans_arme, 0, PITY_ARME - 1) || !entier(j.flammes, 0, FLAMMES_MAX)) return null;
   for (const k of ['created_at', 'coffre', 'flammes_t']) if (!entier(j[k], 0, 1e14)) return null;
   for (const k of JOURS) if (j[k] !== null && !/^\d{4}-\d\d-\d\d$/.test(j[k])) return null;

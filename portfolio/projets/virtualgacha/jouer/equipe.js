@@ -22,7 +22,7 @@ function boutonSerie(k, plein) {
 }
 
 export function ecranEquipe() {
-  if (!db.persos(MOI).length) return '<div class="in"><h2>Équipe</h2><p class="mut" style="margin:6px 0 18px">Il te faut des personnages pour former une équipe. Ta première invocation x10 est offerte.</p><a class="bt fort" href="#invocation">Aller invoquer</a></div>';
+  if (!db.persos(MOI).length) return '<div class="in"><h2>Équipe</h2><p class="mut" style="margin:6px 0 18px">Il te faut des personnages pour former une équipe. Ton invocation de départ est offerte.</p><a class="bt fort" href="#invocation">Aller invoquer</a></div>';
   const eq = lignes(), pleins = eq.filter(Boolean), roles = pleins.map((r) => personnage(r.character_id).role);
   const manque = TYPE.filter(([, l]) => !l.some((x) => roles.includes(x))).map(([n]) => n);
   const places = eq.map((r, i) => {

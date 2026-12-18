@@ -1,14 +1,14 @@
 // Règles propres au jeu web : départ, x10 offerte, coffre, achat d'une invocation et entraînement. Le reste vient du bot (dossier jeu/).
 import * as db from './db.js';
-import { ECO, parClasse } from './jeu/regles.js';
-import { PERSONNAGES } from './jeu/personnages.js';
+import { ECO, RARETES, parClasse } from './jeu/regles.js';
+import { PERSONNAGES, personnage } from './jeu/personnages.js';
 import { pourCombat, versMoteur, slotsDe } from './jeu/equipe.js';
 import { jourDe } from './jeu/compte.js';
 import { derouler, combat, choixValide, EQUILIBRAGE, REGLES_RAPIDES } from './jeu/battle.js';
-import { invoquer, payer } from './jeu/invocation.js';
+import { invoquer, payer, tirerRarete, tirerPerso, sansSSR } from './jeu/invocation.js';
 import { ARMES, arme, coutArme, plafondArme, ARME_EVEIL_MAX, DOUBLON_ARME } from './jeu/armes.js';
 
-export const DEPART = { crystals: 2000, gold: 5000 };
+export const DEPART = { crystals: 3000, gold: 5000 };
 export const COFFRE = { cristaux: 100, or: 500, delai: 4 * 3600 * 1000 };
 const MOI = 'moi';
 
@@ -33,12 +33,92 @@ export function ouvrirCoffre(t = Date.now()) {
   });
 }
 
-/** Paye et tire n personnages (1 ou 10), d'un seul coup : impossible de payer sans recevoir. Renvoie null s'il manque des Cristaux. */
+/** Paye et tire n personnages (1 ou 10), d'un seul coup : impossible de payer sans recevoir. Renvoie null s'il manque des Cristaux, ou tant que l'invocation de départ n'est pas gardée. */
 export function acheter(n, rng = Math.random) {
   return db.transaction(() => {
-    if (n === 10 && db.joueur().offerte) db.majJoueur(MOI, { offerte: 0 });
-    else if (!payer(MOI, n === 10 ? ECO.prixX10 : ECO.prixInvocation)) return null;
+    if (db.joueur().offerte || !payer(MOI, n === 10 ? ECO.prixX10 : ECO.prixInvocation)) return null;
     return invoquer(MOI, n, rng);
+  });
+}
+
+/**
+ * Tire n personnages avec les compteurs du joueur, sans rien enregistrer (même calcul de pity qu'invoquer).
+ * choisir(i, rarete) peut imposer { rarete, perso } à un tirage.
+ */
+function tirerListe(n, rng, choisir = null) {
+  const j = db.joueur();
+  let pity = j.pity_counter, pitySR = j.pity_sr, premier = sansSSR(MOI);
+  const l = [];
+  for (let i = 0; i < n; i++) {
+    const r = tirerRarete(rng, pity, pitySR, premier), t = choisir?.(i, r) ?? { rarete: r, perso: tirerPerso(rng, r) };
+    if (t.rarete === 'SSR') premier = false;
+    pity = t.rarete === 'SSR' ? 0 : pity + 1;
+    pitySR = t.rarete === 'SR' ? 0 : Math.min(pitySR + 1, ECO.pitySR - 1);
+    l.push(t);
+  }
+  return l;
+}
+
+// ── Invocation de départ : une x10 gratuite, à relancer autant de fois qu'on veut ; elle n'est ajoutée qu'une fois gardée
+/** Ce que donnerait une liste de personnages : { perso, nouveau, etoiles, cristaux }, comme invoquer. */
+function apercu(ids) {
+  const etoiles = new Map(db.persos(MOI).map((p) => [p.character_id, p.stars]));
+  return ids.map((id) => {
+    const perso = personnage(id), s = etoiles.get(id);
+    if (s === undefined) { etoiles.set(id, 1); return { perso, nouveau: true, etoiles: 1, cristaux: 0 }; }
+    if (s < ECO.etoilesMax) { etoiles.set(id, s + 1); return { perso, nouveau: false, etoiles: s + 1, cristaux: 0 }; }
+    return { perso, nouveau: false, etoiles: s, cristaux: RARETES[perso.rarete].doublon };
+  });
+}
+/** Tirage de départ en attente (aperçu), ou null. */
+export const departEnCours = () => (db.joueur().depart ? apercu(db.joueur().depart) : null);
+/** Tire (ou retire) l'invocation de départ. Renvoie son aperçu, ou null si elle a déjà été gardée. */
+export function tirerDepart(rng = Math.random) {
+  return db.transaction(() => {
+    if (!db.joueur().offerte) return null;
+    const ids = tirerListe(10, rng).map((t) => t.perso.id);
+    db.majJoueur(MOI, { depart: ids });
+    return apercu(ids);
+  });
+}
+/** Garde le tirage de départ : les personnages rejoignent la collection. Renvoie les résultats d'invoquer, ou null. */
+export function garderDepart() {
+  return db.transaction(() => {
+    const j = db.joueur();
+    if (!j.offerte || !j.depart) return null;
+    const res = invoquer(MOI, 10, Math.random, { imposes: j.depart.map((id) => ({ rarete: personnage(id).rarete, perso: personnage(id) })) });
+    db.majJoueur(MOI, { offerte: 0, depart: null });
+    return res;
+  });
+}
+
+// ── Bannière débutant : 20 invocations à moitié prix, un SSR vedette (ni Lumière ni Ombre) garanti au plus tard à la 20e
+export const BANNIERE = { n: 20, prix: ECO.prixInvocation / 2 };
+export const VEDETTES = PERSONNAGES.filter((p) => p.rarete === 'SSR' && p.element !== 'lumiere' && p.element !== 'ombre');
+/** Invocations qui restent sur la bannière (0 : finie). */
+export const banniereReste = () => BANNIERE.n - db.joueur().banniere;
+/** Choisit le SSR vedette ; possible tant qu'on ne l'a pas obtenu. */
+export function choisirVedette(id) {
+  return db.transaction(() => {
+    if (!VEDETTES.some((p) => p.id === id) || db.joueur().vedette_eue || !banniereReste()) return false;
+    db.majJoueur(MOI, { vedette: id });
+    return true;
+  });
+}
+/** n invocations de la bannière. Tant que le vedette n'est pas sorti, tout SSR est lui, et la 20e en est un. Renvoie null si c'est impossible. */
+export function acheterBanniere(n, rng = Math.random) {
+  return db.transaction(() => {
+    const j = db.joueur();
+    if (j.offerte || !j.vedette || !Number.isInteger(n) || n < 1 || n > banniereReste() || !payer(MOI, n * BANNIERE.prix)) return null;
+    let eue = j.vedette_eue;
+    const imposes = tirerListe(n, rng, (i, rarete) => {
+      if (eue || (rarete !== 'SSR' && j.banniere + i + 1 < BANNIERE.n)) return null;
+      eue = 1;
+      return { rarete: 'SSR', perso: personnage(j.vedette) };
+    });
+    const res = invoquer(MOI, n, rng, { imposes });
+    db.majJoueur(MOI, { banniere: j.banniere + n, vedette_eue: eue });
+    return res;
   });
 }
 
@@ -47,16 +127,20 @@ const niveauHaut = () => Math.max(0, ...db.persos(MOI).map((p) => p.level));
 const gagne = (niveau) => Number(db.joueur()[`gain_${niveau}`] !== null); // date de la dernière victoire payée : vide tant qu'on n'a jamais gagné
 /** etat() → avancement ; cible : valeur à atteindre. Tout se lit dans la sauvegarde, une ancienne partie est donc payée aussi. */
 export const PARCOURS = [
-  { id: 'invoquer10', nom: 'Faire 10 invocations', cible: 10, cristaux: 100, or: 0, ou: 'invocation', etat: () => db.joueur().total_summons },
-  { id: 'equipe4', nom: 'Remplir les 4 places de ton équipe', cible: 4, cristaux: 100, or: 0, ou: 'equipe', etat: () => slotsDe(MOI).filter(Boolean).length },
-  { id: 'facile', nom: 'Gagner l’entraînement Facile', cible: 1, cristaux: 200, or: 500, ou: 'equipe', etat: () => gagne('facile') },
-  { id: 'arme', nom: 'Équiper une arme', cible: 1, cristaux: 100, or: 1000, ou: 'armes', etat: () => Number(db.armes().some((a) => a.perso)) },
-  { id: 'niveau5', nom: 'Monter un héros au niveau 5', cible: 5, cristaux: 150, or: 500, ou: 'collection', etat: niveauHaut },
-  { id: 'eveil1', nom: 'Éveiller un héros grâce à un doublon', cible: 1, cristaux: 100, or: 0, ou: 'invocation', etat: () => Number(db.persos(MOI).some((p) => p.stars > 1)) },
-  { id: 'normal', nom: 'Gagner l’entraînement Normal', cible: 1, cristaux: 300, or: 1000, ou: 'equipe', etat: () => gagne('normal') },
-  { id: 'niveau10', nom: 'Monter un héros au niveau 10', cible: 10, cristaux: 250, or: 1000, ou: 'collection', etat: niveauHaut },
-  { id: 'heros15', nom: 'Avoir 15 héros différents', cible: 15, cristaux: 300, or: 0, ou: 'invocation', etat: () => db.persos(MOI).length },
-  { id: 'difficile', nom: 'Gagner l’entraînement Difficile', cible: 1, cristaux: 500, or: 2000, ou: 'equipe', etat: () => gagne('difficile') },
+  { id: 'invoquer10', nom: 'Faire 10 invocations', cible: 10, cristaux: 200, or: 0, ou: 'invocation', etat: () => db.joueur().total_summons },
+  { id: 'equipe4', nom: 'Remplir les 4 places de ton équipe', cible: 4, cristaux: 200, or: 0, ou: 'equipe', etat: () => slotsDe(MOI).filter(Boolean).length },
+  { id: 'facile', nom: 'Gagner l’entraînement Facile', cible: 1, cristaux: 400, or: 1000, ou: 'equipe', etat: () => gagne('facile') },
+  { id: 'arme', nom: 'Équiper une arme', cible: 1, cristaux: 200, or: 2000, ou: 'armes', etat: () => Number(db.armes().some((a) => a.perso)) },
+  { id: 'niveau5', nom: 'Monter un héros au niveau 5', cible: 5, cristaux: 300, or: 1000, ou: 'collection', etat: niveauHaut },
+  { id: 'eveil1', nom: 'Éveiller un héros grâce à un doublon', cible: 1, cristaux: 200, or: 0, ou: 'invocation', etat: () => Number(db.persos(MOI).some((p) => p.stars > 1)) },
+  { id: 'normal', nom: 'Gagner l’entraînement Normal', cible: 1, cristaux: 600, or: 2000, ou: 'equipe', etat: () => gagne('normal') },
+  { id: 'niveau10', nom: 'Monter un héros au niveau 10', cible: 10, cristaux: 500, or: 2000, ou: 'collection', etat: niveauHaut },
+  { id: 'heros15', nom: 'Avoir 15 héros différents', cible: 15, cristaux: 600, or: 0, ou: 'invocation', etat: () => db.persos(MOI).length },
+  { id: 'armes4', nom: 'Équiper 4 armes', cible: 4, cristaux: 200, or: 1000, ou: 'armes', etat: () => db.armes().filter((a) => a.perso).length },
+  { id: 'eveilarme', nom: 'Éveiller une arme en la regagnant', cible: 1, cristaux: 200, or: 0, ou: 'equipe', etat: () => Number(db.armes().some((a) => a.stars > 1)) },
+  { id: 'armeniv10', nom: 'Monter une arme au niveau 10', cible: 10, cristaux: 300, or: 1000, ou: 'armes', etat: () => Math.max(0, ...db.armes().map((a) => a.niveau)) },
+  { id: 'heros25', nom: 'Avoir 25 héros différents', cible: 25, cristaux: 600, or: 0, ou: 'invocation', etat: () => db.persos(MOI).length },
+  { id: 'difficile', nom: 'Gagner l’entraînement Difficile', cible: 1, cristaux: 1000, or: 4000, ou: 'equipe', etat: () => gagne('difficile') },
 ];
 /** Une case par jour de jeu : un jour manqué ne fait rien perdre. La dernière donne aussi une arme SSR au choix (choixArme). */
 export const CALENDRIER = [{ cristaux: 200 }, { or: 2000 }, { cristaux: 300 }, { or: 3000 }, { cristaux: 300 }, { or: 5000 }, { cristaux: 1000 }];
