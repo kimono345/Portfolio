@@ -24,6 +24,16 @@ const DESSINS = {
   sablier: '<path class="b" d="M7 2H33V7H7zM7 33H33V38H7z"/><path class="m" d="M10 7H30Q30 16 22 20 30 24 30 33H10Q10 24 18 20 10 16 10 7z"/><path class="r" d="M13 12H27Q25 16 20 18 15 16 13 12zM20 24Q26 27 27 33H13Q14 27 20 24z"/>',
   calice: '<path class="r" d="M8 4H32Q33 20 20 22 7 20 8 4z"/><path class="m" d="M7 3H33V8H7zM18 21H22V31H18zM11 31H29V37H11z"/><circle class="b" cx="20" cy="14" r="3"/>',
   chaines: '<path class="m" fill-rule="evenodd" d="M4 4H20V16H4zM8 8V12H16V8zM20 24H36V36H20zM24 28V32H32V28z"/><path class="r" fill-rule="evenodd" d="M12 11H28V29H12zM16 15V25H24V15z"/>',
+  fronde: '<path class="b" d="M18 20H22V38H18zM10 4H14V16L20 22 26 16V4H30V18L22 26H18L10 18z"/><path class="t" d="M12 5Q20 14 28 5"/><circle class="r" cx="20" cy="10" r="3"/>',
+  cape: '<path class="r" d="M10 4H30L36 36H4z"/><path class="m" d="M10 4H30V9H10z"/><path class="b" d="M18 9H22L24 36H16z"/>',
+  torche: '<path class="b" d="M17 16H23L21 38H19z"/><path class="m" d="M14 13H26V18H14z"/><path class="r" d="M20 1Q29 8 25 13H15Q11 8 20 1z"/><path class="m" d="M20 6Q23 10 21 13H19Q17 10 20 6z"/>',
+  banniere: '<path class="b" d="M8 2H12V38H8z"/><path class="r" d="M12 4H34L28 12 34 20H12z"/><path class="m" d="M18 9H24V15H18z"/>',
+  miroir: '<path class="m" d="M20 3 24 8 30 6 30 12 36 16 31 20 36 24 30 28 30 34 24 32 20 37 16 32 10 34 10 28 4 24 9 20 4 16 10 12 10 6 16 8z"/><circle class="r" cx="20" cy="20" r="9"/><path class="b" d="M16 16H20V20H16z"/>',
+  encensoir: '<path class="t" d="M20 2V12"/><path class="m" d="M11 12H29V16H11z"/><path class="r" d="M10 16H30Q30 32 20 32 10 32 10 16z"/><path class="b" d="M14 32H26V36H14z"/><path class="m" d="M17 20H23V24H17z"/>',
+  titan: '<path class="r" d="M20 36 4 20Q2 10 10 6 16 4 20 10 24 4 30 6 38 10 36 20z"/><path class="m" d="M10 12H16V16H10zM18 16H22V28H18zM14 20H26V24H14z"/>',
+  faucon: '<path class="m" d="M2 20Q20 4 38 20 20 36 2 20z"/><circle class="r" cx="20" cy="20" r="8"/><circle class="b" cx="20" cy="20" r="3"/><path class="r" d="M32 4 36 2 34 8z"/>',
+  couronne: '<path class="m" d="M4 14 12 22 20 8 28 22 36 14 32 32H8z"/><path class="r" d="M8 28H32V34H8z"/><circle class="b" cx="20" cy="22" r="3"/>',
+  abime: '<path class="b" d="M6 6H34V34H6z"/><path class="m" d="M8 20Q20 8 32 20 20 32 8 20z"/><circle class="r" cx="20" cy="20" r="6"/><path class="b" d="M19 15H21V25H19z"/>',
 };
 /** Image d'une arme, avec un cadre de la couleur de sa rareté. */
 export const imageArme = (id) => `<span class="ar-i k${arme(id).rarete}">${IMAGES_ARMES[id] ? `<img src="../armes/${id}.png?v=${IMAGES_ARMES[id]}" width="256" height="256" alt="">` : `<svg viewBox="0 0 40 40" aria-hidden="true">${DESSINS[id]}</svg>`}</span>`;
@@ -46,7 +56,7 @@ export const onglets = (actif) => `<p class="ongl"><a href="#collection"${actif 
 export function ecranArmes() {
   const l = db.armes().sort(tri), manque = ARMES.filter((d) => !l.some((a) => a.arme === d.id)).sort((a, b) => ORDRE_RARETES.indexOf(a.rarete) - ORDRE_RARETES.indexOf(b.rarete));
   return `<div class="in">${onglets('armes')}<div class="tit"><div><h2>Armes</h2><p class="mut">${l.length} sur ${ARMES.length}. Tu les gagnes à l’entraînement. Une arme que tu as déjà gagne +1 éveil.</p></div><button class="lien" data-a="chances-armes">Chances</button></div>
-${choixArme() ? '<div class="lig"><div><h3>Ton arme du 7e jour t’attend</h3><p>Une arme SSR, au choix parmi les quatre.</p></div><button class="bt fort" data-a="choix-arme">Choisir mon arme</button></div>' : ''}
+${choixArme() ? '<div class="lig"><div><h3>Ton arme du 7e jour t’attend</h3><p>Une arme SSR, au choix parmi les huit.</p></div><button class="bt fort" data-a="choix-arme">Choisir mon arme</button></div>' : ''}
 ${l.length ? '' : '<p style="margin:14px 0">Tu n’as pas encore d’arme. L’entraînement Facile t’en donnera une dès ta première victoire.</p><p><a class="bt fort" href="#equipe">Aller combattre</a></p>'}<ul class="arms">${l.map((a) => { const p = porteur(a), d = arme(a.arme); return `<li><button class="arm k${d.rarete}" data-a="voir-arme" data-n="${a.id}">${imageArme(a.arme)}<span><b>${d.nom}</b><span>${d.rarete} · ${rang(a)}</span><span>${bonus(a)}</span>${p ? `<em><img src="${petite(p.id)}" alt="" width="120" height="120">${court(p.nom)}</em>` : ''}</span></button></li>`; }).join('')}${manque.map((d) => `<li><div class="arm non k${d.rarete}">${imageArme(d.id)}<span><b>${d.nom}</b><span>${d.rarete} · à obtenir</span><span>${texteEffet({ id: d.id }) || texteBonus({ id: d.id, niveau: 1 })}</span></span></div></li>`).join('')}</ul></div>`;
 }
 

@@ -100,7 +100,7 @@ function creerUnite(entree, camp, pos) {
     mods: { atk: 0, def: 0, vit: 0, crit: 0, critDmg: 0 }, // bonus permanents (passifs)
     effets: [], boucliers: [],
     jauge: 0, vit: s.vit, rang: 0, n: 0, // jauge de tour (0 à 100), VIT du moment, départage, nombre de tours déjà joués
-    c: { valka: 0, survie: true, sylve: false, phenix: true, etourdi: 0, double: false, ombres: 0, grace: 0, melodie: 0, maree: 0, songe: 0, trame: 0, lame: false, venin: 0, nuee: 0, faute: 0, proces: 0, serment: false, appel: 0, givre: 0, gel: false, glace: 0, degel: 0, peau: false, queues: 0, flux: 0, sauvegarde: 0, foyer: false, tourment: 0, fin: false }, // compteurs des passifs
+    c: { valka: 0, survie: true, sylve: false, phenix: true, etourdi: 0, double: false, ombres: 0, grace: 0, melodie: 0, maree: 0, songe: 0, trame: 0, lame: false, venin: 0, nuee: 0, faute: 0, proces: 0, serment: false, appel: 0, givre: 0, gel: false, glace: 0, degel: 0, peau: false, queues: 0, flux: 0, sauvegarde: 0, foyer: false, tourment: 0, faucon: 0, fin: false }, // compteurs des passifs
     stats: { degats: 0, soins: 0, ko: 0, recus: 0 },
   };
 }
@@ -374,6 +374,12 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
       if (!b) { b = { montant: 0, fin: 0, elwyn: true }; cible.boucliers.push(b); }
       b.montant = Math.min(plafond, b.montant + Math.round(n - s)); b.fin = finDe(cible, 2);
     }
+    // Encensoir : une part du soin devient un bouclier (plafonné à 20 % des PV max, 2 tours).
+    if (src.arme?.id === 'encensoir' && s > 0) {
+      let b = cible.boucliers.find((x) => x.encens);
+      if (!b) { b = { montant: 0, fin: 0, encens: true }; cible.boucliers.push(b); }
+      b.montant = Math.min(Math.round(cible.pvMax * 0.2), b.montant + Math.round((s * src.arme.v) / 100)); b.fin = finDe(cible, 2);
+    }
     if (src.id === 'isaure') src.c.grace += s * p3(src, 0.3, 0.45); // infligé à la fin de son action (apresAction)
     if (s && quoi) log(`💚 ${nomC(cible)} +${s} PV${quoi}`);
     return s;
@@ -453,10 +459,10 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     if (grondhal) n *= 1 - p3(grondhal, 0.08, 0.12);
     if (tour >= REGLES.rampeDebut) n *= 1 + REGLES.rampeParTour * (tour - REGLES.rampeDebut + 1);
     n *= 1 - somme(cible, 'reduc');
-    let tauxCrit = u.base.crit + u.mods.crit + somme(u, 'critPlus') + (u.id === 'jin' ? p3(u, 20, 25) * tombes(u) : 0);
+    let tauxCrit = u.base.crit + u.mods.crit + somme(u, 'critPlus') + (u.id === 'jin' ? p3(u, 20, 25) * tombes(u) : 0) + (u.arme?.id === 'faucon' ? u.arme.v * u.c.faucon : 0);
     if (u.id === 'cendrine' && actif(cible, 'brulure')) tauxCrit += p3(u, 10, 15);
     const crit = rng() < tauxCrit / 100 || sur;
-    if (crit) { n *= (u.base.critDmg + u.mods.critDmg + (u.id === 'aurel' ? p3(u, 0, 10) : 0) + (u.id === 'kaira' && cible.pv > cible.pvMax * 0.7 ? p3(u, 25, 35) : 0)) / 100; if (u.id === 'valka') u.c.valka = Math.min(p3(u, 5, 8), u.c.valka + 1); }
+    if (crit) { n *= (u.base.critDmg + u.mods.critDmg + (u.id === 'aurel' ? p3(u, 0, 10) : 0) + (u.id === 'kaira' && cible.pv > cible.pvMax * 0.7 ? p3(u, 25, 35) : 0)) / 100; if (u.id === 'valka') u.c.valka = Math.min(p3(u, 5, 8), u.c.valka + 1); if (u.arme?.id === 'faucon' && u.c.faucon < 5) u.c.faucon++; }
     const partages = partager(u, cible, n); n -= partages;
     const iEvt = evts.length, enForme = cible.pv > cible.pvMax * 0.7, cauchemar = actif(cible, 'cauchemar');
     const fait = blesser(u, cible, n);
@@ -472,6 +478,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     if (cible.id === 'skadi' && cible.pv > 0 && !u.c.peau) { u.c.peau = true; givrer(u); } // Peau de glace
     const renvoi = actif(cible, 'renvoi');
     if (renvoi && u.pv > 0) { const r = blesser(cible, u, fait * renvoi.valeur); log(`↩️ ${nomC(u)} subit ${r} renvoyés`); }
+    if (cible.arme?.id === 'miroir' && u.pv > 0 && fait > 0) { const r = blesser(cible, u, (fait * cible.arme.v) / 100); log(`🪞 Miroir d'épines : ${nomC(u)} subit ${r} renvoyés`); }
     return fait;
   }
 
@@ -589,14 +596,17 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     const c = cibleUnique(u);
     if (c) (BASIQUES[u.id] ?? ((x, y) => frapper(x, y, 1.0)))(u, c);
     if (u.arme?.id === 'grimoire' && c?.pv > 0 && u.pv > 0 && rng() < u.arme.v / 100) petitEffet(c, 'defMoins', 1, 0.1, u.arme);
+    if (u.arme?.id === 'torche' && c?.pv > 0 && u.pv > 0 && rng() < u.arme.v / 100) ajouterEffet(c, 'brulure', 2, REGLES.brulure * atk(u), u);
     return c;
   }
 
-  /** Sablier d'Éon et Chaînes du Néant : après la capacité de celui qui les porte. */
+  /** Sablier d'Éon, Chaînes du Néant, Bannière de ralliement et Œil de l'Abîme : après la capacité de celui qui les porte. */
   function armeCapacite(u) {
     if (u.pv <= 0) return;
     if (u.arme?.id === 'sablier') { const l = allies(u).filter((a) => a !== u); if (l.length) { const a = l.reduce((x, y) => (y.jauge < x.jauge ? y : x)); avancer(a, u.arme.v); log(`⏳ Sablier d'Éon : ${nomC(a)} avance sa jauge de tour de ${u.arme.v} %`); } }
     if (u.arme?.id === 'chaines') { const l = ennemis(u); if (l.length) { const e = l.reduce((x, y) => (y.jauge > x.jauge ? y : x)); avancer(e, -u.arme.v); log(`⛓️ Chaînes du Néant : ${nomC(e)} recule sa jauge de tour de ${u.arme.v} %`); } }
+    if (u.arme?.id === 'banniere') { for (const a of allies(u)) if (a !== u) charger(a, u.arme.v); log(`🚩 Bannière de ralliement : +${u.arme.v} énergie aux alliés`); }
+    if (u.arme?.id === 'abime') { const l = ennemis(u); if (l.length) { const e = l.reduce((x, y) => (y.energie > x.energie ? y : x)), n = Math.round((e.energie * u.arme.v) / 100); if (n) { e.energie -= n; charger(u, n); log(`👁️ Œil de l'Abîme : ${nomC(u)} vole ${n} énergie à ${nomC(e)}`); } } }
   }
 
   // ── Capacités actives
@@ -823,6 +833,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     if (u.id === 'torrek') m += p3(u, 0.1, 0.15);
     const sylvaris = allies(u).find((x) => x.id === 'sylvaris');
     if (sylvaris) m += p3(sylvaris, 0.12, 0.18);
+    for (const a of allies(u)) if (a.arme?.id === 'titan') m += a.arme.v / 100; // Cœur de Titan
     if (m !== 1) { u.pvMax = Math.round(u.pvMax * m); u.pv = u.pvMax; }
   }
   for (const u of unites) u.pvBase = u.pvMax; // PV max de départ (Vitalité d'Évanne)
@@ -834,6 +845,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     if (u.id === 'rielle') u.c.queues = p3(u, 0, 2);
     if (u.id === 'sybil') u.c.sauvegarde = p3(u, 0, 2);
     if (u.id === 'jin') ajouterEffet(u, 'camouflage', 3, 0, u);
+    if (u.arme?.id === 'couronne') for (const a of allies(u)) avancer(a, u.arme.v);
     if (u.arme?.id === 'egide') u.boucliers.push({ montant: Math.round((u.pvMax * u.arme.v) / 100), fin: REGLES.toursSecurite * 9 });
   }
 

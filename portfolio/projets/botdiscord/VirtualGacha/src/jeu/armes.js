@@ -23,6 +23,17 @@ export const ARMES = [
   A('sablier', 'Sablier d\'Éon', 'SSR', { vit: 5 }, ['support'], (v) => `Après sa capacité, la jauge de tour la plus basse parmi les autres alliés avance de ${v} %`, [20, 25, 30]),
   A('calice', 'Calice de l\'Aurore', 'SSR', { pv: 8 }, ['healer'], (v) => `Ses soins sont ${v} % plus forts sur un allié sous 50 % PV`, [60, 80, 100]),
   A('chaines', 'Chaînes du Néant', 'SSR', { atk: 5, pv: 5 }, ['debuffer', 'controller'], (v) => `Après sa capacité, la jauge de tour la plus haute parmi les ennemis recule de ${v} %`, [20, 25, 30]),
+  // Deuxième série
+  A('fronde', 'Fronde de berger', 'R', { crit: 4 }, ['dps']),
+  A('cape', 'Cape de voyage', 'R', { def: 5, pv: 4 }, ['controller', 'healer']),
+  A('torche', 'Torche runique', 'SR', { atk: 6 }, ['debuffer', 'dps'], (v) => `Ses attaques ont ${v} % de chances de poser une Brûlure pendant 2 tours`, [30, 40, 50]),
+  A('banniere', 'Bannière de ralliement', 'SR', { vit: 4 }, ['support'], (v) => `Après sa capacité, les autres alliés gagnent ${v} d'énergie`, [10, 15, 20]),
+  A('miroir', 'Miroir d\'épines', 'SR', { def: 8 }, ['controller'], (v) => `Renvoie ${v} % des dégâts qu'il subit à l'attaquant`, [15, 20, 25]),
+  A('encensoir', 'Encensoir', 'SR', { pv: 6 }, ['healer'], (v) => `Ses soins donnent aussi un bouclier de ${v} % du soin (au plus 20 % des PV max de l'allié, 2 tours)`, [20, 25, 30]),
+  A('titan', 'Cœur de Titan', 'SSR', { pv: 8 }, ['controller', 'healer'], (v) => `Au début du combat, toute l'équipe gagne +${v} % de PV max`, [6, 8, 10]),
+  A('faucon', 'Œil du Faucon Céleste', 'SSR', { crit: 8 }, ['dps'], (v) => `Chaque coup critique lui donne +${v} de taux critique jusqu'à la fin du combat (5 fois au plus)`, [4, 5, 6]),
+  A('couronne', 'Couronne d\'Éclipse', 'SSR', { vit: 5 }, ['support'], (v) => `Au début du combat, la jauge de tour de toute l'équipe avance de ${v} %`, [10, 15, 20]),
+  A('abime', 'Œil de l\'Abîme', 'SSR', { atk: 5, pv: 5 }, ['debuffer'], (v) => `Après sa capacité, vole ${v} % de l'énergie de l'ennemi le plus chargé`, [15, 20, 25]),
 ];
 export const arme = (id) => ARMES.find((a) => a.id === id);
 
