@@ -447,3 +447,27 @@ Inspirée de Plume (Etheria). Un premier thème (cire et cierges) a été refus�
 - Le guide mesure chaque personnage à environ 1 point près : ceux qui sont près d'une limite changeaient de rang à chaque recalcul sans vraiment changer de force.
 - Un SSR ne change de rang que s'il passe la limite d'au moins 1 point (MARGE dans scripts/page.mjs). Son rang précédent est gardé dans page/donnees.json (tier).
 - Point de départ : les rangs affichés au moment du changement.
+
+## Liora et Sybil (SSR Support)
+- Inspirées des supports d'Etheria (boucliers et tour en plus ; DokiDoki pour Sybil). Le Feu et l'Ombre n'avaient pas de Support.
+- Liora (Feu) : Flamme du foyer donne un bouclier de 15 % de ses PV max (20 % à l'éveil +2) et +20 % ATK à toute l'équipe pendant 2 tours, puis l'allié à la plus grosse ATK joue juste après (jauge +100 %).
+  Passif : +10 % de dégâts (15 % à l'éveil +4) aux alliés qui ont un bouclier, et +10 énergie quand un de ses boucliers casse (une fois par action, c.foyer). Attaque de base : bouclier de 5 % à l'allié le plus blessé.
+- Sybil (Ombre) : Réécriture donne 5 fois 10 énergie (à l'allié qui en a le moins), puis 4 fois +12 % de jauge (au plus en retard, jamais deux fois de suite le même), 1 Flux par aide, et 3 Sauvegardes.
+  Sauvegarde (6 au plus) : avant qu'un allié affaibli joue, retire 2 malus (3 à l'éveil +4) et donne 1 Flux. Flux (8 au plus, c.flux) : +2 % de dégâts et +1,5 % VIT, permanent, ni retiré ni volé.
+- Les boucliers passent tous par encaisser (battle.js). Combats sans elles identiques (3 000 vérifiés) : EQUILIBRAGE reste à 14.
+- Réglages : Liora 0.74 (64 % avec 1, le tour en plus est fort), Sybil 1.06.
+- Les images se font avec le modèle de prompt Gemini chibi 16 bits (pixels visibles) : un prompt libre donne un style différent des autres personnages.
+
+## Séverine et Célestia (SSR)
+- Séverine (Ombre, DPS, inspirée de Raymerry d'Etheria) : Tourment (c.tourment, 0 à 100) +1 par 4 % de PV max perdus par n'importe qui, +30 par K.O. ; à 100, Glas funèbre gratuit à la fin de l'action, puis 0.
+  Attaque de base 110 % +10 Tourment, exécute une cible sous 15 % de PV. Choix de Killian : l'exécution n'est définitive (c.fin : ni survie de Vaëlor, ni retour de Pyros, ni immortalité, ni résurrection) qu'à l'éveil +2, le seuil reste 15 %.
+  Glas funèbre : 150 % (190 % à l'éveil +4) à tous, Fragile +20 % 2 tours, un critique vole 15 % de jauge.
+- Célestia (Lumière, Controller) : Silence, nouveau malus (pas de capacité, l'énergie est gardée). Arrêt du temps : 120 % à tous, jauge -20 % (-30 % à l'éveil +2), Silence 1 tour (2 à l'éveil +4). Un ennemi en Silence qui aurait lancé sa capacité attaque à la place, et Célestia gagne 15 énergie.
+- Combats sans elles identiques (3 000 vérifiés) : EQUILIBRAGE reste à 14. Réglages : Séverine 0.93, Célestia 1.
+
+## Jin, Rōnin des Brumes (SSR Eau, DPS)
+- Plus fort à chaque allié tombé : +15 % ATK, +10 % de taux de crit, +10 % VIT par allié tombé (20/12/12 à l'éveil +2). Dernier debout : ne peut plus être étourdi, jauge +30 % après chaque action.
+- Camouflage (nouvel effet, ni bonus volable ni malus) : 2 tours au début du combat, 1 tour après Lame unique. Il n'est pas visé par les coups sur une seule cible (cibleUnique et combat manuel), sauf s'il est le dernier debout ou si tous les ennemis sont camouflés. Les zones le touchent.
+- Lame unique : 260 % (300 % à l'éveil +4), effets cumulés selon les alliés tombés : 1, ignore 30 % de DEF ; 2, refrappe à 150 % s'il met K.O. ; seul, toujours critique et 25 % des dégâts rendus en PV.
+- Killian a d'abord voulu qu'il refuse toute aide des alliés, puis l'a retiré : il reçoit soins et bonus comme les autres.
+- Combats sans les nouveaux identiques (3 000 vérifiés) : EQUILIBRAGE reste à 14. Réglage 1.19 (30 % avec 1).

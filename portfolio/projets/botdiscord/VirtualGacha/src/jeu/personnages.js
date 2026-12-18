@@ -184,6 +184,21 @@ export const PERSONNAGES = [
   P('rielle', 'Rielle, Renarde aux Neuf Queues', 'SSR', 'nature', 'dps+debuffer',
     { nom: 'Grand Larcin', texte: 'Vole 1 bonus à chaque ennemi, puis frappe une cible à 240 % ATK, +10 % de dégâts par queue' },
     { nom: 'Neuf Queues', texte: 'Un bonus volé garde sa durée restante. Chaque vol lui donne 1 queue (9 maximum) : +4 % ATK par queue jusqu\'à la fin du combat. Si l\'ennemi n\'a aucun bonus, elle lui vole 10 énergie et gagne quand même 1 queue' }, { crit: 15 }),
+  P('liora', 'Liora, Gardienne de l\'Âtre', 'SSR', 'feu', 'support',
+    { nom: 'Flamme du foyer', texte: 'Tous les alliés reçoivent un bouclier de 15 % des PV max de Liora et +20 % ATK pendant 2 tours, puis l\'allié qui a la plus grosse ATK joue juste après elle' },
+    { nom: 'Braises protectrices', texte: 'Un allié qui a un bouclier inflige +10 % de dégâts. Quand un bouclier de Liora est cassé, l\'allié qui le portait gagne 10 énergie (une fois par action)' }),
+  P('sybil', 'Sybil, Archiviste des Runes', 'SSR', 'ombre', 'support',
+    { nom: 'Réécriture', texte: 'Donne 10 énergie 5 fois, à chaque fois à l\'allié qui en a le moins, puis avance de 12 % la jauge de tour de l\'allié le plus en retard, 4 fois. Chaque allié aidé reçoit 1 Flux. Sybil gagne 3 Sauvegardes' },
+    { nom: 'Archives', texte: 'Sauvegarde (6 maximum) : avant qu\'un allié affaibli joue, Sybil en consomme une pour lui retirer 2 malus et lui donner 1 Flux. Flux (8 maximum par allié) : +2 % de dégâts et +1,5 % VIT par Flux jusqu\'à la fin du combat, même si Sybil tombe. Les Flux ne peuvent être ni retirés ni volés' }),
+  P('severine', 'Séverine, Bourreau du Glas', 'SSR', 'ombre', 'dps',
+    { nom: 'Glas funèbre', texte: '150 % ATK à tous les ennemis et Fragile pendant 2 tours (+20 % de dégâts reçus). Sur un coup critique, vole 15 % de jauge de tour à la cible' },
+    { nom: 'Tourment', texte: '+1 Tourment chaque fois qu\'un personnage perd 4 % de ses PV max (allié ou ennemi), +30 quand quelqu\'un tombe K.O. À 100, elle lance Glas funèbre gratuitement, puis le Tourment repart à 0. Il ne peut être ni retiré ni volé' }),
+  P('celestia', 'Célestia, Gardienne du Sablier', 'SSR', 'lumiere', 'controller',
+    { nom: 'Arrêt du temps', texte: '120 % ATK à tous les ennemis, recule leur jauge de tour de 20 % et les met en Silence pendant 1 tour : ils ne peuvent pas lancer leur capacité, mais gardent leur énergie' },
+    { nom: 'Grains de sable', texte: 'Quand un ennemi en Silence aurait dû lancer sa capacité, il attaque à la place et Célestia gagne 15 énergie' }),
+  P('jin', 'Jin, Rōnin des Brumes', 'SSR', 'eau', 'dps',
+    { nom: 'Lame unique', texte: '260 % ATK sur un ennemi, puis Camouflage pendant 1 tour. Chaque allié tombé ajoute un effet (cumulés) : 1 tombé, ignore 30 % de la DEF ; 2 tombés, s\'il met la cible K.O., frappe un autre ennemi à 150 % ; seul, toujours critique et récupère 25 % des dégâts en PV' },
+    { nom: 'Voie solitaire', texte: 'Commence avec Camouflage pendant 2 tours : il ne peut pas être visé par les coups sur une seule cible (les zones le touchent). +15 % ATK, +10 % de taux de crit et +10 % VIT par allié tombé. Dernier debout : ne peut plus être étourdi, et sa jauge de tour avance de 30 % après chaque action' }),
   P('themis', 'Thémis, Juge Implacable', 'SSR', 'lumiere', 'dps+debuffer',
     { nom: 'Grand Procès', texte: '3 coups de 4 % de ses PV max à tous les ennemis, 1 Faute par coup. 1 coup de plus à chaque utilisation (5 maximum)' },
     { nom: 'Serment', texte: 'L\'allié qui a le plus de PV prête serment. Quand il attaque, il perd 8 % de ses PV actuels, la jauge de tour de Thémis avance de 15 % et elle frappe la même cible (5 % de ses PV max, 1 Faute). S\'il tombe, elle lance Grand Procès gratuitement (une fois par combat) et un autre allié prête serment' }, { pv: 1150, atk: 70 }),
@@ -239,6 +254,11 @@ const ETOILES = {
   belladone: ['+35 % de dégâts au lieu de +20 %', '170 % ATK au lieu de 130 %'],
   ysolde: ['6 % au lieu de 4 % (12 % pour ses propres effets)', '+35 % ATK au lieu de +25 %, 50 % de chances de Cauchemar par coup au lieu de 40 %'],
   zahra: ['Jauge des alliés +4 % au lieu de +3 %', '-30 % DEF au lieu de -20 %'],
+  jin: ['+20 % ATK, +12 % de taux de crit et +12 % VIT par allié tombé', 'Lame unique : 300 % ATK au lieu de 260 %'],
+  severine: ['L\'exécution est définitive : la survie de Vaëlor, le retour de Pyros, l\'immortalité de Naïa et les résurrections ne marchent plus', '190 % ATK au lieu de 150 %'],
+  celestia: ['Recule la jauge de tour de 30 % au lieu de 20 %', 'Silence pendant 2 tours au lieu de 1'],
+  liora: ['Bouclier de la capacité : 20 % de ses PV max au lieu de 15 %', 'Braises protectrices : +15 % de dégâts au lieu de +10 %'],
+  sybil: ['Commence le combat avec 2 Sauvegardes', 'Chaque Sauvegarde retire 3 malus au lieu de 2'],
   rielle: ['Commence le combat avec 2 queues', 'Vole jusqu\'à 2 bonus par ennemi au lieu de 1'],
   themis: ['L\'allié ne perd que 5 % de ses PV, jauge de Thémis +20 % au lieu de +15 %', 'Commence à 4 coups au lieu de 3'],
   skadi: ['La glace brisée par Skadi rend 80 % des dégâts retenus au lieu de 60 %', 'Provoque pendant 2 tours au lieu de 1, bouclier de 15 % de ses PV max au lieu de 10 %'],
@@ -264,6 +284,11 @@ const BASIQUES = {
   ysolde: '2 coups de 50 % ATK : le premier donne un Songe à un allié au hasard (annule le prochain malus ou étourdissement, 2 charges maximum), le second a 60 % de chances de poser Cauchemar pendant 2 tours (dégâts reçus +15 %, ceux qui frappent la cible récupèrent 10 % des dégâts en PV)',
   zahra: '45 % ATK à tous les ennemis et 1 Venin à chacun (8 doses maximum ; par dose : dégâts reçus +3 % et -2 % VIT ; une dose part à la fin de chaque tour de l\'ennemi)',
   skadi: '80 % ATK à un ennemi et 1 Givre (-5 % VIT). Au 3e Givre, il est gelé : il perd sa prochaine action, et la glace retient les dégâts qu\'il reçoit. Elle en rend 30 % en fondant à ce tour perdu. Si Skadi l\'attaque avant, elle la brise et en rend 60 %, mais il garde son action. Ensuite, il ne reçoit plus de Givre pendant 2 tours',
+  jin: '120 % ATK à un ennemi',
+  severine: '110 % ATK à un ennemi et +10 Tourment. Si la cible finit sous 15 % de ses PV, elle est exécutée (sa survie, son retour ou son immortalité la sauvent encore, sauf à l\'éveil +2)',
+  celestia: '100 % ATK à un ennemi et recule sa jauge de tour de 10 %',
+  liora: '100 % ATK à un ennemi, puis l\'allié qui a le moins de PV reçoit un bouclier de 5 % des PV max de Liora pendant 2 tours',
+  sybil: '100 % ATK à un ennemi, Sybil gagne 1 Sauvegarde',
   rielle: '100 % ATK à un ennemi, 50 % de chances de le voler (voir son passif)',
   themis: '9 % de ses PV max à un ennemi et 1 Faute (8 maximum, une part à la fin de chaque tour de l\'ennemi). Par Faute : +6 % de dégâts de Thémis. À 3 Fautes : soins et boucliers reçus -50 %. À 5 : sa jauge de tour ne peut plus être avancée. À 7 : il ne reçoit plus aucun bonus',
   pyros: '100 % ATK à un ennemi, soigne l\'allié le plus blessé de 50 % des dégâts',
@@ -281,7 +306,7 @@ const BASIQUES = {
  */
 const REGLAGE = {
   // SSR
-  rielle: 0.93, skadi: 0.89, themis: 1.14, zahra: 1.20, ysolde: 0.85, valka: 1.23, ondine: 1.05, vaelor: 1.34, pyros: 1.30, mareon: 1.36, sylvaris: 0.79, grondhal: 1.27, solenne: 1.41, kaira: 1.16, morvaine: 0.88, elwyn: 0.85, ashkar: 1.42, mirabelle: 0.92, isaure: 1.32, malrik: 1.35,
+  jin: 1.19, severine: 0.93, celestia: 1.0, liora: 0.74, sybil: 1.06, rielle: 0.93, skadi: 0.89, themis: 1.14, zahra: 1.20, ysolde: 0.85, valka: 1.23, ondine: 1.05, vaelor: 1.34, pyros: 1.30, mareon: 1.36, sylvaris: 0.79, grondhal: 1.27, solenne: 1.41, kaira: 1.16, morvaine: 0.88, elwyn: 0.85, ashkar: 1.42, mirabelle: 0.92, isaure: 1.32, malrik: 1.35,
   orphea: 0.85, naia: 0.65, hestia: 1.15, dragan: 1.37, belladone: 1.29,
   // SR
   ignara: 0.99, varn: 0.94, sylve: 0.72, kesh: 0.76, aurel: 0.97, pyra: 1.08, garrak: 1.11, maelis: 0.71, ronce: 1.19, seraphin: 1.20, vespera: 1.02, kael: 0.92,
@@ -293,7 +318,7 @@ const REGLAGE = {
 const VITESSE = {
   // SSR
   valka: 112, ondine: 116, vaelor: 94, pyros: 94, mareon: 98, sylvaris: 104, grondhal: 88, solenne: 90, kaira: 118, morvaine: 124, elwyn: 102, ashkar: 86, mirabelle: 128, isaure: 106, malrik: 104,
-  orphea: 116, naia: 108, hestia: 102, dragan: 100, belladone: 108, ysolde: 114, zahra: 106, themis: 102, skadi: 98, rielle: 122,
+  orphea: 116, naia: 108, hestia: 102, dragan: 100, belladone: 108, ysolde: 114, zahra: 106, themis: 102, skadi: 98, rielle: 122, liora: 108, sybil: 112, severine: 110, celestia: 100, jin: 116,
   // SR
   ignara: 96, varn: 86, sylve: 104, kesh: 118, aurel: 106, pyra: 120, garrak: 88, maelis: 98, ronce: 80, seraphin: 100, vespera: 112, kael: 130,
   // R

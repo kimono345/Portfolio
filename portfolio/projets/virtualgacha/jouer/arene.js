@@ -14,8 +14,8 @@ import { $, nb, cristaux, or, grande, petite, court, toast, calme } from './outi
 
 /** Étiquettes des effets : [mot, bonus ou malus]. */
 const EFFETS = {
-  provoc: ['Provoque', 1], reduc: ['Garde', 1], atkPlus: ['ATK +', 1], defPlus: ['DEF +', 1], critPlus: ['Crit +', 1], regen: ['Régén.', 1], renvoi: ['Renvoi', 1], braise: ['Braise', 1], immortel: ['Immortel', 1], immunite: ['Immunité', 1], vitPlus: ['VIT +', 1],
-  brulure: ['Brûlure', 0], atkMoins: ['ATK −', 0], defMoins: ['DEF −', 0], lent: ['VIT −', 0], antisoin: ['Anti-soin', 0], fragile: ['Fragile', 0], cauchemar: ['Cauchemar', 0],
+  provoc: ['Provoque', 1], reduc: ['Garde', 1], atkPlus: ['ATK +', 1], defPlus: ['DEF +', 1], critPlus: ['Crit +', 1], regen: ['Régén.', 1], renvoi: ['Renvoi', 1], braise: ['Braise', 1], immortel: ['Immortel', 1], immunite: ['Immunité', 1], vitPlus: ['VIT +', 1], camouflage: ['Camouflage', 1],
+  brulure: ['Brûlure', 0], atkMoins: ['ATK −', 0], defMoins: ['DEF −', 0], lent: ['VIT −', 0], antisoin: ['Anti-soin', 0], fragile: ['Fragile', 0], cauchemar: ['Cauchemar', 0], silence: ['Silence', 0],
 };
 
 let zone = null, maj = () => {};  // élément de la page, et mise à jour de la bourse
@@ -94,6 +94,9 @@ function peindre(etat, tour, actif = null) {
       if (u.c.etourdi > 0) mots.push(['Étourdi', 0]);
       if (u.c.ombres) mots.push([`${u.c.ombres} ombre${u.c.ombres > 1 ? 's' : ''}`, 1]);
       if (u.c.queues) mots.push([`${u.c.queues} queue${u.c.queues > 1 ? 's' : ''}`, 1]);
+      if (u.c.tourment >= 1) mots.push([`Tourment ${Math.floor(u.c.tourment)}`, 1]);
+      if (u.c.sauvegarde) mots.push([`Sauvegarde ${u.c.sauvegarde}`, 1]);
+      if (u.c.flux) mots.push([`Flux ${u.c.flux}`, 1]);
       if (u.c.double) mots.push(['Double', 1]);
       if (u.c.maree) mots.push([`Marée ${u.c.maree}`, 1]);
       if (u.c.songe) mots.push([`Songe ${u.c.songe}`, 1]);

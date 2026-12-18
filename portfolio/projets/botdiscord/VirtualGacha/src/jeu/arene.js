@@ -17,7 +17,7 @@ const ETATS = {
   provoc: ['PROV', '#d8902a'], brulure: ['FEU', '#e2571e'], atkMoins: ['ATK-', '#b03040'], defMoins: ['DEF-', '#b03040'], lent: ['VIT-', '#b03040'], vitPlus: ['VIT+', '#2f8f4a'],
   antisoin: ['SOIN-', '#8a2f8a'], atkPlus: ['ATK+', '#2f8f4a'], defPlus: ['DEF+', '#2f8f4a'], critPlus: ['CRIT+', '#2f8f4a'], regen: ['REGEN', '#2f8f4a'],
   fragile: ['FRAGILE', '#b03040'], reduc: ['GARDE', '#3a6ab0'], renvoi: ['RENVOI', '#6a4ac0'], braise: ['BRAISE', '#e2571e'],
-  immortel: ['IMMORTEL', '#c8901c'], immunite: ['IMMUNE', '#2f8f4a'], cauchemar: ['CAUCHEMAR', '#6a2a8a'],
+  immortel: ['IMMORTEL', '#c8901c'], immunite: ['IMMUNE', '#2f8f4a'], cauchemar: ['CAUCHEMAR', '#6a2a8a'], silence: ['SILENCE', '#8a6a10'], camouflage: ['BRUME', '#3a7ab0'],
 };
 
 const bruit = (a, b) => { let n = Math.imul(a, 374761393) + Math.imul(b, 668265263) | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };
@@ -102,6 +102,9 @@ export function carte(buf, u, x, y, { jauge = null, actif = false, degats = 0, s
     if (u.c.etourdi > 0) types.unshift(['ETOURDI', '#8a6a10']);
     if (u.c.ombres) types.unshift([`OMBRE ${u.c.ombres}`, '#6a3ab0']);
     if (u.c.queues) types.unshift([`QUEUE ${u.c.queues}`, '#3f8f3a']);
+    if (u.c.tourment >= 1) types.unshift([`GLAS ${Math.floor(u.c.tourment)}`, '#8a1f2a']);
+    if (u.c.flux) types.unshift([`FLUX ${u.c.flux}`, '#2a8fa0']);
+    if (u.c.sauvegarde) types.unshift([`SAUVE ${u.c.sauvegarde}`, '#5a3ab0']);
     if (u.c.double) types.unshift(['DOUBLE', '#1f8fb0']);
     if (u.c.maree) types.unshift([`MAREE ${u.c.maree}`, '#1f6fc0']);
     if (u.c.songe) types.unshift([`SONGE ${u.c.songe}`, '#b8892a']);
