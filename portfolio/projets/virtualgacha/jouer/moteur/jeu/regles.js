@@ -48,14 +48,14 @@ export const ECO = {
   pitySR: 10,           // …SR garanti à la 10e
   partRares: 0.25,      // dans chaque rareté : 25 % pour Lumière / Ombre
   etoilesMax: 6,          // colonne stars : 6 = éveil +5
-  daily: 150,
-  dailySerie: 10,       // +10 par jour de série
-  dailySerieMax: 50,
+  daily: 400,
+  dailySerie: 20,       // +20 par jour de série
+  dailySerieMax: 100,
   dailyOr: 1000,
   joursBonus: 7,        // les 7 premiers jours, le /daily est doublé
   duelsRecompenses: 3,  // duels récompensés par jour
-  duelGagne: { cristaux: 30, or: 300 },
-  duelPerdu: { cristaux: 10, or: 100 },
+  duelGagne: { cristaux: 80, or: 300 },
+  duelPerdu: { cristaux: 30, or: 100 },
   // Niveaux : passer du niveau n à n+1 coûte orNiveau × n × multiplicateur de rareté.
   orNiveau: 50,
   coutRarete: { R: 1, SR: 1.5, SSR: 2 },
@@ -64,11 +64,11 @@ export const ECO = {
   tourOrBase: 200,
   tourOrParEtage: 20,
   tourPalier: 5,          // Cristaux tous les 5 étages, la première fois
-  tourCristauxPalier: 50,
-  tourCristauxBoss: 150,  // boss : tous les 10 étages
+  tourCristauxPalier: 150,
+  tourCristauxBoss: 400,  // boss : tous les 10 étages
   // Quêtes journalières : 3 par jour, Cristaux pour chacune, Or quand les 3 sont faites.
   quetesParJour: 3,
-  queteCristaux: 50,
+  queteCristaux: 150,
   quetesBonusOr: 500,
 };
 
