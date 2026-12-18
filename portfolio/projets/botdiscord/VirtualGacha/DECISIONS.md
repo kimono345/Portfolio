@@ -323,7 +323,7 @@ Inspirée de Plume (Etheria). Un premier thème (cire et cierges) a été refus�
 - npm run page compare une empreinte de combat par personnage (page/donnees.json) : les textes modifiés ne relancent aucun calcul,
   une capacité ou des stats modifiées si. Un changement de règles générales relance tout (environ 10 min).
 - Pour un nouveau personnage, les équipes des autres ne sont pas refaites : on essaie seulement celles qui le contiennent.
-- Limites des rangs T0 à T4 : SEUIL et rang dans page/modele.html.
+- Limites des rangs T0 à T2 des SSR : calculées par scripts/page.mjs (MARGE) et gardées dans page/donnees.json (tier) ; SR en T3 et R en T4 dans page/modele.html.
 - La série complète de tests ne sert que si le moteur de combat change.
 
 ## Éveil maximum +5
@@ -442,3 +442,8 @@ Inspirée de Plume (Etheria). Un premier thème (cire et cierges) a été refus�
 - Les 47 personnages sont rééquilibrés. Pour ceux que les PV et l'ATK ne suffisaient pas à régler : Vaëlor (renvoi 50 %), Grondhal (Séisme 120 %, protection 8 %), Belladone (110 %), Maréon (3 × 95 %), Malrik (220 %), Sylvaris (25 %).
 - EQUILIBRAGE passe à 9 : les combats en cours sont annulés et les anciens journaux ne sont plus rejouables.
 - Écran : barre violette sous chaque carte, et bande des 6 prochains à jouer (fonction prochains du moteur, même calcul que le combat). Dans le jeu web, l'eau monte sur la rangée avec la marée d'Ondine.
+
+## Tier list : marge d'1 point
+- Le guide mesure chaque personnage à environ 1 point près : ceux qui sont près d'une limite changeaient de rang à chaque recalcul sans vraiment changer de force.
+- Un SSR ne change de rang que s'il passe la limite d'au moins 1 point (MARGE dans scripts/page.mjs). Son rang précédent est gardé dans page/donnees.json (tier).
+- Point de départ : les rangs affichés au moment du changement.

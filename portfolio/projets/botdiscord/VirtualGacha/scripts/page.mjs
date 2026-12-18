@@ -42,8 +42,21 @@ if (changes.length || retires.length) {
     taches.push(['equipes', { id, sans, ...(complet ? {} : { avant: vieux, nouveaux: groupe }) }]); ou.push([id, cle]);
   }
   (await simuler(taches, avancement('Équipes'))).forEach((r, i) => { const [id, cle] = ou[i]; D[id][cle] = r; });
-  writeFileSync(path.join(PAGE, 'donnees.json'), '{\n' + ids.map((id) => `${JSON.stringify(id)}: ${JSON.stringify(D[id])}`).join(',\n') + '\n}\n');
 }
+
+// Rang des SSR dans la tier list (0 = T0, 1 = T1, 2 = T2), comparé aux SSR de son rôle :
+// T0 = le meilleur et ceux à 2 points ou moins de lui ; T1 = au moins la moyenne du rôle moins 2 ; T2 en dessous.
+// Marge : un personnage ne change de rang que s'il passe la limite d'au moins 1 point (le guide mesure à ±1 point près).
+const MARGE = 1, SSR = PERSONNAGES.filter((p) => p.rarete === 'SSR');
+for (const role of new Set(SSR.map((p) => p.role))) {
+  const l = SSR.filter((p) => p.role === role).map((p) => D[p.id].rang), haut = Math.max(...l) - 2, moyen = l.reduce((a, b) => a + b, 0) / l.length - 2;
+  const tier = (w, m) => (w >= haut + m ? 0 : w >= moyen + m ? 1 : 2);
+  for (const p of SSR.filter((q) => q.role === role)) {
+    const w = D[p.id].rang, avantT = D[p.id].tier;
+    D[p.id].tier = avantT === undefined ? tier(w, 0) : Math.min(Math.max(avantT, tier(w, -MARGE)), tier(w, MARGE));
+  }
+}
+writeFileSync(path.join(PAGE, 'donnees.json'), '{\n' + ids.map((id) => `${JSON.stringify(id)}: ${JSON.stringify(D[id])}`).join(',\n') + '\n}\n');
 
 // 5. Grandes images des fiches (720 px, JPEG) : seulement les nouvelles ou modifiées
 const ICONES = path.join(SITE, 'icones'); // éléments et rôles
@@ -62,7 +75,7 @@ const PLUS = { // précisions du moteur (battle.js) absentes des textes du jeu :
   aurel: [null, 'Déjà compté dans ses 170 % de dégâts critiques'],
 };
 // w : victoires à sa place dans une équipe type (la tier list compare chaque SSR aux autres de son rôle, voir modele.html)
-const L = PERSONNAGES.map((p) => ({ g: textes[p.id].apporte, w: D[p.id].rang, j: textes[p.id].conseil, q: [...D[p.id].ssr].sort((a, b) => b.w - a.w).concat(D[p.id].sans).map((e) => [e.t, Math.round(e.w)]), id: p.id, n: p.nom, r: p.rarete, e: p.element, o: p.role, k: p.touches, s: p.stats, b: p.basique, a: [p.active.nom, p.active.texte, PLUS[p.id]?.[0], p.active.texte5], p: [p.passive.nom, p.passive.texte, PLUS[p.id]?.[1], p.passive.texte3] }));
+const L = PERSONNAGES.map((p) => ({ g: textes[p.id].apporte, w: D[p.id].rang, j: textes[p.id].conseil, t: D[p.id].tier, q: [...D[p.id].ssr].sort((a, b) => b.w - a.w).concat(D[p.id].sans).map((e) => [e.t, Math.round(e.w)]), id: p.id, n: p.nom, r: p.rarete, e: p.element, o: p.role, k: p.touches, s: p.stats, b: p.basique, a: [p.active.nom, p.active.texte, PLUS[p.id]?.[0], p.active.texte5], p: [p.passive.nom, p.passive.texte, PLUS[p.id]?.[1], p.passive.texte3] }));
 for (const d of L) if (!d.a[3] || !d.p[3] || !Number.isFinite(d.w) || d.q.length !== 3) throw new Error(`Données incomplètes : ${d.id}`);
 // Numéro de version des images : une image modifiée n'est pas reprise du cache du navigateur
 for (const d of L) d.v = createHash('sha1').update(readFileSync(path.join(CARTES, `${d.id}.png`))).update(readFileSync(path.join(IMG, `${d.id}.jpg`))).digest('hex').slice(0, 6);
