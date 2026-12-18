@@ -9,7 +9,7 @@ import { daily, jourDe, prochainMinuit, ancienneteJours } from './moteur/jeu/com
 import { statsDe } from './moteur/jeu/battle.js';
 import { puissance, slotsDe } from './moteur/jeu/equipe.js';
 import { INFOS } from './moteur/jeu/infos.js';
-import { MOI, $, nb, cristaux, or, grande, petite, court, calme, toast, boite, ouvrirBoite, ANNULER } from './outils.js';
+import { MOI, $, nb, cristaux, or, grande, animee, petite, court, calme, toast, boite, ouvrirBoite, ANNULER } from './outils.js';
 import { preparer, poussiere, vitrail, rosace, eclater, VERRE } from './decor.js';
 import { son, sonActif, reglerSon } from './sons.js';
 import { ecranEquipe, ACTIONS_EQUIPE } from './equipe.js';
@@ -163,7 +163,9 @@ async function jouerScene(res) {
   scene.innerHTML = `<div class="haut-sc"><button class="bt" data-a="passer">Tout passer</button></div><div class="sc"><div class="portail">${rosace(80)}</div></div><div class="bas-sc"></div>`;
   scene.style.setProperty('--c', lueur);
   if (!scene.open) scene.showModal();
-  const images = Promise.all(res.map((r) => { const i = new Image(); i.src = grande(r.perso.id); return i.decode().catch(() => {}); }));
+  // Les SR et les SSR apparaissent avec leur portrait animé ; les R gardent leur image fixe (plus légère)
+  const src = (p) => (p.rarete === 'R' ? grande(p.id) : animee(p.id));
+  const images = Promise.all(res.map((r) => { const i = new Image(); i.src = src(r.perso); return i.decode().catch(() => {}); }));
 
   // 1. La rosace s'emballe et prend la couleur du meilleur vitrail
   if (!saut) son('portail');
@@ -176,7 +178,7 @@ async function jouerScene(res) {
 
   // 2. Les vitraux s'allument un par un
   const zone = scene.querySelector('.sc');
-  zone.innerHTML = `<ul class="cartes${res.length === 1 ? ' seul' : ''}">${res.map((r) => `<li class="k${r.perso.rarete}"><div class="ca">${vitrail(r.perso, `src="${grande(r.perso.id)}"`)}</div><b>${r.perso.nom.split(',')[0]}</b>${gain(r)}</li>`).join('')}</ul>`;
+  zone.innerHTML = `<ul class="cartes${res.length === 1 ? ' seul' : ''}">${res.map((r) => `<li class="k${r.perso.rarete}"><div class="ca">${vitrail(r.perso, `src="${src(r.perso)}"`)}</div><b>${r.perso.nom.split(',')[0]}</b>${gain(r)}</li>`).join('')}</ul>`;
   const lis = [...zone.querySelectorAll('li')], liste = zone.firstElementChild;
   await attendre(500);
   for (let i = 0; i < res.length && !saut; i++) {
@@ -184,7 +186,7 @@ async function jouerScene(res) {
     const { perso, ...r } = res[i];
     if (perso.rarete === 'SSR') {
       liste.hidden = true;
-      zone.insertAdjacentHTML('beforeend', `<div class="gloire" style="--c:${VERRE[perso.element][1]}"><div class="rayons"></div>${vitrail(perso, `src="${grande(perso.id)}"`, { format: 'b' })}<h2>${perso.nom}</h2><p>SSR · ${ELEMENTS[perso.element].nom} · ${ROLES[perso.role].nom}</p><p>${gain(r)}</p><button class="bt" data-a="suite">Continuer</button></div>`);
+      zone.insertAdjacentHTML('beforeend', `<div class="gloire" style="--c:${VERRE[perso.element][1]}"><div class="rayons"></div>${vitrail(perso, `src="${src(perso)}"`, { format: 'b' })}<h2>${perso.nom}</h2><p>SSR · ${ELEMENTS[perso.element].nom} · ${ROLES[perso.role].nom}</p><p>${gain(r)}</p><button class="bt" data-a="suite">Continuer</button></div>`);
       const vit = zone.querySelector('.gloire .vit');
       son('SSR');
       if (!calme.matches) eclater(vit, { sens: 1, duree: 950, col: 5, lig: 6 });
