@@ -473,3 +473,10 @@ Inspirée de Plume (Etheria). Un premier thème (cire et cierges) a été refus�
 - Combats sans les nouveaux identiques (3 000 vérifiés) : EQUILIBRAGE reste à 14. Réglage 1.19 (30 % avec 1).
 - Renforcé à la demande de Killian (il était T2 à 43,8 %) : Camouflage 3 tours au début, 2 tours après Lame unique ; par allié tombé +20 % ATK, +20 de taux de crit et +20 % VIT (25 à l'éveil +2).
   Réglage 1.09 et non 1.05 (valeur d'equilibrer) : à 1.05 il retombait à 44 % dans la tier list ; à 1.09, 49 % en équipe type et 53,6 % en équipes libres. EQUILIBRAGE 14 → 15.
+- Erreur corrigée : Jin a été mis en ligne avec le réglage 1.12 au lieu de 1.09 (dernière valeur d'une boucle d'essai), d'où 53 % et T0. Killian le veut en T1 : réglage 1.06 (48,7 % dans la tier list, 51,9 % en équipes libres). EQUILIBRAGE 15 → 16.
+
+## Évanne, Cœur d'Obsidienne (SSR Ombre, Healer)
+- Vitalité : vole des PV max (prendreVie, au plus 30 % des PV max de départ u.pvBase) et en donne (donnerVie, PV max en plus déjà remplis, jusqu'à +40 % ; +50 % à l'éveil +2). Le vol ne se retire pas.
+- Attaque de base : 100 %, vole 4 % des PV max de la cible pour l'allié le plus blessé. Pacte d'obsidienne : vole 8 % (12 % à l'éveil +4) à chaque ennemi, partagé entre les alliés, puis soin de 10 % des PV max.
+- Cœur battant : +15 % ATK à un allié qui a au moins +20 % de PV max, tant qu'elle est debout.
+- 4 000 combats : en moyenne +20 % de PV max aux alliés, -19,5 % aux ennemis. Réglage 1.35 (equilibrer plafonnait à 49 % avec 1.22) : 51 % en équipes libres, 50,4 % dans la tier list.

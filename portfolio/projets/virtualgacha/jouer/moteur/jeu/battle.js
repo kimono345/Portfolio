@@ -32,7 +32,7 @@ export const REGLES = {
  * Version des valeurs de combat, enregistrée avec chaque combat. À augmenter dès qu'une stat, une capacité ou une règle change :
  * un combat d'une autre version ne peut plus être rejoué à l'identique (voir rejouable).
  */
-export const EQUILIBRAGE = 15;
+export const EQUILIBRAGE = 16;
 export const REGLES_COMMUNES = { equilibrage: EQUILIBRAGE };
 export const rejouable = (regles) => regles?.equilibrage === EQUILIBRAGE;
 /** Règles des combats joués à la main : plus courts (environ 23 actions du joueur au lieu de 41), avec autant de capacités. */
@@ -216,6 +216,12 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     blesser(u, c, c.pv + c.boucliers.reduce((a, b) => a + b.montant, 0));
     if (c.pv > 0) c.c.fin = false;
   };
+  /**
+   * Vitalité (Évanne) : elle prend pct % des PV max de départ de l'ennemi (qui ne descend pas sous 70 % de ses PV max de départ)
+   * et renvoie la quantité prise. donnerVie : PV max en plus, déjà remplis, jusqu'à +40 % (+50 % à l'éveil +2) des PV max de départ.
+   */
+  const prendreVie = (e, pct) => { if (e.pv <= 0) return 0; const n = Math.max(0, Math.min(Math.round(e.pvBase * pct), e.pvMax - Math.round(e.pvBase * 0.7))); e.pvMax -= n; e.pv = Math.min(e.pv, e.pvMax); return n; };
+  const donnerVie = (ev, a, n) => { if (a.pv <= 0) return; const k = Math.max(0, Math.min(Math.round(n), Math.round(a.pvBase * (1 + p3(ev, 0.4, 0.5))) - a.pvMax)); if (!k) return; a.pvMax += k; a.pv += k; evts.push({ uid: a.uid, n: k, soin: true }); log(`🖤 ${nomC(a)} : +${k} PV max`); };
   /** Flux (Sybil) : +2 % de dégâts et +1,5 % VIT par Flux, 8 au plus. Permanent : ne peut être ni retiré ni volé. */
   const donnerFlux = (u) => { if (u.pv > 0) u.c.flux = Math.min(8, u.c.flux + 1); };
   /** Songe (Ysolde) : une charge annule le prochain malus ou étourdissement (2 charges au plus). */
@@ -291,6 +297,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     if (u.id === 'valka') m += 0.05 * u.c.valka;
     if (u.id === 'rielle') m += 0.04 * u.c.queues;
     if (u.id === 'jin') m += p3(u, 0.2, 0.25) * tombes(u);
+    if (u.pvMax >= u.pvBase * 1.2 && allieVivant(u, 'evanne')) m += 0.15; // Cœur battant (Évanne)
     if (u.id === 'dragan' && u.pv > u.pvMax * 0.5) m += 0.3;
     if (u.id === 'bruyere') m += p3(u, 0.05, 0.08) * koEnnemis(u);
     if (u.id === 'garrak') m += p3(u, 0.03, 0.04) * Math.floor((1 - u.pv / u.pvMax) * 10);
@@ -565,6 +572,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     severine: (u, c) => { frapper(u, c, 1.1); if (u.pv > 0) { u.c.tourment = Math.min(100, u.c.tourment + 10); executer(u, c); } },
     celestia: (u, c) => { frapper(u, c, 1.0); avancer(c, -10); },
     jin: (u, c) => { frapper(u, c, 1.2); },
+    evanne: (u, c) => { frapper(u, c, 1.0); if (u.pv <= 0) return; const n = prendreVie(c, 0.04), a = plusBlesse(u); if (a && n) donnerVie(u, a, n); },
     liora: (u, c) => { frapper(u, c, 1.0); const a = u.pv > 0 && allies(u).reduce((x, y) => (y.pv / y.pvMax < x.pv / x.pvMax ? y : x)); if (a) proteger(a, Math.round(u.pvMax * 0.05), 2, u); },
     sybil: (u, c) => { frapper(u, c, 1.0); u.c.sauvegarde = Math.min(6, u.c.sauvegarde + 1); },
     rielle: (u, c) => { frapper(u, c, 1.0); if (u.pv > 0 && c.pv > 0 && rng() < 0.5) derober(u, c); },
@@ -746,6 +754,15 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
       }
       log(`⏳ ${nomC(u)} arrête le temps`);
     },
+    // Pacte d'obsidienne : vole 8 % (12 % à l'éveil +4) des PV max de chaque ennemi, partagés entre les alliés, puis soigne chaque allié de 10 % de ses PV max
+    evanne: (u) => {
+      let total = 0;
+      for (const e of ennemis(u)) total += prendreVie(e, a5(u, 0.08, 0.12));
+      log(`🖤 ${nomC(u)} vole ${total} PV max aux ennemis`);
+      const al = allies(u);
+      for (const a of al) donnerVie(u, a, total / al.length);
+      for (const a of al) soigner(u, a, a.pvMax * 0.1, ' (Pacte d\'obsidienne)');
+    },
     // Lame unique : un effet de plus par allié tombé (cumulés)
     jin: (u) => {
       const debout = allies(u).length - 1, c = cibleUnique(u);
@@ -808,6 +825,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     if (sylvaris) m += p3(sylvaris, 0.12, 0.18);
     if (m !== 1) { u.pvMax = Math.round(u.pvMax * m); u.pv = u.pvMax; }
   }
+  for (const u of unites) u.pvBase = u.pvMax; // PV max de départ (Vitalité d'Évanne)
 
   for (const u of unites) {
     if (u.id === 'mirabelle') doubleDe(u);

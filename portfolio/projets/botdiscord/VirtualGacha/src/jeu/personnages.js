@@ -199,6 +199,9 @@ export const PERSONNAGES = [
   P('jin', 'Jin, Rōnin des Brumes', 'SSR', 'eau', 'dps',
     { nom: 'Lame unique', texte: '260 % ATK sur un ennemi, puis Camouflage pendant 2 tours. Chaque allié tombé ajoute un effet (cumulés) : 1 tombé, ignore 30 % de la DEF ; 2 tombés, s\'il met la cible K.O., frappe un autre ennemi à 150 % ; seul, toujours critique et récupère 25 % des dégâts en PV' },
     { nom: 'Voie solitaire', texte: 'Commence avec Camouflage pendant 3 tours : il ne peut pas être visé par les coups sur une seule cible (les zones le touchent). +20 % ATK, +20 de taux de crit et +20 % VIT par allié tombé. Dernier debout : ne peut plus être étourdi, et sa jauge de tour avance de 30 % après chaque action' }),
+  P('evanne', 'Évanne, Cœur d\'Obsidienne', 'SSR', 'ombre', 'healer',
+    { nom: 'Pacte d\'obsidienne', texte: 'Vole 8 % des PV max de chaque ennemi et les partage entre les alliés (PV max en plus, déjà remplis), puis soigne chaque allié de 10 % de ses PV max' },
+    { nom: 'Cœur battant', texte: 'Vitalité : un allié peut gagner jusqu\'à +40 % de ses PV max de départ, un ennemi en perdre jusqu\'à 30 % (ce vol ne se retire pas). Un allié qui a au moins +20 % de PV max gagne +15 % ATK' }),
   P('themis', 'Thémis, Juge Implacable', 'SSR', 'lumiere', 'dps+debuffer',
     { nom: 'Grand Procès', texte: '3 coups de 4 % de ses PV max à tous les ennemis, 1 Faute par coup. 1 coup de plus à chaque utilisation (5 maximum)' },
     { nom: 'Serment', texte: 'L\'allié qui a le plus de PV prête serment. Quand il attaque, il perd 8 % de ses PV actuels, la jauge de tour de Thémis avance de 15 % et elle frappe la même cible (5 % de ses PV max, 1 Faute). S\'il tombe, elle lance Grand Procès gratuitement (une fois par combat) et un autre allié prête serment' }, { pv: 1150, atk: 70 }),
@@ -254,6 +257,7 @@ const ETOILES = {
   belladone: ['+35 % de dégâts au lieu de +20 %', '170 % ATK au lieu de 130 %'],
   ysolde: ['6 % au lieu de 4 % (12 % pour ses propres effets)', '+35 % ATK au lieu de +25 %, 50 % de chances de Cauchemar par coup au lieu de 40 %'],
   zahra: ['Jauge des alliés +4 % au lieu de +3 %', '-30 % DEF au lieu de -20 %'],
+  evanne: ['Un allié peut gagner jusqu\'à +50 % de PV max au lieu de +40 %', 'Vole 12 % des PV max au lieu de 8 %'],
   jin: ['+25 % ATK, +25 de taux de crit et +25 % VIT par allié tombé', 'Lame unique : 300 % ATK au lieu de 260 %'],
   severine: ['L\'exécution est définitive : la survie de Vaëlor, le retour de Pyros, l\'immortalité de Naïa et les résurrections ne marchent plus', '190 % ATK au lieu de 150 %'],
   celestia: ['Recule la jauge de tour de 30 % au lieu de 20 %', 'Silence pendant 2 tours au lieu de 1'],
@@ -285,6 +289,7 @@ const BASIQUES = {
   zahra: '45 % ATK à tous les ennemis et 1 Venin à chacun (8 doses maximum ; par dose : dégâts reçus +3 % et -2 % VIT ; une dose part à la fin de chaque tour de l\'ennemi)',
   skadi: '80 % ATK à un ennemi et 1 Givre (-5 % VIT). Au 3e Givre, il est gelé : il perd sa prochaine action, et la glace retient les dégâts qu\'il reçoit. Elle en rend 30 % en fondant à ce tour perdu. Si Skadi l\'attaque avant, elle la brise et en rend 60 %, mais il garde son action. Ensuite, il ne reçoit plus de Givre pendant 2 tours',
   jin: '120 % ATK à un ennemi',
+  evanne: '100 % ATK à un ennemi et vole 4 % de ses PV max, donnés à l\'allié le plus blessé (PV max en plus, déjà remplis)',
   severine: '110 % ATK à un ennemi et +10 Tourment. Si la cible finit sous 15 % de ses PV, elle est exécutée (sa survie, son retour ou son immortalité la sauvent encore, sauf à l\'éveil +2)',
   celestia: '100 % ATK à un ennemi et recule sa jauge de tour de 10 %',
   liora: '100 % ATK à un ennemi, puis l\'allié qui a le moins de PV reçoit un bouclier de 5 % des PV max de Liora pendant 2 tours',
@@ -306,7 +311,7 @@ const BASIQUES = {
  */
 const REGLAGE = {
   // SSR
-  jin: 1.12, severine: 0.93, celestia: 1.0, liora: 0.74, sybil: 1.06, rielle: 0.93, skadi: 0.89, themis: 1.14, zahra: 1.20, ysolde: 0.85, valka: 1.23, ondine: 1.05, vaelor: 1.34, pyros: 1.30, mareon: 1.36, sylvaris: 0.79, grondhal: 1.27, solenne: 1.41, kaira: 1.16, morvaine: 0.88, elwyn: 0.85, ashkar: 1.42, mirabelle: 0.92, isaure: 1.32, malrik: 1.35,
+  evanne: 1.35, jin: 1.06, severine: 0.93, celestia: 1.0, liora: 0.74, sybil: 1.06, rielle: 0.93, skadi: 0.89, themis: 1.14, zahra: 1.20, ysolde: 0.85, valka: 1.23, ondine: 1.05, vaelor: 1.34, pyros: 1.30, mareon: 1.36, sylvaris: 0.79, grondhal: 1.27, solenne: 1.41, kaira: 1.16, morvaine: 0.88, elwyn: 0.85, ashkar: 1.42, mirabelle: 0.92, isaure: 1.32, malrik: 1.35,
   orphea: 0.85, naia: 0.65, hestia: 1.15, dragan: 1.37, belladone: 1.29,
   // SR
   ignara: 0.99, varn: 0.94, sylve: 0.72, kesh: 0.76, aurel: 0.97, pyra: 1.08, garrak: 1.11, maelis: 0.71, ronce: 1.19, seraphin: 1.20, vespera: 1.02, kael: 0.92,
@@ -318,7 +323,7 @@ const REGLAGE = {
 const VITESSE = {
   // SSR
   valka: 112, ondine: 116, vaelor: 94, pyros: 94, mareon: 98, sylvaris: 104, grondhal: 88, solenne: 90, kaira: 118, morvaine: 124, elwyn: 102, ashkar: 86, mirabelle: 128, isaure: 106, malrik: 104,
-  orphea: 116, naia: 108, hestia: 102, dragan: 100, belladone: 108, ysolde: 114, zahra: 106, themis: 102, skadi: 98, rielle: 122, liora: 108, sybil: 112, severine: 110, celestia: 100, jin: 116,
+  orphea: 116, naia: 108, hestia: 102, dragan: 100, belladone: 108, ysolde: 114, zahra: 106, themis: 102, skadi: 98, rielle: 122, liora: 108, sybil: 112, severine: 110, celestia: 100, jin: 116, evanne: 104,
   // SR
   ignara: 96, varn: 86, sylve: 104, kesh: 118, aurel: 106, pyra: 120, garrak: 88, maelis: 98, ronce: 80, seraphin: 100, vespera: 112, kael: 130,
   // R
