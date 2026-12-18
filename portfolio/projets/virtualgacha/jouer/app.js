@@ -1,6 +1,6 @@
 // Jeu web VirtualGacha : écrans, invocation animée et sauvegarde. Les règles viennent du bot (moteur/jeu/, voir « npm run web »).
 import * as db from './moteur/db.js';
-import { demarrer, acheter, tirerDepart, garderDepart, departEnCours, BANNIERE, VEDETTES, banniereReste, choisirVedette, acheterBanniere, attenteCoffre, ouvrirCoffre, COFFRE, NIVEAUX, gainPret, CALENDRIER, parcours, casePrete, aPrendre, debutsFinis, choixArme, flammes, prendreObjectif, prendreCase } from './moteur/web.js';
+import { demarrer, acheter, tirerDepart, garderDepart, departEnCours, BANNIERE, VEDETTES, banniereReste, choisirVedette, acheterBanniere, attenteCoffre, ouvrirCoffre, COFFRE, NIVEAUX, groupesPrets, CALENDRIER, parcours, casePrete, aPrendre, debutsFinis, choixArme, flammes, prendreObjectif, prendreCase } from './moteur/web.js';
 import { PERSONNAGES, personnage } from './moteur/jeu/personnages.js';
 import { RARETES, ELEMENTS, ROLES, ECO, ORDRE_RARETES, eveil, niveauMax, coutNiveau } from './moteur/jeu/regles.js';
 import { chanceSSR, seuilsSSR, sansSSR } from './moteur/jeu/invocation.js';
@@ -67,7 +67,7 @@ let montre = null, dernier = null; // héros choisi dans les vignettes, et derni
 const heros = () => (montre && db.persoParId(montre)) || vedette();
 
 function accueil() {
-  const j = db.joueur(), v = heros(), p = v && personnage(v.character_id), gains = Object.keys(NIVEAUX).filter(gainPret).length;
+  const j = db.joueur(), v = heros(), p = v && personnage(v.character_id), gains = groupesPrets().length;
   const lames = '<i class="la"></i><i class="la"></i><i class="la"></i>';
   const offre = j.offerte ? '<a class="bt fort grand" href="#invocation">Synchroniser les premiers héros<small>Invocation de départ offerte</small></a>' : '';
   const jours = `<div class="jours">${jour('cierge', 'Signal du jour', `${nb(ECO.daily * (ancienneteJours(j) < ECO.joursBonus ? 2 : 1))} Cristaux ou plus, ${nb(ECO.dailyOr)} Or`, 'data-a="daily" id="bd"')}${jour('coffre', 'Coffre', `${COFFRE.cristaux} Cristaux, ${COFFRE.or} Or`, 'data-a="coffre" id="bc"')}</div>`;

@@ -1,6 +1,6 @@
 // Arène : combat joué à la main ou en automatique. Le moteur du bot calcule tout, ici on ne fait que montrer et choisir.
 // Le moteur rend un « film » : une scène par action, avec les dégâts, les soins et l'état de tout le monde après l'action.
-import { reprendre, jouer, commencer, abandonner, NIVEAUX } from './moteur/web.js';
+import { reprendre, jouer, commencer, abandonner, NIVEAUX, PALIERS, palierOuvert, palierGagne } from './moteur/web.js';
 import { multElement, mvp, prochains, REGLES } from './moteur/jeu/battle.js';
 import { ROLES } from './moteur/jeu/regles.js';
 import { INFOS } from './moteur/jeu/infos.js';
@@ -423,6 +423,8 @@ function tableau(res, camp, titre) {
   return `<table class="bilan"><tr><th>${titre}<th>Dégâts<th>Soins<th>PV</tr>${res.unites.filter((u) => u.camp === camp).map((u) => `<tr class="k${u.def.rarete}"><td><img src="${petite(u.id)}" alt="" width="120" height="120">${court(u.nom)}<td>${nb(u.stats.degats)}<td>${u.stats.soins ? nb(u.stats.soins) : '0'}<td>${u.pv > 0 ? `${Math.max(1, Math.round((u.pv / u.pvMax) * 100))} %` : 'K.O.'}</tr>`).join('')}</table>`;
 }
 
+/** Palier suivant, s'il vient d'être ouvert par cette victoire (ou n'est pas encore gagné). */
+const suivant = (gagne) => { const k = PALIERS[PALIERS.indexOf(p.niveau) + 1]; return gagne && k && palierOuvert(k) && !palierGagne(k) ? k : null; };
 function resultat() {
   const res = p.etat.value, m = mvp(res), gagne = res.gagnant === 'A', n = NIVEAUX[p.niveau];
   let journal = '', tour = -1;
@@ -432,10 +434,11 @@ function resultat() {
   son(gagne ? 'victoire' : 'defaite');
   zone.innerHTML = `<section class="autel fin${gagne ? ' gagne' : ''}"><div class="in"><h2 tabindex="-1">${gagne ? 'Victoire !' : res.gagnant ? 'Défaite' : 'Match nul'}</h2>
 <p>Entraînement ${n.nom}, en ${res.tours} tour${res.tours > 1 ? 's' : ''}.</p>
-<p class="prix">${gain?.premiere ? `Première victoire du jour : +${cristaux(gain.cristaux)}, +${or(gain.or)} et une arme` : gain ? `+${or(gain.or)}${gain.arme ? ' et une arme' : `. Pas d’arme cette fois, elle est garantie dans ${PITY_ARME - joueur().sans_arme} victoire${PITY_ARME - joueur().sans_arme > 1 ? 's' : ''} au plus.`}` : gagne ? 'Plus de Flamme : cette victoire ne rapporte rien. Une Flamme revient toutes les 30 minutes.' : 'Rien n’est perdu. Monte le niveau de ton équipe, équipe des armes ou change sa composition, puis réessaie.'}</p>
+${gain?.palier ? `<p class="prix prime">${n.nom} battu pour la première fois : +${cristaux(gain.palier)}${PALIERS[PALIERS.indexOf(p.niveau) + 1] ? `. ${NIVEAUX[PALIERS[PALIERS.indexOf(p.niveau) + 1]].nom} est ouvert !` : '. Tu as tout battu !'}</p>` : ''}
+<p class="prix">${gain?.premiere ? `Première victoire du jour : +${cristaux(gain.cristaux)}, +${or(gain.or)} et une arme` : gain && !gain.vide ? `+${or(gain.or)}${gain.arme ? ' et une arme' : `. Pas d’arme cette fois, elle est garantie dans ${PITY_ARME - joueur().sans_arme} victoire${PITY_ARME - joueur().sans_arme > 1 ? 's' : ''} au plus.`}` : gagne ? 'Plus de Flamme : cette victoire ne rapporte rien. Une Flamme revient toutes les 30 minutes.' : 'Rien n’est perdu. Monte le niveau de ton équipe, équipe des armes ou change sa composition, puis réessaie.'}</p>
 ${gain?.arme ? carteButin(gain.arme) : ''}
 
-<div class="bts"><button class="bt fort" data-c="rejouer">Rejouer en ${n.nom}</button><a class="bt" href="#equipe">Retour à l’équipe</a></div></div></section>
+<div class="bts">${suivant(gagne) ? `<button class="bt fort" data-c="suivant">Passer à ${NIVEAUX[suivant(gagne)].nom}</button>` : ''}<button class="bt${suivant(gagne) ? '' : ' fort'}" data-c="rejouer">Rejouer en ${n.nom}</button><a class="bt" href="#equipe">Retour à l’équipe</a></div></div></section>
 <div class="in"><div class="lig mvp k${m.def.rarete}">${vitrail(m.def, `src="${grande(m.id)}"`, { format: 'b' })}<div><h3>Meilleur personnage : ${m.nom}</h3><p>${m.camp === 'A' ? 'Ton équipe' : 'Équipe adverse'}, ${ROLES[m.role].nom}. ${nb(m.stats.degats)} dégâts${m.stats.soins ? ` et ${nb(m.stats.soins)} PV soignés` : ''}.</p></div></div>
 <div class="deux">${tableau(res, 'A', 'Ton équipe')}${tableau(res, 'B', 'Ennemis')}</div>
 <details class="journal"><summary>Voir le détail du combat</summary><p class="mut">🔵 ton équipe · 🔴 ennemis · 💥 critique · ⬆️ avantage d’élément · ⬇️ désavantage</p>${journal}</details></div>`;
@@ -454,6 +457,10 @@ const ACTIONS = {
   fin() { jeton++; if (p.etat.done || faire('auto')) resultat(); },
   // Combat déjà gagné pendant la dernière animation : on montre le résultat
   abandon() { if (p.etat.done) return ACTIONS.fin(); abandonner(); toast('Combat abandonné.'); location.hash = 'equipe'; },
+  suivant() {
+    const el = zone, apres = maj, k = PALIERS[PALIERS.indexOf(p.niveau) + 1];
+    if (commencer(k) && monterArene(el, apres)) $('mn').scrollTop = 0; else location.hash = 'equipe';
+  },
   rejouer() {
     const el = zone, apres = maj;
     if (commencer(p.niveau) && monterArene(el, apres)) $('mn').scrollTop = 0; else location.hash = 'equipe';

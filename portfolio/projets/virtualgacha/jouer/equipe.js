@@ -1,6 +1,6 @@
 // Écran Équipe : les 4 places, le choix d'un personnage et les combats d'entraînement.
 import * as db from './moteur/db.js';
-import { NIVEAUX, gainPret, commencer, abandonner, flammes, serieMax, enchainer, SERIE } from './moteur/web.js';
+import { NIVEAUX, PALIERS, GROUPES, palierOuvert, palierGagne, gainPret, commencer, abandonner, flammes, serieMax, enchainer, SERIE } from './moteur/web.js';
 import { personnage } from './moteur/jeu/personnages.js';
 import { ROLES, ELEMENTS, ORDRE_RARETES } from './moteur/jeu/regles.js';
 import { puissance, slotsDe, equipeAuto, placer } from './moteur/jeu/equipe.js';
@@ -17,8 +17,25 @@ const lignes = () => slotsDe(MOI).map((id) => (id ? db.persoParId(id) : null));
 /** Flammes : une par victoire récompensée, après la première du jour. Le temps restant est tenu à jour par app.js (minuteries). */
 const barreFlammes = ({ n }) => `<div class="flammes"><p aria-label="${n} Flammes sur ${db.FLAMMES_MAX}">${Array.from({ length: db.FLAMMES_MAX }, (_, i) => `<svg viewBox="20 1 20 25" aria-hidden="true"${i < n ? ' class="on"' : ''}><path d="M30 3Q39 13 35 19 33 23 30 23 27 23 25 19 22 13 30 3z"/></svg>`).join('')}</p><p><b>${n} Flamme${n > 1 ? 's' : ''} sur ${db.FLAMMES_MAX}</b><span id="fl-t"></span><span class="mut">La première victoire du jour est gratuite. Chaque victoire suivante brûle une Flamme et rapporte de l’Or, et parfois une arme. Une défaite ne coûte rien.</span></p></div>`;
 function boutonSerie(k, plein) {
-  const n = serieMax(k), jamais = db.joueur()[`gain_${k}`] === null;
+  const n = serieMax(k), jamais = !palierGagne(k);
   return `<button class="bt serie" data-a="serie" data-n="${k}"${n && plein ? '' : ' disabled'}>${jamais ? 'Gagne une fois pour enchaîner' : n ? `Enchaîner x${n}` : 'Plus de Flamme'}</button>`;
+}
+/** Palier montré pour chaque groupe : celui que le joueur a touché, sinon le plus haut ouvert. */
+const choisis = {};
+const paliersDe = (g) => PALIERS.filter((k) => NIVEAUX[k].groupe === g);
+function palierDe(g) {
+  const l = paliersDe(g);
+  return palierOuvert(choisis[g]) && NIVEAUX[choisis[g]].groupe === g ? choisis[g] : [...l].reverse().find(palierOuvert) ?? l[0];
+}
+/** Une porte par groupe : ses paliers (gagné, ouvert ou verrouillé), le palier choisi, ses ennemis et ses récompenses. */
+function porte(g, i, plein, feu) {
+  const l = paliersDe(g), k = palierDe(g), n = NIVEAUX[k], ouvert = palierOuvert(k);
+  const cases = l.length > 1 ? `<span class="pals" role="group" aria-label="Paliers ${GROUPES[g]}">${l.map((x) => `<button class="pal${x === k ? ' on' : ''}${palierGagne(x) ? ' ok' : ''}" data-a="palier" data-n="${x}"${palierOuvert(x) ? '' : ' disabled'} aria-pressed="${x === k}" aria-label="${NIVEAUX[x].nom}, ${palierGagne(x) ? 'gagné' : palierOuvert(x) ? 'ouvert' : 'verrouillé'}">${x.slice(1)}</button>`).join('')}</span>` : '';
+  const avant = PALIERS[PALIERS.indexOf(l[0]) - 1];
+  const prix = !ouvert ? `<span class="mut">🔒 Gagne ${NIVEAUX[avant].nom} pour ouvrir</span>`
+    : `${palierGagne(k) ? '' : `<em class="prime">Première victoire : +${cristaux(n.premiere)}</em>`}${gainPret(k) ? `<em>${cristaux(n.cristaux)} ${or(n.or)} <span>+ 1 arme</span></em>` : feu.n ? `<em>${or(n.victoire.or)} <span>${Math.round(n.victoire.arme * 100)} % d’avoir une arme</span></em>` : '<span class="mut">Plus de Flamme : combat sans récompense</span>'}`;
+  return `<div class="pas"><div class="porte p${i}${ouvert ? '' : ' ferme'}"><i aria-hidden="true">${['I', 'II', 'III', 'IV', 'V'][i]}</i><span><b>${GROUPES[g]}</b>${cases}<span>${n.nom} : ${n.ennemis}</span>${prix}</span></div>
+<div class="bts"><button class="bt fort" data-a="combattre" data-n="${k}"${plein && ouvert ? '' : ' disabled'}>Combattre</button>${boutonSerie(k, plein)}</div></div>`;
 }
 
 export function ecranEquipe() {
@@ -33,7 +50,7 @@ export function ecranEquipe() {
   const enCours = db.partie(), feu = flammes();
   const combats = enCours
     ? `<div class="lig"><div><h3>Combat en cours</h3><p>Entraînement ${NIVEAUX[enCours.niveau].nom}. Il reprend là où tu l’as laissé.</p></div><div class="bts"><button class="bt" data-a="abandonner">Abandonner</button><a class="bt fort" href="#combat">Reprendre</a></div></div>`
-    : `<div class="portes">${Object.entries(NIVEAUX).map(([k, n], i) => `<div class="pas"><button class="porte p${i}" data-a="combattre" data-n="${k}"${pleins.length ? '' : ' disabled'}><i aria-hidden="true">${['I', 'II', 'III', 'IV'][i]}</i><span><b>${n.nom}</b><span>${n.ennemis}</span>${gainPret(k) ? `<em>${cristaux(n.cristaux)} ${or(n.or)} <span>+ 1 arme</span></em>` : feu.n ? `<em>${or(n.victoire.or)} <span>${Math.round(n.victoire.arme * 100)} % d’avoir une arme</span></em>` : '<span class="mut">Plus de Flamme : combat sans récompense</span>'}</span></button>${boutonSerie(k, pleins.length)}</div>`).join('')}</div>`;
+    : `<div class="portes">${Object.keys(GROUPES).map((g, i) => porte(g, i, pleins.length > 0, feu)).join('')}</div>`;
   return `<div class="in"><div class="tit"><div><h2>Équipe</h2><p class="mut">Puissance ${nb(pleins.reduce((a, r) => a + puissance(r), 0))}. Touche une place pour changer de personnage.</p></div><button class="bt" data-a="auto">Équipe auto</button></div>
 <ul class="eq">${places}</ul>
 <p class="mut">${manque.length ? `Il manque ${manque.join(', ').replace(/, ([^,]*)$/, ' et $1')}. Une équipe avec tous les rôles est plus solide.` : 'Tous les rôles sont là.'}</p>
@@ -67,6 +84,7 @@ export const ACTIONS_EQUIPE = {
   retirer() { db.transaction(() => db.majEquipe(MOI, slotsDe(MOI).map((id, i) => (i === place ? null : id)))); boite.close(); },
   auto() { db.transaction(() => db.majEquipe(MOI, equipeAuto(MOI))); toast('Meilleure équipe formée.'); },
   combattre(b) { if (commencer(b.dataset.n)) location.hash = 'combat'; },
+  palier(b) { choisis[NIVEAUX[b.dataset.n].groupe] = b.dataset.n; },
   serie(b) {
     const k = b.dataset.n, l = enchainer(k);
     if (!l) return toast('Impossible d’enchaîner pour l’instant.');

@@ -14,8 +14,8 @@ const JOUEUR = {
   offerte: 1, coffre: 0, favori: null,
   // Invocation de départ en attente (10 identifiants, ou null), et bannière débutant : SSR vedette, invocations faites, vedette obtenu
   depart: null, vedette: null, banniere: 0, vedette_eue: 0,
-  // Jour (AAAA-MM-JJ) de la dernière victoire récompensée dans chaque difficulté de l'entraînement
-  gain_facile: null, gain_normal: null, gain_difficile: null, gain_extreme: null,
+  // Jour (AAAA-MM-JJ) de la dernière première victoire du jour dans chaque groupe de paliers, et rang du plus haut palier gagné (-1 : aucun)
+  gain_facile: null, gain_normal: null, gain_difficile: null, gain_enfer: null, gain_ultime: null, palier_max: -1,
   // Armes : victoires de suite sans arme SSR (Difficile et Extrême), et arme du 7e jour déjà choisie
   sans_arme_ssr: 0, arme_choisie: 0,
   // Victoires de suite sans arme, Flammes restantes et heure de la dernière Flamme revenue (voir flammes dans web.js)
@@ -23,7 +23,10 @@ const JOUEUR = {
   // Débuts : objectifs déjà payés, cases du calendrier déjà prises (0 à 7) et jour de la dernière
   parcours: [], calendrier: 0, calendrier_jour: null,
 };
-const JOURS = ['calendrier_jour', 'last_daily', 'gain_facile', 'gain_normal', 'gain_difficile', 'gain_extreme'];
+const JOURS = ['calendrier_jour', 'last_daily', 'gain_facile', 'gain_normal', 'gain_difficile', 'gain_enfer', 'gain_ultime'];
+/** Anciens entraînements (avant les paliers) → palier équivalent. */
+const ANCIENS = { facile: 'f1', normal: 'n1', difficile: 'd1', extreme: 'e1' };
+const PALIERS = ['f1', 'f2', 'f3', 'n1', 'n2', 'n3', 'd1', 'd2', 'd3', 'e1', 'e2', 'e3', 'e4', 'u'];
 /** La 10e arme de suite sans SSR (Difficile et Extrême) en est une ; la 10e victoire de suite sans arme en donne une. */
 export const PITY_ARME = 10;
 export const FLAMMES_MAX = 10;
@@ -33,8 +36,9 @@ const entier = (n, min, max) => Number.isSafeInteger(n) && n >= min && n <= max;
 function verifierPartie(p) {
   const equipe = (e) => Array.isArray(e) && e.length >= 1 && e.length <= 4 && e.every((x) => x && personnage(x.id) && entier(x.stars, 1, ECO.etoilesMax) && entier(x.level, 1, niveauMax(ECO.etoilesMax)) && (!x.arme || (arme(x.arme.id) && entier(x.arme.stars ?? 1, 1, ARME_EVEIL_MAX) && entier(x.arme.niveau, 1, plafondArme(x.arme.stars ?? 1)))));
   if (!p || !Array.isArray(p.equipes) || p.equipes.length !== 2 || !p.equipes.every(equipe) || !entier(p.seed, 0, 2 ** 32) || !entier(p.equilibrage, 1, 1e6)) return null;
-  if (!['facile', 'normal', 'difficile', 'extreme'].includes(p.niveau) || !Array.isArray(p.choix) || p.choix.length > 2000 || !p.choix.every((c) => /^(ia|c|[ac]:[AB][0-3])$/.test(c))) return null;
-  return { equipes: p.equipes.map((e) => e.map(({ id, level, stars, arme: a }) => ({ id, level, stars, ...(a && { arme: { id: a.id, niveau: a.niveau, stars: a.stars ?? 1 } }) }))), seed: p.seed, niveau: p.niveau, equilibrage: p.equilibrage, choix: [...p.choix] };
+  if (ANCIENS[p.niveau]) p.niveau = ANCIENS[p.niveau];
+  if (!PALIERS.includes(p.niveau) || !Array.isArray(p.choix) || p.choix.length > 2000 || !p.choix.every((c) => /^(ia|c|[ac]:[AB][0-3])$/.test(c))) return null;
+  return { equipes: p.equipes.map((e) => e.map(({ id, level, stars, force, arme: a }) => ({ id, level, stars, ...(typeof force === 'number' && force > 1 && force <= 2 && { force }), ...(a && { arme: { id: a.id, niveau: a.niveau, stars: a.stars ?? 1 } }) }))), seed: p.seed, niveau: p.niveau, equilibrage: p.equilibrage, choix: [...p.choix] };
 }
 
 /**
@@ -61,11 +65,17 @@ export function verifier(s) {
   const j = { ...JOUEUR };
   for (const k of Object.keys(JOUEUR)) if (Object.hasOwn(s.joueur, k)) j[k] = s.joueur[k];
   j.user_id = 'moi';
+  // Sauvegarde d'avant les paliers : chaque entraînement déjà gagné compte comme son premier palier, Extrême comme Enfer 1
+  if (!Object.hasOwn(s.joueur, 'palier_max')) {
+    j.palier_max = [['gain_extreme', 9], ['gain_difficile', 6], ['gain_normal', 3], ['gain_facile', 0]].find(([k]) => s.joueur[k])?.[1] ?? -1;
+    if (s.joueur.gain_extreme) j.gain_enfer = s.joueur.gain_extreme;
+  }
   if (!Array.isArray(j.parcours) || !entier(j.calendrier, 0, 7)) return null;
   j.parcours = [...new Set(j.parcours.filter((x) => typeof x === 'string' && /^[a-z0-9]{1,20}$/.test(x)))].slice(0, 50);
   for (const k of ['crystals', 'gold', 'daily_streak', 'total_summons']) if (!entier(j[k], 0, MAX)) return null;
   if (!entier(j.pity_counter, 0, ECO.pity - 1) || !entier(j.pity_sr, 0, ECO.pitySR - 1) || !entier(j.offerte, 0, 1)) return null;
   if (!entier(j.sans_arme_ssr, 0, PITY_ARME - 1) || !entier(j.arme_choisie, 0, 1)) return null;
+  if (!entier(j.palier_max, -1, 13)) return null;
   if (!entier(j.banniere, 0, 20) || !entier(j.vedette_eue, 0, 1)) return null;
   if (j.depart !== null && !(Array.isArray(j.depart) && j.depart.length === 10 && j.depart.every((id) => personnage(id)))) j.depart = null;
   if (j.vedette !== null && personnage(j.vedette)?.rarete !== 'SSR') j.vedette = null;

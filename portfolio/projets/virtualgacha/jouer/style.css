@@ -181,7 +181,7 @@ textarea{height:130px;padding:12px;font:14px/1.4 ui-monospace,Consolas,monospace
 .place .trou{display:block;aspect-ratio:200/290;margin-bottom:5px;clip-path:url(#oge-h);background:linear-gradient(#f6eedd,#f6eedd) 50% 56%/34px 4px no-repeat,linear-gradient(#f6eedd,#f6eedd) 50% 56%/4px 34px no-repeat,repeating-linear-gradient(60deg,#18254a 0 26px,#1f2f5c 26px 52px)}.place:hover .trou{filter:brightness(1.4)}
 .eq+p{text-align:center}.entr{margin-top:28px}.entr h2{margin-bottom:14px}.regle-j{margin:-6px 0 16px}
 .portes{display:grid;grid-template-columns:repeat(2,1fr);gap:18px}
-.porte{--p1:#1f9b58;--p2:#9ccc45;--p3:#0f6448;display:flex;align-items:center;gap:16px;text-align:start;background:#0b1226e6;border:3px solid var(--plomb);outline:2px solid var(--joint);border-radius:16px;corner-shape:bevel;padding:12px 16px;cursor:pointer;line-height:1.25;transition:transform .15s;width:100%}.p1{--p1:#f0a52a;--p2:#ffe08a;--p3:#b8621c}.p2{--p1:#c9283f;--p2:#f0803a;--p3:#7a1730}.p3{--p1:#7a3bd0;--p2:#d08bff;--p3:#2f1466}
+.porte{--p1:#1f9b58;--p2:#9ccc45;--p3:#0f6448;display:flex;align-items:center;gap:16px;text-align:start;background:#0b1226e6;border:3px solid var(--plomb);outline:2px solid var(--joint);border-radius:16px;corner-shape:bevel;padding:12px 16px;cursor:pointer;line-height:1.25;transition:transform .15s;width:100%}.p1{--p1:#f0a52a;--p2:#ffe08a;--p3:#b8621c}.p2{--p1:#c9283f;--p2:#f0803a;--p3:#7a1730}.p3{--p1:#7a3bd0;--p2:#d08bff;--p3:#2f1466}.p4{--p1:#e8b830;--p2:#fff2b0;--p3:#5a1a10}
 .porte:hover:not(:disabled){transform:translateY(-3px);outline-color:var(--p2)}.porte:disabled{opacity:.5;cursor:default}
 .porte i{flex:none;width:66px;aspect-ratio:200/290;display:grid;place-items:center;padding-top:14px;clip-path:url(#oge-h);font:400 40px/1 var(--titre);color:#fff;text-shadow:0 2px 0 #000,0 0 6px #000;background:conic-gradient(from 22deg at 50% 56%,var(--p1) 0 45deg,var(--plomb) 0 48deg,var(--p3) 0 90deg,var(--plomb) 0 93deg,var(--p2) 0 135deg,var(--plomb) 0 138deg,var(--p1) 0 180deg,var(--plomb) 0 183deg,var(--p3) 0 225deg,var(--plomb) 0 228deg,var(--p2) 0 270deg,var(--plomb) 0 273deg,var(--p3) 0 315deg,var(--plomb) 0 318deg,var(--p1) 0 357deg,var(--plomb) 0)}
 .porte b{display:block;font-size:23px;line-height:1.1}.porte span span{display:block}.porte span .nb{display:inline}.porte em{font-style:normal;font-weight:700;display:flex;flex-wrap:wrap;gap:2px 14px;margin-top:3px}
@@ -375,3 +375,11 @@ progress::-webkit-progress-value{background:repeating-linear-gradient(90deg,#46e
 .vedettes{list-style:none;margin:12px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}
 .vit-b{display:grid;justify-items:center;gap:2px;width:100%;padding:6px;background:#121c38;border:2px solid var(--joint);color:var(--ink);cursor:pointer;font-family:inherit}.vit-b img{width:72px;height:72px;object-fit:cover;border:2px solid #f5b52e}.vit-b b{font:400 19px var(--px)}.vit-b small{font-size:12px;color:var(--mut);line-height:1.15;text-align:center}
 .vit-b:hover,.vit-b:focus-visible{border-color:#ffe08a}.vit-b.choisi{border-color:#ffe08a;box-shadow:0 0 12px #f5b52e88;background:#2a2410}
+
+/* Paliers d'entraînement */
+div.porte{cursor:default}div.porte:hover{transform:none}.porte.ferme{opacity:.55}.porte.ferme i{filter:grayscale(1)}
+.pals{display:flex!important;gap:6px;margin:4px 0 6px}.pal{min-width:38px;height:34px;padding:0 8px;font:400 22px var(--px);color:var(--ink);background:#121c38;border:2px solid var(--joint);cursor:pointer}
+.pal.ok{border-color:#3fbf6a;color:#9df2bd}.pal.ok::after{content:"✓";font-size:14px;margin-left:2px}.pal.on{background:var(--p1,#46e6ff);border-color:#fff;color:#05070f}.pal.on.ok::after{color:#05070f}
+.pal:disabled{opacity:.45;cursor:default}.pal:disabled::before{content:"🔒";font-size:12px;margin-right:2px}.pal:hover:not(:disabled){border-color:#fff}
+.porte .prime{color:#ffe08a}.pas .bts{display:flex;gap:8px}.pas .bts .bt{flex:1 1 0;min-width:0}.portes{grid-template-columns:repeat(auto-fill,minmax(min(100%,430px),1fr))}
+.porte .prime{display:block}.porte .prime span{display:inline!important}
