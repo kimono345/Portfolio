@@ -67,7 +67,7 @@ main{grid-row:3;overflow:hidden auto;scrollbar-color:var(--joint) transparent;sc
 
 /* ── Écran titre */
 #titre{position:fixed;inset:0;z-index:20;display:grid;place-content:center;justify-items:center;gap:16px;text-align:center;padding:20px;background:radial-gradient(circle at 50% 42%,#1a2050cc,#060912f2 68%);overflow:hidden}
-#titre .ti-r{position:absolute;left:50%;top:46%;width:min(128vh,170vw);translate:-50% -50%;opacity:.4;z-index:-1}.ti-r .ros{animation:tourne 160s linear infinite}
+#titre .ti-r{position:absolute;left:50%;top:46%;width:min(128vh,170vw);translate:-50% -50%;opacity:.4;z-index:-1}.ti-r .ros{animation:flotte 5s ease-in-out infinite alternate}
 #titre .logo{font-size:clamp(68px,13vw,168px);line-height:.85;text-shadow:0 5px 0 var(--plomb),0 0 50px #ffbf4c99}#titre p:not(.logo){font-size:22px;font-weight:600;margin-bottom:12px;text-shadow:0 1px 8px #000}
 #titre .fort{font-size:22px;min-height:60px;padding-inline:34px}
 
@@ -98,7 +98,7 @@ main{grid-row:3;overflow:hidden auto;scrollbar-color:var(--joint) transparent;sc
 .jour{display:flex;align-items:center;gap:10px;text-align:start;line-height:1.15;background:#0a1024e6;border:3px solid var(--plomb);outline:2px solid var(--joint);border-radius:14px;corner-shape:bevel;padding:8px 20px 8px 12px;cursor:pointer;transition:translate .15s}.jour svg{width:50px;height:50px;flex:none}.jour b{display:block;font-size:19px}.jour small{display:block;font-size:15px;color:var(--mut)}.jour em{font-style:normal;font-weight:700;color:var(--cire)}
 .jour:not(:disabled){outline-color:var(--cire);box-shadow:0 0 22px #ffbf4c40}.jour:hover:not(:disabled){translate:0 -4px}.jour:disabled{cursor:default}.jour:disabled em{color:var(--mut)}.jour:disabled svg{filter:grayscale(.85) brightness(.65)}.jour:disabled .cierge{--f1:transparent;--f2:transparent}
 .jour:not(:disabled) .coffre{animation:remue 4.5s ease-in-out infinite}@keyframes remue{0%,88%,100%{transform:none}91%{transform:rotate(-5deg)}94%{transform:rotate(5deg)}97%{transform:rotate(-3deg)}}
-.vide .ros{position:absolute;top:50%;left:54%;width:min(86vh,52vw);height:auto;translate:-50% -50%;opacity:.8}
+.vide .ros{position:absolute;top:44%;left:58%;width:min(56vh,36vw);height:auto;translate:-50% -50%;opacity:.7}
 .cire{fill:#f3e3bd}.cire2{fill:#fff6dc}.metal{fill:#c98a2b;stroke:var(--plomb);stroke-width:1.5}.meche{stroke:#2a1a10;stroke-width:2}.bois{fill:#7c3f22;stroke:var(--plomb);stroke-width:2}.bois2{fill:#9c5530;stroke:var(--plomb);stroke-width:2}.serrure{fill:var(--plomb)}
 .flamme{fill:var(--f1,#ff9a2e)}.flamme2{fill:var(--f2,#fff0a8)}
 
@@ -124,9 +124,18 @@ main{grid-row:3;overflow:hidden auto;scrollbar-color:var(--joint) transparent;sc
 .haut-sc{display:flex;justify-content:flex-end;padding:14px max(16px,2.4vw);min-height:72px;z-index:3}
 .sc{flex:1;min-height:0;overflow:auto;display:grid;place-items:center;align-content:safe center;padding:0 16px 12px}
 .bas-sc{min-height:84px;padding:10px 16px 22px}.reste{align-self:center;font-weight:700;font-size:21px}
-#scene .portail{width:min(88vw,70vh)}.sc:has(.portail){overflow:visible!important}#scene :is(.r1,.r2,.r3){transform-origin:0 0}
-.portail.vif .r1{animation:vire 1.8s .1s cubic-bezier(.6,0,.9,.5) forwards}.portail.vif .r2{animation:vire2 1.8s cubic-bezier(.6,0,.9,.5) forwards}.portail.vif .r3{animation:vire 1.8s cubic-bezier(.7,0,.9,.5) forwards}
-@keyframes vire{to{transform:rotate(300deg)}}@keyframes vire2{to{transform:rotate(-300deg)}}
+#scene .portail{width:min(88vw,70vh)}.sc:has(.portail){overflow:visible!important}
+/* Cristal : au repos il flotte et ses éclats bougent ; à l'invocation (.vif) il s'élève, vibre, les éclats se resserrent et il éclate dans la couleur de la rareté */
+.cristal .cr{animation:plane 3.2s steps(6) infinite alternate}.cristal .ec{animation:plane 2.6s steps(4) infinite alternate}.cristal .e1,.cristal .e4{animation-delay:-1.3s}.cristal .e2,.cristal .e5{animation-delay:-.7s}
+.cristal .et{animation:scintille 1.6s steps(2) infinite}.cristal .et:nth-of-type(2n){animation-delay:-.8s}.cristal .jet{opacity:0}
+.portail.vif .cristal .cr{animation:eleve 1.8s steps(12) forwards}.portail.vif .cristal .ec{animation:resserre 1.5s cubic-bezier(.6,0,1,.6) forwards;transform-box:fill-box;transform-origin:center}
+.portail.vif .cristal .e0{--x:30px;--y:20px}.portail.vif .cristal .e1{--x:-34px;--y:24px}.portail.vif .cristal .e2{--x:40px;--y:-12px}.portail.vif .cristal .e3{--x:-40px;--y:-8px}.portail.vif .cristal .e4{--x:24px;--y:-34px}.portail.vif .cristal .e5{--x:-26px;--y:-30px}
+.portail.vif .cristal .jet{animation:jaillit .6s 1.2s steps(3) forwards}
+@keyframes plane{to{transform:translateY(-3px)}}@keyframes scintille{50%{opacity:0}}
+@keyframes eleve{0%{transform:none}30%{transform:translateY(-6px)}45%{transform:translate(-1px,-7px)}55%{transform:translate(1px,-8px)}65%{transform:translate(-1px,-9px)}80%{transform:translate(1px,-10px);filter:brightness(1.6)}100%{transform:translateY(-10px);filter:brightness(2.4) drop-shadow(0 0 4px var(--c))}}
+@keyframes resserre{to{transform:translate(var(--x),var(--y)) scale(.3);opacity:0}}
+@keyframes jaillit{to{opacity:.85}}
+@keyframes flotte{to{translate:0 -10px}}
 #scene .portail.vif{animation:ouvre 1.8s ease-in forwards}#scene .portail.vif::after{animation:eclat 1.8s ease-in forwards;background:radial-gradient(#fff,var(--c) 45%,transparent 72%)}
 @keyframes ouvre{55%{transform:scale(1.04);filter:drop-shadow(0 0 60px var(--c))}85%{transform:scale(1.16);opacity:1;filter:drop-shadow(0 0 110px var(--c)) brightness(1.15)}100%{transform:scale(2.4);opacity:0;filter:brightness(1.6)}}
 @keyframes eclat{to{inset:-30%;opacity:1}}
@@ -345,7 +354,7 @@ h2{text-shadow:3px 3px 0 #000!important}
 #dock svg{shape-rendering:crispEdges}
 
 /* Portail d'invocation */
-.portail{filter:drop-shadow(0 0 30px #46e6ff55)}.portail::after{inset:32%;border-radius:0;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:radial-gradient(#e8fdffe0,#46e6ff66 40%,transparent 72%)}
+.portail{filter:drop-shadow(0 0 30px #46e6ff55)}.portail::after{inset:14% 24% 46%;border-radius:50%;background:radial-gradient(#e8fdff80,#46e6ff33 40%,transparent 72%)}
 .ros .on{filter:drop-shadow(0 0 4px #46e6ff)}
 .kSSR.vu .ca::after{background:repeating-conic-gradient(#ffdf8a 0 4deg,transparent 4deg 20deg,#46e6ff99 20deg 23deg,transparent 23deg 40deg)}
 .mSSR.h:not(.eteint)::before{background:repeating-linear-gradient(0deg,transparent 0 6px,#ffffff10 6px 8px),linear-gradient(105deg,transparent 42%,#fff6 50%,transparent 58%) 130% 0/260% 100% no-repeat}

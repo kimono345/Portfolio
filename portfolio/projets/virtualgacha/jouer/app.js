@@ -10,7 +10,7 @@ import { statsDe } from './moteur/jeu/battle.js';
 import { puissance, slotsDe } from './moteur/jeu/equipe.js';
 import { INFOS } from './moteur/jeu/infos.js';
 import { MOI, $, nb, cristaux, or, grande, animee, petite, court, calme, toast, boite, ouvrirBoite, ANNULER } from './outils.js';
-import { preparer, poussiere, vitrail, rosace, eclater, VERRE } from './decor.js';
+import { preparer, poussiere, vitrail, cristal, eclater, VERRE } from './decor.js';
 import { son, sonActif, reglerSon } from './sons.js';
 import { ecranEquipe, ACTIONS_EQUIPE } from './equipe.js';
 import { ecranArmes, bandeArme, onglets, ACTIONS_ARMES } from './armes.js';
@@ -73,7 +73,7 @@ function accueil() {
   const jours = `<div class="jours">${jour('cierge', 'Signal du jour', `${nb(ECO.daily * (ancienneteJours(j) < ECO.joursBonus ? 2 : 1))} Cristaux ou plus, ${nb(ECO.dailyOr)} Or`, 'data-a="daily" id="bd"')}${jour('coffre', 'Coffre', `${COFFRE.cristaux} Cristaux, ${COFFRE.or} Or`, 'data-a="coffre" id="bc"')}</div>`;
   if (!p) {
     dernier = null;
-    return `<div class="acc vide"><div class="decor" aria-hidden="true"><div class="scn">${rosace(0)}</div>${lames}</div><div class="qui"><h2>Le Nexus est en veille</h2><p class="epi">Aucun héros n’est encore réveillé.</p>${offre || '<a class="bt fort grand" href="#invocation">Aller au portail</a>'}</div>${jours}${boutonDebuts()}</div>`;
+    return `<div class="acc vide"><div class="decor" aria-hidden="true"><div class="scn">${cristal(0)}</div>${lames}</div><div class="qui"><h2>Le Nexus est en veille</h2><p class="epi">Aucun héros n’est encore réveillé.</p>${offre || '<a class="bt fort grand" href="#invocation">Aller invoquer</a>'}</div>${jours}${boutonDebuts()}</div>`;
   }
   // L'illustration remplit l'écran. Son entrée n'est jouée que si le héros change.
   const nom = court(p.nom), suite = p.nom.slice(nom.length).replace(/^,?\s*/, ''), entre = dernier !== v.id;
@@ -125,8 +125,8 @@ function boutonsInvoquer(encore = '') {
 
 function invocation() {
   const j = db.joueur(), premier = sansSSR(MOI), { dure } = seuilsSSR(premier), reste = dure - j.pity_counter, quoi = premier ? 'Premier SSR' : 'SSR', verres = Math.min(80, Math.round((j.pity_counter / dure) * 80));
-  return `<section class="rite"><h2 class="vh">Invocation</h2><div class="portail">${rosace(verres)}</div>
-<div class="bas"><p class="garde"><b>${reste > 1 ? `${quoi} garanti dans ${reste} invocations au plus` : `${quoi} garanti à la prochaine invocation`}</b><span>${premier ? 'Pour ton premier SSR, chaque invocation remplit deux segments du portail' : 'Chaque invocation sans SSR remplit un segment du portail'} : ${verres} sur 80.</span></p>
+  return `<section class="rite"><h2 class="vh">Invocation</h2><div class="portail">${cristal(verres)}</div>
+<div class="bas"><p class="garde"><b>${reste > 1 ? `${quoi} garanti dans ${reste} invocations au plus` : `${quoi} garanti à la prochaine invocation`}</b><span>${premier ? 'Pour ton premier SSR, chaque invocation remplit la jauge du cristal deux fois plus vite' : 'Chaque invocation sans SSR remplit la jauge du cristal'} : ${verres} sur 80.</span></p>
 <div class="bts">${boutonsInvoquer('Invoquer ')}</div>
 ${j.crystals < ECO.prixInvocation && !j.offerte ? '<p>Plus assez de Cristaux ? <a href="#accueil">Le signal du jour et le coffre</a> en donnent.</p>' : ''}<button class="lien" data-a="regles">Chances et règles</button></div></section>`;
 }
@@ -160,14 +160,14 @@ async function jouerScene(res) {
   const meilleure = ORDRE_RARETES.find((r) => res.some((x) => x.perso.rarete === r));
   const lueur = { SSR: '#ff9f2e', SR: '#c27bff', R: '#59b7ff' }[meilleure];
   saut = calme.matches; avancer = null;
-  scene.innerHTML = `<div class="haut-sc"><button class="bt" data-a="passer">Tout passer</button></div><div class="sc"><div class="portail">${rosace(80)}</div></div><div class="bas-sc"></div>`;
+  scene.innerHTML = `<div class="haut-sc"><button class="bt" data-a="passer">Tout passer</button></div><div class="sc"><div class="portail">${cristal(80)}</div></div><div class="bas-sc"></div>`;
   scene.style.setProperty('--c', lueur);
   if (!scene.open) scene.showModal();
   // Les SR et les SSR apparaissent avec leur portrait animé ; les R gardent leur image fixe (plus légère)
   const src = (p) => (p.rarete === 'R' ? grande(p.id) : animee(p.id));
   const images = Promise.all(res.map((r) => { const i = new Image(); i.src = src(r.perso); return i.decode().catch(() => {}); }));
 
-  // 1. La rosace s'emballe et prend la couleur du meilleur vitrail
+  // 1. Le cristal s'élève, ses éclats se resserrent et il éclate dans la couleur de la meilleure rareté
   if (!saut) son('portail');
   await attendre(250);
   if (fini()) return;
@@ -259,7 +259,7 @@ function fiche(p) {
   const bonus = (requis, texte) => `<p class="bonus${stars >= requis ? ' on' : ''}">Éveil +${eveil(requis)}${stars >= requis ? ' (actif)' : ''} : ${texte}</p>`;
 
   let actions;
-  if (!r) actions = '<p class="niv">Ce héros n’est pas encore synchronisé : tu ne l’as pas encore. Ses statistiques sont celles du niveau 1.</p><a class="bt fort" href="#invocation">Aller au portail</a>';
+  if (!r) actions = '<p class="niv">Ce héros n’est pas encore synchronisé : tu ne l’as pas encore. Ses statistiques sont celles du niveau 1.</p><a class="bt fort" href="#invocation">Aller invoquer</a>';
   else {
     const monter = [[1, '+1 niveau'], [5, '+5 niveaux'], ['max', 'Niveau max']].map(([k, nom]) => {
       const c = calculer(r, j.gold, k), ok = c.niveau > level;
@@ -413,6 +413,6 @@ poussiere(calme);
 montrerSon();
 // Écran titre à l'arrivée, sauf si l'adresse mène à un écran précis
 if (location.hash) $('titre').remove();
-else { document.querySelector('.ti-r').innerHTML = rosace(80); $('titre').hidden = false; $('jeu').inert = true; $('titre').querySelector('.bt').focus(); }
+else { document.querySelector('.ti-r').innerHTML = cristal(80); $('titre').hidden = false; $('jeu').inert = true; $('titre').querySelector('.bt').focus(); }
 demarrer();
 afficher();

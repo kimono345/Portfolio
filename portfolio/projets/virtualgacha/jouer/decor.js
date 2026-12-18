@@ -63,7 +63,7 @@ const $ = (id) => document.getElementById(id);
 /** Un personnage dans son cadre. img : attributs de l'image. */
 export const vitrail = (p, img, { format = 'h', eteint = false } = {}) => `<span class="vit ${format} ${p.element} m${p.rarete}${eteint ? ' eteint' : ''}"><img ${img} alt=""><i class="rar">${p.rarete}</i></span>`;
 
-// ── Portail de données. Les 80 segments du tour comptent les invocations sans SSR.
+// ── Hexagones (anneaux de la ville)
 /** Point à la fraction t du tour d'un hexagone de rayon R (rot : angle du premier sommet). */
 function hexa(R, t, rot = -90) {
   const e = Math.floor(t * 6) % 6, u = t * 6 - Math.floor(t * 6), a = ((e * 60 + rot) * Math.PI) / 180, b = (((e + 1) * 60 + rot) * Math.PI) / 180;
@@ -72,26 +72,36 @@ function hexa(R, t, rot = -90) {
 const pt = ([x, y], dx = 0, dy = 0) => `${n1(x + dx)},${n1(y + dy)}`;
 /** Hexagone plein de rayon R. */
 const hexagone = (R, rot = -90, dx = 0, dy = 0) => `M${[0, 1, 2, 3, 4, 5].map((k) => pt(hexa(R, k / 6, rot), dx, dy)).join('L')}Z`;
-/** Morceau d'anneau hexagonal entre les rayons r1 et r2, de t1 à t2. */
-const morceau = (r1, r2, t1, t2, rot) => `M${pt(hexa(r1, t1, rot))}L${pt(hexa(r2, t1, rot))}L${pt(hexa(r2, t2, rot))}L${pt(hexa(r1, t2, rot))}Z`;
-export function rosace(allumes = 0) {
-  let tour = '', roue = '', coeur = '';
-  for (let i = 0; i < 80; i++) {
-    const on = i < allumes;
-    tour += `<path d="${morceau(204, 234, i / 80 + 0.0015, (i + 1) / 80 - 0.0015)}" fill="${on ? (i % 10 === 9 ? '#ffffff' : i % 2 ? CYAN : '#a8f6ff') : '#121c38'}"${on ? ' class="on"' : ''}/>`;
+// ── Cristal d'invocation, en pixel art (grille de 128 × 128) : un cristal qui flotte au-dessus d'un socle.
+// Les 20 cases du socle comptent les invocations sans SSR (4 segments sur 80 par case).
+const px = (x, y, w, h, f, cls = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}"${cls ? ` class="${cls}"` : ''}/>`;
+/** Petit losange de pixels centré en (x, y), de demi-taille t. */
+const losange = (x, y, t, c1, c2) => { let r = ''; for (let i = -t; i < t; i += 2) { const w = (t - Math.abs(i + 1)) * 2 + 2; r += px(x - w / 2, y + i, w / 2, 2, c1) + px(x, y + i, w / 2, 2, c2); } return r; };
+export function cristal(allumes = 0) {
+  const cases = Math.floor(allumes / 4), H = 22, haut = 12, milieu = 50, bas = 88;
+  // Cristal : octaèdre en rangées de 2 px, quatre facettes, un contour sombre et un cœur lumineux
+  let contour = '', faces = '';
+  for (let y = haut; y < bas; y += 2) {
+    const k = y < milieu ? (y + 1 - haut) / (milieu - haut) : (bas - y - 1) / (bas - milieu), w = Math.max(2, Math.round(k * H / 2) * 2);
+    contour += px(64 - w - 2, y - 2, (w + 2) * 2, 4, '#05070f');
+    const [g, d] = y < milieu ? ['#a8f6ff', '#46e6ff'] : ['#1fa8d8', '#1a5fa0'];
+    faces += px(64 - w, y, w, 2, g) + px(64, y, w, 2, d);
+    if (y < milieu) faces += px(64 - w + 2, y, 2, 2, '#e8fdff'); // arête éclairée
   }
-  for (let i = 0; i < 36; i++) roue += `<path d="${morceau(154, 188, i / 36 + 0.004, (i + 1) / 36 - 0.004, -60)}" fill="${i % 6 === 0 ? '#ff4fa3' : i % 2 ? '#1a2a58' : '#22397a'}"/>`;
-  for (let i = 0; i < 6; i++) {
-    const [x, y] = hexa(171, i / 6 + 1 / 12, -60);
-    roue += `<rect x="${n1(x - 8)}" y="${n1(y - 8)}" width="16" height="16" fill="${i % 2 ? CYAN : '#ffd36a'}"/>`;
-  }
-  for (let i = 0; i < 6; i++) {
-    const [ax, ay] = hexa(140, i / 6), [bx, by] = hexa(140, (i + 1) / 6), [mx, my] = hexa(106, i / 6 + 1 / 12);
-    coeur += `<path d="M0,0L${n1(ax)},${n1(ay)}L${n1(bx)},${n1(by)}Z" fill="${i % 2 ? '#0e1838' : '#152a5e'}"/><rect x="${n1(mx - 7)}" y="${n1(my - 7)}" width="14" height="14" fill="${i % 2 ? '#ff4fa3' : CYAN}"/>`;
-  }
-  coeur += `<path d="${hexagone(66, -60)}" fill="none" stroke="${CYAN}" stroke-width="14"/><path d="${hexagone(42, -60)}" fill="#e8fdff"/>`;
-  return `<svg class="ros" viewBox="-250 -250 500 500" aria-hidden="true"><path d="${hexagone(247)}" fill="#1d2d57"/><path d="${hexagone(240)}" fill="${NOIR}"/>
-<g stroke="${NOIR}" stroke-width="3" stroke-linejoin="miter"><g class="r1">${tour}</g><g class="r2">${roue}</g><g class="r3">${coeur}</g></g></svg>`;
+  faces += px(62, haut + 2, 2, milieu - haut - 4, '#ffffff') + px(64, milieu - 2, 2, 2, '#ffffff') + px(54, milieu - 2, 20, 2, '#e8fdff'); // arête centrale et ceinture
+  faces += px(58, 40, 4, 4, '#ffffff') + px(60, 34, 2, 2, '#ffffff'); // reflets
+  // Éclats autour, à des hauteurs différentes
+  const eclats = [[30, 30, 6], [100, 24, 4], [22, 62, 4], [106, 58, 6], [38, 84, 4], [92, 80, 4]].map(([x, y, t], i) => `<g class="ec e${i}">${losange(x, y, t, i % 2 ? '#a8f6ff' : '#e8fdff', i % 2 ? '#46e6ff' : '#a8f6ff')}</g>`).join('');
+  const etincelles = [[14, 18], [116, 40], [48, 8], [82, 14], [10, 46], [120, 76], [26, 100], [104, 98]].map(([x, y]) => px(x, y, 2, 2, '#e8fdff', 'et')).join('');
+  // Halo de la rareté (invisible au repos), rayons en croix
+  const jet = `<g class="jet">${px(60, 0, 8, 128, 'var(--c, #46e6ff)')}${px(0, 48, 128, 6, 'var(--c, #46e6ff)')}${px(40, 20, 48, 64, 'var(--c, #46e6ff)')}${px(52, 8, 24, 88, '#ffffff')}</g>`;
+  // Socle : trois marches, liseré néon, jauge en façade
+  let socle = px(30, 98, 68, 4, '#05070f') + px(32, 100, 64, 2, '#2c4a94') + px(22, 102, 84, 16, '#05070f') + px(24, 104, 80, 12, '#16244c') + px(24, 104, 80, 2, '#3a5cb0') + px(14, 118, 100, 8, '#05070f') + px(16, 118, 96, 6, '#0e1838')
+    + px(16, 118, 96, 2, '#46e6ff', 'on') + px(32, 98, 64, 2, '#46e6ff', 'on') + px(18, 120, 4, 2, '#ff4fa3') + px(106, 120, 4, 2, '#ff4fa3');
+  for (let i = 0; i < 20; i++) { const on = i < cases; socle += px(25 + i * 4, 108, 3, 5, on ? (i % 5 === 4 ? '#ffffff' : '#46e6ff') : '#0a1230', on ? 'on' : ''); }
+  // Colonne de lumière entre le socle et le cristal
+  const colonne = px(54, 90, 20, 8, '#46e6ff33') + px(58, 86, 12, 12, '#46e6ff55') + px(62, 84, 4, 14, '#a8f6ffaa');
+  return `<svg class="ros cristal" viewBox="0 0 128 128" shape-rendering="crispEdges" aria-hidden="true">${jet}${etincelles}<g class="so">${socle}${colonne}</g><g class="cr">${contour}${faces}</g>${eclats}</svg>`;
 }
 
 // ── La ville du Nexus : ciel en bandes, étoiles, immeubles allumés, et un sol quadrillé de néon
