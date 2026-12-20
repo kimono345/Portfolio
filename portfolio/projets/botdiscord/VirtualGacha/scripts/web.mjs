@@ -41,10 +41,10 @@ const infos = Object.fromEntries(PERSONNAGES.map(({ id }) => {
   if (!textes[id]?.conseil) throw new Error(`${id} : « conseil » manquant dans page/textes.json`);
   return [id, { conseil: textes[id].conseil, cac: cac.has(id), v: hash(readFileSync(path.join(SITE, 'img', `${id}.jpg`)), readFileSync(path.join(SITE, 'cartes', `${id}.png`))).slice(0, 6) }];
 }));
-// Boss de la Zone Exclusive : image dans jouer/boss/<id>.svg (dessin provisoire, à remplacer par une illustration)
+// Boss de la Zone Exclusive : image dans jouer/boss/<id>.webp
 for (const b of BOSS) {
-  const f = path.join(JEU, 'boss', `${b.id}.svg`);
-  if (!existsSync(f)) throw new Error(`Image du boss manquante : jouer/boss/${b.id}.svg`);
+  const f = path.join(JEU, 'boss', `${b.id}.webp`);
+  if (!existsSync(f)) throw new Error(`Image du boss manquante : jouer/boss/${b.id}.webp`);
   infos[b.id] = { conseil: b.conseil, cac: b.cac, boss: true, v: hash(readFileSync(f)).slice(0, 6) };
 }
 

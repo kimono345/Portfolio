@@ -515,4 +515,4 @@ Inspirée de Plume (Etheria). Un premier thème (cire et cierges) a été refus�
 - Forces réglées par simulation : l'équipe de référence du palier d'entraînement de même rang gagne environ 3 fois sur 4 en automatique ; celle du rang en dessous presque jamais.
 - 3 étoiles : gagner ; gagner en N tours (Golgoth 12/20/20/20, Nyxara 19/23/24/24) ; défi (Golgoth : briser 2 carapaces ; Nyxara : aucun héros K.O.). Chaque nouvelle étoile et la première victoire donnent des Cristaux.
 - 15 victoires récompensées par jour (Or et chance d'arme), remises à zéro à minuit ; une défaite ne coûte rien. Balayage sans combat quand une difficulté a ses 3 étoiles.
-- Images des boss provisoires (SVG dans `jouer/boss/`), à remplacer par de vraies illustrations.
+- Images des boss générées avec Gemini (WebP 1024 × 1024 dans `jouer/boss/`).
