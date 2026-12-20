@@ -526,3 +526,10 @@ Inspirée de Plume (Etheria). Un premier thème (cire et cierges) a été refus�
   Thalassa 0.54 / 0.86 / 0.97 / 1.33, Sylvaran 0.575 / 0.95 / 1.06 / 1.28, Auréa 0.55 / 0.87 / 0.98 / 1.3.
   Tours pour la 2e étoile (médiane des victoires) : Thalassa 18/29/30/27, Sylvaran 18/25/27/29, Auréa 9/12/13/15.
 - Images générées avec Gemini (WebP dans jouer/boss/). web.mjs accepte aussi un .svg provisoire pour un futur boss.
+
+## Grondhal, Pyros et Isaure renforcés en fin de jeu (2026-12-20)
+- Ils étaient T2 en fin de jeu (éveil +4, niv. 30) : Grondhal 40, Pyros 41,4, Isaure 44,3. Renforts seulement à l'éveil +2 et +4 : le début de jeu ne change pas.
+  - Grondhal : Séisme recule la jauge de 30 % (éveil +2) ; 170 % ATK au lieu de 120 % (éveil +4).
+  - Pyros : attaques à 125 % ATK et soin de 80 % des dégâts (éveil +2) ; Renaissance sans mort à ressusciter : 240 % ATK au lieu de 175 % (éveil +4).
+  - Isaure : attaques, 60 % des dégâts rendus au lieu de 40 % (éveil +2) ; Moisson sacrée, 70 % au lieu de 50 % (éveil +4).
+- Fin de jeu après coup : Grondhal 49,4, Pyros 49,9, Isaure 50 (T1). Évanne passe de 50 à 45,5 (T2) sans avoir changé : la note est relative à la médiane des healers. EQUILIBRAGE 18 → 19.
