@@ -1,7 +1,7 @@
 // Armes : l'écran des armes possédées, la fiche d'une arme et le choix de l'arme d'un personnage.
 import * as db from './moteur/db.js';
 import { NIVEAUX, choixArme, choisirArme, equiperArme, calculerArme, ameliorerArme } from './moteur/web.js';
-import { ARMES, arme, texteBonus, texteEffet, coutArme, plafondArme, ARME_EVEIL_MAX, DOUBLON_ARME } from './moteur/jeu/armes.js';
+import { ARMES, arme, bonusArme, texteBonus, texteEffet, coutArme, plafondArme, ARME_EVEIL_MAX, DOUBLON_ARME } from './moteur/jeu/armes.js';
 import { personnage, PERSONNAGES } from './moteur/jeu/personnages.js';
 import { ROLES, ORDRE_RARETES, eveil } from './moteur/jeu/regles.js';
 import { puissance } from './moteur/jeu/equipe.js';
@@ -46,8 +46,16 @@ const rang = (a) => `niv. ${a.niveau}${a.stars > 1 ? ` · +${eveil(a.stars)}` : 
 const losanges = (stars) => `<div class="ev"><span>Éveil +${eveil(stars)}</span>${Array.from({ length: ARME_EVEIL_MAX - 1 }, (_, i) => `<i${i < eveil(stars) ? ' class="on"' : ''}></i>`).join('')}</div>`;
 /** Ce qu'une arme gagnée a apporté : nouvelle, éveil ou Or. */
 export const apport = (r) => (r.nouveau ? 'Nouvelle arme !' : r.or ? `<span>Éveil max : +${or(r.or)}</span>` : `Éveil +${eveil(r.stars)}`);
+const COURT = { pv: 'PV', atk: 'ATK', def: 'DEF', vit: 'VIT', crit: 'Taux crit.' };
+/** Bonus d'une arme, chaque stat en bandeau coloré, comme la stat principale d'un module. */
+const bandes = (id, niveau) => Object.entries(bonusArme({ id, niveau })).map(([s, v]) => `<span class="mo-main s-${s}"><i>${COURT[s]}</i><b>+${String(v).replace('.', ',')} %</b></span>`).join('');
+/** Carte d'une arme, sur le modèle des modules. a : l'arme possédée ({ niveau, stars }), ou null si elle reste à obtenir. */
+const carteArme = (id, a, attrs = '', fin = '', balise = 'button') => {
+  const d = arme(id);
+  return `<${balise} class="arm mo-c k${d.rarete}${a ? '' : ' non'}" ${attrs}><span class="mo-img">${imageArme(id)}${a ? `<span class="mo-niv">Nv ${a.niveau}</span>` : ''}</span><span class="mo-d"><span class="mo-l1"><b>${d.nom}</b><span class="mo-rar">${d.rarete}</span>${a?.stars > 1 ? `<span class="mo-rar ev">Éveil +${eveil(a.stars)}</span>` : ''}</span>${bandes(id, a?.niveau ?? 1)}${d.effet ? `<span class="ar-eff">${texteEffet({ id, stars: a?.stars ?? 1 })}.</span>` : ''}${fin}</span></${balise}>`;
+};
 /** Carte d'une arme gagnée. */
-export const carteButin = (r) => { const a = db.armeParId(r.id), d = arme(r.arme); return `<a class="arm butin k${d.rarete}" href="#armes">${imageArme(r.arme)}<span><b>${d.nom}</b><span>Arme ${d.rarete} · ${bonus(a)}</span>${d.effet ? `<span>${effet(a)}.</span>` : ''}<em>${apport(r)}</em></span></a>`; };
+export const carteButin = (r) => carteArme(r.arme, db.armeParId(r.id), 'href="#armes"', `<em>${apport(r)}</em>`, 'a').replace('class="arm mo-c', 'class="arm butin mo-c');
 const pct = (x) => `${Math.round(x * 100)} %`;
 
 /** Onglets en haut de la collection : personnages, armes ou modules. */
@@ -65,13 +73,13 @@ export function ecranArmes() {
   const l = db.armes().sort(tri), manque = ARMES.filter((d) => !l.some((a) => a.arme === d.id)).sort((a, b) => ORDRE_RARETES.indexOf(a.rarete) - ORDRE_RARETES.indexOf(b.rarete));
   return `<div class="in">${onglets('armes')}<div class="tit"><div><h2>Armes</h2><p class="mut">${l.length} sur ${ARMES.length}. Tu les gagnes à l’entraînement. Une arme que tu as déjà gagne +1 éveil.</p></div><button class="lien" data-a="chances-armes">Chances</button></div>
 ${choixArme() ? '<div class="lig"><div><h3>Ton arme du 7e jour t’attend</h3><p>Une arme SSR, au choix parmi les huit.</p></div><button class="bt fort" data-a="choix-arme">Choisir mon arme</button></div>' : ''}
-${l.length ? '' : '<p style="margin:14px 0">Tu n’as pas encore d’arme. L’entraînement Facile t’en donnera une dès ta première victoire.</p><p><a class="bt fort" href="#equipe">Aller combattre</a></p>'}<ul class="arms">${l.map((a) => { const p = porteur(a), d = arme(a.arme); return `<li><button class="arm k${d.rarete}" data-a="voir-arme" data-n="${a.id}">${imageArme(a.arme)}<span><b>${d.nom}</b><span>${d.rarete} · ${rang(a)}</span><span>${bonus(a)}</span>${p ? `<em><img src="${petite(p.id)}" alt="" width="120" height="120">${court(p.nom)}</em>` : ''}</span></button></li>`; }).join('')}</ul>${manque.length ? `<details class="manque"${manqueOuvert ? ' open' : ''}><summary>À obtenir <small>${manque.length}</small></summary><ul class="arms">${manque.map((d) => `<li><div class="arm non k${d.rarete}">${imageArme(d.id)}<span><b>${d.nom}</b><span>${d.rarete} · à obtenir</span><span>${texteEffet({ id: d.id }) || texteBonus({ id: d.id, niveau: 1 })}</span></span></div></li>`).join('')}</ul></details>` : ''}</div>`;
+${l.length ? '' : '<p style="margin:14px 0">Tu n’as pas encore d’arme. L’entraînement Facile t’en donnera une dès ta première victoire.</p><p><a class="bt fort" href="#equipe">Aller combattre</a></p>'}<ul class="arms">${l.map((a) => { const p = porteur(a); return `<li>${carteArme(a.arme, a, `data-a="voir-arme" data-n="${a.id}"`, p ? `<em><img src="${petite(p.id)}" alt="" width="120" height="120">Portée par ${court(p.nom)}</em>` : '')}</li>`; }).join('')}</ul>${manque.length ? `<details class="manque"${manqueOuvert ? ' open' : ''}><summary>À obtenir <small>${manque.length}</small></summary><ul class="arms">${manque.map((d) => `<li>${carteArme(d.id, null, '', '', 'div')}</li>`).join('')}</ul></details>` : ''}</div>`;
 }
 
 /** Bande « arme » de la fiche d'un personnage. */
 export function bandeArme(r) {
   const a = db.armes().find((x) => x.perso === r.id);
-  return `<button class="arm k${a ? arme(a.arme).rarete : 'R'}" data-a="arme" data-n="${r.id}">${a ? imageArme(a.arme) : '<span class="ar-i vide">+</span>'}<span>${a ? `<b>${arme(a.arme).nom}</b><span>${rang(a)} · ${bonus(a)}</span>${effet(a) ? `<span>${effet(a)}.</span>` : ''}` : '<b>Aucune arme</b><span>Touche pour en équiper une</span>'}</span></button>`;
+  return a ? carteArme(a.arme, a, `data-a="arme" data-n="${r.id}"`) : `<button class="arm kR" data-a="arme" data-n="${r.id}"><span class="ar-i vide">+</span><span><b>Aucune arme</b><span>Touche pour en équiper une</span></span></button>`;
 }
 /** Petit bouton « arme » sous une place de l'équipe. */
 export function puceArme(r) {
@@ -84,7 +92,7 @@ let pour = null; // personnage dont on choisit l'arme
 function montrerArme(id) {
   const a = db.armeParId(id), d = arme(a.arme), p = porteur(a), gold = db.joueur().gold, plafond = plafondArme(a.stars), max = a.niveau >= plafond;
   const monter = max ? '' : [[1, '+1 niveau'], [5, '+5 niveaux'], ['max', 'Niveau max']].map(([n, nom]) => { const c = calculerArme(a, gold, n), ok = c.niveau > a.niveau; return `<button class="bt haut" data-a="monter-arme" data-n="${id}" data-q="${n}"${ok ? '' : ' disabled'}>${nom}<small>${ok ? `niv. ${c.niveau} · ${or(c.cout)}` : or(coutArme(a.arme, a.niveau))}</small></button>`; }).join('');
-  ouvrirBoite(d.nom, `<div class="ar-f">${imageArme(a.arme)}<div>${losanges(a.stars)}<p><b>${d.rarete}</b> · Niveau <b>${a.niveau}</b> sur ${plafond}</p><p class="gros">${bonus(a)}</p>${max ? '' : `<p class="mut">${texteBonus({ id: a.arme, niveau: plafond })} au niveau ${plafond}</p>`}${d.effet ? `<p>${effet(a)}.</p>${[3, 5].map((s) => `<p class="bonus${a.stars >= s ? ' on' : ''}">Éveil +${eveil(s)}${a.stars >= s ? ' (actif)' : ''} : ${d.valeurs[(s - 1) / 2]} % au lieu de ${d.valeurs[0]} %</p>`).join('')}` : ''}${max ? `<p class="mut">${a.stars < ARME_EVEIL_MAX ? `Niveau maximum pour l’éveil +${eveil(a.stars)}. Regagne cette arme pour monter jusqu’au niveau ${plafondArme(a.stars + 1)}.` : 'Niveau maximum atteint.'}</p>` : ''}<p class="mut">Va bien à : ${d.roles.map((r) => ROLES[r].nom).join(', ')}.</p><p>${p ? `Portée par <b>${court(p.nom)}</b>.` : 'Personne ne la porte.'}</p></div></div>
+  ouvrirBoite(d.nom, `<div class="ar-f">${imageArme(a.arme)}<div>${losanges(a.stars)}<p><b>${d.rarete}</b> · Niveau <b>${a.niveau}</b> sur ${plafond}</p><p class="ar-bd">${bandes(a.arme, a.niveau)}</p>${max ? '' : `<p class="mut">${texteBonus({ id: a.arme, niveau: plafond })} au niveau ${plafond}</p>`}${d.effet ? `<p>${effet(a)}.</p>${[3, 5].map((s) => `<p class="bonus${a.stars >= s ? ' on' : ''}">Éveil +${eveil(s)}${a.stars >= s ? ' (actif)' : ''} : ${d.valeurs[(s - 1) / 2]} % au lieu de ${d.valeurs[0]} %</p>`).join('')}` : ''}${max ? `<p class="mut">${a.stars < ARME_EVEIL_MAX ? `Niveau maximum pour l’éveil +${eveil(a.stars)}. Regagne cette arme pour monter jusqu’au niveau ${plafondArme(a.stars + 1)}.` : 'Niveau maximum atteint.'}</p>` : ''}<p class="mut">Va bien à : ${d.roles.map((r) => ROLES[r].nom).join(', ')}.</p><p>${p ? `Portée par <b>${court(p.nom)}</b>.` : 'Personne ne la porte.'}</p></div></div>
 ${monter ? `<div class="bts gauche">${monter}</div>` : ''}`,
   `${p ? `<button class="bt" data-a="retirer-arme" data-n="${id}">Retirer</button>` : ''}<button class="bt fort" data-a="donner-arme" data-n="${id}">${p ? 'Donner à un autre' : 'Équiper'}</button><button class="bt" data-a="annuler">Fermer</button>`);
 }
@@ -114,12 +122,12 @@ export const ACTIONS_ARMES = {
     pour = Number(b.dataset.n);
     const r = db.persoParId(pour), p = personnage(r.character_id), bien = (a) => arme(a.arme).roles.includes(p.role);
     const l = db.armes().sort((x, y) => (y.perso === pour) - (x.perso === pour) || bien(y) - bien(x) || tri(x, y));
-    ouvrirBoite(`Arme de ${court(p.nom)}`, l.length ? `<ul class="arms">${l.map((a) => { const q = porteur(a), d = arme(a.arme), sien = a.perso === pour; return `<li><button class="arm k${d.rarete}" data-a="porter" data-n="${a.id}" data-p="${pour}"${sien ? ' aria-pressed="true"' : ''}>${imageArme(a.arme)}<span><b>${d.nom}</b><span>${d.rarete} · ${rang(a)} · ${bonus(a)}</span>${d.effet ? `<span>${effet(a)}.</span>` : ''}${sien ? '<em>Équipée</em>' : q ? `<em>Portée par ${court(q.nom)}</em>` : bien(a) ? `<em>Conseillée pour un ${ROLES[p.role].nom}</em>` : ''}</span></button></li>`; }).join('')}</ul>` : '<p>Tu n’as pas encore d’arme. Tu les gagnes à l’entraînement.</p>',
+    ouvrirBoite(`Arme de ${court(p.nom)}`, l.length ? `<ul class="arms">${l.map((a) => { const q = porteur(a), d = arme(a.arme), sien = a.perso === pour; return `<li>${carteArme(a.arme, a, `data-a="porter" data-n="${a.id}" data-p="${pour}"${sien ? ' aria-pressed="true"' : ''}`, sien ? '<em>Équipée</em>' : q ? `<em>Portée par ${court(q.nom)}</em>` : bien(a) ? `<em>Conseillée pour un ${ROLES[p.role].nom}</em>` : '')}</li>`; }).join('')}</ul>` : '<p>Tu n’as pas encore d’arme. Tu les gagnes à l’entraînement.</p>',
     `${r.arme ? `<button class="bt" data-a="voir-arme" data-n="${l.find((a) => a.perso === pour).id}">Améliorer</button><button class="bt" data-a="desarmer" data-n="${l.find((a) => a.perso === pour).id}">Retirer son arme</button>` : ''}<button class="bt" data-a="annuler">Fermer</button>`);
   },
   desarmer(b) { equiperArme(Number(b.dataset.n), null); boite.close(); toast('Arme retirée.'); },
   'choix-arme'() {
-    ouvrirBoite('Choisis ton arme SSR', `<ul class="arms">${ARMES.filter((a) => a.rarete === 'SSR').map((d) => `<li><button class="arm kSSR" data-a="prendre-arme" data-n="${d.id}">${imageArme(d.id)}<span><b>${d.nom}</b><span>${texteBonus({ id: d.id, niveau: 1 })}, puis ${texteBonus({ id: d.id, niveau: 10 })} au niveau 10</span><span>${texteEffet({ id: d.id })}.</span><em>Va bien à : ${d.roles.map((r) => ROLES[r].nom).join(', ')}${db.armes().some((a) => a.arme === d.id) ? ' · déjà à toi : +1 éveil' : ''}</em></span></button></li>`).join('')}</ul>`, '<button class="bt" data-a="annuler">Plus tard</button>');
+    ouvrirBoite('Choisis ton arme SSR', `<ul class="arms">${ARMES.filter((a) => a.rarete === 'SSR').map((d) => `<li>${carteArme(d.id, null, `data-a="prendre-arme" data-n="${d.id}"`, `<span class="mut">${texteBonus({ id: d.id, niveau: 10 })} au niveau 10</span><em>Va bien à : ${d.roles.map((r) => ROLES[r].nom).join(', ')}${db.armes().some((a) => a.arme === d.id) ? ' · déjà à toi : +1 éveil' : ''}</em>`).replace(' non"', '"')}</li>`).join('')}</ul>`, '<button class="bt" data-a="annuler">Plus tard</button>');
   },
   'prendre-arme'(b) {
     const a = choisirArme(b.dataset.n);
