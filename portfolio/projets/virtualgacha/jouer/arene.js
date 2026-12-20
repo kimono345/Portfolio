@@ -93,6 +93,7 @@ let auto = false, attend = false, gain = null;
 let jeton = 0;      // change dès qu'une animation en cours ne doit plus continuer
 let cartes = new Map();
 let pvVus = new Map(); // PV affichés sur chaque carte
+let chef = null; // uid du boss de la Zone Exclusive, dont les PV sont en grand en haut
 
 const pause = (ms) => new Promise((f) => setTimeout(f, ms / vitesse));
 const film = () => p.etat.value.film;
@@ -106,9 +107,10 @@ export function monterArene(el, apres) {
   zone = el; maj = apres; auto = false; gain = null; mode = 'a';
   // Combat repris : on repart de l'état actuel, sans remontrer le passé
   vu = p.choix.length ? film().length : 1;
-  const depart = film()[0];
-  zone.innerHTML = `<section class="arene"><div class="ar-t"><a class="bt" href="#${retour()}">Quitter</a><h2 class="cache">${nomCombat(p.niveau)}</h2><ol class="file" aria-label="Prochains à jouer"></ol><span id="ar-n"></span></div>
-<div class="terrain"><ul class="rang fond">${depart.etat.filter((u) => u.camp === 'B').map(carte).join('')}</ul><p class="annonce" aria-live="polite"></p><ul class="rang">${depart.etat.filter((u) => u.camp === 'A').map(carte).join('')}</ul></div>
+  const depart = film()[0], b = depart.etat.find((u) => u.camp === 'B' && u.def.boss && !u.def.sbire);
+  chef = b?.uid ?? null;
+  zone.innerHTML = `<section class="arene${b ? ' combat-boss' : ''}"><div class="ar-t"><a class="bt" href="#${retour()}">Quitter</a><h2 class="cache">${nomCombat(p.niveau)}</h2><ol class="file" aria-label="Prochains à jouer"></ol><span id="ar-n"></span></div>
+${b ? barreBoss(b) : ''}<div class="terrain"><ul class="rang fond">${depart.etat.filter((u) => u.camp === 'B').map(carte).join('')}</ul><p class="annonce" aria-live="polite"></p><ul class="rang">${depart.etat.filter((u) => u.camp === 'A').map(carte).join('')}</ul></div>
 <div class="cmd"></div><div class="nombres" aria-hidden="true"></div></section>`;
   document.body.classList.add('combat');
   cartes = new Map([...zone.querySelectorAll('.u')].map((c) => [c.dataset.u, c]));
@@ -126,7 +128,9 @@ export function quitterArene() {
   document.body.classList.remove('combat');
 }
 
-const carte = (u) => `<li><button class="u k${u.def.rarete}" data-c="cible" data-u="${u.uid}" disabled><span class="po">${vitrail(u.def, `src="${grande(u.id)}"`, { format: 'b' })}<img class="el" src="../icones/el_${u.element}.png" alt="">${u.arme ? imageArme(u.arme.id) : ''}<span class="fis"></span><span class="fl"></span><strong hidden>K.O.</strong></span><b>${court(u.nom)}</b><span class="pv"><i class="tr"></i><i class="vi"></i><i class="bo"></i></span><span class="en"><i></i></span><span class="ju"><i></i></span><small></small></button><span class="et"></span></li>`;
+/** Grande barre de PV du boss, en haut de l'arène. */
+const barreBoss = (u) => `<div class="bossbar"><div class="bb-t"><img src="../icones/el_${u.element}.png" alt=""><b>${u.nom}</b><small class="bb-n"></small></div><div class="bb-pv" role="meter" aria-label="PV de ${court(u.nom)}" aria-valuemin="0" aria-valuemax="${u.pvMax}"><i class="tr"></i><i class="vi"></i><i class="bo"></i></div></div>`;
+const carte = (u) => `<li${u.uid === chef ? ' class="chef"' : ''}><button class="u k${u.def.rarete}" data-c="cible" data-u="${u.uid}" disabled><span class="po">${vitrail(u.def, `src="${grande(u.id)}"`, { format: 'b' })}<img class="el" src="../icones/el_${u.element}.png" alt="">${u.arme ? imageArme(u.arme.id) : ''}<span class="fis"></span><span class="fl"></span><strong hidden>K.O.</strong></span><b>${court(u.nom)}</b><span class="pv"><i class="tr"></i><i class="vi"></i><i class="bo"></i></span><span class="en"><i></i></span><span class="ju"><i></i></span><small></small></button><span class="et"></span></li>`;
 
 /** Met les cartes dans l'état donné. actif : uid de celui qui joue. */
 function peindre(etat, tour, actif = null) {
@@ -150,6 +154,7 @@ function peindre(etat, tour, actif = null) {
     if (bouclier > Number(c.dataset.bo ?? 0) && !neuve && !calme.matches) fx.bouclier(geo(u.uid));
     c.dataset.bo = bouclier;
     bo.style.width = `${Math.min(1, bouclier / u.pvMax) * 100}%`;
+    if (u.uid === chef) q('.bb-pv .bo').style.width = bo.style.width;
     en.style.width = `${ko ? 0 : (u.energie / REGLES.energieMax) * 100}%`;
     en.className = u.energie >= REGLES.energieMax ? 'plein' : '';
     // Effets en cours ; ceux qui viennent d'arriver sont animés
@@ -197,6 +202,12 @@ function jauge(uid, pv, max) {
   vi.className = `vi${part > 0.5 ? '' : part > 0.25 ? ' moyen' : ' bas'}`;
   c.dataset.fele = part > 0.5 ? 0 : part > 0.25 ? 1 : 2;
   c.querySelector('small').textContent = pv > 0 ? `${nb(Math.round(pv))} PV` : '';
+  if (uid === chef) {
+    const bb = q('.bb-pv');
+    bb.querySelector('.vi').style.width = bb.querySelector('.tr').style.width = `${part * 100}%`;
+    bb.setAttribute('aria-valuenow', Math.max(0, Math.round(pv)));
+    q('.bb-n').textContent = `${nb(Math.max(0, Math.round(pv)))} / ${nb(max)} PV`;
+  }
 }
 function flotter(uid, texte, classe, etage = 0) {
   const s = document.createElement('span'), dx = calme.matches || etage < 0 ? 0 : (etage % 2 ? 1 : -1) * Math.min(etage, 3) * 13, crit = classe === 'crit';

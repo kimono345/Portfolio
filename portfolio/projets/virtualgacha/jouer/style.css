@@ -399,3 +399,12 @@ div.porte{cursor:default}div.porte:hover{transform:none}.porte.ferme{opacity:.55
 .gains em{display:block;font-style:normal}.gains .prime{color:#ffe08a}.boss .bts{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .zone-lien{text-decoration:none;color:inherit;margin:18px 0}.zone-lien:hover .bt{filter:brightness(1.15)}
 @media(max-width:640px){.boss{grid-template-columns:1fr}.boss .b-img{max-width:220px;margin:auto}.diff{min-width:0;flex:1 1 40%}}
+/* Combat de boss : grande barre de PV en haut, boss au centre et en grand */
+.bossbar{width:min(820px,100%);margin:0 auto;display:grid;gap:4px}
+.bb-t{display:flex;align-items:center;gap:10px}.bb-t img{width:30px;height:30px;background:var(--plomb);box-shadow:0 0 0 2px #6e0a18}.bb-t b{font:400 32px/1 var(--titre);text-shadow:0 2px 0 var(--plomb),0 0 16px #e8263f}.bb-n{margin-left:auto;font:400 20px/1 var(--px);font-variant-numeric:tabular-nums;text-shadow:0 1px 3px #000}
+.bb-pv{position:relative;height:20px;background:#1a0509;border:3px solid var(--plomb);outline:2px solid #e8263f;border-radius:4px;overflow:hidden;box-shadow:0 0 18px #e8263f66}
+.bb-pv i{position:absolute;inset:0 auto 0 0;width:100%}.bb-pv .tr{background:#fff;transition:width .55s .3s ease-in}.bb-pv .vi{background:linear-gradient(#ff8a7a 35%,#d8202f 35%,#8e0f1c);transition:width .18s}.bb-pv .bo{width:0;z-index:2;background:repeating-linear-gradient(90deg,#ff7cc0 0 6px,#ff4fa3 6px 9px);box-shadow:0 0 10px #ff4fa3;opacity:.9}
+.combat-boss .rang.fond{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:auto;justify-content:center;align-items:end;gap:5%;padding-inline:0}
+.combat-boss .rang.fond li{width:min(120px,14vh)}.combat-boss .rang.fond li.chef{width:min(240px,26vh)}
+.combat-boss .chef .pv,.combat-boss .chef small{display:none}.combat-boss .chef .u b{font-size:22px}
+@media(max-width:640px){.bossbar{gap:3px}.bb-t b{font-size:22px}.bb-t img{width:22px;height:22px}.bb-n{font-size:15px}.bb-pv{height:14px}.combat-boss .rang.fond li{width:min(84px,13vh)}.combat-boss .rang.fond li.chef{width:min(160px,25vh)}}
