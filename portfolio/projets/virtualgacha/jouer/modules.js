@@ -1,10 +1,10 @@
 // Modules : l'onglet de la collection, la fiche d'un module, les 4 emplacements d'un héros et la carte d'un module gagné.
 import * as db from './moteur/db.js';
 import { ameliorerModule, recyclerModules, equiperModule, equiperAuto, reglerRecyclage } from './moteur/web.js';
-import { SETS, PLACES, STATS_MODULE, NIVEAU_MODULE_MAX, statsModule, valeurPrincipale, coutModule, valeurRecyclage, scoreModule, piecesDe } from './moteur/jeu/modules.js';
+import { SETS, PLACES, STATS_MODULE, NIVEAU_MODULE_MAX, valeurPrincipale, coutModule, valeurRecyclage, scoreModule, piecesDe, statsUtiles } from './moteur/jeu/modules.js';
 import { personnage } from './moteur/jeu/personnages.js';
 import { boss } from './moteur/jeu/boss.js';
-import { ORDRE_RARETES } from './moteur/jeu/regles.js';
+import { ORDRE_RARETES, ROLES } from './moteur/jeu/regles.js';
 import { onglets } from './armes.js';
 import { IMAGES_MODULES } from './moteur/jeu/infos.js';
 import { son } from './sons.js';
@@ -26,17 +26,26 @@ export const ligneStat = (stat, v) => `+${virgule(v)}${STATS_MODULE[stat].pct ||
 const nomModule = (m) => `${SETS[m.set].nom} ${PLACES[m.place].nom}`;
 const rang = (m) => `${m.rarete} · +${m.niveau}`;
 const porteur = (m) => { const r = m.perso && db.persoParId(m.perso); return r ? personnage(r.character_id) : null; };
-const resume = (m) => `${ligneStat(m.principale, valeurPrincipale(m))}${m.secondaires.length ? ` · ${m.secondaires.map((s) => ligneStat(s.stat, s.v)).join(', ')}` : ''}`;
+/** Nom court d'une stat (pastilles) et sa valeur : « +2,4 % », « +1,2 » pour la VIT. */
+const COURT = { pv: 'PV', atk: 'ATK', def: 'DEF', vit: 'VIT', crit: 'Taux crit.', critDmg: 'Dégâts crit.' };
+const valeur = (stat, v) => `+${virgule(v)}${stat === 'vit' ? '' : ' %'}`;
+/** Stat principale, en grand. utiles : stats mises en évidence (rôle du héros), ou rien. */
+const principale = (m, utiles = []) => `<span class="mo-main s-${m.principale}${utiles.includes(m.principale) ? ' utile' : ''}"><i>${COURT[m.principale]}</i><b>${valeur(m.principale, valeurPrincipale(m))}</b></span>`;
+/** Stats secondaires, en pastilles colorées. */
+const secondaires = (m, utiles = []) => `<span class="mo-subs">${m.secondaires.map((x) => `<span class="st-p s-${x.stat}${utiles.includes(x.stat) ? ' utile' : ''}"><i>${COURT[x.stat]}</i><b>${valeur(x.stat, x.v)}</b></span>`).join('')}</span>`;
+/** Image avec le niveau en pastille. */
+const vignette = (m) => `<span class="mo-img">${imageModule(m)}<span class="mo-niv">+${m.niveau}</span></span>`;
+const tete = (m, nom = nomModule(m)) => `<span class="mo-l1"><b>${nom}</b><span class="mo-rar">${m.rarete}</span></span>`;
 const tri = (a, b) => ORDRE_RARETES.indexOf(a.rarete) - ORDRE_RARETES.indexOf(b.rarete) || b.niveau - a.niveau || a.place - b.place || a.set.localeCompare(b.set) || b.id - a.id;
 const texteSet = (set) => `<b style="color:${SETS[set].couleur}">${SETS[set].nom}</b> (${court(boss(SETS[set].boss).nom)}) : 2 pièces ${SETS[set].texte2} ; 4 pièces : ${SETS[set].texte4}.`;
 
 /** Carte d'un module (liste, choix pour un héros, butin). */
-const carte = (m, attrs, fin = '') => `<button class="arm k${m.rarete}" ${attrs}>${imageModule(m)}<span><b>${nomModule(m)}</b><span>${rang(m)} · ${resume(m)}</span>${fin}</span></button>`;
+const carte = (m, attrs, fin = '', utiles = []) => `<button class="arm mo-c k${m.rarete}" ${attrs}>${vignette(m)}<span class="mo-d">${tete(m)}${principale(m, utiles)}${secondaires(m, utiles)}${fin}</span></button>`;
 
 /** Carte d'un module gagné en Zone : { module, recycle }. */
 export function carteModuleGagne(g) {
   const m = g.module;
-  return `<div class="arm butin k${m.rarete}">${imageModule(m)}<span><b>Module ${nomModule(m)}</b><span>${m.rarete} · ${resume(m)}</span><em>${g.recycle ? `Recyclé d’office : +${or(g.recycle)}` : 'Rangé dans tes modules'}</em></span></div>`;
+  return `<div class="arm butin mo-c k${m.rarete}">${vignette(m)}<span class="mo-d">${tete(m, `Module ${nomModule(m)}`)}${principale(m)}${secondaires(m)}<em>${g.recycle ? `Recyclé d’office : +${or(g.recycle)}` : 'Rangé dans tes modules'}</em></span></div>`;
 }
 
 // ── Onglet Modules
@@ -74,11 +83,11 @@ function montrerModule(id) {
   const cout = (jusqua) => { let t = 0; for (let n = m.niveau; n < jusqua; n++) t += coutModule({ ...m, niveau: n }); return t; };
   const monter = max ? '' : [[m.niveau + 1, '+1 niveau'], [prochain, `Jusqu’à +${prochain}`], [NIVEAU_MODULE_MAX, `+${NIVEAU_MODULE_MAX}`]].filter(([n], i, l) => l.findIndex((x) => x[0] === n) === i)
     .map(([n, nom]) => `<button class="bt haut" data-a="mod-monter" data-n="${id}" data-q="${n}"${gold >= coutModule(m) ? '' : ' disabled'}>${nom}<small>${or(cout(n))}</small></button>`).join('');
-  const s = statsModule(m);
-  ouvrirBoite(`Module ${nomModule(m)}`, `<div class="ar-f">${imageModule(m)}<div><p><b>${m.rarete}</b> · Niveau <b>+${m.niveau}</b> sur ${NIVEAU_MODULE_MAX}${p ? ` · porté par <b>${court(p.nom)}</b>` : ''}</p>
-<p class="gros">${ligneStat(m.principale, valeurPrincipale(m))}</p>${max ? '' : `<p class="mut">${ligneStat(m.principale, valeurPrincipale({ ...m, niveau: NIVEAU_MODULE_MAX }))} à +${NIVEAU_MODULE_MAX}</p>`}
-<ul class="mo-sec">${m.secondaires.map((x) => `<li>${ligneStat(x.stat, x.v)}</li>`).join('')}</ul><p class="mut">${texteSet(m.set)}</p>
-<p class="mut">Recyclé : +${or(valeurRecyclage(m))}. Total du module : ${Object.entries(s).map(([k, v]) => ligneStat(k, v)).join(', ')}.</p></div></div>
+  const paliers = [5, 10, 15].map((n) => `<i class="${m.niveau >= n ? 'on' : ''}">+${n}</i>`).join('');
+  ouvrirBoite(`Module ${nomModule(m)}`, `<div class="ar-f mo-f2 k${m.rarete}">${vignette(m)}<div><p>${tete(m, `Niveau +${m.niveau} sur ${NIVEAU_MODULE_MAX}`)}${p ? `<span class="mut">Porté par <b>${court(p.nom)}</b></span>` : '<span class="mut">Porté par personne</span>'}</p>
+<p class="mo-k">Stat principale</p>${principale(m)}${max ? '' : `<p class="mut">${valeur(m.principale, valeurPrincipale({ ...m, niveau: NIVEAU_MODULE_MAX }))} à +${NIVEAU_MODULE_MAX}</p>`}
+<p class="mo-k">Stats secondaires <span class="mo-pal" title="Une stat secondaire grimpe à +5, +10 et +15">${paliers}</span></p>${secondaires(m)}
+<p class="mut mo-set">${texteSet(m.set)}</p><p class="mut">Recyclé : +${or(valeurRecyclage(m))}</p></div></div>
 ${monter ? `<div class="bts gauche">${monter}</div>` : ''}`,
   `${p ? `<button class="bt" data-a="mod-retirer" data-n="${id}">Retirer</button>` : ''}<button class="bt fort" data-a="mod-donner" data-n="${id}">${p ? 'Donner à un autre' : 'Équiper'}</button><button class="bt" data-a="mod-recycler" data-n="${id}">Recycler</button><button class="bt" data-a="annuler">Fermer</button>`);
 }
@@ -88,7 +97,8 @@ const focus = (s) => (boite.querySelector(`${s}:not(:disabled)`) ?? boite.queryS
 function choisirPour(rowId, place) {
   const r = db.persoParId(rowId), p = personnage(r.character_id), actuel = db.modules().find((m) => m.perso === rowId && m.place === place);
   const l = db.modules().filter((m) => m.place === place).sort((a, b) => (b.id === actuel?.id) - (a.id === actuel?.id) || (a.perso !== null && a.perso !== rowId) - (b.perso !== null && b.perso !== rowId) || scoreModule(b, p.role) - scoreModule(a, p.role));
-  ouvrirBoite(`${court(p.nom)} : emplacement ${PLACES[place].nom}`, l.length ? `<p class="mut">Les meilleurs pour un ${p.role === 'dps' ? 'DPS' : 'héros de sa classe'} d’abord.</p><ul class="arms">${l.map((m) => { const q = porteur(m); return `<li>${carte(m, `data-a="mod-porter" data-n="${m.id}" data-p="${rowId}"${m.id === actuel?.id ? ' aria-pressed="true"' : ''}`, q ? `<em>${m.perso === rowId ? 'Porté' : `Porté par ${court(q.nom)}`}</em>` : '')}</li>`; }).join('')}</ul>` : `<p>Aucun module pour l’emplacement ${PLACES[place].nom}. La Zone Exclusive en donne à chaque victoire récompensée.</p>`,
+  const utiles = statsUtiles(p.role);
+  ouvrirBoite(`${court(p.nom)} : emplacement ${PLACES[place].nom}`, l.length ? `<p class="mut">Les meilleurs pour sa classe (${ROLES[p.role].nom}) d’abord. Les stats qui comptent le plus pour lui sont <span class="st-p utile s-vit"><b>en relief</b></span> : ${utiles.map((s) => COURT[s]).join(', ')}.</p><ul class="arms">${l.map((m) => { const q = porteur(m); return `<li>${carte(m, `data-a="mod-porter" data-n="${m.id}" data-p="${rowId}"${m.id === actuel?.id ? ' aria-pressed="true"' : ''}`, q ? `<em>${m.perso === rowId ? 'Porté' : `Porté par ${court(q.nom)}`}</em>` : '', utiles)}</li>`; }).join('')}</ul>` : `<p>Aucun module pour l’emplacement ${PLACES[place].nom}. La Zone Exclusive en donne à chaque victoire récompensée.</p>`,
   `${actuel ? `<button class="bt" data-a="mod-voir" data-n="${actuel.id}">Améliorer</button><button class="bt" data-a="mod-enlever" data-n="${actuel.id}">Retirer</button>` : ''}<button class="bt" data-a="annuler">Fermer</button>`);
 }
 
