@@ -129,8 +129,6 @@ const POIDS = {
 /** Échelle des stats en points (un point de VIT ou de crit vaut plus qu'un % de PV). */
 const ECHELLE = { pv: 1, atk: 1, def: 0.8, vit: 2.2, crit: 1.6, critDmg: 0.9 };
 const poids = (role) => POIDS[role] ?? POIDS.dps;
-/** Stats qui comptent le plus pour un rôle (mises en évidence dans le jeu web). */
-export const statsUtiles = (role) => Object.keys(poids(role)).filter((k) => poids(role)[k] >= 2);
 export const scoreModule = (m, role) => Object.entries(statsModule(m)).reduce((t, [k, v]) => t + v * ECHELLE[k] * poids(role)[k], 0);
 /** Valeur d'un bonus de set pour un rôle (pour comparer « 4 pièces du même set » et « les 4 meilleurs modules »). */
 function scoreSets(modules, role) {

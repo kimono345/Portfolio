@@ -1,7 +1,7 @@
 // Modules : l'onglet de la collection, la fiche d'un module, les 4 emplacements d'un héros et la carte d'un module gagné.
 import * as db from './moteur/db.js';
 import { ameliorerModule, recyclerModules, equiperModule, equiperAuto, reglerRecyclage } from './moteur/web.js';
-import { SETS, PLACES, STATS_MODULE, NIVEAU_MODULE_MAX, valeurPrincipale, coutModule, valeurRecyclage, scoreModule, piecesDe, statsUtiles } from './moteur/jeu/modules.js';
+import { SETS, PLACES, STATS_MODULE, NIVEAU_MODULE_MAX, valeurPrincipale, coutModule, valeurRecyclage, scoreModule, piecesDe } from './moteur/jeu/modules.js';
 import { personnage } from './moteur/jeu/personnages.js';
 import { boss } from './moteur/jeu/boss.js';
 import { ORDRE_RARETES, ROLES } from './moteur/jeu/regles.js';
@@ -29,10 +29,10 @@ const porteur = (m) => { const r = m.perso && db.persoParId(m.perso); return r ?
 /** Nom court d'une stat (pastilles) et sa valeur : « +2,4 % », « +1,2 » pour la VIT. */
 const COURT = { pv: 'PV', atk: 'ATK', def: 'DEF', vit: 'VIT', crit: 'Taux crit.', critDmg: 'Dégâts crit.' };
 const valeur = (stat, v) => `+${virgule(v)}${stat === 'vit' ? '' : ' %'}`;
-/** Stat principale, en grand. utiles : stats mises en évidence (rôle du héros), ou rien. */
-const principale = (m, utiles = []) => `<span class="mo-main s-${m.principale}${utiles.includes(m.principale) ? ' utile' : ''}"><i>${COURT[m.principale]}</i><b>${valeur(m.principale, valeurPrincipale(m))}</b></span>`;
+/** Stat principale, en grand. */
+const principale = (m) => `<span class="mo-main s-${m.principale}"><i>${COURT[m.principale]}</i><b>${valeur(m.principale, valeurPrincipale(m))}</b></span>`;
 /** Stats secondaires, en pastilles colorées. */
-const secondaires = (m, utiles = []) => `<span class="mo-subs">${m.secondaires.map((x) => `<span class="st-p s-${x.stat}${utiles.includes(x.stat) ? ' utile' : ''}"><i>${COURT[x.stat]}</i><b>${valeur(x.stat, x.v)}</b></span>`).join('')}</span>`;
+const secondaires = (m) => `<span class="mo-subs">${m.secondaires.map((x) => `<span class="st-p s-${x.stat}"><i>${COURT[x.stat]}</i><b>${valeur(x.stat, x.v)}</b></span>`).join('')}</span>`;
 /** Image avec le niveau en pastille. */
 const vignette = (m) => `<span class="mo-img">${imageModule(m)}<span class="mo-niv">+${m.niveau}</span></span>`;
 const tete = (m, nom = nomModule(m)) => `<span class="mo-l1"><b>${nom}</b><span class="mo-rar">${m.rarete}</span></span>`;
@@ -40,7 +40,7 @@ const tri = (a, b) => ORDRE_RARETES.indexOf(a.rarete) - ORDRE_RARETES.indexOf(b.
 const texteSet = (set) => `<b style="color:${SETS[set].couleur}">${SETS[set].nom}</b> (${court(boss(SETS[set].boss).nom)}) : 2 pièces ${SETS[set].texte2} ; 4 pièces : ${SETS[set].texte4}.`;
 
 /** Carte d'un module (liste, choix pour un héros, butin). */
-const carte = (m, attrs, fin = '', utiles = []) => `<button class="arm mo-c k${m.rarete}" ${attrs}>${vignette(m)}<span class="mo-d">${tete(m)}${principale(m, utiles)}${secondaires(m, utiles)}${fin}</span></button>`;
+const carte = (m, attrs, fin = '') => `<button class="arm mo-c k${m.rarete}" ${attrs}>${vignette(m)}<span class="mo-d">${tete(m)}${principale(m)}${secondaires(m)}${fin}</span></button>`;
 
 /** Carte d'un module gagné en Zone : { module, recycle }. */
 export function carteModuleGagne(g) {
@@ -97,8 +97,7 @@ const focus = (s) => (boite.querySelector(`${s}:not(:disabled)`) ?? boite.queryS
 function choisirPour(rowId, place) {
   const r = db.persoParId(rowId), p = personnage(r.character_id), actuel = db.modules().find((m) => m.perso === rowId && m.place === place);
   const l = db.modules().filter((m) => m.place === place).sort((a, b) => (b.id === actuel?.id) - (a.id === actuel?.id) || (a.perso !== null && a.perso !== rowId) - (b.perso !== null && b.perso !== rowId) || scoreModule(b, p.role) - scoreModule(a, p.role));
-  const utiles = statsUtiles(p.role);
-  ouvrirBoite(`${court(p.nom)} : emplacement ${PLACES[place].nom}`, l.length ? `<p class="mut">Les meilleurs pour sa classe (${ROLES[p.role].nom}) d’abord. Les stats qui comptent le plus pour lui sont <span class="st-p utile s-vit"><b>en relief</b></span> : ${utiles.map((s) => COURT[s]).join(', ')}.</p><ul class="arms">${l.map((m) => { const q = porteur(m); return `<li>${carte(m, `data-a="mod-porter" data-n="${m.id}" data-p="${rowId}"${m.id === actuel?.id ? ' aria-pressed="true"' : ''}`, q ? `<em>${m.perso === rowId ? 'Porté' : `Porté par ${court(q.nom)}`}</em>` : '', utiles)}</li>`; }).join('')}</ul>` : `<p>Aucun module pour l’emplacement ${PLACES[place].nom}. La Zone Exclusive en donne à chaque victoire récompensée.</p>`,
+  ouvrirBoite(`${court(p.nom)} : emplacement ${PLACES[place].nom}`, l.length ? `<p class="mut">Les meilleurs pour sa classe (${ROLES[p.role].nom}) d’abord.</p><ul class="arms">${l.map((m) => { const q = porteur(m); return `<li>${carte(m, `data-a="mod-porter" data-n="${m.id}" data-p="${rowId}"${m.id === actuel?.id ? ' aria-pressed="true"' : ''}`, q ? `<em>${m.perso === rowId ? 'Porté' : `Porté par ${court(q.nom)}`}</em>` : '')}</li>`; }).join('')}</ul>` : `<p>Aucun module pour l’emplacement ${PLACES[place].nom}. La Zone Exclusive en donne à chaque victoire récompensée.</p>`,
   `${actuel ? `<button class="bt" data-a="mod-voir" data-n="${actuel.id}">Améliorer</button><button class="bt" data-a="mod-enlever" data-n="${actuel.id}">Retirer</button>` : ''}<button class="bt" data-a="annuler">Fermer</button>`);
 }
 

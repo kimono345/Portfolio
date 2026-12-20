@@ -432,8 +432,6 @@ div.porte{cursor:default}div.porte:hover{transform:none}.porte.ferme{opacity:.55
 .mo-c .mo-subs,.mo-f2 .mo-subs{display:flex;flex-wrap:wrap;gap:6px}
 .st-p{display:inline-flex;align-items:baseline;gap:6px;padding:2px 8px;font-size:14px;line-height:1.35;background:#0a1024;border-left:3px solid var(--s);color:var(--mut)}
 .mo-c .st-p i,.mo-f2 .st-p i,.st-p i{font-style:normal;color:var(--mut)}.mo-c .st-p b,.mo-f2 .st-p b,.st-p b{display:inline;font-size:15px!important;font-family:inherit;font-weight:700;color:var(--ink)}
-.st-p.utile{background:color-mix(in srgb,var(--s) 20%,#0a1024);box-shadow:inset 0 0 0 1px var(--s)}.st-p.utile i{color:color-mix(in srgb,var(--s) 60%,#fff)}.st-p.utile b{color:var(--s)}
-.mo-main.utile{box-shadow:inset 0 0 0 1px var(--s)}
 .mo-c em{margin-top:2px}
 .mo-f2 .mo-img{position:relative;display:block;flex:none}.mo-f2 .mo-img .ar-i{width:132px}.mo-f2>div>p:first-child{display:grid;gap:4px;margin-bottom:6px}
 .mo-k{margin:10px 0 4px;font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
