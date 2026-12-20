@@ -5,12 +5,13 @@ import { personnage } from './personnages.js';
 import { boss } from './boss.js';
 import { statsDe } from './battle.js';
 import { parClasse } from './regles.js';
+import { pourCombatModule } from './modules.js';
 
 /** Puissance indicative d'un exemplaire (pour trier et pour l'équipe automatique). */
 export function puissance(row) {
   const def = personnage(row.character_id);
   if (!def) return 0;
-  const s = statsDe({ def, level: row.level, stars: row.stars, arme: row.arme });
+  const s = statsDe({ def, level: row.level, stars: row.stars, arme: row.arme, modules: row.modules });
   return Math.round(s.pv / 4 + s.atk * 3 + s.def * 2 + s.vit);
 }
 
@@ -49,13 +50,13 @@ export function slotsDe(userId) {
 /** Lignes possédées dans l'équipe, dans l'ordre des slots (null pour un slot vide). */
 export const lignesEquipe = (userId) => slotsDe(userId).map((id) => (id ? db.persoParId(id) : null));
 
-/** Équipe prête pour le moteur (slots vides retirés) : [{ id, level, stars, arme }]. */
+/** Équipe prête pour le moteur (slots vides retirés) : [{ id, level, stars, arme, modules }] (modules : jeu web seulement). */
 export function pourCombat(userId) {
-  return lignesEquipe(userId).filter(Boolean).map((r) => ({ id: r.character_id, level: r.level, stars: r.stars, ...(r.arme && { arme: r.arme }) }));
+  return lignesEquipe(userId).filter(Boolean).map((r) => ({ id: r.character_id, level: r.level, stars: r.stars, ...(r.arme && { arme: r.arme }), ...(r.modules?.length && { modules: r.modules.map(pourCombatModule) }) }));
 }
 
 /** Instantané JSON → entrées du moteur. */
-export const versMoteur = (instantane) => instantane.map((x) => ({ def: personnage(x.id) ?? boss(x.id), level: x.level, stars: x.stars, force: x.force ?? 1, arme: x.arme ?? null }));
+export const versMoteur = (instantane) => instantane.map((x) => ({ def: personnage(x.id) ?? boss(x.id), level: x.level, stars: x.stars, force: x.force ?? 1, arme: x.arme ?? null, modules: x.modules ?? null }));
 
 /** Place un personnage dans un slot ; s'il était déjà dans un autre slot, les deux s'échangent. */
 export function placer(userId, slot, rowId) {

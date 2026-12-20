@@ -5,6 +5,7 @@
 // Un combat manuel se rejoue à l'identique avec combat(equipeA, equipeB, seed, choix).
 // Une équipe = 4 entrées { def, level, stars, arme } (def = personnage du catalogue ; arme = { id, niveau, stars }, facultative). La place ne sert qu'à l'affichage.
 import { bonusArme, valeurArme } from './armes.js';
+import { bonusModules } from './modules.js';
 
 export const REGLES = {
   energieMax: 100,
@@ -65,12 +66,18 @@ export function multElement(a, b) {
 }
 
 /** Stats d'un exemplaire : PV, ATK et DEF +3 % par niveau au-delà du 1er et +10 % par étoile au-delà de la 1re ; VIT +0,5 % et +2 %. L'arme s'ajoute à la fin. */
-export function statsDe({ def, level = 1, stars = 1, force = 1, arme = null }) {
+export function statsDe({ def, level = 1, stars = 1, force = 1, arme = null, modules = null }) {
   // force : multiplicateur réservé aux équipes générées (entraînement, Tour).
   const m = (1 + REGLES.parNiveau * (level - 1)) * (1 + 0.1 * (stars - 1)) * force;
   const s = def.stats;
   const r = { pv: Math.round(s.pv * m), atk: Math.round(s.atk * m), def: Math.round(s.def * m), vit: Math.round(s.vit * (1 + REGLES.vitNiveau * (level - 1)) * (1 + REGLES.vitEveil * (stars - 1))), crit: s.crit, critDmg: s.critDmg };
   if (arme) for (const [k, v] of Object.entries(bonusArme(arme))) r[k] = k === 'crit' ? r.crit + v : Math.round(r[k] * (1 + v / 100));
+  // Modules (jeu web) : PV, ATK et DEF en % des stats ci-dessus ; VIT, taux et dégâts critiques en points. sets4 : sets portés à 4 pièces.
+  if (modules?.length) {
+    const b = bonusModules(modules);
+    for (const k of ['pv', 'atk', 'def']) r[k] = Math.round(r[k] * (1 + b[k] / 100));
+    r.vit = Math.round(r.vit + b.vit); r.crit += b.crit; r.critDmg += b.critDmg; r.sets4 = b.sets4;
+  }
   return r;
 }
 
@@ -96,7 +103,7 @@ function creerUnite(entree, camp, pos) {
     uid: `${camp}${pos}`, camp, pos, def: entree.def, id: entree.def.id, nom: entree.def.nom,
     element: entree.def.element, role: entree.def.role, stars: entree.stars ?? 1, level: entree.level ?? 1,
     arme: entree.arme ? { ...entree.arme, v: valeurArme(entree.arme) } : null, base: s, // v : valeur de l'effet de l'arme
-    pvMax: s.pv, pv: s.pv, energie: 0,
+    pvMax: s.pv, pv: s.pv, energie: 0, sets4: s.sets4 ?? [], // sets de modules portés à 4 pièces
     mods: { atk: 0, def: 0, vit: 0, crit: 0, critDmg: 0 }, // bonus permanents (passifs)
     effets: [], boucliers: [],
     jauge: 0, vit: s.vit, rang: 0, n: 0, // jauge de tour (0 à 100), VIT du moment, départage, nombre de tours déjà joués
@@ -367,6 +374,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     if (src.id === 'aube') n *= 1 + p3(src, 0.15, 0.22);
     const maelis = allieVivant(src, 'maelis');
     if (maelis) n *= 1 + p3(maelis, 0.1, 0.15);
+    if (cible.sets4.includes('abysses')) n *= 1.25; // set Abysses
     n *= Math.max(0, 1 - somme(cible, 'antisoin'));
     if (cible.c.faute >= 3) n *= 0.5;
     if (src.arme?.id === 'sceptre') n *= 1 + src.arme.v / 100;
@@ -495,6 +503,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     if (cible.id === 'skadi' && cible.pv > 0 && !u.c.peau) { u.c.peau = true; givrer(u); } // Peau de glace
     const renvoi = actif(cible, 'renvoi');
     if (renvoi && u.pv > 0) { const r = blesser(cible, u, fait * renvoi.valeur); log(`↩️ ${nomC(u)} subit ${r} renvoyés`); }
+    if (cible.sets4.includes('ronces') && u.pv > 0 && fait > 0 && !ombre) { const r = blesser(cible, u, fait * 0.12); log(`🌿 Ronces : ${nomC(u)} subit ${r} renvoyés`); } // set Ronces
     if (cible.arme?.id === 'miroir' && u.pv > 0 && fait > 0) { const r = blesser(cible, u, (fait * cible.arme.v) / 100); log(`🪞 Miroir d'épines : ${nomC(u)} subit ${r} renvoyés`); }
     return fait;
   }
@@ -619,6 +628,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     if (c) (BASIQUES[u.id] ?? ((x, y) => frapper(x, y, 1.0)))(u, c);
     if (u.arme?.id === 'grimoire' && c?.pv > 0 && u.pv > 0 && rng() < u.arme.v / 100) petitEffet(c, 'defMoins', 1, 0.1, u.arme);
     if (u.arme?.id === 'torche' && c?.pv > 0 && u.pv > 0 && rng() < u.arme.v / 100) ajouterEffet(c, 'brulure', 2, REGLES.brulure * atk(u), u);
+    if (u.sets4.includes('voile') && c?.pv > 0 && u.pv > 0 && rng() < 0.2) ajouterEffet(c, hasard(['atkMoins', 'defMoins', 'lent']), 1, 0.15, u); // set Voile
     return c;
   }
 
@@ -914,6 +924,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     if (u.id === 'sybil') u.c.sauvegarde = p3(u, 0, 2);
     if (u.id === 'jin') ajouterEffet(u, 'camouflage', 3, 0, u);
     if (u.arme?.id === 'couronne') for (const a of allies(u)) avancer(a, u.arme.v);
+    if (u.sets4.includes('basalte')) u.boucliers.push({ montant: Math.round(u.pvMax * 0.15), fin: REGLES.toursSecurite * 9 }); // set Basalte
     if (u.arme?.id === 'egide') u.boucliers.push({ montant: Math.round((u.pvMax * u.arme.v) / 100), fin: REGLES.toursSecurite * 9 });
   }
 

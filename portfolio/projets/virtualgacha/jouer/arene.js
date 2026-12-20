@@ -8,6 +8,7 @@ import { vitrail, eclater, VERRE } from './decor.js';
 import { son } from './sons.js';
 import { PITY_ARME, joueur } from './moteur/db.js';
 import { imageArme, carteButin } from './armes.js';
+import { carteModuleGagne } from './modules.js';
 import { arme } from './moteur/jeu/armes.js';
 import * as fx from './effets.js';
 import { $, nb, cristaux, or, grande, petite, court, toast, calme, ouvrirBoite } from './outils.js';
@@ -446,7 +447,7 @@ function prixZone({ id, k }, gagne) {
   if (!gagne || !gain) return `${etoiles}<p class="prix">Rien n’est perdu, et la tentative n’est pas utilisée. Relis les capacités du boss, change ton équipe, puis réessaie.</p>`;
   const n = nbEtoiles(gain.nouvelles), suite = DIFFICULTES[k + 1];
   return `${etoiles}${gain.premiere ? `<p class="prix prime">${DIFFICULTES[k].nom} battu pour la première fois : +${cristaux(gain.premiere)}${suite ? `. ${suite.nom} est ouvert !` : ''}</p>` : ''}
-<p class="prix">${n ? `${n} nouvelle${n > 1 ? 's' : ''} étoile${n > 1 ? 's' : ''} : +${cristaux(n * DIFFICULTES[k].etoile)}. ` : ''}${gain.vide ? 'Plus de victoire récompensée aujourd’hui : pas d’Or ni d’arme.' : `+${or(gain.or)}${gain.arme ? ' et une arme' : ''}.`}</p>`;
+<p class="prix">${n ? `${n} nouvelle${n > 1 ? 's' : ''} étoile${n > 1 ? 's' : ''} : +${cristaux(n * DIFFICULTES[k].etoile)}. ` : ''}${gain.vide ? 'Plus de victoire récompensée aujourd’hui : pas d’Or, d’arme ni de module.' : `+${or(gain.or)}${gain.arme ? ', une arme' : ''} et un module.`}</p>${gain.module ? carteModuleGagne(gain.module) : ''}`;
 }
 function resultat() {
   const res = p.etat.value, m = mvp(res), gagne = res.gagnant === 'A', z = combatZone(p.niveau), n = z ? null : NIVEAUX[p.niveau];
@@ -458,7 +459,7 @@ function resultat() {
   zone.innerHTML = `<section class="autel fin${gagne ? ' gagne' : ''}"><div class="in"><h2 tabindex="-1">${gagne ? 'Victoire !' : res.gagnant ? 'Défaite' : 'Match nul'}</h2>
 <p>${nomCombat(p.niveau)}, en ${res.tours} tour${res.tours > 1 ? 's' : ''}.</p>
 ${z ? prixZone(z, gagne) : `${gain?.palier ? `<p class="prix prime">${n.nom} battu pour la première fois : +${cristaux(gain.palier)}${PALIERS[PALIERS.indexOf(p.niveau) + 1] ? `. ${NIVEAUX[PALIERS[PALIERS.indexOf(p.niveau) + 1]].nom} est ouvert !` : '. Tu as tout battu !'}</p>` : ''}
-<p class="prix">${gain?.premiere ? `Première victoire du jour : +${cristaux(gain.cristaux)}, +${or(gain.or)} et une arme` : gain && !gain.vide ? `+${or(gain.or)}${gain.arme ? ' et une arme' : `. Pas d’arme cette fois, elle est garantie dans ${PITY_ARME - joueur().sans_arme} victoire${PITY_ARME - joueur().sans_arme > 1 ? 's' : ''} au plus.`}` : gagne ? 'Plus de Flamme : cette victoire ne rapporte rien. Une Flamme revient toutes les 30 minutes.' : 'Rien n’est perdu. Monte le niveau de ton équipe, équipe des armes ou change sa composition, puis réessaie.'}</p>`}
+<p class="prix">${gain?.premiere ? `Première victoire du jour : +${cristaux(gain.cristaux)}, +${or(gain.or)} et une arme` : gain && !gain.vide ? `+${or(gain.or)}${gain.arme ? ' et une arme' : `. Pas d’arme cette fois, elle est garantie dans ${PITY_ARME - joueur().sans_arme} victoire${PITY_ARME - joueur().sans_arme > 1 ? 's' : ''} au plus.`}` : gagne ? 'Plus de Flamme : cette victoire ne rapporte rien. Une Flamme revient toutes les 30 minutes.' : 'Rien n’est perdu. Monte le niveau de ton équipe, équipe des armes et des modules ou change sa composition, puis réessaie.'}</p>`}
 ${gain?.arme ? carteButin(gain.arme) : ''}
 
 <div class="bts">${z ? `${gain?.premiere && DIFFICULTES[z.k + 1] ? `<button class="bt fort" data-c="suivant">Passer en ${DIFFICULTES[z.k + 1].nom}</button>` : ''}<button class="bt${gain?.premiere && DIFFICULTES[z.k + 1] ? '' : ' fort'}" data-c="rejouer">Rejouer</button><a class="bt" href="#zone">Retour à la Zone</a>` : `${suivant(gagne) ? `<button class="bt fort" data-c="suivant">Passer à ${NIVEAUX[suivant(gagne)].nom}</button>` : ''}<button class="bt${suivant(gagne) ? '' : ' fort'}" data-c="rejouer">Rejouer en ${n.nom}</button><a class="bt" href="#equipe">Retour à l’équipe</a>`}</div></div></section>

@@ -22,7 +22,7 @@ const ADAPTER = {
 };
 
 mkdirSync(MOTEUR, { recursive: true });
-for (const f of ['battle.js', 'personnages.js', 'regles.js', 'invocation.js', 'progression.js', 'compte.js', 'equipe.js', 'armes.js', 'boss.js']) {
+for (const f of ['battle.js', 'personnages.js', 'regles.js', 'invocation.js', 'progression.js', 'compte.js', 'equipe.js', 'armes.js', 'boss.js', 'modules.js']) {
   let code = lire(path.join(racine, 'src/jeu', f));
   for (const [de, vers] of ADAPTER[f] ?? []) {
     if (code.split(de).length !== 2) throw new Error(`${f} a changé : adapte scripts/web.mjs. Texte introuvable : ${de.trim()}`);
@@ -67,7 +67,7 @@ writeFileSync(path.join(MOTEUR, 'infos.js'), `// Généré par « npm run web »
 
 // Numéros de version dans index.html, pour que le navigateur prenne toujours les derniers fichiers
 const version = (f) => `./${f}?v=${hash(lire(path.join(JEU, f)))}`;
-const modules = ['outils.js', 'decor.js', 'sons.js', 'effets.js', 'armes.js', 'equipe.js', 'zone.js', 'arene.js', 'moteur/db.js', 'moteur/web.js', ...['battle', 'personnages', 'regles', 'invocation', 'progression', 'compte', 'equipe', 'armes', 'boss', 'infos'].map((m) => `moteur/jeu/${m}.js`)];
+const modules = ['outils.js', 'decor.js', 'sons.js', 'effets.js', 'armes.js', 'modules.js', 'equipe.js', 'zone.js', 'arene.js', 'moteur/db.js', 'moteur/web.js', ...['battle', 'personnages', 'regles', 'invocation', 'progression', 'compte', 'equipe', 'armes', 'boss', 'modules', 'infos'].map((m) => `moteur/jeu/${m}.js`)];
 let html = lire(path.join(JEU, 'index.html'));
 for (const [motif, par] of [
   [/(<script type="importmap">)[^<]*(<\/script>)/, (_, a, b) => `${a}${JSON.stringify({ imports: Object.fromEntries(modules.map((f) => [`./${f}`, version(f)])) })}${b}`],

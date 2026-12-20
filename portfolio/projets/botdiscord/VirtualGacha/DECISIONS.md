@@ -549,3 +549,20 @@ Inspirée de Plume (Etheria). Un premier thème (cire et cierges) a été refus�
   - Solenne 45 → 50 : Jugement 185 % au lieu de 170 % (éveil +4).
   - Évanne 45,5 → 50 : soin du Pacte 15 % au lieu de 10 % (éveil +4).
 - Écart en fin de jeu : de 40–61,8 avant ces deux passes à 44,5–54,7. Les plus bas sont maintenant Ondine (44,5) et Zahra (44,7).
+
+## Modules (jeu web, 2026-12-20)
+- Nouvel équipement gagné dans la Zone Exclusive : 4 emplacements par héros (I : PV, II : ATK, III et IV : stat principale au hasard),
+  raretés R / SR / SSR (1, 2 ou 3 stats secondaires), amélioration +0 à +15 contre de l'Or (une secondaire grimpe à +5, +10, +15).
+  Données, tirages et stats : src/jeu/modules.js (pur, copié dans le jeu web) ; stats dans statsDe, effets à 4 pièces dans battle.js (sets4).
+- Un set par boss : Basalte (Golgoth), Voile (Nyxara), Abysses (Thalassa), Ronces (Sylvaran), Zénith (Auréa), bonus à 2 et 4 pièces.
+- Chaque victoire récompensée de la Zone (balayage compris) donne un module du set du boss. Rareté selon la difficulté (Pandémonium : 35 % SSR).
+- Recyclage contre de l'Or (base selon la rareté + moitié de l'Or investi), recyclage automatique réglable (aucun, R, R et SR), 300 modules au plus.
+- Équipement automatique selon la classe du héros (poids des stats par rôle, compare aussi les sets à 2 et 4 pièces).
+- Killian a demandé que le jeu ne devienne pas plus facile : les adversaires portent les « modules attendus » à leur stade
+  (modulesAttendus : stats moyennes, 4 sets différents donc aucun bonus de set). Paliers : Normal 3 R +5, Difficile R +10 → SR +10,
+  Enfer SR +15 → SSR +15, Ultime SSR +15. Zone : Difficile R +10, Cauchemar SR +15, Pandémonium SSR +15 (Normal : aucun).
+  Mesuré : équipe miroir avec les modules attendus ≈ 50 % sur les paliers (comme avant) ; sans modules, 2 à 28 %.
+  Zone : équipe de référence avec modules 79 à 89 % ; Cauchemar allégé pour Nyxara, Thalassa, Sylvaran et Auréa (force −4 à −8 %).
+- La tier list reste calculée sans modules (elle compare les héros eux-mêmes). Le bot Discord n'a pas de modules.
+- Correctif : un combat en cours contre l'Ultime ou un palier Enfer était refusé au rechargement de la page (armes ennemies plus montées
+  que leur éveil). La vérification accepte maintenant ces armes côté ennemi ; l'arme de l'Ultime passe à l'éveil +5 (mêmes stats, même effet).

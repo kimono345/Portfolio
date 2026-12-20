@@ -50,8 +50,8 @@ export const apport = (r) => (r.nouveau ? 'Nouvelle arme !' : r.or ? `<span>Éve
 export const carteButin = (r) => { const a = db.armeParId(r.id), d = arme(r.arme); return `<a class="arm butin k${d.rarete}" href="#armes">${imageArme(r.arme)}<span><b>${d.nom}</b><span>Arme ${d.rarete} · ${bonus(a)}</span>${d.effet ? `<span>${effet(a)}.</span>` : ''}<em>${apport(r)}</em></span></a>`; };
 const pct = (x) => `${Math.round(x * 100)} %`;
 
-/** Onglets en haut de la collection : personnages ou armes. */
-export const onglets = (actif) => `<p class="ongl"><a href="#collection"${actif === 'collection' ? ' aria-current="page"' : ''}>Personnages</a><a href="#armes"${actif === 'armes' ? ' aria-current="page"' : ''}>Armes</a></p>`;
+/** Onglets en haut de la collection : personnages, armes ou modules. */
+export const onglets = (actif) => `<p class="ongl"><a href="#collection"${actif === 'collection' ? ' aria-current="page"' : ''}>Personnages</a><a href="#armes"${actif === 'armes' ? ' aria-current="page"' : ''}>Armes</a><a href="#modules"${actif === 'modules' ? ' aria-current="page"' : ''}>Modules</a></p>`;
 
 export function ecranArmes() {
   const l = db.armes().sort(tri), manque = ARMES.filter((d) => !l.some((a) => a.arme === d.id)).sort((a, b) => ORDRE_RARETES.indexOf(a.rarete) - ORDRE_RARETES.indexOf(b.rarete));

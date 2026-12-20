@@ -4,6 +4,7 @@ import { personnage } from './jeu/personnages.js';
 import { boss } from './jeu/boss.js';
 import { ECO, niveauMax } from './jeu/regles.js';
 import { arme, coutArme, plafondArme, ARME_EVEIL_MAX, DOUBLON_ARME } from './jeu/armes.js';
+import { moduleValide, pourCombatModule } from './jeu/modules.js';
 
 const CLE = 'virtualgacha-sauvegarde';
 const PREFIXE = 'VG1-';
@@ -25,6 +26,8 @@ const JOUEUR = {
   parcours: [], calendrier: 0, calendrier_jour: null,
   // Zone Exclusive : étoiles gagnées (« boss:difficulté » → 1 victoire, 2 vite, 4 défi), jour et nombre de victoires récompensées ce jour-là
   zone: {}, zone_jour: null, zone_n: 0,
+  // Modules : recyclage automatique des nouveaux modules de cette rareté ou en dessous (null : aucun), et victoires de suite sans module SSR
+  recyclage: null, sans_module_ssr: 0,
 };
 const JOURS = ['zone_jour', 'calendrier_jour', 'last_daily', 'gain_facile', 'gain_normal', 'gain_difficile', 'gain_enfer', 'gain_ultime'];
 /** Anciens entraînements (avant les paliers) → palier équivalent. */
@@ -35,6 +38,10 @@ export const PITY_ARME = 10;
 export const FLAMMES_MAX = 10;
 /** Zone Exclusive : victoires récompensées par jour, et difficultés de chaque boss. */
 export const ZONE_TENTATIVES = 15, ZONE_DIFFICULTES = 4;
+/** Modules gardés au plus (les suivants sont recyclés d'office). */
+export const MODULES_MAX = 300;
+/** 4 modules au plus, un par emplacement. */
+const modulesOk = (l) => l === undefined || l === null || (Array.isArray(l) && l.length <= 4 && l.every(moduleValide) && new Set(l.map((m) => m.place)).size === l.length);
 /** Combat de la Zone Exclusive : « z:<boss>:<difficulté> ». */
 export const combatZone = (niveau) => { const m = /^z:([a-z]+):(\d)$/.exec(niveau ?? ''); return m && boss(m[1]) && !boss(m[1]).sbire && Number(m[2]) < ZONE_DIFFICULTES ? { id: m[1], k: Number(m[2]) } : null; };
 const entier = (n, min, max) => Number.isSafeInteger(n) && n >= min && n <= max;
@@ -42,11 +49,11 @@ const entier = (n, min, max) => Number.isSafeInteger(n) && n >= min && n <= max;
 /** Combat en cours : renvoyé au propre, ou null s'il n'est pas valable (le reste de la sauvegarde est gardé). */
 function verifierPartie(p) {
   const zone = combatZone(p?.niveau);
-  const equipe = (e, i) => Array.isArray(e) && e.length >= 1 && e.length <= 4 && e.every((x) => x && (personnage(x.id) || (zone && i === 1 && boss(x.id))) && entier(x.stars, 1, ECO.etoilesMax) && entier(x.level, 1, niveauMax(ECO.etoilesMax)) && (!x.arme || (arme(x.arme.id) && entier(x.arme.stars ?? 1, 1, ARME_EVEIL_MAX) && entier(x.arme.niveau, 1, plafondArme(x.arme.stars ?? 1)))));
+  const equipe = (e, i) => Array.isArray(e) && e.length >= 1 && e.length <= 4 && e.every((x) => x && (personnage(x.id) || (zone && i === 1 && boss(x.id))) && entier(x.stars, 1, ECO.etoilesMax) && entier(x.level, 1, niveauMax(ECO.etoilesMax)) && (!x.arme || (arme(x.arme.id) && entier(x.arme.stars ?? 1, 1, ARME_EVEIL_MAX) && entier(x.arme.niveau, 1, plafondArme(i === 1 ? ARME_EVEIL_MAX : x.arme.stars ?? 1)))) && modulesOk(x.modules)); // ennemis : armes plus montées que leur éveil (paliers Enfer)
   if (!p || !Array.isArray(p.equipes) || p.equipes.length !== 2 || !p.equipes.every(equipe) || !entier(p.seed, 0, 2 ** 32) || !entier(p.equilibrage, 1, 1e6)) return null;
   if (ANCIENS[p.niveau]) p.niveau = ANCIENS[p.niveau];
   if ((!PALIERS.includes(p.niveau) && !zone) || !Array.isArray(p.choix) || p.choix.length > 2000 || !p.choix.every((c) => /^(ia|c|[ac]:[AB][0-3])$/.test(c))) return null;
-  return { equipes: p.equipes.map((e) => e.map(({ id, level, stars, force, arme: a }) => ({ id, level, stars, ...(typeof force === 'number' && force > 0.2 && force <= 3 && force !== 1 && { force }), ...(a && { arme: { id: a.id, niveau: a.niveau, stars: a.stars ?? 1 } }) }))), seed: p.seed, niveau: p.niveau, equilibrage: p.equilibrage, choix: [...p.choix] };
+  return { equipes: p.equipes.map((e) => e.map(({ id, level, stars, force, arme: a, modules: m }) => ({ id, level, stars, ...(m?.length && { modules: m.map(pourCombatModule) }), ...(typeof force === 'number' && force > 0.2 && force <= 3 && force !== 1 && { force }), ...(a && { arme: { id: a.id, niveau: a.niveau, stars: a.stars ?? 1 } }) }))), seed: p.seed, niveau: p.niveau, equilibrage: p.equilibrage, choix: [...p.choix] };
 }
 
 /**
@@ -84,6 +91,8 @@ export function verifier(s) {
   if (!entier(j.pity_counter, 0, ECO.pity - 1) || !entier(j.pity_sr, 0, ECO.pitySR - 1) || !entier(j.offerte, 0, 1)) return null;
   if (!entier(j.sans_arme_ssr, 0, PITY_ARME - 1) || !entier(j.arme_choisie, 0, 1)) return null;
   if (!entier(j.palier_max, -1, 13)) return null;
+  if (j.recyclage !== null && !['R', 'SR'].includes(j.recyclage)) j.recyclage = null;
+  if (!entier(j.sans_module_ssr, 0, 1e6)) j.sans_module_ssr = 0;
   if (!entier(j.zone_n, 0, ZONE_TENTATIVES) || !j.zone || typeof j.zone !== 'object' || Array.isArray(j.zone)) return null;
   j.zone = Object.fromEntries(Object.entries(j.zone).filter(([k, v]) => combatZone(`z:${k}`) && entier(v, 1, 7)));
   if (!entier(j.banniere, 0, 20) || !entier(j.vedette_eue, 0, 1)) return null;
@@ -114,7 +123,16 @@ export function verifier(s) {
     armes.push({ id: a.id, arme: a.arme, niveau: a.niveau, stars: a.stars ?? null, perso: porteur, obtained_at: a.obtained_at });
   }
   const uniques = fusionner(armes, j);
-  return { v: 1, joueur: j, persos, armes: uniques, equipe, partie: verifierPartie(s.partie) };
+  // Modules : un seul par emplacement et par héros (en trop : retiré du héros)
+  const modules = [], idsM = new Set(), places = new Set();
+  if (s.modules !== undefined && (!Array.isArray(s.modules) || s.modules.length > MODULES_MAX)) return null;
+  for (const m of s.modules ?? []) {
+    if (!moduleValide(m) || !entier(m.id, 1, 1e9) || idsM.has(m.id) || !entier(m.obtained_at, 0, 1e14)) return null;
+    const cle = `${m.perso}:${m.place}`, porteur = ids.has(m.perso) && !places.has(cle) ? m.perso : null;
+    idsM.add(m.id); if (porteur) places.add(cle);
+    modules.push({ id: m.id, ...pourCombatModule(m), perso: porteur, obtained_at: m.obtained_at });
+  }
+  return { v: 1, joueur: j, persos, armes: uniques, modules, equipe, partie: verifierPartie(s.partie) };
 }
 
 /** 'ok' ; 'bloque' : le navigateur refuse d'enregistrer ; 'abimee' : la sauvegarde trouvée était illisible (gardée à part). */
@@ -154,9 +172,9 @@ export function transaction(fn) {
 }
 
 export const joueur = () => (etat ? { ...etat.joueur } : null);
-export function creerJoueur(champs = {}) { etat = { v: 1, joueur: { ...JOUEUR, ...champs, created_at: Date.now() }, persos: [], armes: [], equipe: null, partie: null }; enregistrer(); return joueur(); }
+export function creerJoueur(champs = {}) { etat = { v: 1, joueur: { ...JOUEUR, ...champs, created_at: Date.now() }, persos: [], armes: [], modules: [], equipe: null, partie: null }; enregistrer(); return joueur(); }
 /** Copie d'un personnage, avec l'arme qu'il porte : { id, niveau, stars }, ou null. */
-const copie = (p) => { if (!p) return null; const a = etat.armes.find((x) => x.perso === p.id); return { ...p, arme: a ? { id: a.arme, niveau: a.niveau, stars: a.stars } : null }; };
+const copie = (p) => { if (!p) return null; const a = etat.armes.find((x) => x.perso === p.id); return { ...p, arme: a ? { id: a.arme, niveau: a.niveau, stars: a.stars } : null, modules: (etat.modules ?? []).filter((m) => m.perso === p.id).map((m) => ({ ...m, secondaires: m.secondaires.map((s) => ({ ...s })) })) }; };
 export const persos = () => (etat?.persos ?? []).map(copie);
 export const perso = (_, charId) => copie(etat?.persos.find((p) => p.character_id === charId));
 export const persoParId = (rowId) => copie(etat?.persos.find((p) => p.id === rowId));
@@ -175,6 +193,17 @@ export function ajouterArme(id) {
   return { ...a };
 }
 export function majArme(id, champs) { Object.assign(etat.armes.find((a) => a.id === id), champs); enregistrer(); }
+/** Modules possédés : { id, set, place, rarete, niveau, principale, secondaires, perso, obtained_at }. perso : numéro du héros qui le porte, ou null. */
+export const modules = () => (etat?.modules ?? []).map((m) => ({ ...m, secondaires: m.secondaires.map((s) => ({ ...s })) }));
+export const moduleParId = (id) => modules().find((m) => m.id === id) ?? null;
+export function ajouterModule(m) {
+  etat.modules ??= [];
+  const n = { id: Math.max(0, ...etat.modules.map((x) => x.id)) + 1, ...pourCombatModule(m), perso: null, obtained_at: Date.now() };
+  etat.modules.push(n); enregistrer();
+  return { ...n };
+}
+export function majModule(id, champs) { Object.assign(etat.modules.find((m) => m.id === id), structuredClone(champs)); enregistrer(); }
+export function retirerModule(id) { etat.modules = etat.modules.filter((m) => m.id !== id); enregistrer(); }
 export const noterInvocation = () => {}; // pas d'historique dans le jeu web
 export const equipe = () => etat?.equipe?.slice() ?? null;
 export function majEquipe(_, slots) { etat.equipe = [0, 1, 2, 3].map((i) => slots[i] ?? null); enregistrer(); }

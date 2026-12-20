@@ -408,3 +408,12 @@ div.porte{cursor:default}div.porte:hover{transform:none}.porte.ferme{opacity:.55
 .combat-boss .rang.fond li{width:min(120px,14vh)}.combat-boss .rang.fond li.chef{width:min(240px,26vh)}
 .combat-boss .chef .pv,.combat-boss .chef small{display:none}.combat-boss .chef .u b{font-size:22px}
 @media(max-width:640px){.bossbar{gap:3px}.bb-t b{font-size:22px}.bb-t img{width:22px;height:22px}.bb-n{font-size:15px}.bb-pv{height:14px}.combat-boss .rang.fond li{width:min(84px,13vh)}.combat-boss .rang.fond li.chef{width:min(160px,25vh)}}
+
+/* Modules */
+.mo-i svg{padding:13%}.mo-i .c{fill:var(--set)}.mo-i .m{fill:color-mix(in srgb,var(--set) 35%,#fff)}
+.mo-f{display:grid;gap:10px;margin:14px 0 4px}.mo-f .diffs{flex-wrap:wrap}.mo-r{display:flex;flex-wrap:wrap;align-items:center;gap:10px}.mo-aide{margin:10px 0}.mo-aide summary{cursor:pointer;color:var(--cire);font-weight:700}
+.mo-h{display:flex;flex-wrap:wrap;align-items:center;gap:14px 20px;margin:16px 0 0;max-width:560px}.mo-ps{display:flex;gap:10px}.mo-p{display:grid;justify-items:center;gap:4px;background:none;border:0;padding:4px;cursor:pointer;color:var(--ink)}.mo-p .ar-i{width:54px}.mo-p small{font-size:14px;color:var(--mut)}.mo-p:hover .ar-i{filter:brightness(1.25)}
+.mo-t{flex:1;min-width:180px;line-height:1.3}.mo-t>b{display:block;font-family:var(--px);font-weight:400;font-size:22px}.mo-t ul{margin:2px 0 4px;padding-left:18px}.mo-t .lien{display:block;margin-top:4px}
+.mo-sec{margin:6px 0;padding-left:18px;font-weight:600}
+@media (max-width:560px){.mo-p .ar-i{width:44px}.mo-ps{gap:4px}}
+.mo-f .diff{min-width:0;min-height:38px;flex:0 1 auto}

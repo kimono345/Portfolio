@@ -1,9 +1,10 @@
 // Écran Zone Exclusive : les boss, leurs 4 difficultés, les étoiles, le combat et le balayage.
 import * as db from './moteur/db.js';
-import { ZONE, DIFFICULTES, etoilesZone, nbEtoiles, zoneOuverte, tentativesZone, commencerZone, balayer, nomCombat } from './moteur/web.js';
+import { ZONE, DIFFICULTES, etoilesZone, nbEtoiles, zoneOuverte, tentativesZone, commencerZone, balayer, nomCombat, texteAttendus } from './moteur/web.js';
 import { boss } from './moteur/jeu/boss.js';
 import { ELEMENTS } from './moteur/jeu/regles.js';
 import { arme } from './moteur/jeu/armes.js';
+import { SETS, setDuBoss } from './moteur/jeu/modules.js';
 import { vitrail, VERRE } from './decor.js';
 import { son } from './sons.js';
 import { MOI, nb, cristaux, or, grande, toast, ouvrirBoite } from './outils.js';
@@ -24,12 +25,12 @@ function carteBoss(id, libre) {
   const objectifs = [[1, 'Gagner le combat'], [2, `Gagner en ${Z.tours[k]} tours au plus`], [4, Z.defi]]
     .map(([m, t]) => `<li class="${bits & m ? 'ok' : ''}">${etoile(bits & m)}<span>${t}</span>${bits & m ? '' : `<em>+${cristaux(d.etoile)}</em>`}</li>`).join('');
   const ennemis = Z.equipe.map((x) => boss(x)).map((x) => court(x)).reduce((l, n) => ({ ...l, [n]: (l[n] ?? 0) + 1 }), {});
-  const gains = `${bits ? '' : `<em class="prime">Première victoire : +${cristaux(d.premiere)}</em>`}${reste ? `<em>Chaque victoire : ${or(d.or)} <span>${Math.round(d.arme * 100)} % d’avoir une arme</span></em>` : '<span class="mut">Plus de victoire récompensée aujourd’hui : seules les étoiles rapportent.</span>'}`;
+  const gains = `${bits ? '' : `<em class="prime">Première victoire : +${cristaux(d.premiere)}</em>`}${reste ? `<em>Chaque victoire : ${or(d.or)} et un module <b style="color:${SETS[setDuBoss(id)].couleur}">${SETS[setDuBoss(id)].nom}</b> <span>${Math.round(d.modules.SSR * 100)} % SSR, ${Math.round(d.modules.SR * 100)} % SR · ${Math.round(d.arme * 100)} % d’avoir une arme</span></em>` : '<span class="mut">Plus de victoire récompensée aujourd’hui : seules les étoiles rapportent.</span>'}`;
   return `<article class="boss" style="--el:${VERRE[b.element][0]};--el2:${VERRE[b.element][2]}"><div class="b-img">${vitrail(b, `src="${grande(id)}"`, { format: 'b' })}</div>
 <div class="b-txt"><div class="b-tete"><h3>${court(b)}</h3><p class="mut">${b.nom.slice(court(b).length + 2)} · <img class="ic" src="../icones/el_${b.element}.png" alt="">${ELEMENTS[b.element].nom} · ${total} étoile${total > 1 ? 's' : ''} sur ${DIFFICULTES.length * 3}</p></div>
 <p>${b.conseil}</p><button class="lien" data-a="zone-info" data-n="${id}">Ses capacités</button>
 <div class="diffs" role="group" aria-label="Difficultés de ${court(b)}">${onglets}</div>
-<p class="mut">${d.nom} : ${Object.entries(ennemis).map(([n, c]) => (c > 1 ? `${c} ${n}s` : n)).join(' et ')} de niveau ${d.level}, éveil +${d.stars - 1}.</p>
+<p class="mut">${d.nom} : ${Object.entries(ennemis).map(([n, c]) => (c > 1 ? `${c} ${n}s` : n)).join(' et ')} de niveau ${d.level}, éveil +${d.stars - 1}${d.mods ? `, ${texteAttendus(d.mods)}` : ''}.</p>
 <ul class="objs">${objectifs}</ul><p class="gains">${gains}</p>
 <div class="bts"><button class="bt fort" data-a="zone-combat" data-n="${id}:${k}"${libre ? '' : ' disabled'}>Combattre</button><button class="bt" data-a="zone-balayer" data-n="${id}:${k}"${bits === 7 && reste && libre ? '' : ' disabled'}>${bits === 7 ? 'Balayage' : '3 étoiles pour le balayage'}</button></div></div></article>`;
 }
@@ -55,8 +56,9 @@ export const ACTIONS_ZONE = {
   'zone-balayer'(b) {
     const [id, k] = b.dataset.n.split(':'), g = balayer(id, Number(k));
     if (!g) return toast('Balayage impossible pour l’instant.');
-    son(g.arme ? 'SSR' : 'gain');
-    toast(`Balayage de ${court(boss(id))} : +${nb(g.or)} Or${g.arme ? `, ${arme(g.arme.arme).nom}` : ''}.`);
+    son(g.arme || g.module?.module.rarete === 'SSR' ? 'SSR' : 'gain');
+    const m = g.module?.module;
+    toast(`Balayage de ${court(boss(id))} : +${nb(g.or)} Or${g.arme ? `, ${arme(g.arme.arme).nom}` : ''}${m ? `, module ${SETS[m.set].nom} ${m.rarete}${g.module.recycle ? ` recyclé (+${nb(g.module.recycle)} Or)` : ''}` : ''}.`);
   },
   'zone-info'(b) {
     const x = boss(b.dataset.n), sbires = ZONE[x.id].equipe.filter((i) => i !== x.id).map(boss).filter((s, i, l) => l.indexOf(s) === i);

@@ -15,6 +15,7 @@ import { son, sonActif, reglerSon } from './sons.js';
 import { ecranEquipe, ACTIONS_EQUIPE } from './equipe.js';
 import { ecranZone, ACTIONS_ZONE } from './zone.js';
 import { ecranArmes, bandeArme, onglets, ACTIONS_ARMES } from './armes.js';
+import { ecranModules, bandeModules, ACTIONS_MODULES } from './modules.js';
 import { monterArene, quitterArene } from './arene.js';
 
 const pct = (x) => `${(x * 100).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} %`;
@@ -281,7 +282,7 @@ function grille() {
 function fiche(p) {
   const r = db.perso(MOI, p.id), j = db.joueur();
   const level = r?.level ?? 1, stars = r?.stars ?? 1, plafond = niveauMax(stars), auMax = level >= plafond;
-  const s = statsDe({ def: p, level, stars, arme: r?.arme }), n = r && !auMax ? statsDe({ def: p, level: level + 1, stars, arme: r.arme }) : s;
+  const s = statsDe({ def: p, level, stars, arme: r?.arme, modules: r?.modules }), n = r && !auMax ? statsDe({ def: p, level: level + 1, stars, arme: r.arme, modules: r.modules }) : s;
   const stat = (nom, v, suivant, suffixe = '') => `<div><dt>${nom}</dt><dd>${nb(v)}${suffixe}${suivant > v ? `<small>${nb(suivant)} au niv. ${level + 1}</small>` : ''}</dd></div>`;
   const bonus = (requis, texte) => `<p class="bonus${stars >= requis ? ' on' : ''}">Éveil +${eveil(requis)}${stars >= requis ? ' (actif)' : ''} : ${texte}</p>`;
 
@@ -298,7 +299,7 @@ function fiche(p) {
     const fav = j.favori === p.id;
     actions = `<div class="ev"><span>Éveil +${eveil(stars)}</span>${Array.from({ length: ECO.etoilesMax - 1 }, (_, i) => `<i${i < eveil(stars) ? ' class="on"' : ''}></i>`).join('')}</div>
 <p class="niv">Niveau <b>${level}</b> sur ${plafond} · Puissance ${nb(puissance(r))}</p>
-<div class="bts">${auMax ? '' : monter}<button class="bt" data-a="favori" aria-pressed="${fav}">${fav ? 'Favori sur l’accueil' : 'Mettre en favori'}</button></div>${bandeArme(r)}${aide ? `<p class="aide">${aide}</p>` : ''}`;
+<div class="bts">${auMax ? '' : monter}<button class="bt" data-a="favori" aria-pressed="${fav}">${fav ? 'Favori sur l’accueil' : 'Mettre en favori'}</button></div>${bandeArme(r)}${bandeModules(r)}${aide ? `<p class="aide">${aide}</p>` : ''}`;
   }
   return `<div class="in"><a class="ret" href="#collection">Retour à la collection</a><section class="hero k${p.rarete}${r ? '' : ' non'}">
 <div class="fen"><div class="rayons"></div>${vitrail(p, `src="${grande(p.id)}"`, { eteint: !r })}</div><div class="inf"><h2>${p.nom}</h2>
@@ -315,7 +316,7 @@ function bourse() { const j = db.joueur(); $('bourse').innerHTML = `<span>${cris
 let ecran = null, defilement = 0, jourAffiche = jourDe();
 function afficher() {
   const h = location.hash.slice(1), p = personnage(h);
-  let nouveau = p ? p.id : ['invocation', 'collection', 'armes', 'equipe', 'zone', 'combat'].includes(h) ? h : 'accueil';
+  let nouveau = p ? p.id : ['invocation', 'collection', 'armes', 'modules', 'equipe', 'zone', 'combat'].includes(h) ? h : 'accueil';
   if (nouveau === 'combat' && ecran !== 'combat' && !db.partie()) { nouveau = 'equipe'; history.replaceState(null, '', '#equipe'); }
   const change = nouveau !== ecran;
   if (change && ecran === 'collection') defilement = $('mn').scrollTop;
@@ -330,16 +331,16 @@ function afficher() {
   if (nouveau === 'combat') {
     // L'arène se met à jour toute seule ensuite
     if (change && !monterArene($('mn'), bourse)) { toast('Ce combat datait d’une ancienne version du jeu.'); location.hash = 'equipe'; return; }
-  } else if (change || nouveau !== 'collection') $('mn').innerHTML = p ? fiche(p) : { accueil, invocation, collection, armes: ecranArmes, equipe: ecranEquipe, zone: ecranZone }[nouveau]();
+  } else if (change || nouveau !== 'collection') $('mn').innerHTML = p ? fiche(p) : { accueil, invocation, collection, armes: ecranArmes, modules: ecranModules, equipe: ecranEquipe, zone: ecranZone }[nouveau]();
   if (nouveau === 'collection') { if (change) $('mn').querySelector('[name=q]').value = filtres.q; grille(); }
   minuteries();
-  const onglet = p || nouveau === 'armes' ? 'collection' : nouveau === 'combat' || nouveau === 'zone' ? 'equipe' : nouveau;
+  const onglet = p || nouveau === 'armes' || nouveau === 'modules' ? 'collection' : nouveau === 'combat' || nouveau === 'zone' ? 'equipe' : nouveau;
   for (const a of document.querySelectorAll('#dock a')) if (a.hash === `#${onglet}`) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   $('alerte').hidden = db.stockage === 'ok';
   $('alerte').textContent = db.stockage === 'bloque'
     ? 'Ton navigateur refuse d’enregistrer la partie : elle sera perdue en fermant la page. Copie ton code de sauvegarde dans le menu.'
     : 'Ta sauvegarde était illisible : une nouvelle partie a commencé. Si tu as un code de sauvegarde, colle-le dans le menu.';
-  document.title = `${p ? p.nom : { accueil: 'Jouer', invocation: 'Invocation', collection: 'Collection', armes: 'Armes', equipe: 'Équipe', zone: 'Zone Exclusive', combat: 'Combat' }[nouveau]} : VirtualGacha`;
+  document.title = `${p ? p.nom : { accueil: 'Jouer', invocation: 'Invocation', collection: 'Collection', armes: 'Armes', modules: 'Modules', equipe: 'Équipe', zone: 'Zone Exclusive', combat: 'Combat' }[nouveau]} : VirtualGacha`;
   if (change) {
     if (ecran !== null) $('mn').focus({ preventScroll: true });
     $('mn').scrollTop = (nouveau === 'collection' && ecran && personnage(ecran) ? defilement : 0);
@@ -360,7 +361,7 @@ const ACTIONS = {
   son() { reglerSon(!sonActif()); montrerSon(); son('SR'); },
   menu() { ouvrirBoite('Menu', MENU, '<button class="bt" data-a="annuler">Fermer</button>'); montrerSon(); },
   regles() { ouvrirBoite('Chances et règles', regles(), '<button class="bt" data-a="annuler">Fermer</button>'); },
-  ...ACTIONS_EQUIPE, ...ACTIONS_ARMES, ...ACTIONS_ZONE,
+  ...ACTIONS_EQUIPE, ...ACTIONS_ARMES, ...ACTIONS_MODULES, ...ACTIONS_ZONE,
   daily() {
     const r = daily(MOI);
     if (!r.erreur) son('gain');
