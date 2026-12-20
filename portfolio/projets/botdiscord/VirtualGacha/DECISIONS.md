@@ -525,4 +525,4 @@ Inspirée de Plume (Etheria). Un premier thème (cire et cierges) a été refus�
 - Forces réglées comme Golgoth et Nyxara (équipe de référence du même rang : environ 75 à 85 % de victoires ; rang en dessous : presque jamais) :
   Thalassa 0.54 / 0.86 / 0.97 / 1.33, Sylvaran 0.575 / 0.95 / 1.06 / 1.28, Auréa 0.55 / 0.87 / 0.98 / 1.3.
   Tours pour la 2e étoile (médiane des victoires) : Thalassa 18/29/30/27, Sylvaran 18/25/27/29, Auréa 9/12/13/15.
-- Images provisoires en SVG dans jouer/boss/ ; web.mjs prend le .webp dès qu'il existe.
+- Images générées avec Gemini (WebP dans jouer/boss/). web.mjs accepte aussi un .svg provisoire pour un futur boss.
