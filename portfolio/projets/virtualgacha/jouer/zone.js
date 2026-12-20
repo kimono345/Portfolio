@@ -30,7 +30,7 @@ function carteBoss(id, libre) {
 <div class="b-txt"><div class="b-tete"><h3>${court(b)}</h3><p class="mut">${b.nom.slice(court(b).length + 2)} · <img class="ic" src="../icones/el_${b.element}.png" alt="">${ELEMENTS[b.element].nom} · ${total} étoile${total > 1 ? 's' : ''} sur ${DIFFICULTES.length * 3}</p></div>
 <p>${b.conseil}</p><button class="lien" data-a="zone-info" data-n="${id}">Ses capacités</button>
 <div class="diffs" role="group" aria-label="Difficultés de ${court(b)}">${onglets}</div>
-<p class="mut">${d.nom} : ${Object.entries(ennemis).map(([n, c]) => (c > 1 ? `${c} ${n}s` : n)).join(' et ')} de niveau ${d.level}, éveil +${d.stars - 1}${d.mods ? `, ${texteAttendus(d.mods)}` : ''}.</p>
+<p class="mut">${d.nom} : ${Object.entries(ennemis).map(([n, c]) => (c > 1 ? `${c} ${n.replace(/^\S+/, '$&s')}` : n)).join(' et ')} de niveau ${d.level}, éveil +${d.stars - 1}${d.mods ? `, ${texteAttendus(d.mods)}` : ''}.</p>
 <ul class="objs">${objectifs}</ul><p class="gains">${gains}</p>
 <div class="bts"><button class="bt fort" data-a="zone-combat" data-n="${id}:${k}"${libre ? '' : ' disabled'}>Combattre</button><button class="bt" data-a="zone-balayer" data-n="${id}:${k}"${bits === 7 && reste && libre ? '' : ' disabled'}>${bits === 7 ? 'Balayage' : '3 étoiles pour le balayage'}</button></div></div></article>`;
 }
