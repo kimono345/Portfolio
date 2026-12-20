@@ -480,3 +480,8 @@ Inspirée de Plume (Etheria). Un premier thème (cire et cierges) a été refus�
 - Attaque de base : 100 %, vole 4 % des PV max de la cible pour l'allié le plus blessé. Pacte d'obsidienne : vole 8 % (12 % à l'éveil +4) à chaque ennemi, partagé entre les alliés, puis soin de 10 % des PV max.
 - Cœur battant : +15 % ATK à un allié qui a au moins +20 % de PV max, tant qu'elle est debout.
 - 4 000 combats : en moyenne +20 % de PV max aux alliés, -19,5 % aux ennemis. Réglage 1.35 (equilibrer plafonnait à 49 % avec 1.22) : 51 % en équipes libres, 50,4 % dans la tier list.
+
+## Or plus généreux (2026-12-20)
+- Demande de Killian : bien plus d'Or. /daily : 1 000 → 3 000 Or (bot et web, ECO.dailyOr).
+- Jeu web : coffre 500 → 2 000 Or ; première victoire du jour de chaque groupe ×2 (600 à 6 000) ; victoires suivantes (Flammes) ×3 (150 à 1 500).
+- Environ 20 000 Or par jour au lieu de 7 000 pour un joueur régulier. Coût des niveaux inchangé.

@@ -51,7 +51,7 @@ export const ECO = {
   daily: 400,
   dailySerie: 20,       // +20 par jour de série
   dailySerieMax: 100,
-  dailyOr: 1000,
+  dailyOr: 3000,
   joursBonus: 7,        // les 7 premiers jours, le /daily est doublé
   duelsRecompenses: 3,  // duels récompensés par jour
   duelGagne: { cristaux: 80, or: 300 },

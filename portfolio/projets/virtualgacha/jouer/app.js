@@ -70,7 +70,7 @@ function accueil() {
   const j = db.joueur(), v = heros(), p = v && personnage(v.character_id), gains = groupesPrets().length;
   const lames = '<i class="la"></i><i class="la"></i><i class="la"></i>';
   const offre = j.offerte ? '<a class="bt fort grand" href="#invocation">Synchroniser les premiers héros<small>Invocation de départ offerte</small></a>' : '';
-  const jours = `<div class="jours">${jour('cierge', 'Signal du jour', `${nb(ECO.daily * (ancienneteJours(j) < ECO.joursBonus ? 2 : 1))} Cristaux ou plus, ${nb(ECO.dailyOr)} Or`, 'data-a="daily" id="bd"')}${jour('coffre', 'Coffre', `${COFFRE.cristaux} Cristaux, ${COFFRE.or} Or`, 'data-a="coffre" id="bc"')}</div>`;
+  const jours = `<div class="jours">${jour('cierge', 'Signal du jour', `${nb(ECO.daily * (ancienneteJours(j) < ECO.joursBonus ? 2 : 1))} Cristaux ou plus, ${nb(ECO.dailyOr)} Or`, 'data-a="daily" id="bd"')}${jour('coffre', 'Coffre', `${nb(COFFRE.cristaux)} Cristaux, ${nb(COFFRE.or)} Or`, 'data-a="coffre" id="bc"')}</div>`;
   if (!p) {
     dernier = null;
     return `<div class="acc vide"><div class="decor" aria-hidden="true"><div class="scn">${cristal(0)}</div>${lames}</div><div class="qui"><h2>Le Nexus est en veille</h2><p class="epi">Aucun héros n’est encore réveillé.</p>${offre || '<a class="bt fort grand" href="#invocation">Aller invoquer</a>'}</div>${jours}${boutonDebuts()}</div>`;

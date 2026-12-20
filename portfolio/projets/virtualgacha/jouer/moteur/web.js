@@ -9,7 +9,7 @@ import { invoquer, payer, tirerRarete, tirerPerso, sansSSR } from './jeu/invocat
 import { ARMES, arme, coutArme, plafondArme, ARME_EVEIL_MAX, DOUBLON_ARME } from './jeu/armes.js';
 
 export const DEPART = { crystals: 3000, gold: 1500 };
-export const COFFRE = { cristaux: 250, or: 500, delai: 4 * 3600 * 1000 };
+export const COFFRE = { cristaux: 250, or: 2000, delai: 4 * 3600 * 1000 };
 const MOI = 'moi';
 
 /** Crée la partie si ce navigateur n'en a pas encore. */
@@ -176,20 +176,20 @@ export function prendreCase() {
 const P = (nom, groupe, raretes, level, stars, arme, premiere, cristaux, orJour, armes, victoire, ennemis, plus = {}) => ({ nom, groupe, raretes, level, stars, arme, premiere, cristaux, or: orJour, armes, victoire, ennemis, pity: ['difficile', 'enfer', 'ultime'].includes(groupe), ...plus });
 const A = (rarete, niveau, stars = 1) => ({ rarete, niveau, stars });
 export const NIVEAUX = {
-  f1: P('Facile 1', 'facile', ['R', 'R', 'R', 'R'], 1, 1, null, 50, 60, 300, { SSR: 0, SR: 0.1 }, { or: 50, arme: 0.1 }, '4 R de niveau 1'),
-  f2: P('Facile 2', 'facile', ['R', 'R', 'R', 'R'], 5, 1, null, 75, 75, 350, { SSR: 0, SR: 0.15 }, { or: 60, arme: 0.1 }, '4 R de niveau 5'),
-  f3: P('Facile 3', 'facile', ['R', 'R', 'R', 'SR'], 8, 1, null, 100, 90, 400, { SSR: 0, SR: 0.2 }, { or: 70, arme: 0.1 }, '3 R et 1 SR de niveau 8'),
-  n1: P('Normal 1', 'normal', ['R', 'R', 'SR', 'SR'], 11, 2, null, 150, 120, 600, { SSR: 0.03, SR: 0.37 }, { or: 100, arme: 0.15 }, '2 R et 2 SR de niveau 11, éveil +1'),
-  n2: P('Normal 2', 'normal', ['R', 'SR', 'SR', 'SR'], 14, 2, null, 200, 135, 700, { SSR: 0.04, SR: 0.4 }, { or: 120, arme: 0.15 }, '1 R et 3 SR de niveau 14, éveil +1'),
-  n3: P('Normal 3', 'normal', ['SR', 'SR', 'SR', 'SSR'], 17, 3, null, 250, 150, 800, { SSR: 0.05, SR: 0.45 }, { or: 140, arme: 0.15 }, '3 SR et 1 SSR de niveau 17, éveil +2'),
-  d1: P('Difficile 1', 'difficile', ['SR', 'SR', 'SSR', 'SSR'], 19, 3, A('R', 5), 300, 180, 1000, { SSR: 0.12, SR: 0.58 }, { or: 200, arme: 0.2 }, '2 SR et 2 SSR de niveau 19, éveil +2, armes R'),
-  d2: P('Difficile 2', 'difficile', ['SR', 'SR', 'SSR', 'SSR'], 21, 4, A('SR', 5), 350, 195, 1100, { SSR: 0.13, SR: 0.6 }, { or: 220, arme: 0.2 }, '2 SR et 2 SSR de niveau 21, éveil +3, armes SR'),
-  d3: P('Difficile 3', 'difficile', ['SR', 'SSR', 'SSR', 'SSR'], 23, 4, A('SR', 10), 400, 210, 1200, { SSR: 0.14, SR: 0.62 }, { or: 240, arme: 0.2 }, '1 SR et 3 SSR de niveau 23, éveil +3, armes SR'),
-  e1: P('Enfer 1', 'enfer', ['SR', 'SSR', 'SSR', 'SSR'], 27, 5, A('SR', 15), 500, 240, 1500, { SSR: 0.15, SR: 0.75 }, { or: 300, arme: 0.25 }, '1 SR et 3 SSR de niveau 27, éveil +4, armes SR'),
-  e2: P('Enfer 2', 'enfer', ['SSR', 'SSR', 'SSR', 'SSR'], 30, 5, A('SR', 20), 600, 300, 1800, { SSR: 0.18, SR: 0.72 }, { or: 350, arme: 0.25 }, '4 SSR de niveau 30, éveil +4, armes SR'),
-  e3: P('Enfer 3', 'enfer', ['SSR', 'SSR', 'SSR', 'SSR'], 32, 5, A('SSR', 25), 700, 450, 2200, { SSR: 0.22, SR: 0.7 }, { or: 400, arme: 0.3 }, '4 SSR de niveau 32, éveil +4, armes SSR'),
-  e4: P('Enfer 4', 'enfer', ['SSR', 'SSR', 'SSR', 'SSR'], 35, 6, A('SSR', 30), 800, 600, 2600, { SSR: 0.26, SR: 0.68 }, { or: 450, arme: 0.3 }, '4 SSR de niveau 35, éveil +5, armes SSR'),
-  u: P('Ultime', 'ultime', 'ultime', 35, 6, A('SSR', 35, 5), 1500, 800, 3000, { SSR: 0.35, SR: 0.65 }, { or: 500, arme: 0.35 }, '4 SSR Lumière et Ombre (contrôle, soin, DPS, soutien) au maximum, armes SSR éveil +4, +5 % de stats', { force: 1.05 }),
+  f1: P('Facile 1', 'facile', ['R', 'R', 'R', 'R'], 1, 1, null, 50, 60, 600, { SSR: 0, SR: 0.1 }, { or: 150, arme: 0.1 }, '4 R de niveau 1'),
+  f2: P('Facile 2', 'facile', ['R', 'R', 'R', 'R'], 5, 1, null, 75, 75, 700, { SSR: 0, SR: 0.15 }, { or: 180, arme: 0.1 }, '4 R de niveau 5'),
+  f3: P('Facile 3', 'facile', ['R', 'R', 'R', 'SR'], 8, 1, null, 100, 90, 800, { SSR: 0, SR: 0.2 }, { or: 210, arme: 0.1 }, '3 R et 1 SR de niveau 8'),
+  n1: P('Normal 1', 'normal', ['R', 'R', 'SR', 'SR'], 11, 2, null, 150, 120, 1200, { SSR: 0.03, SR: 0.37 }, { or: 300, arme: 0.15 }, '2 R et 2 SR de niveau 11, éveil +1'),
+  n2: P('Normal 2', 'normal', ['R', 'SR', 'SR', 'SR'], 14, 2, null, 200, 135, 1400, { SSR: 0.04, SR: 0.4 }, { or: 360, arme: 0.15 }, '1 R et 3 SR de niveau 14, éveil +1'),
+  n3: P('Normal 3', 'normal', ['SR', 'SR', 'SR', 'SSR'], 17, 3, null, 250, 150, 1600, { SSR: 0.05, SR: 0.45 }, { or: 420, arme: 0.15 }, '3 SR et 1 SSR de niveau 17, éveil +2'),
+  d1: P('Difficile 1', 'difficile', ['SR', 'SR', 'SSR', 'SSR'], 19, 3, A('R', 5), 300, 180, 2000, { SSR: 0.12, SR: 0.58 }, { or: 600, arme: 0.2 }, '2 SR et 2 SSR de niveau 19, éveil +2, armes R'),
+  d2: P('Difficile 2', 'difficile', ['SR', 'SR', 'SSR', 'SSR'], 21, 4, A('SR', 5), 350, 195, 2200, { SSR: 0.13, SR: 0.6 }, { or: 660, arme: 0.2 }, '2 SR et 2 SSR de niveau 21, éveil +3, armes SR'),
+  d3: P('Difficile 3', 'difficile', ['SR', 'SSR', 'SSR', 'SSR'], 23, 4, A('SR', 10), 400, 210, 2400, { SSR: 0.14, SR: 0.62 }, { or: 720, arme: 0.2 }, '1 SR et 3 SSR de niveau 23, éveil +3, armes SR'),
+  e1: P('Enfer 1', 'enfer', ['SR', 'SSR', 'SSR', 'SSR'], 27, 5, A('SR', 15), 500, 240, 3000, { SSR: 0.15, SR: 0.75 }, { or: 900, arme: 0.25 }, '1 SR et 3 SSR de niveau 27, éveil +4, armes SR'),
+  e2: P('Enfer 2', 'enfer', ['SSR', 'SSR', 'SSR', 'SSR'], 30, 5, A('SR', 20), 600, 300, 3600, { SSR: 0.18, SR: 0.72 }, { or: 1050, arme: 0.25 }, '4 SSR de niveau 30, éveil +4, armes SR'),
+  e3: P('Enfer 3', 'enfer', ['SSR', 'SSR', 'SSR', 'SSR'], 32, 5, A('SSR', 25), 700, 450, 4400, { SSR: 0.22, SR: 0.7 }, { or: 1200, arme: 0.3 }, '4 SSR de niveau 32, éveil +4, armes SSR'),
+  e4: P('Enfer 4', 'enfer', ['SSR', 'SSR', 'SSR', 'SSR'], 35, 6, A('SSR', 30), 800, 600, 5200, { SSR: 0.26, SR: 0.68 }, { or: 1350, arme: 0.3 }, '4 SSR de niveau 35, éveil +5, armes SSR'),
+  u: P('Ultime', 'ultime', 'ultime', 35, 6, A('SSR', 35, 5), 1500, 800, 6000, { SSR: 0.35, SR: 0.65 }, { or: 1500, arme: 0.35 }, '4 SSR Lumière et Ombre (contrôle, soin, DPS, soutien) au maximum, armes SSR éveil +4, +5 % de stats', { force: 1.05 }),
 };
 export const PALIERS = Object.keys(NIVEAUX);
 export const GROUPES = { facile: 'Facile', normal: 'Normal', difficile: 'Difficile', enfer: 'Enfer', ultime: 'Ultime' };
