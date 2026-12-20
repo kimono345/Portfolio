@@ -566,3 +566,5 @@ Inspirée de Plume (Etheria). Un premier thème (cire et cierges) a été refus�
 - La tier list reste calculée sans modules (elle compare les héros eux-mêmes). Le bot Discord n'a pas de modules.
 - Correctif : un combat en cours contre l'Ultime ou un palier Enfer était refusé au rechargement de la page (armes ennemies plus montées
   que leur éveil). La vérification accepte maintenant ces armes côté ennemi ; l'arme de l'Ultime passe à l'éveil +5 (mêmes stats, même effet).
+- Images des modules (2026-12-20) : 20 icônes générées avec Gemini (5 sets × 4 emplacements), recadrées pareil et réduites à 256 px
+  dans jouer/modules/<set>-<place 1 à 4>.png ; web.mjs les versionne (IMAGES_MODULES). Sans image, le dessin SVG reste en secours.

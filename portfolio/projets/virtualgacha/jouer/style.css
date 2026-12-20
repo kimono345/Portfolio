@@ -417,3 +417,4 @@ div.porte{cursor:default}div.porte:hover{transform:none}.porte.ferme{opacity:.55
 .mo-sec{margin:6px 0;padding-left:18px;font-weight:600}
 @media (max-width:560px){.mo-p .ar-i{width:44px}.mo-ps{gap:4px}}
 .mo-f .diff{min-width:0;min-height:38px;flex:0 1 auto}
+.mo-i img{scale:1;image-rendering:pixelated}

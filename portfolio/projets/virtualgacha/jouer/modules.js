@@ -6,6 +6,7 @@ import { personnage } from './moteur/jeu/personnages.js';
 import { boss } from './moteur/jeu/boss.js';
 import { ORDRE_RARETES } from './moteur/jeu/regles.js';
 import { onglets } from './armes.js';
+import { IMAGES_MODULES } from './moteur/jeu/infos.js';
 import { son } from './sons.js';
 import { MOI, nb, or, court, toast, boite, ouvrirBoite, ANNULER } from './outils.js';
 
@@ -16,8 +17,8 @@ const FORMES = [
   '<path class="c" d="M20 3 36 20 20 37 4 20z"/><path class="m" d="M20 10 29 20 20 30 11 20z"/><path class="c" d="M20 15 24 20 20 25 16 20z"/>',
   '<circle class="c" cx="20" cy="22" r="14"/><circle class="m" cx="20" cy="22" r="8"/><path class="m" d="M14 3H26L23 9H17z"/>',
 ];
-/** Image d'un module : la forme de son emplacement, à la couleur de son set, dans un cadre de sa rareté. */
-export const imageModule = (m) => `<span class="ar-i mo-i k${m.rarete}" style="--set:${SETS[m.set].couleur}"><svg viewBox="0 0 40 40" aria-hidden="true">${FORMES[m.place]}</svg></span>`;
+/** Image d'un module (jouer/modules/<set>-<place>.png), dans un cadre de sa rareté. Sans image : la forme de son emplacement, à la couleur de son set. */
+export const imageModule = (m) => { const cle = `${m.set}-${m.place + 1}`, v = IMAGES_MODULES[cle]; return `<span class="ar-i mo-i k${m.rarete}" style="--set:${SETS[m.set].couleur}">${v ? `<img src="./modules/${cle}.png?v=${v}" width="256" height="256" alt="">` : `<svg viewBox="0 0 40 40" aria-hidden="true">${FORMES[m.place]}</svg>`}</span>`; };
 
 const virgule = (v) => String(v).replace('.', ',');
 /** « +12 % PV », « +4 VIT », « +3,4 % Taux crit. » */

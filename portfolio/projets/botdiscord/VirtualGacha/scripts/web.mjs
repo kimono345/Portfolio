@@ -1,7 +1,7 @@
 // Met à jour le jeu web (projets/virtualgacha/jouer/) : recopie les personnages, les règles et le combat du bot.
 //   npm run web
 // Les fichiers de jouer/moteur/jeu/ sont générés : ne pas les modifier. Le reste de jouer/ s'écrit à la main.
-import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { PERSONNAGES } from '../src/jeu/personnages.js';
@@ -63,7 +63,10 @@ for (const { id } of ARMES) {
   writeFileSync(cible, png(COTE, COTE, rvb));
   imagesArmes[id] = hash(readFileSync(cible)).slice(0, 6);
 }
-writeFileSync(path.join(MOTEUR, 'infos.js'), `// Généré par « npm run web » : ne pas modifier ici.\nexport const INFOS = ${JSON.stringify(infos)};\n/** Version de l'image de chaque arme (absente : pas encore d'image). */\nexport const IMAGES_ARMES = ${JSON.stringify(imagesArmes)};\n`);
+// Images des modules : jouer/modules/<set>-<1 à 4>.png (256 px). Absente : dessin provisoire (jouer/modules.js).
+const imagesModules = {};
+for (const f of existsSync(path.join(JEU, 'modules')) ? readdirSync(path.join(JEU, 'modules')) : []) { const m = /^([a-z]+-[1-4])\.png$/.exec(f); if (m) imagesModules[m[1]] = hash(readFileSync(path.join(JEU, 'modules', f))).slice(0, 6); }
+writeFileSync(path.join(MOTEUR, 'infos.js'), `// Généré par « npm run web » : ne pas modifier ici.\nexport const INFOS = ${JSON.stringify(infos)};\n/** Version de l'image de chaque arme (absente : pas encore d'image). */\nexport const IMAGES_ARMES = ${JSON.stringify(imagesArmes)};\n/** Version de l'image de chaque module, « set-place » (place de 1 à 4). */\nexport const IMAGES_MODULES = ${JSON.stringify(imagesModules)};\n`);
 
 // Numéros de version dans index.html, pour que le navigateur prenne toujours les derniers fichiers
 const version = (f) => `./${f}?v=${hash(lire(path.join(JEU, f)))}`;
