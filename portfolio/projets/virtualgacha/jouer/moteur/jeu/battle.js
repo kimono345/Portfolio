@@ -100,7 +100,7 @@ function creerUnite(entree, camp, pos) {
     mods: { atk: 0, def: 0, vit: 0, crit: 0, critDmg: 0 }, // bonus permanents (passifs)
     effets: [], boucliers: [],
     jauge: 0, vit: s.vit, rang: 0, n: 0, // jauge de tour (0 à 100), VIT du moment, départage, nombre de tours déjà joués
-    c: { valka: 0, survie: true, sylve: false, phenix: true, etourdi: 0, double: false, ombres: 0, grace: 0, melodie: 0, maree: 0, songe: 0, trame: 0, lame: false, venin: 0, nuee: 0, faute: 0, proces: 0, serment: false, appel: 0, givre: 0, gel: false, glace: 0, degel: 0, peau: false, queues: 0, flux: 0, sauvegarde: 0, foyer: false, tourment: 0, faucon: 0, fin: false }, // compteurs des passifs
+    c: { valka: 0, survie: true, sylve: false, phenix: true, etourdi: 0, double: false, ombres: 0, grace: 0, melodie: 0, maree: 0, songe: 0, trame: 0, lame: false, venin: 0, nuee: 0, faute: 0, proces: 0, serment: false, appel: 0, givre: 0, gel: false, glace: 0, degel: 0, peau: false, queues: 0, flux: 0, sauvegarde: 0, foyer: false, tourment: 0, faucon: 0, fin: false, carapace: false, brises: 0 }, // compteurs des passifs
     stats: { degats: 0, soins: 0, ko: 0, recus: 0 },
   };
 }
@@ -200,8 +200,17 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
       const pris = Math.min(b.montant, reste); b.montant -= pris; reste -= pris;
       if (b.liora && pris > 0 && b.montant <= 0 && !u.c.foyer && u.pv > 0) { u.c.foyer = true; u.energie = Math.min(REGLES.energieMax, u.energie + 10); log(`🏮 Le bouclier de ${nomC(u)} se brise : +10 énergie`); }
     }
+    const carapace = u.boucliers.find((b) => b.golgoth);
+    if (carapace && carapace.montant <= 0 && u.pv > 0) briserCarapace(u);
     u.boucliers = u.boucliers.filter((b) => b.montant > 0 && b.fin > u.n);
     return reste;
+  };
+  /** Carapace de lave (Golgoth) brisée : il perd sa prochaine action et subit +30 % de dégâts pendant 2 tours. */
+  const briserCarapace = (u) => {
+    u.c.carapace = false; u.c.brises++; u.c.etourdi = 1;
+    u.effets = u.effets.filter((e) => !(e.type === 'fragile' && e.src === u));
+    u.effets.push({ type: 'fragile', fin: finDe(u, 2), valeur: 0.3, src: u });
+    log(`🪨 La carapace de ${nomC(u)} se brise : il est étourdi et subit +30 % de dégâts`);
   };
   /** Tourment (Séverine) : +1 par tranche de 4 % des PV max perdus par n'importe qui, +30 par K.O. ; à 100, Glas funèbre gratuit à la fin de l'action. */
   const tourmenter = (n) => { for (const s of unites) if (s.id === 'severine' && s.pv > 0) s.c.tourment = Math.min(100, s.c.tourment + n); };
@@ -210,7 +219,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
    * sauf à l'éveil +2 : la mort est alors définitive (c.fin), même pour une résurrection.
    */
   const executer = (u, c) => {
-    if (u.pv <= 0 || c.pv <= 0 || c.pv >= c.pvMax * 0.15) return;
+    if (u.pv <= 0 || c.pv <= 0 || c.pv >= c.pvMax * 0.15 || c.def.boss) return;
     if (p3(u, false, true)) c.c.fin = true;
     log(`🔔 ${nomC(u)} exécute ${nomC(c)}${c.c.fin ? ' (sans retour)' : ''}`);
     blesser(u, c, c.pv + c.boucliers.reduce((a, b) => a + b.montant, 0));
@@ -236,7 +245,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
    * Elle en rend une partie en fondant (à ce tour perdu) ou quand Skadi la brise ; ensuite, plus de Givre pendant 2 tours (c.degel).
    */
   const givrer = (u) => {
-    if (u.pv <= 0 || u.c.gel || u.n < u.c.degel || resiste(u)) return;
+    if (u.pv <= 0 || u.c.gel || u.n < u.c.degel || u.def.boss || resiste(u)) return;
     if (++u.c.givre >= 3) { u.c.gel = true; u.c.glace = 0; log(`❄️ ${nomC(u)} est gelé`); }
   };
   const viderGlace = (u) => { u.c.givre = 0; u.c.gel = false; u.c.glace = 0; };
@@ -301,6 +310,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     if (u.id === 'dragan' && u.pv > u.pvMax * 0.5) m += 0.3;
     if (u.id === 'bruyere') m += p3(u, 0.05, 0.08) * koEnnemis(u);
     if (u.id === 'garrak') m += p3(u, 0.03, 0.04) * Math.floor((1 - u.pv / u.pvMax) * 10);
+    if (u.id === 'nyxara') m += Math.min(0.8, 0.08 * ennemis(u).reduce((n, e) => n + e.effets.filter((x) => MALUS.includes(x.type) && x.fin > e.n).length, 0));
     return u.base.atk * Math.max(0.1, m);
   };
   const defense = (u) => {
@@ -388,6 +398,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
   function blesser(src, cible, n) {
     if (cible.c.gel) cible.c.glace += n;
     n *= 1 + Math.min(REGLES.fragileMax, somme(cible, 'fragile') + somme(cible, 'cauchemar') + 0.03 * cible.c.venin + contreAffaibli(src, cible)); // Belladone, Ysolde, Zahra et Morvaine : tous les dégâts reçus, brûlures comprises
+    if (cible.id === 'nyxara' && allieVivant(cible, 'familier')) n *= 0.4; // Lien du Voile
     let reste = encaisser(cible, Math.max(1, Math.round(n)));
     let ko = false;
     if (reste >= cible.pv && !cible.c.fin && tour < REGLES.soinsDebut + 10 && actif(cible, 'immortel')) reste = cible.pv - 1; // Eaux éternelles de Naïa
@@ -538,7 +549,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
   // ── Contrôle
   /** Chance d'étourdir : la cible perd sa prochaine action (ne se cumule pas). */
   function etourdir(cible, chance) {
-    if (cible.pv <= 0 || (cible.id === 'jin' && seul(cible)) || rng() >= chance || resiste(cible)) return;
+    if (cible.pv <= 0 || cible.def.boss || (cible.id === 'jin' && seul(cible)) || rng() >= chance || resiste(cible)) return;
     cible.c.etourdi = 1; log(`💫 ${nomC(cible)} est étourdi`);
   }
   /** Vole jusqu'à n énergie à chaque ennemi et la partage entre les alliés : [total volé, part de chacun]. */
@@ -579,6 +590,8 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     severine: (u, c) => { frapper(u, c, 1.1); if (u.pv > 0) { u.c.tourment = Math.min(100, u.c.tourment + 10); executer(u, c); } },
     celestia: (u, c) => { frapper(u, c, 1.0); avancer(c, -10); },
     jin: (u, c) => { frapper(u, c, 1.2); },
+    golgoth: (u, c) => { frapper(u, c, 1.0); petitEffet(c, 'brulure', 1, REGLES.brulure * atk(u), u); },
+    nyxara: (u, c) => { frapper(u, c, 0.8); if (c.pv > 0 && u.pv > 0) petitEffet(c, hasard(['atkMoins', 'defMoins', 'lent']), 2, 0.15, u); },
     evanne: (u, c) => { frapper(u, c, 1.0); if (u.pv <= 0) return; const n = prendreVie(c, 0.04), a = plusBlesse(u); if (a && n) donnerVie(u, a, n); },
     liora: (u, c) => { frapper(u, c, 1.0); const a = u.pv > 0 && allies(u).reduce((x, y) => (y.pv / y.pvMax < x.pv / x.pvMax ? y : x)); if (a) proteger(a, Math.round(u.pvMax * 0.05), 2, u); },
     sybil: (u, c) => { frapper(u, c, 1.0); u.c.sauvegarde = Math.min(6, u.c.sauvegarde + 1); },
@@ -810,6 +823,27 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     vaelor: (u) => { const d = a5(u, 2, 3); ajouterEffet(u, 'provoc', d); ajouterEffet(u, 'renvoi', d, a5(u, 0.5, 0.65)); log(`🌑 ${nomC(u)} provoque et renvoie ${a5(u, 50, 65)} % des dégâts`); const en = ennemis(u); if (en.length) etourdir(hasard(en), 0.8); },
   };
 
+  // Boss de la Zone Exclusive (boss.js)
+  ACTIVES.golgoth = (u) => { for (const e of ennemis(u)) { if (u.pv <= 0) return; frapper(u, e, 1.2); } };
+  ACTIVES.nyxara = (u) => { for (const e of ennemis(u)) { if (u.pv <= 0) return; frapper(u, e, 0.7); if (e.pv > 0) { ajouterEffet(e, 'atkMoins', 2, 0.15, u); ajouterEffet(e, 'defMoins', 2, 0.15, u); } } log(`🕸️ ${nomC(u)} maudit l'équipe adverse`); };
+  ACTIVES.familier = (u) => { const n = allieVivant(u, 'nyxara'); if (n) soigner(u, n, n.pvMax * 0.06, ' (Offrande)'); };
+  /** Carapace de lave (Golgoth), au début de son tour : intacte depuis son tour précédent, elle explose (son action) ; sinon, tous les 3 tours, il la pose. */
+  function carapace(u) {
+    if (u.id !== 'golgoth' || u.pv <= 0 || u.c.etourdi) return false;
+    const b = u.boucliers.find((x) => x.golgoth);
+    if (u.c.carapace && b) {
+      filmer('capacite', u); if (scene) scene.nom = 'Éruption';
+      u.boucliers = u.boucliers.filter((x) => x !== b); u.c.carapace = false; u.jauge = 0;
+      log(`🌋 ${nomC(u)} : Éruption !`);
+      for (const e of ennemis(u)) { if (u.pv <= 0) break; frapper(u, e, 1.8); if (e.pv > 0) ajouterEffet(e, 'brulure', 2, REGLES.brulure * atk(u), u); }
+      apresAction(u, null, true);
+      return true;
+    }
+    u.c.carapace = false;
+    if (u.n % 3 === 2) { u.c.carapace = true; u.boucliers.push({ montant: Math.round(u.pvMax * 0.12), fin: u.n + 2, golgoth: true }); log(`🪨 ${nomC(u)} se couvre d'une carapace de lave`); }
+    return false;
+  }
+
   // ── Énergie de départ, puis passifs au début du combat
   for (const u of unites) u.energie = R.energieDepart;
   for (const u of unites) {
@@ -883,7 +917,9 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
       for (let i = 0; i < a5(sybil, 2, 3) && affaibli(u); i++) purgerUn(u);
       donnerFlux(u); log(`📜 Sauvegarde de ${nomC(sybil)} : ${nomC(u)} perd ses malus`);
     }
-    if (u.pv > 0 && u.c.gel) {
+    if (carapace(u)) {
+      // Éruption : c'était son action
+    } else if (u.pv > 0 && u.c.gel) {
       filmer('etourdi', u, true); u.jauge = 0; u.c.etourdi = 0; log(`❄️ ${nomC(u)} est gelé et passe son tour`); rendreGlace(u, 0.3, false);
     } else if (u.pv > 0 && u.c.etourdi > 0) {
       filmer('etourdi', u); u.jauge = 0; u.c.etourdi--; log(`💫 ${nomC(u)} est étourdi et passe son tour`);

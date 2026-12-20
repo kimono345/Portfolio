@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" shape-rendering="crispEdges">
+<defs><radialGradient id="f" cx="50%" cy="40%" r="75%"><stop offset="0" stop-color="#6b2fb5"/><stop offset=".5" stop-color="#2a0f4f"/><stop offset="1" stop-color="#0a0418"/></radialGradient></defs>
+<rect width="64" height="64" fill="url(#f)"/>
+<path fill="#ff5ad8" opacity=".5" d="M8 10h2v2H8zM54 14h2v2h-2zM12 30h1v1h-1zM50 34h2v2h-2zM6 46h2v2H6zM57 48h1v1h-1z"/>
+<path fill="#140828" d="M16 64V40h4V24h4v-8h4V8h8v8h4v8h4v16h4v24z"/>
+<path fill="#2e1559" d="M18 64V42h4V26h4v-8h4v-6h4v6h4v8h4v16h4v22z"/>
+<path fill="#43207d" d="M22 64V44h4V28h12v16h4v20z"/>
+<path fill="#0a0418" d="M26 34V24h12v10z"/>
+<path fill="#d9c7f0" d="M28 30v-4h8v4h-2v2h-4v-2z"/>
+<path fill="#ff5ad8" d="M28 27h3v2h-3zM33 27h3v2h-3z"/>
+<path fill="#9a52ff" d="M30 44h4v2h2v4h-2v4h-4v-4h-2v-4h2z"/>
+<path fill="#ff5ad8" d="M31 47h2v4h-2z"/>
+<path fill="#140828" d="M48 64V22h2v42z"/>
+<path fill="#6b4a2a" d="M48 62V24h1v38z"/>
+<path fill="#140828" d="M44 20h10v10H44z"/>
+<path fill="#9a52ff" d="M45 21h8v8h-8z"/>
+<path fill="#ff9be8" d="M47 23h4v4h-4z"/>
+<path fill="#fff" d="M48 24h1v1h-1z"/>
+<path fill="#d9c7f0" d="M44 40h4v4h-4zM16 40h4v4h-4z"/>
+<path fill="#9a52ff" opacity=".7" d="M10 56h4v2h2v2h-6zM46 58h4v-2h4v4h-8z"/>
+</svg>

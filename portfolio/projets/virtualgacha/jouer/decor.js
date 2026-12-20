@@ -4,7 +4,7 @@
 /** Couleurs de chaque élément (vive, claire, sombre). Utilisées par les effets de combat. */
 export const VERRE = { feu: ['#ff5a3c', '#ffb347', '#a3202e'], eau: ['#2f8cff', '#5ff0ff', '#1b3fa8'], nature: ['#2fd27a', '#b6f25a', '#0f7a52'], lumiere: ['#ffc83d', '#fff3b8', '#d6862a'], ombre: ['#9a52ff', '#ff5ad8', '#3a1f8f'] };
 // Couleur du cadre : elle dit la rareté. R : acier bleu, SR : violet, SSR : or.
-const CADRE = { SSR: ['#f5b52e', '#fff0a8', '#8a500c'], SR: ['#9a4dff', '#e2b8ff', '#3f1a85'], R: ['#4f86c6', '#a8d8ff', '#1f3558'] };
+const CADRE = { SSR: ['#f5b52e', '#fff0a8', '#8a500c'], SR: ['#9a4dff', '#e2b8ff', '#3f1a85'], R: ['#4f86c6', '#a8d8ff', '#1f3558'], BOSS: ['#e8263f', '#ff9aa6', '#6e0a18'] };
 const NOIR = '#05070f', CYAN = '#46e6ff';
 
 const rvb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
@@ -31,7 +31,7 @@ function tracer(f, i, sx = 1, sy = 1) {
   return `M${contour(f, i).map(([x, y]) => `${(x / sx).toFixed(4)},${(y / sy).toFixed(4)}`).join('L')}Z`;
 }
 function cadre(nom, rarete, eteint = false) {
-  const c = eteint ? CADRE[rarete].map((x) => meler(x, '#141c33', 0.7)) : CADRE[rarete], f = FORMATS[nom], b = f.bord, fort = { SSR: 2, SR: 1, R: 0 }[rarete];
+  const c = eteint ? CADRE[rarete].map((x) => meler(x, '#141c33', 0.7)) : CADRE[rarete], f = FORMATS[nom], b = f.bord, fort = { SSR: 2, SR: 1, R: 0, BOSS: 2 }[rarete];
   const fond = meler(c[2], NOIR, 0.55), neon = eteint ? c[1] : meler(c[1], '#ffffff', 0.2);
   // Graduations sur le bord gauche, comme une règle d'interface
   let reglet = '';

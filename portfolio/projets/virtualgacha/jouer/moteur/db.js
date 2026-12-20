@@ -1,6 +1,7 @@
 // Sauvegarde du jeu web : mêmes fonctions que src/db.js du bot, mais tout est dans le localStorage du navigateur.
 // Un seul joueur par navigateur : l'identifiant demandé par les fonctions du bot est ignoré.
 import { personnage } from './jeu/personnages.js';
+import { boss } from './jeu/boss.js';
 import { ECO, niveauMax } from './jeu/regles.js';
 import { arme, coutArme, plafondArme, ARME_EVEIL_MAX, DOUBLON_ARME } from './jeu/armes.js';
 
@@ -22,23 +23,30 @@ const JOUEUR = {
   sans_arme: 0, flammes: 10, flammes_t: 0,
   // Débuts : objectifs déjà payés, cases du calendrier déjà prises (0 à 7) et jour de la dernière
   parcours: [], calendrier: 0, calendrier_jour: null,
+  // Zone Exclusive : étoiles gagnées (« boss:difficulté » → 1 victoire, 2 vite, 4 défi), jour et nombre de victoires récompensées ce jour-là
+  zone: {}, zone_jour: null, zone_n: 0,
 };
-const JOURS = ['calendrier_jour', 'last_daily', 'gain_facile', 'gain_normal', 'gain_difficile', 'gain_enfer', 'gain_ultime'];
+const JOURS = ['zone_jour', 'calendrier_jour', 'last_daily', 'gain_facile', 'gain_normal', 'gain_difficile', 'gain_enfer', 'gain_ultime'];
 /** Anciens entraînements (avant les paliers) → palier équivalent. */
 const ANCIENS = { facile: 'f1', normal: 'n1', difficile: 'd1', extreme: 'e1' };
 const PALIERS = ['f1', 'f2', 'f3', 'n1', 'n2', 'n3', 'd1', 'd2', 'd3', 'e1', 'e2', 'e3', 'e4', 'u'];
 /** La 10e arme de suite sans SSR (Difficile et Extrême) en est une ; la 10e victoire de suite sans arme en donne une. */
 export const PITY_ARME = 10;
 export const FLAMMES_MAX = 10;
+/** Zone Exclusive : victoires récompensées par jour, et difficultés de chaque boss. */
+export const ZONE_TENTATIVES = 15, ZONE_DIFFICULTES = 4;
+/** Combat de la Zone Exclusive : « z:<boss>:<difficulté> ». */
+export const combatZone = (niveau) => { const m = /^z:([a-z]+):(\d)$/.exec(niveau ?? ''); return m && boss(m[1]) && !boss(m[1]).sbire && Number(m[2]) < ZONE_DIFFICULTES ? { id: m[1], k: Number(m[2]) } : null; };
 const entier = (n, min, max) => Number.isSafeInteger(n) && n >= min && n <= max;
 
 /** Combat en cours : renvoyé au propre, ou null s'il n'est pas valable (le reste de la sauvegarde est gardé). */
 function verifierPartie(p) {
-  const equipe = (e) => Array.isArray(e) && e.length >= 1 && e.length <= 4 && e.every((x) => x && personnage(x.id) && entier(x.stars, 1, ECO.etoilesMax) && entier(x.level, 1, niveauMax(ECO.etoilesMax)) && (!x.arme || (arme(x.arme.id) && entier(x.arme.stars ?? 1, 1, ARME_EVEIL_MAX) && entier(x.arme.niveau, 1, plafondArme(x.arme.stars ?? 1)))));
+  const zone = combatZone(p?.niveau);
+  const equipe = (e, i) => Array.isArray(e) && e.length >= 1 && e.length <= 4 && e.every((x) => x && (personnage(x.id) || (zone && i === 1 && boss(x.id))) && entier(x.stars, 1, ECO.etoilesMax) && entier(x.level, 1, niveauMax(ECO.etoilesMax)) && (!x.arme || (arme(x.arme.id) && entier(x.arme.stars ?? 1, 1, ARME_EVEIL_MAX) && entier(x.arme.niveau, 1, plafondArme(x.arme.stars ?? 1)))));
   if (!p || !Array.isArray(p.equipes) || p.equipes.length !== 2 || !p.equipes.every(equipe) || !entier(p.seed, 0, 2 ** 32) || !entier(p.equilibrage, 1, 1e6)) return null;
   if (ANCIENS[p.niveau]) p.niveau = ANCIENS[p.niveau];
-  if (!PALIERS.includes(p.niveau) || !Array.isArray(p.choix) || p.choix.length > 2000 || !p.choix.every((c) => /^(ia|c|[ac]:[AB][0-3])$/.test(c))) return null;
-  return { equipes: p.equipes.map((e) => e.map(({ id, level, stars, force, arme: a }) => ({ id, level, stars, ...(typeof force === 'number' && force > 1 && force <= 2 && { force }), ...(a && { arme: { id: a.id, niveau: a.niveau, stars: a.stars ?? 1 } }) }))), seed: p.seed, niveau: p.niveau, equilibrage: p.equilibrage, choix: [...p.choix] };
+  if ((!PALIERS.includes(p.niveau) && !zone) || !Array.isArray(p.choix) || p.choix.length > 2000 || !p.choix.every((c) => /^(ia|c|[ac]:[AB][0-3])$/.test(c))) return null;
+  return { equipes: p.equipes.map((e) => e.map(({ id, level, stars, force, arme: a }) => ({ id, level, stars, ...(typeof force === 'number' && force > 0.2 && force <= 3 && force !== 1 && { force }), ...(a && { arme: { id: a.id, niveau: a.niveau, stars: a.stars ?? 1 } }) }))), seed: p.seed, niveau: p.niveau, equilibrage: p.equilibrage, choix: [...p.choix] };
 }
 
 /**
@@ -76,6 +84,8 @@ export function verifier(s) {
   if (!entier(j.pity_counter, 0, ECO.pity - 1) || !entier(j.pity_sr, 0, ECO.pitySR - 1) || !entier(j.offerte, 0, 1)) return null;
   if (!entier(j.sans_arme_ssr, 0, PITY_ARME - 1) || !entier(j.arme_choisie, 0, 1)) return null;
   if (!entier(j.palier_max, -1, 13)) return null;
+  if (!entier(j.zone_n, 0, ZONE_TENTATIVES) || !j.zone || typeof j.zone !== 'object' || Array.isArray(j.zone)) return null;
+  j.zone = Object.fromEntries(Object.entries(j.zone).filter(([k, v]) => combatZone(`z:${k}`) && entier(v, 1, 7)));
   if (!entier(j.banniere, 0, 20) || !entier(j.vedette_eue, 0, 1)) return null;
   if (j.depart !== null && !(Array.isArray(j.depart) && j.depart.length === 10 && j.depart.every((id) => personnage(id)))) j.depart = null;
   if (j.vedette !== null && personnage(j.vedette)?.rarete !== 'SSR') j.vedette = null;

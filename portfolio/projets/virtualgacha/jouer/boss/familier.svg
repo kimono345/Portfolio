@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" shape-rendering="crispEdges">
+<defs><radialGradient id="f" cx="50%" cy="50%" r="70%"><stop offset="0" stop-color="#4a2380"/><stop offset="1" stop-color="#0a0418"/></radialGradient></defs>
+<rect width="64" height="64" fill="url(#f)"/>
+<path fill="#140828" d="M4 28h8v-4h6v4h4v-4h20v4h4v-4h6v4h8v8h-6v4h-6v4h-4v6h-4v4h-4v4h-4v-4h-4v-4h-4v-6h-4v-4h-6v-4H4z"/>
+<path fill="#2e1559" d="M8 30h6v-4h2v4h8v-4h16v4h8v-4h2v4h6v4h-6v4h-6v4h-4v6h-4v4h-4v4h-4v-4h-4v-4h-4v-6h-4v-4h-6v-4H8z"/>
+<path fill="#43207d" d="M24 30h16v12h-4v6h-8v-6h-4z"/>
+<path fill="#0a0418" d="M27 33h10v8H27z"/>
+<path fill="#ff5ad8" d="M29 35h6v4h-6z"/>
+<path fill="#fff" d="M31 36h2v2h-2z"/>
+<path fill="#d9c7f0" d="M26 22h2v4h-2zM36 22h2v4h-2z"/>
+<path fill="#9a52ff" opacity=".6" d="M30 56h4v2h-4zM20 50h2v2h-2zM42 50h2v2h-2z"/>
+</svg>

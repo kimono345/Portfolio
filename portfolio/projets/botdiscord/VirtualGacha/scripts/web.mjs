@@ -6,6 +6,7 @@ import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { PERSONNAGES } from '../src/jeu/personnages.js';
 import { ARMES } from '../src/jeu/armes.js';
+import { BOSS } from '../src/jeu/boss.js';
 import { lirePng, png } from '../src/jeu/dessin.js';
 
 const racine = path.join(import.meta.dirname, '..'), SITE = path.join(racine, '../../virtualgacha'), JEU = path.join(SITE, 'jouer'), MOTEUR = path.join(JEU, 'moteur/jeu');
@@ -21,7 +22,7 @@ const ADAPTER = {
 };
 
 mkdirSync(MOTEUR, { recursive: true });
-for (const f of ['battle.js', 'personnages.js', 'regles.js', 'invocation.js', 'progression.js', 'compte.js', 'equipe.js', 'armes.js']) {
+for (const f of ['battle.js', 'personnages.js', 'regles.js', 'invocation.js', 'progression.js', 'compte.js', 'equipe.js', 'armes.js', 'boss.js']) {
   let code = lire(path.join(racine, 'src/jeu', f));
   for (const [de, vers] of ADAPTER[f] ?? []) {
     if (code.split(de).length !== 2) throw new Error(`${f} a changé : adapte scripts/web.mjs. Texte introuvable : ${de.trim()}`);
@@ -40,6 +41,12 @@ const infos = Object.fromEntries(PERSONNAGES.map(({ id }) => {
   if (!textes[id]?.conseil) throw new Error(`${id} : « conseil » manquant dans page/textes.json`);
   return [id, { conseil: textes[id].conseil, cac: cac.has(id), v: hash(readFileSync(path.join(SITE, 'img', `${id}.jpg`)), readFileSync(path.join(SITE, 'cartes', `${id}.png`))).slice(0, 6) }];
 }));
+// Boss de la Zone Exclusive : image dans jouer/boss/<id>.svg (dessin provisoire, à remplacer par une illustration)
+for (const b of BOSS) {
+  const f = path.join(JEU, 'boss', `${b.id}.svg`);
+  if (!existsSync(f)) throw new Error(`Image du boss manquante : jouer/boss/${b.id}.svg`);
+  infos[b.id] = { conseil: b.conseil, cac: b.cac, boss: true, v: hash(readFileSync(f)).slice(0, 6) };
+}
 
 // Images des armes : illustrations/armes/<id>.png, réduites à 256 px. Une arme sans image garde son dessin provisoire (jouer/armes.js).
 const COTE = 256, imagesArmes = {};
@@ -60,7 +67,7 @@ writeFileSync(path.join(MOTEUR, 'infos.js'), `// Généré par « npm run web »
 
 // Numéros de version dans index.html, pour que le navigateur prenne toujours les derniers fichiers
 const version = (f) => `./${f}?v=${hash(lire(path.join(JEU, f)))}`;
-const modules = ['outils.js', 'decor.js', 'sons.js', 'effets.js', 'armes.js', 'equipe.js', 'arene.js', 'moteur/db.js', 'moteur/web.js', ...['battle', 'personnages', 'regles', 'invocation', 'progression', 'compte', 'equipe', 'armes', 'infos'].map((m) => `moteur/jeu/${m}.js`)];
+const modules = ['outils.js', 'decor.js', 'sons.js', 'effets.js', 'armes.js', 'equipe.js', 'zone.js', 'arene.js', 'moteur/db.js', 'moteur/web.js', ...['battle', 'personnages', 'regles', 'invocation', 'progression', 'compte', 'equipe', 'armes', 'boss', 'infos'].map((m) => `moteur/jeu/${m}.js`)];
 let html = lire(path.join(JEU, 'index.html'));
 for (const [motif, par] of [
   [/(<script type="importmap">)[^<]*(<\/script>)/, (_, a, b) => `${a}${JSON.stringify({ imports: Object.fromEntries(modules.map((f) => [`./${f}`, version(f)])) })}${b}`],

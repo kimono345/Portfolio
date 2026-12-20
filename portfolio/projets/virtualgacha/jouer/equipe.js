@@ -1,6 +1,6 @@
 // Écran Équipe : les 4 places, le choix d'un personnage et les combats d'entraînement.
 import * as db from './moteur/db.js';
-import { NIVEAUX, PALIERS, GROUPES, palierOuvert, palierGagne, gainPret, commencer, abandonner, flammes, serieMax, enchainer, SERIE } from './moteur/web.js';
+import { NIVEAUX, PALIERS, GROUPES, palierOuvert, palierGagne, gainPret, commencer, abandonner, flammes, serieMax, enchainer, SERIE, nomCombat, tentativesZone } from './moteur/web.js';
 import { personnage } from './moteur/jeu/personnages.js';
 import { ROLES, ELEMENTS, ORDRE_RARETES } from './moteur/jeu/regles.js';
 import { puissance, slotsDe, equipeAuto, placer } from './moteur/jeu/equipe.js';
@@ -49,11 +49,12 @@ export function ecranEquipe() {
   }).join('');
   const enCours = db.partie(), feu = flammes();
   const combats = enCours
-    ? `<div class="lig"><div><h3>Combat en cours</h3><p>Entraînement ${NIVEAUX[enCours.niveau].nom}. Il reprend là où tu l’as laissé.</p></div><div class="bts"><button class="bt" data-a="abandonner">Abandonner</button><a class="bt fort" href="#combat">Reprendre</a></div></div>`
+    ? `<div class="lig"><div><h3>Combat en cours</h3><p>${nomCombat(enCours.niveau)}. Il reprend là où tu l’as laissé.</p></div><div class="bts"><button class="bt" data-a="abandonner">Abandonner</button><a class="bt fort" href="#combat">Reprendre</a></div></div>`
     : `<div class="portes">${Object.keys(GROUPES).map((g, i) => porte(g, i, pleins.length > 0, feu)).join('')}</div>`;
   return `<div class="in"><div class="tit"><div><h2>Équipe</h2><p class="mut">Puissance ${nb(pleins.reduce((a, r) => a + puissance(r), 0))}. Touche une place pour changer de personnage.</p></div><button class="bt" data-a="auto">Équipe auto</button></div>
 <ul class="eq">${places}</ul>
 <p class="mut">${manque.length ? `Il manque ${manque.join(', ').replace(/, ([^,]*)$/, ' et $1')}. Une équipe avec tous les rôles est plus solide.` : 'Tous les rôles sont là.'}</p>
+<a class="lig zone-lien" href="#zone"><div><h3>Zone Exclusive</h3><p>Des boss avec leurs propres règles, 3 étoiles par difficulté. ${tentativesZone()} victoire${tentativesZone() > 1 ? 's' : ''} récompensée${tentativesZone() > 1 ? 's' : ''} aujourd’hui.</p></div><span class="bt fort">Y aller</span></a>
 <section class="entr"><h2>Entraînement</h2><p class="regle-j">Un héros joue quand sa <b>jauge de tour</b> est pleine. Plus sa vitesse est haute, plus elle se remplit vite, et plus il joue souvent.</p>${barreFlammes(feu)}${combats}</section></div>`;
 }
 

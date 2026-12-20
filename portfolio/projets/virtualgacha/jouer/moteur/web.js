@@ -7,6 +7,7 @@ import { jourDe } from './jeu/compte.js';
 import { derouler, combat, choixValide, EQUILIBRAGE, REGLES_RAPIDES } from './jeu/battle.js';
 import { invoquer, payer, tirerRarete, tirerPerso, sansSSR } from './jeu/invocation.js';
 import { ARMES, arme, coutArme, plafondArme, ARME_EVEIL_MAX, DOUBLON_ARME } from './jeu/armes.js';
+import { boss } from './jeu/boss.js';
 
 export const DEPART = { crystals: 3000, gold: 1500 };
 export const COFFRE = { cristaux: 250, or: 2000, delai: 4 * 3600 * 1000 };
@@ -294,6 +295,75 @@ function recompenser(niveau, rng) {
   return { premiere, palier, cristaux, or, arme: chance ? gagnerArme(N, rng) : null };
 }
 
+// ── Zone Exclusive : des boss à battre en 4 difficultés, 3 étoiles par difficulté, ZONE_TENTATIVES victoires récompensées par jour
+/**
+ * Difficultés : ennemis au niveau level et à l'éveil stars ; premiere : Cristaux de la toute première victoire ; etoile : Cristaux par étoile
+ * obtenue pour la première fois ; or et arme : gain de chaque victoire récompensée (chance d'arme, raretés comme les paliers).
+ */
+export const DIFFICULTES = [
+  { nom: 'Normal', level: 10, stars: 1, premiere: 150, etoile: 50, or: 1000, arme: 0.3, armes: { SSR: 0, SR: 0.25 }, pity: false },
+  { nom: 'Difficile', level: 20, stars: 3, premiere: 300, etoile: 80, or: 2000, arme: 0.4, armes: { SSR: 0.06, SR: 0.5 }, pity: false },
+  { nom: 'Cauchemar', level: 30, stars: 5, premiere: 500, etoile: 120, or: 3500, arme: 0.5, armes: { SSR: 0.15, SR: 0.65 }, pity: true },
+  { nom: 'Pandémonium', level: 35, stars: 6, premiere: 800, etoile: 200, or: 5000, arme: 0.6, armes: { SSR: 0.3, SR: 0.6 }, pity: true },
+];
+/**
+ * Boss : équipe ennemie, force par difficulté (réglée par simulation : une équipe du niveau de l'entraînement du même rang gagne environ
+ * 3 fois sur 4 en automatique), tours pour la 2e étoile, et défi de la 3e étoile (res : résultat du combat).
+ */
+export const ZONE = {
+  golgoth: { equipe: ['golgoth'], force: [0.5, 0.85, 0.9, 1.2], tours: [12, 20, 20, 20], defi: 'Briser 2 carapaces', reussi: (res) => res.unites.find((u) => u.id === 'golgoth').c.brises >= 2 },
+  nyxara: { equipe: ['familier', 'nyxara', 'familier'], force: [0.75, 1.3, 1.5, 1.9], tours: [19, 23, 24, 24], defi: 'Aucun héros K.O.', reussi: (res) => res.unites.every((u) => u.camp !== 'A' || u.pv > 0) },
+};
+export const combatZone = db.combatZone;
+export const cleZone = (id, k) => `${id}:${k}`;
+/** Étoiles déjà gagnées : 1 victoire, 2 vite, 4 défi (additionnées). */
+export const etoilesZone = (id, k) => db.joueur().zone[cleZone(id, k)] ?? 0;
+export const nbEtoiles = (bits) => (bits & 1) + ((bits >> 1) & 1) + ((bits >> 2) & 1);
+export const zoneOuverte = (id, k) => k === 0 || etoilesZone(id, k - 1) > 0;
+/** Victoires récompensées qui restent aujourd'hui. */
+export const tentativesZone = () => (db.joueur().zone_jour === jourDe() ? db.ZONE_TENTATIVES - db.joueur().zone_n : db.ZONE_TENTATIVES);
+/** Nom du combat, pour l'arène et l'accueil. */
+export const nomCombat = (niveau) => { const z = combatZone(niveau); return z ? `${boss(z.id).nom.split(',')[0]}, ${DIFFICULTES[z.k].nom}` : `Entraînement ${NIVEAUX[niveau].nom}`; };
+const equipeBoss = (id, k) => ZONE[id].equipe.map((x) => ({ id: x, level: DIFFICULTES[k].level, stars: DIFFICULTES[k].stars, force: ZONE[id].force[k] }));
+/** Étoiles d'un combat terminé : 1 gagné, 2 en ZONE.tours tours au plus, 4 défi réussi. */
+export function etoilesDe(id, k, res) {
+  if (res.gagnant !== 'A') return 0;
+  return 1 | (res.tours <= ZONE[id].tours[k] ? 2 : 0) | (ZONE[id].reussi(res) ? 4 : 0);
+}
+/** Gain d'une victoire, s'il reste une tentative : Or et chance d'arme. Utilise la tentative. → { or, arme } ou null. */
+function gainZone(k, rng) {
+  if (!tentativesZone()) return null;
+  const j = db.joueur(), N = DIFFICULTES[k], chance = j.sans_arme >= db.PITY_ARME - 1 || rng() < N.arme;
+  db.majJoueur(MOI, { gold: j.gold + N.or, zone_jour: jourDe(), zone_n: db.ZONE_TENTATIVES - tentativesZone() + 1, sans_arme: chance ? 0 : j.sans_arme + 1 });
+  return { or: N.or, arme: chance ? gagnerArme(N, rng) : null };
+}
+/**
+ * Récompense d'un combat de la Zone : étoiles (Cristaux pour chaque nouvelle, plus la prime de la toute première victoire), puis Or et chance d'arme.
+ * → { etoiles, nouvelles, premiere, cristaux, or, arme, vide } (vide : plus de tentative aujourd'hui), ou null si le combat est perdu.
+ */
+function recompenserZone(niveau, res, rng) {
+  const { id, k } = combatZone(niveau), avant = etoilesZone(id, k), bits = etoilesDe(id, k, res);
+  if (!bits) return null;
+  const nouvelles = bits & ~avant, premiere = !avant ? DIFFICULTES[k].premiere : 0, cristaux = premiere + nbEtoiles(nouvelles) * DIFFICULTES[k].etoile;
+  const j = db.joueur();
+  db.majJoueur(MOI, { zone: { ...j.zone, [cleZone(id, k)]: avant | bits }, crystals: j.crystals + cristaux });
+  const g = gainZone(k, rng);
+  return { etoiles: bits, nouvelles, premiere, cristaux, or: g?.or ?? 0, arme: g?.arme ?? null, vide: !g };
+}
+/** Nouveau combat contre un boss. Renvoie false si c'est impossible (équipe vide, difficulté fermée, combat déjà en cours). */
+export function commencerZone(id, k, rng = Math.random) {
+  return db.transaction(() => {
+    const moi = pourCombat(MOI);
+    if (!moi.length || !ZONE[id] || !DIFFICULTES[k] || !zoneOuverte(id, k) || db.partie()) return false;
+    db.majPartie(MOI, { equipes: [moi, equipeBoss(id, k)], seed: Math.floor(rng() * 2 ** 31), niveau: `z:${id}:${k}`, equilibrage: EQUILIBRAGE, choix: [] });
+    return true;
+  });
+}
+/** Balayage : une difficulté déjà faite avec 3 étoiles se refait sans combat. → { or, arme } ou null. */
+export function balayer(id, k, rng = Math.random) {
+  return db.transaction(() => (ZONE[id] && DIFFICULTES[k] && etoilesZone(id, k) === 7 && !db.partie() ? gainZone(k, rng) : null));
+}
+
 // ── Combats en série
 export const SERIE = 5;
 /** Combats que la série peut jouer : jamais plus que de victoires récompensées. 0 tant qu'on n'a pas gagné cet entraînement une fois. */
@@ -346,6 +416,6 @@ export function jouer(p, choix, rng = Math.random) {
     p.choix.push(choix);
     if (!p.etat.done) { db.majPartie(MOI, { ...s, choix: p.choix }); return { gain: null }; }
     db.supprimerPartie();
-    return { gain: p.etat.value.gagnant === 'A' ? recompenser(p.niveau, rng) : null };
+    return { gain: combatZone(p.niveau) ? recompenserZone(p.niveau, p.etat.value, rng) : p.etat.value.gagnant === 'A' ? recompenser(p.niveau, rng) : null };
   });
 }

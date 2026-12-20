@@ -504,3 +504,15 @@ Inspirée de Plume (Etheria). Un premier thème (cire et cierges) a été refus�
   ce qui aurait mis presque tous les Supports en T2).
 - Deux tier lists : début (niveau 10, éveil +0) et fin de jeu (niveau 30, éveil +4). Seuils fixes : T0 dès 53 %, T1 dès 47 %, T2 en dessous,
   marge d'1 point. SR en T3, R en T4 comme avant. La fiche affiche les deux rangs.
+
+## Zone Exclusive (2026-12-20)
+- Mode de défi contre des boss, inspiré de la Zone Exclusive d'Etheria: Restart. Première version sans modules (choix de Killian).
+- Boss dans `src/jeu/boss.js` (rareté `BOSS`, hors invocation) ; mécaniques dans `battle.js` :
+  - Golgoth (Feu, seul) : carapace de 12 % de ses PV max tous les 3 tours. Brisée avant son tour suivant : étourdi et +30 % de dégâts subis 2 tours. Intacte : Éruption (180 % ATK à tous, brûlure).
+  - Nyxara (Ombre) avec 2 Familiers : +8 % d'ATK par malus actif sur l'équipe adverse (max +80 %), dégâts reçus −60 % tant qu'un Familier vit.
+  - Les boss sont insensibles à l'étourdissement, au gel et à l'exécution.
+- Web seulement (`jouer/moteur/web.js`, écran `jouer/zone.js`) : 4 difficultés (Normal niv. 10, Difficile niv. 20 éveil +2, Cauchemar niv. 30 éveil +4, Pandémonium niv. 35 éveil +5), chacune ouverte par la victoire dans la précédente.
+- Forces réglées par simulation : l'équipe de référence du palier d'entraînement de même rang gagne environ 3 fois sur 4 en automatique ; celle du rang en dessous presque jamais.
+- 3 étoiles : gagner ; gagner en N tours (Golgoth 12/20/20/20, Nyxara 19/23/24/24) ; défi (Golgoth : briser 2 carapaces ; Nyxara : aucun héros K.O.). Chaque nouvelle étoile et la première victoire donnent des Cristaux.
+- 15 victoires récompensées par jour (Or et chance d'arme), remises à zéro à minuit ; une défaite ne coûte rien. Balayage sans combat quand une difficulté a ses 3 étoiles.
+- Images des boss provisoires (SVG dans `jouer/boss/`), à remplacer par de vraies illustrations.

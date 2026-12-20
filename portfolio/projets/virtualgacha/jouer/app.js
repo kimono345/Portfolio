@@ -1,6 +1,6 @@
 // Jeu web VirtualGacha : écrans, invocation animée et sauvegarde. Les règles viennent du bot (moteur/jeu/, voir « npm run web »).
 import * as db from './moteur/db.js';
-import { demarrer, acheter, tirerDepart, garderDepart, departEnCours, BANNIERE, VEDETTES, banniereReste, choisirVedette, acheterBanniere, attenteCoffre, ouvrirCoffre, COFFRE, NIVEAUX, groupesPrets, CALENDRIER, parcours, casePrete, aPrendre, debutsFinis, choixArme, flammes, prendreObjectif, prendreCase } from './moteur/web.js';
+import { demarrer, acheter, tirerDepart, garderDepart, departEnCours, BANNIERE, VEDETTES, banniereReste, choisirVedette, acheterBanniere, attenteCoffre, ouvrirCoffre, COFFRE, NIVEAUX, groupesPrets, CALENDRIER, parcours, casePrete, aPrendre, debutsFinis, choixArme, flammes, prendreObjectif, prendreCase, nomCombat, tentativesZone } from './moteur/web.js';
 import { PERSONNAGES, personnage } from './moteur/jeu/personnages.js';
 import { RARETES, ELEMENTS, ROLES, ECO, ORDRE_RARETES, eveil, niveauMax, coutNiveau } from './moteur/jeu/regles.js';
 import { chanceSSR, seuilsSSR, sansSSR } from './moteur/jeu/invocation.js';
@@ -13,6 +13,7 @@ import { MOI, $, nb, cristaux, or, grande, animee, petite, court, calme, toast, 
 import { preparer, poussiere, vitrail, cristal, eclater, VERRE } from './decor.js';
 import { son, sonActif, reglerSon } from './sons.js';
 import { ecranEquipe, ACTIONS_EQUIPE } from './equipe.js';
+import { ecranZone, ACTIONS_ZONE } from './zone.js';
 import { ecranArmes, bandeArme, onglets, ACTIONS_ARMES } from './armes.js';
 import { monterArene, quitterArene } from './arene.js';
 
@@ -87,7 +88,7 @@ function accueil() {
   return `<div class="acc${entre ? ' entre' : ''}" style="--a:${VERRE[p.element][0]};--b:${VERRE[p.element][1]};--c:${VERRE[p.element][2]}"><div class="decor" aria-hidden="true"><img class="flou" src="${grande(p.id)}" alt=""><div class="scn"><img src="${grande(p.id)}" alt=""></div>${lames}</div>
 <div class="qui k${p.rarete}"><ul class="bad"><li class="${p.rarete}">${p.rarete}</li><li><img class="ic" src="../icones/el_${p.element}.png" alt="">${ELEMENTS[p.element].nom}</li><li><img class="ic" src="../icones/ro_${p.role}.png" alt="">${ROLES[p.role].nom}</li></ul>
 <h2>${nom}</h2>${suite ? `<p class="epi">${suite[0].toUpperCase()}${suite.slice(1)}</p>` : ''}<p class="etat"><span>Niveau <b>${v.level}</b></span><span>Éveil <b>+${eveil(v.stars)}</b></span><a href="#${p.id}">Voir sa fiche</a></p>
-<div class="agir">${offre}${combat ? `<a class="bt${offre ? '' : ' fort'} grand go" href="#combat">Reprendre le combat<small>Entraînement ${NIVEAUX[combat.niveau].nom}</small></a>` : `<a class="bt${offre ? '' : ' fort'} grand go" href="#equipe">Combattre<small>${gains ? `${gains} récompense${gains > 1 ? 's' : ''} à gagner` : (flammes().n ? `${flammes().n} Flamme${flammes().n > 1 ? 's' : ''} à brûler` : 'Plus de Flamme pour l’instant')}</small></a>`}</div>
+<div class="agir">${offre}${combat ? `<a class="bt${offre ? '' : ' fort'} grand go" href="#combat">Reprendre le combat<small>${nomCombat(combat.niveau)}</small></a>` : `<a class="bt${offre ? '' : ' fort'} grand go" href="#equipe">Combattre<small>${gains ? `${gains} récompense${gains > 1 ? 's' : ''} à gagner` : (flammes().n ? `${flammes().n} Flamme${flammes().n > 1 ? 's' : ''} à brûler` : 'Plus de Flamme pour l’instant')}</small></a>`}<a class="bt grand go" href="#zone">Zone Exclusive<small>${tentativesZone()} victoire${tentativesZone() > 1 ? 's' : ''} récompensée${tentativesZone() > 1 ? 's' : ''} aujourd’hui</small></a></div>
 <ul class="vigs" aria-label="Ton équipe">${vignettes}</ul></div>${jours}${boutonDebuts()}</div>`;
 }
 
@@ -314,7 +315,7 @@ function bourse() { const j = db.joueur(); $('bourse').innerHTML = `<span>${cris
 let ecran = null, defilement = 0, jourAffiche = jourDe();
 function afficher() {
   const h = location.hash.slice(1), p = personnage(h);
-  let nouveau = p ? p.id : ['invocation', 'collection', 'armes', 'equipe', 'combat'].includes(h) ? h : 'accueil';
+  let nouveau = p ? p.id : ['invocation', 'collection', 'armes', 'equipe', 'zone', 'combat'].includes(h) ? h : 'accueil';
   if (nouveau === 'combat' && ecran !== 'combat' && !db.partie()) { nouveau = 'equipe'; history.replaceState(null, '', '#equipe'); }
   const change = nouveau !== ecran;
   if (change && ecran === 'collection') defilement = $('mn').scrollTop;
@@ -329,16 +330,16 @@ function afficher() {
   if (nouveau === 'combat') {
     // L'arène se met à jour toute seule ensuite
     if (change && !monterArene($('mn'), bourse)) { toast('Ce combat datait d’une ancienne version du jeu.'); location.hash = 'equipe'; return; }
-  } else if (change || nouveau !== 'collection') $('mn').innerHTML = p ? fiche(p) : { accueil, invocation, collection, armes: ecranArmes, equipe: ecranEquipe }[nouveau]();
+  } else if (change || nouveau !== 'collection') $('mn').innerHTML = p ? fiche(p) : { accueil, invocation, collection, armes: ecranArmes, equipe: ecranEquipe, zone: ecranZone }[nouveau]();
   if (nouveau === 'collection') { if (change) $('mn').querySelector('[name=q]').value = filtres.q; grille(); }
   minuteries();
-  const onglet = p || nouveau === 'armes' ? 'collection' : nouveau === 'combat' ? 'equipe' : nouveau;
+  const onglet = p || nouveau === 'armes' ? 'collection' : nouveau === 'combat' || nouveau === 'zone' ? 'equipe' : nouveau;
   for (const a of document.querySelectorAll('#dock a')) if (a.hash === `#${onglet}`) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   $('alerte').hidden = db.stockage === 'ok';
   $('alerte').textContent = db.stockage === 'bloque'
     ? 'Ton navigateur refuse d’enregistrer la partie : elle sera perdue en fermant la page. Copie ton code de sauvegarde dans le menu.'
     : 'Ta sauvegarde était illisible : une nouvelle partie a commencé. Si tu as un code de sauvegarde, colle-le dans le menu.';
-  document.title = `${p ? p.nom : { accueil: 'Jouer', invocation: 'Invocation', collection: 'Collection', armes: 'Armes', equipe: 'Équipe', combat: 'Combat' }[nouveau]} : VirtualGacha`;
+  document.title = `${p ? p.nom : { accueil: 'Jouer', invocation: 'Invocation', collection: 'Collection', armes: 'Armes', equipe: 'Équipe', zone: 'Zone Exclusive', combat: 'Combat' }[nouveau]} : VirtualGacha`;
   if (change) {
     if (ecran !== null) $('mn').focus({ preventScroll: true });
     $('mn').scrollTop = (nouveau === 'collection' && ecran && personnage(ecran) ? defilement : 0);
@@ -359,7 +360,7 @@ const ACTIONS = {
   son() { reglerSon(!sonActif()); montrerSon(); son('SR'); },
   menu() { ouvrirBoite('Menu', MENU, '<button class="bt" data-a="annuler">Fermer</button>'); montrerSon(); },
   regles() { ouvrirBoite('Chances et règles', regles(), '<button class="bt" data-a="annuler">Fermer</button>'); },
-  ...ACTIONS_EQUIPE, ...ACTIONS_ARMES,
+  ...ACTIONS_EQUIPE, ...ACTIONS_ARMES, ...ACTIONS_ZONE,
   daily() {
     const r = daily(MOI);
     if (!r.erreur) son('gain');

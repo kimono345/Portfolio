@@ -2,6 +2,7 @@
 // Équipes : composition, placement, équipe automatique et préparation pour le moteur de combat.
 import * as db from '../db.js';
 import { personnage } from './personnages.js';
+import { boss } from './boss.js';
 import { statsDe } from './battle.js';
 import { parClasse } from './regles.js';
 
@@ -54,7 +55,7 @@ export function pourCombat(userId) {
 }
 
 /** Instantané JSON → entrées du moteur. */
-export const versMoteur = (instantane) => instantane.map((x) => ({ def: personnage(x.id), level: x.level, stars: x.stars, force: x.force ?? 1, arme: x.arme ?? null }));
+export const versMoteur = (instantane) => instantane.map((x) => ({ def: personnage(x.id) ?? boss(x.id), level: x.level, stars: x.stars, force: x.force ?? 1, arme: x.arme ?? null }));
 
 /** Place un personnage dans un slot ; s'il était déjà dans un autre slot, les deux s'échangent. */
 export function placer(userId, slot, rowId) {
