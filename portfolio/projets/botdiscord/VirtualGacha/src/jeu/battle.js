@@ -31,7 +31,7 @@ export const REGLES = {
  * Version des valeurs de combat, enregistrée avec chaque combat. À augmenter dès qu'une stat, une capacité ou une règle change :
  * un combat d'une autre version ne peut plus être rejoué à l'identique (voir rejouable).
  */
-export const EQUILIBRAGE = 19;
+export const EQUILIBRAGE = 20;
 export const REGLES_COMMUNES = { equilibrage: EQUILIBRAGE };
 export const rejouable = (regles) => regles?.equilibrage === EQUILIBRAGE;
 /** Règles des combats joués à la main : plus courts (environ 23 actions du joueur au lieu de 41), avec autant de capacités. */
@@ -464,7 +464,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     if (u.id === 'ombrelin' && cible.pv < cible.pvMax / 2) n *= 1 + p3(u, 0.15, 0.22);
     if (u.id === 'vespera' && affaibli(cible)) n *= 1 + p3(u, 0.15, 0.22);
     if (u.arme?.id === 'arc' && cible.pv > cible.pvMax * 0.7) n *= 1 + u.arme.v / 100;
-    if (u.id === 'mareon' && actif(cible, 'defMoins')) n *= 1 + p3(u, 0.2, 0.3);
+    if (u.id === 'mareon' && actif(cible, 'defMoins')) n *= 1 + p3(u, 0.2, 0.25);
     if (u.c.flux) n *= 1 + 0.02 * u.c.flux;
     const liora = allieVivant(u, 'liora');
     if (liora && u.boucliers.some((b) => b.montant > 0 && b.fin > u.n)) n *= 1 + a5(liora, 0.1, 0.15);
@@ -477,7 +477,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     let tauxCrit = u.base.crit + u.mods.crit + somme(u, 'critPlus') + (u.id === 'jin' ? p3(u, 20, 25) * tombes(u) : 0) + (u.arme?.id === 'faucon' ? u.arme.v * u.c.faucon : 0);
     if (u.id === 'cendrine' && actif(cible, 'brulure')) tauxCrit += p3(u, 10, 15);
     const crit = rng() < tauxCrit / 100 || sur;
-    if (crit) { n *= (u.base.critDmg + u.mods.critDmg + (u.id === 'aurel' ? p3(u, 0, 10) : 0) + (u.id === 'kaira' && cible.pv > cible.pvMax * 0.7 ? p3(u, 25, 35) : 0)) / 100; if (u.id === 'valka') u.c.valka = Math.min(p3(u, 5, 8), u.c.valka + 1); if (u.arme?.id === 'faucon' && u.c.faucon < 5) u.c.faucon++; }
+    if (crit) { n *= (u.base.critDmg + u.mods.critDmg + (u.id === 'aurel' ? p3(u, 0, 10) : 0) + (u.id === 'kaira' && cible.pv > cible.pvMax * 0.7 ? p3(u, 25, 30) : 0)) / 100; if (u.id === 'valka') u.c.valka = Math.min(p3(u, 5, 8), u.c.valka + 1); if (u.arme?.id === 'faucon' && u.c.faucon < 5) u.c.faucon++; }
     const partages = partager(u, cible, n); n -= partages;
     const iEvt = evts.length, enForme = cible.pv > cible.pvMax * 0.7, cauchemar = actif(cible, 'cauchemar');
     const fait = blesser(u, cible, n);
@@ -529,7 +529,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     if (u.id === 'orphea' && !capacite) { melodie(u, u.c.melodie); u.c.melodie = (u.c.melodie + 1) % 3; }
     if (u.id === 'mirabelle') {
       const d = doubleDe(u);
-      if (d && cible) { const c = cible.pv > 0 ? cible : cibleUnique(d); if (c) { log(`🎩 ${nomC(d)} frappe avec ${u.nom}`); frapper(d, c, 0.6); } }
+      if (d && cible) { const c = cible.pv > 0 ? cible : cibleUnique(d); if (c) { log(`🎩 ${nomC(d)} frappe avec ${u.nom}`); frapper(d, c, p3(u, 0.6, 0.9)); } }
       if (d && d.pv > 0) charger(d, p3(u, 15, 22));
     }
     if (u.id === 'malrik' && cible) for (let i = 0; i < u.c.ombres && cible.pv > 0 && u.pv > 0; i++) frapper(u, cible, 0.2, { ombre: true });
@@ -685,7 +685,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     mareon: (u) => {
       const c = cibleUnique(u);
       for (let i = 0; i < a5(u, 3, 4) && c?.pv > 0; i++) {
-        frapper(u, c, 0.95);
+        frapper(u, c, a5(u, 0.95, 0.8));
         const e = c.effets.find((x) => x.type === 'defMoins' && x.src === u && x.fin > c.n);
         if (e) { if (!resiste(c)) { e.valeur += 0.1; e.fin = finDe(c, 2); trame(c, false, u); nuee(c, u); } } else ajouterEffet(c, 'defMoins', 2, 0.1, u);
       }
@@ -698,12 +698,12 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
         etourdir(e, a5(u, 0.25, 0.35));
       }
     },
-    solenne: (u) => { for (const e of ennemis(u)) frapper(u, e, a5(u, 1.4, 1.7) * (e.pv > e.pvMax * 0.7 ? 1.5 : 1)); },
-    kaira: (u) => { const c = cibleUnique(u); if (c) frapper(u, c, 2.7, { perce: a5(u, 0.4, 0.6), sur: c.pv > c.pvMax * 0.7 }); },
+    solenne: (u) => { for (const e of ennemis(u)) frapper(u, e, a5(u, 1.4, 1.85) * (e.pv > e.pvMax * 0.7 ? 1.5 : 1)); },
+    kaira: (u) => { const c = cibleUnique(u); if (c) frapper(u, c, 2.7, { perce: a5(u, 0.4, 0.5), sur: c.pv > c.pvMax * 0.7 }); },
     morvaine: (u) => {
-      const v = a5(u, 0.25, 0.35);
+      const v = a5(u, 0.25, 0.3);
       for (const e of ennemis(u)) ajouterEffet(e, 'atkMoins', 2, v, u);
-      const [pris, part] = voler(u, a5(u, 15, 25));
+      const [pris, part] = voler(u, a5(u, 15, 20));
       log(`🐦‍⬛ ${nomC(u)} : -${Math.round(v * 100)} % ATK aux ennemis, ${pris} énergie volée (+${part} par allié)`);
     },
     elwyn: (u) => {
@@ -716,7 +716,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     ashkar: (u) => {
       for (const e of ennemis(u)) {
         const brule = actif(e, 'brulure');
-        frapper(u, e, 1.3 * (brule ? 1 + a5(u, 0.4, 0.6) : 1));
+        frapper(u, e, a5(u, 1.3, 1.5) * (brule ? 1 + a5(u, 0.4, 0.6) : 1));
         if (e.pv > 0) ajouterEffet(e, 'brulure', 2, REGLES.brulure * atk(u), u);
       }
     },
@@ -748,7 +748,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     hestia: (u) => { ajouterEffet(u, 'provoc', 2); for (const a of allies(u)) { if (u.stars >= 5) purger(a); ajouterEffet(a, 'immunite', 2, 0, u); } log(`🕯️ ${nomC(u)} provoque et protège l'équipe des malus`); },
     // Son passif rend déjà une partie des dégâts : le total de la capacité est de 60 %.
     dragan: (u) => { const f = frapper(u, cibleUnique(u), a5(u, 2.2, 2.7)); soigner(u, u, f * (0.6 - p3(u, 0.25, 0.35)), ' (Festin de sang)', true); },
-    belladone: (u) => { for (const e of ennemis(u)) { frapper(u, e, a5(u, 1.3, 1.7)); if (e.pv > 0) { ajouterEffet(e, 'defMoins', 2, 0.3, u); ajouterEffet(e, 'antisoin', 2, 0.3, u); } } },
+    belladone: (u) => { for (const e of ennemis(u)) { frapper(u, e, a5(u, 1.3, 1.8)); if (e.pv > 0) { ajouterEffet(e, 'defMoins', 2, a5(u, 0.3, 0.4), u); ajouterEffet(e, 'antisoin', 2, 0.3, u); } } },
     ysolde: (u) => {
       const v = a5(u, 0.25, 0.35);
       for (const a of allies(u)) { ajouterEffet(a, 'atkPlus', 2, v, u); donnerSonge(a, u); }
@@ -778,27 +778,28 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     },
     // Arrêt du temps : Silence (pas de capacité, l'énergie est gardée) 1 tour, 2 à l'éveil +4
     celestia: (u) => {
+      const charges = [...ennemis(u)].sort((a, b) => b.energie - a.energie).slice(0, 2); // éveil +4 : 2 tours de Silence sur les 2 ennemis les plus chargés
       for (const e of ennemis(u)) {
         if (u.pv <= 0) return;
         frapper(u, e, 1.2);
-        if (e.pv > 0) { avancer(e, -p3(u, 20, 30)); ajouterEffet(e, 'silence', a5(u, 1, 2), 0, u); }
+        if (e.pv > 0) { avancer(e, -p3(u, 20, 30)); ajouterEffet(e, 'silence', charges.includes(e) ? a5(u, 1, 2) : 1, 0, u); }
       }
       log(`⏳ ${nomC(u)} arrête le temps`);
     },
-    // Pacte d'obsidienne : vole 8 % (12 % à l'éveil +4) des PV max de chaque ennemi, partagés entre les alliés, puis soigne chaque allié de 10 % de ses PV max
+    // Pacte d'obsidienne : vole 8 % (12 % à l'éveil +4) des PV max de chaque ennemi, partagés entre les alliés, puis soigne chaque allié de 10 % (15 % à l'éveil +4) de ses PV max
     evanne: (u) => {
       let total = 0;
       for (const e of ennemis(u)) total += prendreVie(e, a5(u, 0.08, 0.12));
       log(`🖤 ${nomC(u)} vole ${total} PV max aux ennemis`);
       const al = allies(u);
       for (const a of al) donnerVie(u, a, total / al.length);
-      for (const a of al) soigner(u, a, a.pvMax * 0.1, ' (Pacte d\'obsidienne)');
+      for (const a of al) soigner(u, a, a.pvMax * a5(u, 0.1, 0.15), ' (Pacte d\'obsidienne)');
     },
     // Lame unique : un effet de plus par allié tombé (cumulés)
     jin: (u) => {
       const debout = allies(u).length - 1, c = cibleUnique(u);
       if (!c) return;
-      const fait = frapper(u, c, a5(u, 2.6, 3.0), { perce: debout <= 2 ? 0.3 : 0, sur: debout === 0 });
+      const fait = frapper(u, c, a5(u, 2.6, 3.4), { perce: debout <= 2 ? 0.3 : 0, sur: debout === 0 });
       if (debout === 0) soigner(u, u, fait * 0.25, ' (Lame unique)', true);
       if (debout <= 1 && c.pv <= 0 && u.pv > 0 && ennemis(u).length) { const f = frapper(u, cibleUnique(u), 1.5, { sur: debout === 0 }); if (debout === 0) soigner(u, u, f * 0.25, ' (Lame unique)', true); }
       if (u.pv > 0) { ajouterEffet(u, 'camouflage', 2, 0, u); log(`🌫️ ${nomC(u)} disparaît dans la brume`); }

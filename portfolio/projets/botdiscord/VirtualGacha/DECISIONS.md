@@ -533,3 +533,19 @@ Inspirée de Plume (Etheria). Un premier thème (cire et cierges) a été refus�
   - Pyros : attaques à 125 % ATK et soin de 80 % des dégâts (éveil +2) ; Renaissance sans mort à ressusciter : 240 % ATK au lieu de 175 % (éveil +4).
   - Isaure : attaques, 60 % des dégâts rendus au lieu de 40 % (éveil +2) ; Moisson sacrée, 70 % au lieu de 50 % (éveil +4).
 - Fin de jeu après coup : Grondhal 49,4, Pyros 49,9, Isaure 50 (T1). Évanne passe de 50 à 45,5 (T2) sans avoir changé : la note est relative à la médiane des healers. EQUILIBRAGE 18 → 19.
+
+## Fin de jeu resserrée : 6 renforcés, 4 allégés (2026-12-20)
+- Seulement les bonus d'éveil (+2 et +4) : le début de jeu ne change pas. EQUILIBRAGE 19 → 20.
+- Trop forts en fin de jeu (bonus d'éveil trop gros) :
+  - Célestia 61,8 → 50,2 : Silence de 2 tours (éveil +4) seulement sur les 2 ennemis qui ont le plus d'énergie, les autres 1 tour. Un essai avec un seul ennemi à 2 tours (et un recul de jauge à 25 %) la faisait tomber à 41.
+  - Maréon 57,5 → 49 : à l'éveil +4, 4 coups de 80 % au lieu de 95 % ; +25 % de dégâts au lieu de +30 % (éveil +2).
+  - Kaïra 57,3 → 51,5 : ignore 50 % de la DEF au lieu de 60 % ; +30 % de dégâts critiques au lieu de +35 %.
+  - Morvaine 57,2 → 51,3 : −30 % ATK et 20 énergie volée au lieu de −35 % et 25.
+- Trop faibles :
+  - Ashkar 42,6 → 48,4 : Souffle à 150 % au lieu de 130 % (éveil +4).
+  - Mirabelle 43,4 → 48,1 : le Double frappe à 90 % au lieu de 60 % (éveil +2).
+  - Jin 43,9 → 48,5 : Lame unique 340 % au lieu de 300 % (éveil +4).
+  - Belladone 44,8 → 48,7 : 180 % ATK et −40 % DEF au lieu de 170 % et −30 % (éveil +4).
+  - Solenne 45 → 50 : Jugement 185 % au lieu de 170 % (éveil +4).
+  - Évanne 45,5 → 50 : soin du Pacte 15 % au lieu de 10 % (éveil +4).
+- Écart en fin de jeu : de 40–61,8 avant ces deux passes à 44,5–54,7. Les plus bas sont maintenant Ondine (44,5) et Zahra (44,7).
