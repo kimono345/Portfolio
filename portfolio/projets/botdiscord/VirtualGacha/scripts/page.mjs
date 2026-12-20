@@ -22,6 +22,40 @@ for (const p of PERSONNAGES) {
 }
 if (manque.length) { console.log('Il manque :\n- ' + manque.join('\n- ')); process.exit(1); }
 
+// Tier list des SSR : deux phases, chacune notée sur DUELS combats entre équipes type tirées au hasard.
+//   [nom, niveau, éveil (stars), graine]
+const PHASES = [['debut', 10, 1, 1e6], ['fin', 30, 5, 9e6]], DUELS = 60000, SSR = PERSONNAGES.filter((p) => p.rarete === 'SSR');
+const place = (p) => (['controller', 'support'].includes(p.role) ? 'controller+support' : p.role); // même place dans l'équipe type
+/**
+ * Note de chaque SSR (modèle de Bradley-Terry) : une force par héros, telle que la somme des forces d'une équipe prédit
+ * qui gagne, P(A gagne) = σ(forces de A − forces de B). La force de l'adversaire est donc prise en compte.
+ * Chaque héros est comparé au héros médian de sa place (un héros hors norme ne déplace pas les autres) :
+ * note = % de victoires de l'équipe s'il remplace ce héros médian, toutes choses égales par ailleurs.
+ */
+function noter(duels) {
+  const k = SSR.length, r = new Float64Array(k), L2 = 0.01; // petite pénalité : la force de chaque place n'est connue qu'à une constante près
+  for (let tour = 0; tour < 12; tour++) { // méthode de Newton
+    const g = new Float64Array(k), H = Array.from({ length: k }, () => new Float64Array(k));
+    for (let i = 0; i < k; i++) { g[i] = -L2 * r[i]; H[i][i] = L2; }
+    for (const [a, b, y] of duels) {
+      const x = new Map(); for (const i of a) x.set(i, (x.get(i) ?? 0) + 1); for (const i of b) x.set(i, (x.get(i) ?? 0) - 1);
+      let z = 0; for (const [i, v] of x) z += v * r[i];
+      const p = 1 / (1 + Math.exp(-z)), w = p * (1 - p);
+      for (const [i, v] of x) { g[i] += v * (y - p); for (const [j, u] of x) H[i][j] += w * v * u; }
+    }
+    const A = H.map((l, i) => [...l, g[i]]); // H × pas = g, par élimination de Gauss
+    for (let c = 0; c < k; c++) {
+      let m = c; for (let i = c + 1; i < k; i++) if (Math.abs(A[i][c]) > Math.abs(A[m][c])) m = i;
+      [A[c], A[m]] = [A[m], A[c]];
+      for (let i = 0; i < k; i++) if (i !== c) { const q = A[i][c] / A[c][c]; for (let j = c; j <= k; j++) A[i][j] -= q * A[c][j]; }
+    }
+    for (let i = 0; i < k; i++) r[i] += A[i][k] / A[i][i];
+  }
+  const mediane = {};
+  for (const pl of new Set(SSR.map(place))) { const l = SSR.flatMap((p, i) => (place(p) === pl ? [r[i]] : [])).sort((a, b) => a - b); mediane[pl] = (l[(l.length - 1) >> 1] + l[l.length >> 1]) / 2; }
+  return SSR.map((p, i) => +(100 / (1 + Math.exp(-(r[i] - mediane[place(p)])))).toFixed(1));
+}
+
 // 2. Qui a changé ?
 const ids = PERSONNAGES.map((p) => p.id), emp = await simuler(ids.map((id) => ['empreinte', { id }]));
 const D = {}, neufs = [], modifies = [];
@@ -30,9 +64,14 @@ const retires = Object.keys(avant).filter((id) => !ids.includes(id));
 const changes = [...neufs, ...modifies], nom = (l) => (l.length > 8 ? `${l.length} personnages` : l.join(', '));
 console.log(changes.length + retires.length ? [neufs.length && `Nouveaux : ${nom(neufs)}`, modifies.length && `Modifiés : ${nom(modifies)}`, retires.length && `Retirés : ${nom(retires)}`].filter(Boolean).join('\n') : 'Aucun changement en combat : pas de calcul à refaire.');
 
+// 3. Tier list des SSR, début et fin de jeu : tout est recalculé à chaque changement, car les équipes adverses ont changé
+if (changes.length || retires.length || SSR.some((p) => PHASES.some(([phase]) => !D[p.id][phase]))) {
+  for (const [phase, lv, st, graine] of PHASES) {
+    const duels = (await simuler(Array.from({ length: DUELS / 1000 }, (_, i) => ['duels', { lv, st, n: 1000, graine: graine + i * 1000 }]), avancement(`Tier list (${phase})`))).flat();
+    noter(duels).forEach((w, i) => { D[SSR[i].id][phase] = { w, t: D[SSR[i].id][phase]?.t }; });
+  }
+}
 if (changes.length || retires.length) {
-  // 3. Tier list : tout le monde, car les équipes adverses ont changé
-  (await simuler(ids.map((id) => ['rang', { id, n: 2000 }]), avancement('Tier list'))).forEach((w, i) => { D[ids[i]].rang = w; });
   // 4. Équipes : recherche complète si lui ou un de ses coéquipiers a changé, sinon seulement les équipes avec un nouveau
   const taches = [], ou = [];
   for (const id of ids) for (const sans of [false, true]) {
@@ -44,18 +83,14 @@ if (changes.length || retires.length) {
   (await simuler(taches, avancement('Équipes'))).forEach((r, i) => { const [id, cle] = ou[i]; D[id][cle] = r; });
 }
 
-// Rang des SSR dans la tier list (0 = T0, 1 = T1, 2 = T2), comparé aux SSR de son rôle :
-// T0 = le meilleur et ceux à 2 points ou moins de lui ; T1 = au moins la moyenne du rôle moins 2 ; T2 en dessous.
-// Marge : un personnage ne change de rang que s'il passe la limite d'au moins 1 point (le guide mesure à ±1 point près).
-const MARGE = 1, SSR = PERSONNAGES.filter((p) => p.rarete === 'SSR');
-for (const role of new Set(SSR.map((p) => p.role))) {
-  const l = SSR.filter((p) => p.role === role).map((p) => D[p.id].rang), haut = Math.max(...l) - 2, moyen = l.reduce((a, b) => a + b, 0) / l.length - 2;
-  const tier = (w, m) => (w >= haut + m ? 0 : w >= moyen + m ? 1 : 2);
-  for (const p of SSR.filter((q) => q.role === role)) {
-    const w = D[p.id].rang, avantT = D[p.id].tier;
-    D[p.id].tier = avantT === undefined ? tier(w, 0) : Math.min(Math.max(avantT, tier(w, -MARGE)), tier(w, MARGE));
-  }
+// Rang des SSR dans chaque tier list (0 = T0, 1 = T1, 2 = T2), seuils fixes sur la note : T0 dès 53, T1 dès 47, T2 en dessous.
+// Marge : un personnage ne change de rang que s'il passe la limite d'au moins 1 point (la note est mesurée à ±1 point près).
+const SEUILS = [53, 47], MARGE = 1;
+for (const p of SSR) for (const [phase] of PHASES) {
+  const d = D[p.id][phase], rg = (m) => { const i = SEUILS.findIndex((x) => d.w >= x + m); return i === -1 ? SEUILS.length : i; };
+  d.t = d.t === undefined ? rg(0) : Math.min(Math.max(d.t, rg(-MARGE)), rg(MARGE));
 }
+for (const id of ids) { delete D[id].rang; delete D[id].tier; } // ancien calcul (une seule tier list)
 writeFileSync(path.join(PAGE, 'donnees.json'), '{\n' + ids.map((id) => `${JSON.stringify(id)}: ${JSON.stringify(D[id])}`).join(',\n') + '\n}\n');
 
 // 5. Grandes images des fiches (720 px, JPEG) : seulement les nouvelles ou modifiées
@@ -74,9 +109,9 @@ const PLUS = { // précisions du moteur (battle.js) absentes des textes du jeu :
   pyros: [null, 'Retire aussi ses malus en revenant'],
   aurel: [null, 'Déjà compté dans ses 170 % de dégâts critiques'],
 };
-// w : victoires à sa place dans une équipe type (la tier list compare chaque SSR aux autres de son rôle, voir modele.html)
-const L = PERSONNAGES.map((p) => ({ g: textes[p.id].apporte, w: D[p.id].rang, j: textes[p.id].conseil, t: D[p.id].tier, q: [...D[p.id].ssr].sort((a, b) => b.w - a.w).concat(D[p.id].sans).map((e) => [e.t, Math.round(e.w)]), id: p.id, n: p.nom, r: p.rarete, e: p.element, o: p.role, k: p.touches, s: p.stats, b: p.basique, a: [p.active.nom, p.active.texte, PLUS[p.id]?.[0], p.active.texte5], p: [p.passive.nom, p.passive.texte, PLUS[p.id]?.[1], p.passive.texte3] }));
-for (const d of L) if (!d.a[3] || !d.p[3] || !Number.isFinite(d.w) || d.q.length !== 3) throw new Error(`Données incomplètes : ${d.id}`);
+// d, f : tier list début et fin de jeu des SSR, { w : note, t : rang } (voir noter et modele.html)
+const L = PERSONNAGES.map((p) => ({ g: textes[p.id].apporte, ...(p.rarete === 'SSR' && { d: D[p.id].debut, f: D[p.id].fin }), j: textes[p.id].conseil, q: [...D[p.id].ssr].sort((a, b) => b.w - a.w).concat(D[p.id].sans).map((e) => [e.t, Math.round(e.w)]), id: p.id, n: p.nom, r: p.rarete, e: p.element, o: p.role, k: p.touches, s: p.stats, b: p.basique, a: [p.active.nom, p.active.texte, PLUS[p.id]?.[0], p.active.texte5], p: [p.passive.nom, p.passive.texte, PLUS[p.id]?.[1], p.passive.texte3] }));
+for (const d of L) if (!d.a[3] || !d.p[3] || (d.r === 'SSR' && ![d.d, d.f].every((x) => Number.isFinite(x?.w) && Number.isInteger(x?.t))) || d.q.length !== 3) throw new Error(`Données incomplètes : ${d.id}`);
 // Numéro de version des images : une image modifiée n'est pas reprise du cache du navigateur
 for (const d of L) d.v = createHash('sha1').update(readFileSync(path.join(CARTES, `${d.id}.png`))).update(readFileSync(path.join(IMG, `${d.id}.jpg`))).digest('hex').slice(0, 6);
 const n = (r) => L.filter((d) => d.r === r).length;

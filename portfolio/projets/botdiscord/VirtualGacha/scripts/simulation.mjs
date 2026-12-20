@@ -29,11 +29,14 @@ const TACHES = {
     return v;
   },
   /** Tier list : il prend la place de sa classe dans une équipe type de SSR, contre des équipes types de SSR. */
-  rang({ id, n }) {
-    const x = perso(id), SSR = P.filter((p) => p.rarete === 'SSR' && p !== x); let w = 0;
-    CAS.forEach(([lv, st, R], c) => { const { pick } = tirage(77 + c), equipe = (y) => TYPE.map((cl, i) => (y && i === place(y) ? y : pick(SSR.filter((p) => cl.includes(p.role)))));
-      for (let i = 0; i < n; i++) if (bat(monter(equipe(x), lv, st), monter(equipe(), lv, st), i, R, i % 2)) w++; });
-    return +(100 * w / n / 4).toFixed(1);
+  /**
+   * Tier list : n combats entre équipes type de SSR tirées au hasard, au niveau lv et à l'éveil st, une fois sur deux en règles rapides.
+   * → [[indices des SSR de A], [indices de B], 1 si A gagne, 0 si B gagne, 0,5 sinon] (indices dans la liste des SSR).
+   */
+  duels({ lv, st, n, graine }) {
+    const SSR = P.filter((p) => p.rarete === 'SSR'), { pick } = tirage(graine), equipe = () => TYPE.map((c) => pick(SSR.filter((p) => c.includes(p.role))));
+    return Array.from({ length: n }, (_, i) => { const a = equipe(), b = equipe(), g = combat(monter(a, lv, st), monter(b, lv, st), graine + i, null, i % 2 ? RR : RC).gagnant;
+      return [a.map((p) => SSR.indexOf(p)), b.map((p) => SSR.indexOf(p)), g === 'A' ? 1 : g === 'B' ? 0 : 0.5]; });
   },
   /** Comportement en combat : change dès que ses stats, sa capacité ou son passif changent (pas ses textes). */
   empreinte({ id }) {

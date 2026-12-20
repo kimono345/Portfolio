@@ -485,3 +485,22 @@ Inspirée de Plume (Etheria). Un premier thème (cire et cierges) a été refus�
 - Demande de Killian : bien plus d'Or. /daily : 1 000 → 3 000 Or (bot et web, ECO.dailyOr).
 - Jeu web : coffre 500 → 2 000 Or ; première victoire du jour de chaque groupe ×2 (600 à 6 000) ; victoires suivantes (Flammes) ×3 (150 à 1 500).
 - Environ 20 000 Or par jour au lieu de 7 000 pour un joueur régulier. Coût des niveaux inchangé.
+
+## Soins d'Elwyn et de Naïa (2026-12-20)
+- Demande de Killian : soins d'Elwyn et de Naïa renforcés, et Naïa ne soigne plus selon les PV manquants. EQUILIBRAGE 17 → 18.
+- Elwyn : Sève 30 → 40 % des PV max (35 → 45 % à l'éveil +4), attaques 5 → 8 % (8 → 11 % à l'éveil +2). 44,6 % → 52 % entre SSR.
+- Naïa : Eaux éternelles rend 20 % des PV max de chaque allié (25 % à l'éveil +4) au lieu de 30 % des PV manquants ; attaques 10 → 12 % de ses PV max (13 → 15 %).
+- Naïa mesurée à 64 % entre SSR (cible 48,5 %), réglage déjà au plancher (0,65). Pistes testées : sans immortalité ni partage et capacité à 15 % → 51 %.
+  Killian a choisi de la laisser telle quelle.
+- Puis, à la demande de Killian : Eaux éternelles ne rend plus que 5 % des PV max de chaque allié (7 % à l'éveil +4). Naïa : 54,5 % entre SSR, 54,3 % dans la tier list.
+
+## Tier list en deux phases (2026-12-20)
+- L'ancien calcul était à somme nulle dans chaque rôle (moyenne collée à 50 %) et T0 dépendait du meilleur du rôle : un héros
+  renforcé (Naïa) faisait chuter les autres healers sans qu'ils changent.
+- Nouveau calcul (scripts/page.mjs, noter) : 60 000 combats par phase entre équipes type de SSR tirées au hasard (une fois sur deux
+  en règles rapides), modèle de Bradley-Terry (la force des adversaires est prise en compte), note centrée sur le SSR médian de sa place
+  (Controller et Support partagent la même). Note = % de victoires de l'équipe s'il remplace ce médian.
+- Choix de Killian : comparaison dans le rôle plutôt qu'une échelle commune (en équipes libres, empiler les DPS gagne en début de jeu,
+  ce qui aurait mis presque tous les Supports en T2).
+- Deux tier lists : début (niveau 10, éveil +0) et fin de jeu (niveau 30, éveil +4). Seuils fixes : T0 dès 53 %, T1 dès 47 %, T2 en dessous,
+  marge d'1 point. SR en T3, R en T4 comme avant. La fiche affiche les deux rangs.
