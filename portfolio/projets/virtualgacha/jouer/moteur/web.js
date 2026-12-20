@@ -313,6 +313,9 @@ export const DIFFICULTES = [
 export const ZONE = {
   golgoth: { equipe: ['golgoth'], force: [0.5, 0.85, 0.9, 1.2], tours: [12, 20, 20, 20], defi: 'Briser 2 carapaces', reussi: (res) => res.unites.find((u) => u.id === 'golgoth').c.brises >= 2 },
   nyxara: { equipe: ['familier', 'nyxara', 'familier'], force: [0.75, 1.3, 1.5, 1.9], tours: [19, 23, 24, 24], defi: 'Aucun héros K.O.', reussi: (res) => res.unites.every((u) => u.camp !== 'A' || u.pv > 0) },
+  thalassa: { equipe: ['thalassa'], force: [0.54, 0.86, 0.97, 1.33], tours: [18, 29, 30, 27], defi: 'Briser 6 Vagues', reussi: (res) => res.unites.find((u) => u.id === 'thalassa').c.brisees >= 6 },
+  sylvaran: { equipe: ['sylvaran'], force: [0.575, 0.95, 1.06, 1.28], tours: [18, 25, 27, 29], defi: 'Le faire brûler 2 fois', reussi: (res) => res.unites.find((u) => u.id === 'sylvaran').c.cendres >= 2 },
+  aurea: { equipe: ['aurea'], force: [0.55, 0.87, 0.98, 1.3], tours: [9, 12, 13, 15], defi: 'Briser 2 Sceaux', reussi: (res) => res.unites.find((u) => u.id === 'aurea').c.sceaux >= 2 },
 };
 export const combatZone = db.combatZone;
 export const cleZone = (id, k) => `${id}:${k}`;

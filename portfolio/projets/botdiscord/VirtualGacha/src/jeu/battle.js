@@ -99,7 +99,7 @@ function creerUnite(entree, camp, pos) {
     mods: { atk: 0, def: 0, vit: 0, crit: 0, critDmg: 0 }, // bonus permanents (passifs)
     effets: [], boucliers: [],
     jauge: 0, vit: s.vit, rang: 0, n: 0, // jauge de tour (0 à 100), VIT du moment, départage, nombre de tours déjà joués
-    c: { valka: 0, survie: true, sylve: false, phenix: true, etourdi: 0, double: false, ombres: 0, grace: 0, melodie: 0, maree: 0, songe: 0, trame: 0, lame: false, venin: 0, nuee: 0, faute: 0, proces: 0, serment: false, appel: 0, givre: 0, gel: false, glace: 0, degel: 0, peau: false, queues: 0, flux: 0, sauvegarde: 0, foyer: false, tourment: 0, faucon: 0, fin: false, carapace: false, brises: 0 }, // compteurs des passifs
+    c: { valka: 0, survie: true, sylve: false, phenix: true, etourdi: 0, double: false, ombres: 0, grace: 0, melodie: 0, maree: 0, songe: 0, trame: 0, lame: false, venin: 0, nuee: 0, faute: 0, proces: 0, serment: false, appel: 0, givre: 0, gel: false, glace: 0, degel: 0, peau: false, queues: 0, flux: 0, sauvegarde: 0, foyer: false, tourment: 0, faucon: 0, fin: false, carapace: false, brises: 0, vagues: 0, brisees: 0, sceau: null, sceauDeg: 0, sceaux: 0, brulait: false, cendres: 0 }, // compteurs des passifs
     stats: { degats: 0, soins: 0, ko: 0, recus: 0 },
   };
 }
@@ -398,6 +398,11 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     if (cible.c.gel) cible.c.glace += n;
     n *= 1 + Math.min(REGLES.fragileMax, somme(cible, 'fragile') + somme(cible, 'cauchemar') + 0.03 * cible.c.venin + contreAffaibli(src, cible)); // Belladone, Ysolde, Zahra et Morvaine : tous les dégâts reçus, brûlures comprises
     if (cible.id === 'nyxara' && allieVivant(cible, 'familier')) n *= 0.4; // Lien du Voile
+    if (cible.id === 'sylvaran') n *= actif(cible, 'brulure') ? 1.25 : 0.7; // Écorce d'épines
+    if (cible.id === 'aurea' && cible.c.sceau === src.uid) { // Sceau du jugement : le héros scellé le brise en frappant fort
+      cible.c.sceauDeg += n;
+      if (cible.c.sceauDeg >= cible.pvMax * 0.05) { cible.c.sceau = null; cible.c.sceaux++; log(`🔆 ${nomC(src)} brise le Sceau du jugement`); }
+    }
     let reste = encaisser(cible, Math.max(1, Math.round(n)));
     let ko = false;
     if (reste >= cible.pv && !cible.c.fin && tour < REGLES.soinsDebut + 10 && actif(cible, 'immortel')) reste = cible.pv - 1; // Eaux éternelles de Naïa
@@ -478,6 +483,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     const fait = blesser(u, cible, n);
     if (u.id === 'valka' && enForme) ajouterEffet(u, 'critPlus', 2, 15, u);
     if (crit) evts[iEvt].crit = true;
+    if (crit && cible.id === 'thalassa' && cible.c.vagues > 0 && cible.pv > 0) { cible.c.vagues--; cible.c.brisees++; log(`🌊 ${nomC(u)} brise une Vague de ${nomC(cible)} (${cible.c.vagues})`); }
     const el = multElement(u.element, cible.element);
     log(`${nomC(u)} → ${nomC(cible)} : -${fait}${crit ? ' 💥' : ''}${el > 1 ? ' ⬆️' : el < 1 ? ' ⬇️' : ''}${ombre ? ' 👤' : ''}${partages ? ` 💧 ${Math.round(partages)} partagés` : ''}`);
     if (cible.pv > 0 && !ombre) cible.energie = Math.min(REGLES.energieMax, cible.energie + R.energieCoup + (cible.id === 'mareon' ? p3(cible, 5, 8) : 0));
@@ -590,6 +596,9 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     celestia: (u, c) => { frapper(u, c, 1.0); avancer(c, -10); },
     jin: (u, c) => { frapper(u, c, 1.2); },
     golgoth: (u, c) => { frapper(u, c, 1.0); petitEffet(c, 'brulure', 1, REGLES.brulure * atk(u), u); },
+    thalassa: (u, c) => { frapper(u, c, 0.9); if (c.pv > 0) avancer(c, -15); },
+    sylvaran: (u, c) => { frapper(u, c, 0.9); if (c.pv > 0 && u.pv > 0) petitEffet(c, 'lent', 1, 0.2, u); },
+    aurea: (u, c) => { frapper(u, c, 1.0); },
     nyxara: (u, c) => { frapper(u, c, 0.8); if (c.pv > 0 && u.pv > 0) petitEffet(c, hasard(['atkMoins', 'defMoins', 'lent']), 2, 0.15, u); },
     evanne: (u, c) => { frapper(u, c, 1.0); if (u.pv <= 0) return; const n = prendreVie(c, 0.04), a = plusBlesse(u); if (a && n) donnerVie(u, a, n); },
     liora: (u, c) => { frapper(u, c, 1.0); const a = u.pv > 0 && allies(u).reduce((x, y) => (y.pv / y.pvMax < x.pv / x.pvMax ? y : x)); if (a) proteger(a, Math.round(u.pvMax * 0.05), 2, u); },
@@ -825,7 +834,31 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
   // Boss de la Zone Exclusive (boss.js)
   ACTIVES.golgoth = (u) => { for (const e of ennemis(u)) { if (u.pv <= 0) return; frapper(u, e, 1.2); } };
   ACTIVES.nyxara = (u) => { for (const e of ennemis(u)) { if (u.pv <= 0) return; frapper(u, e, 0.7); if (e.pv > 0) { ajouterEffet(e, 'atkMoins', 2, 0.15, u); ajouterEffet(e, 'defMoins', 2, 0.15, u); } } log(`🕸️ ${nomC(u)} maudit l'équipe adverse`); };
+  ACTIVES.thalassa = (u) => { for (const e of ennemis(u)) { if (u.pv <= 0) return; frapper(u, e, 1.1); if (e.pv > 0) e.energie = Math.max(0, e.energie - 20); } log(`🌊 ${nomC(u)} : Raz-de-marée, −20 énergie à chacun`); };
+  ACTIVES.sylvaran = (u) => { for (const e of ennemis(u)) { if (u.pv <= 0) return; frapper(u, e, 1.0); } if (u.pv > 0) soigner(u, u, u.pvMax * 0.06, ' (Étreinte des racines)', true); };
+  ACTIVES.aurea = (u) => { const fort = ennemis(u).reduce((m, e) => (!m || atk(e) > atk(m) ? e : m), null); for (const e of ennemis(u)) { if (u.pv <= 0) return; frapper(u, e, 1.2); } if (fort?.pv > 0 && u.pv > 0 && !resiste(fort)) ajouterEffet(fort, 'silence', 1, 0, u); };
   ACTIVES.familier = (u) => { const n = allieVivant(u, 'nyxara'); if (n) soigner(u, n, n.pvMax * 0.06, ' (Offrande)'); };
+  /** Boss de la Zone, au début de leur tour (avant leur action) : Vagues de Thalassa, écorce de Sylvaran, Sceau d'Auréa. */
+  function mecaniqueBoss(u) {
+    if (!u.def.boss || u.pv <= 0) return;
+    if (u.id === 'thalassa') {
+      u.c.vagues = Math.min(5, u.c.vagues + 1);
+      soigner(u, u, u.pvMax * 0.02 * u.c.vagues, ` (Marée des abysses, ${u.c.vagues} Vague${u.c.vagues > 1 ? 's' : ''})`, true);
+    }
+    if (u.id === 'sylvaran') {
+      const brule = !!actif(u, 'brulure');
+      if (brule && !u.c.brulait) u.c.cendres++;
+      u.c.brulait = brule;
+      if (!brule) petitEffet(u, 'renvoi', 1, 0.15, u);
+    }
+    if (u.id === 'aurea') {
+      const cible = u.c.sceau && ennemis(u).find((e) => e.uid === u.c.sceau);
+      if (cible) { log(`⚖️ ${nomC(u)} : Sentence sur ${nomC(cible)}`); frapper(u, cible, 2.0); }
+      const fort = ennemis(u).reduce((m, e) => (!m || atk(e) > atk(m) ? e : m), null);
+      u.c.sceau = fort?.uid ?? null; u.c.sceauDeg = 0;
+      if (fort) log(`🔆 ${nomC(u)} scelle ${nomC(fort)}`);
+    }
+  }
   /** Carapace de lave (Golgoth), au début de son tour : intacte depuis son tour précédent, elle explose (son action) ; sinon, tous les 3 tours, il la pose. */
   function carapace(u) {
     if (u.id !== 'golgoth' || u.pv <= 0 || u.c.etourdi) return false;
@@ -916,6 +949,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
       for (let i = 0; i < a5(sybil, 2, 3) && affaibli(u); i++) purgerUn(u);
       donnerFlux(u); log(`📜 Sauvegarde de ${nomC(sybil)} : ${nomC(u)} perd ses malus`);
     }
+    if (!u.c.etourdi && !u.c.gel) mecaniqueBoss(u);
     if (carapace(u)) {
       // Éruption : c'était son action
     } else if (u.pv > 0 && u.c.gel) {

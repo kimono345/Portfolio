@@ -8,7 +8,7 @@ export const ic = (nom) => `<svg class="ic" aria-hidden="true"><use href="#${nom
 export const cristaux = (n) => `<span class="nb">${nb(n)} ${ic('cristal')}<span class="vh">Cristaux</span></span>`;
 export const or = (n) => `<span class="nb">${nb(n)} ${ic('or')}<span class="vh">Or</span></span>`;
 /** Image d'un boss de la Zone Exclusive. */
-const imageBoss = (id) => `./boss/${id}.webp?v=${INFOS[id].v}`;
+const imageBoss = (id) => `./boss/${id}.${INFOS[id].img}?v=${INFOS[id].v}`;
 export const grande = (id) => (INFOS[id].boss ? imageBoss(id) : `../img/${id}.jpg?v=${INFOS[id].v}`);
 /** Portrait animé (GIF du bot, publié avec le portfolio) : invocation des SR et des SSR. */
 export const animee = (id) => (INFOS[id].boss ? imageBoss(id) : `../../botdiscord/VirtualGacha/images/${id}.gif?v=${INFOS[id].v}`);

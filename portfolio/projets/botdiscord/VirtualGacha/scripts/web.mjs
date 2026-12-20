@@ -41,11 +41,11 @@ const infos = Object.fromEntries(PERSONNAGES.map(({ id }) => {
   if (!textes[id]?.conseil) throw new Error(`${id} : « conseil » manquant dans page/textes.json`);
   return [id, { conseil: textes[id].conseil, cac: cac.has(id), v: hash(readFileSync(path.join(SITE, 'img', `${id}.jpg`)), readFileSync(path.join(SITE, 'cartes', `${id}.png`))).slice(0, 6) }];
 }));
-// Boss de la Zone Exclusive : image dans jouer/boss/<id>.webp
+// Boss de la Zone Exclusive : image dans jouer/boss/<id>.webp (ou .svg, dessin provisoire en attendant l'illustration)
 for (const b of BOSS) {
-  const f = path.join(JEU, 'boss', `${b.id}.webp`);
-  if (!existsSync(f)) throw new Error(`Image du boss manquante : jouer/boss/${b.id}.webp`);
-  infos[b.id] = { conseil: b.conseil, cac: b.cac, boss: true, v: hash(readFileSync(f)).slice(0, 6) };
+  const img = ['webp', 'svg'].find((x) => existsSync(path.join(JEU, 'boss', `${b.id}.${x}`)));
+  if (!img) throw new Error(`Image du boss manquante : jouer/boss/${b.id}.webp`);
+  infos[b.id] = { conseil: b.conseil, cac: b.cac, boss: true, img, v: hash(readFileSync(path.join(JEU, 'boss', `${b.id}.${img}`))).slice(0, 6) };
 }
 
 // Images des armes : illustrations/armes/<id>.png, réduites à 256 px. Une arme sans image garde son dessin provisoire (jouer/armes.js).

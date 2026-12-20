@@ -516,3 +516,13 @@ Inspirée de Plume (Etheria). Un premier thème (cire et cierges) a été refus�
 - 3 étoiles : gagner ; gagner en N tours (Golgoth 12/20/20/20, Nyxara 19/23/24/24) ; défi (Golgoth : briser 2 carapaces ; Nyxara : aucun héros K.O.). Chaque nouvelle étoile et la première victoire donnent des Cristaux.
 - 15 victoires récompensées par jour (Or et chance d'arme), remises à zéro à minuit ; une défaite ne coûte rien. Balayage sans combat quand une difficulté a ses 3 étoiles.
 - Images des boss générées avec Gemini (WebP 1024 × 1024 dans `jouer/boss/`).
+
+## Zone Exclusive : 3 nouveaux boss (2026-12-20)
+- Un boss par élément manquant, chacun seul, chacun contré autrement (mécaniques dans battle.js, mecaniqueBoss au début de leur tour) :
+  - Thalassa (Eau) : gagne une Vague à chaque tour (5 au plus) et se soigne de 2 % de ses PV max par Vague ; chaque critique reçu brise une Vague. Contre : les critiques. Défi : briser 6 Vagues.
+  - Sylvaran (Nature) : sans brûlure, −30 % de dégâts subis et renvoie 15 % des dégâts directs ; en brûlure, +25 % de dégâts subis. Contre : les brûlures. Défi : le faire brûler 2 fois.
+  - Auréa (Lumière) : scelle le héros à la plus grosse ATK ; à son tour suivant, Sentence 200 % sur lui, sauf s'il lui a infligé 5 % de ses PV max entre-temps. Contre : le burst du héros scellé. Défi : briser 2 Sceaux.
+- Forces réglées comme Golgoth et Nyxara (équipe de référence du même rang : environ 75 à 85 % de victoires ; rang en dessous : presque jamais) :
+  Thalassa 0.54 / 0.86 / 0.97 / 1.33, Sylvaran 0.575 / 0.95 / 1.06 / 1.28, Auréa 0.55 / 0.87 / 0.98 / 1.3.
+  Tours pour la 2e étoile (médiane des victoires) : Thalassa 18/29/30/27, Sylvaran 18/25/27/29, Auréa 9/12/13/15.
+- Images provisoires en SVG dans jouer/boss/ ; web.mjs prend le .webp dès qu'il existe.
