@@ -243,6 +243,17 @@ scene.addEventListener('click', (e) => { if (!e.target.closest('[data-a]')) avan
 
 // ── Collection ──────────────────────────────────────────────────────────────────────────
 const filtres = { q: '', possede: '', rarete: '', element: '', role: '', tri: '' };
+
+/** Retour à la collection, et les héros précédent et suivant, dans l'ordre de la collection (filtres compris). */
+function navHeros(p) {
+  let { liste, aMoi } = listeCollection();
+  if (!liste.some((x) => x.id === p.id)) liste = listeCollection({ q: '', possede: '', rarete: '', element: '', role: '', tri: '' }).liste;
+  // Depuis un héros obtenu, on reste parmi les héros obtenus.
+  if (aMoi.has(p.id)) liste = liste.filter((x) => aMoi.has(x.id));
+  const i = liste.findIndex((x) => x.id === p.id), n = liste.length;
+  const lien = (q, sens) => `<a class="bt pn" href="#${q.id}" aria-label="Héros ${sens} : ${court(q.nom)}">${sens === 'précédent' ? '<span aria-hidden="true">‹</span>' : ''}${court(q.nom)}${sens === 'suivant' ? '<span aria-hidden="true">›</span>' : ''}</a>`;
+  return `<div class="nav-h"><a class="ret" href="#collection">Retour à la collection</a>${n > 1 && i >= 0 ? `<span>${lien(liste[(i - 1 + n) % n], 'précédent')}${lien(liste[(i + 1) % n], 'suivant')}</span>` : ''}</div>`;
+}
 const options = (nom, liste) => liste.map(([v, t]) => `<option value="${v}"${filtres[nom] === v ? ' selected' : ''}>${t}</option>`).join('');
 const choix = (nom, titre, liste) => `<label><span class="vh">${titre}</span><select name="${nom}">${options(nom, liste)}</select></label>`;
 const noms = (objet) => Object.entries(objet).map(([k, v]) => [k, v.nom]);
@@ -258,9 +269,10 @@ ${choix('tri', 'Trier par', [['', 'Tri : rareté'], ['puissance', 'Tri : puissan
 </form><ul class="gr" id="gr"></ul><p id="rien" hidden>Aucun personnage ne correspond. Enlève un filtre.</p></div>`;
 }
 
-function grille() {
+/** Les personnages de la collection, filtrés et triés comme dans la grille. */
+function listeCollection(f = filtres) {
   const aMoi = new Map(db.persos(MOI).map((r) => [r.character_id, r]));
-  const rang = (p) => ORDRE_RARETES.indexOf(p.rarete), f = filtres, mot = simplifier(f.q.trim());
+  const rang = (p) => ORDRE_RARETES.indexOf(p.rarete), mot = simplifier(f.q.trim());
   const val = { puissance: (r) => puissance(r), niveau: (r) => r.level, recent: (r) => r.obtained_at * 1000 + r.id }[f.tri];
   const liste = PERSONNAGES.filter((p) => (!f.possede || aMoi.has(p.id) === (f.possede === 'oui')) && (!f.rarete || p.rarete === f.rarete)
     && (!f.element || p.element === f.element) && (!f.role || p.role === f.role) && simplifier(p.nom).includes(mot));
@@ -270,12 +282,17 @@ function grille() {
     if (f.tri === 'nom') return a.nom.localeCompare(b.nom, 'fr');
     return !x - !y || (val && x ? val(y) - val(x) : 0) || rang(a) - rang(b) || a.nom.localeCompare(b.nom, 'fr');
   });
+  return { liste, aMoi };
+}
+
+function grille() {
+  const { liste, aMoi } = listeCollection();
   $('gr').innerHTML = liste.map((p) => {
     const r = aMoi.get(p.id);
     return `<li><a class="k${p.rarete}${r ? '' : ' non'}" href="#${p.id}">${vitrail(p, `src="${petite(p.id)}" srcset="${petite(p.id)} 120w, ${grande(p.id)} 720w" sizes="200px" loading="lazy"`, { eteint: !r })}<b>${p.nom.split(',')[0]}</b><span>${r ? `niv. ${r.level}${r.stars > 1 ? ` · +${eveil(r.stars)}` : ''}` : 'à obtenir'}</span></a></li>`;
   }).join('');
   $('rien').hidden = liste.length > 0;
-  $('compte').innerHTML = `<p><b>${aMoi.size} héros synchronisés sur ${PERSONNAGES.length}</b> : ${ORDRE_RARETES.map((r) => { const t = PERSONNAGES.filter((p) => p.rarete === r); return `${t.filter((p) => aMoi.has(p.id)).length}/${t.length} ${r}`; }).join(', ')}</p><progress max="${PERSONNAGES.length}" value="${aMoi.size}" aria-label="Héros synchronisés"></progress>`;
+  $('compte').innerHTML = `<p><b>${aMoi.size} héros sur ${PERSONNAGES.length}</b></p><ul class="bad cpt">${ORDRE_RARETES.map((r) => { const t = PERSONNAGES.filter((p) => p.rarete === r); return `<li class="${r}">${r} ${t.filter((p) => aMoi.has(p.id)).length}/${t.length}</li>`; }).join('')}</ul><progress max="${PERSONNAGES.length}" value="${aMoi.size}" aria-label="Héros synchronisés"></progress>`;
 }
 
 // ── Fiche ───────────────────────────────────────────────────────────────────────────────
@@ -301,7 +318,7 @@ function fiche(p) {
 <p class="niv">Niveau <b>${level}</b> sur ${plafond} · Puissance ${nb(puissance(r))}</p>
 <div class="bts">${auMax ? '' : monter}<button class="bt" data-a="favori" aria-pressed="${fav}">${fav ? 'Favori sur l’accueil' : 'Mettre en favori'}</button></div>${bandeArme(r)}${bandeModules(r)}${aide ? `<p class="aide">${aide}</p>` : ''}`;
   }
-  return `<div class="in"><a class="ret" href="#collection">Retour à la collection</a><section class="hero k${p.rarete}${r ? '' : ' non'}">
+  return `<div class="in">${navHeros(p)}<section class="hero k${p.rarete}${r ? '' : ' non'}">
 <div class="fen"><div class="rayons"></div>${vitrail(p, `src="${grande(p.id)}"`, { eteint: !r })}</div><div class="inf"><h2>${p.nom}</h2>
 <ul class="bad"><li class="${p.rarete}">${p.rarete}</li><li><img class="ic" src="../icones/el_${p.element}.png" alt="">${ELEMENTS[p.element].nom}</li><li><img class="ic" src="../icones/ro_${p.role}.png" alt="">${ROLES[p.role].nom}</li></ul>${actions}
 <dl class="st">${stat('PV', s.pv, n.pv)}${stat('ATK', s.atk, n.atk)}${stat('DEF', s.def, n.def)}${stat('Vitesse', s.vit, n.vit)}${stat('Taux critique', s.crit, 0, ' %')}${stat('Dégâts critiques', s.critDmg, 0, ' %')}</dl></div></section>

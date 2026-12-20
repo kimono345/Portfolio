@@ -7,6 +7,7 @@ import { puissance, slotsDe, equipeAuto, placer } from './moteur/jeu/equipe.js';
 import { vitrail } from './decor.js';
 import { arme } from './moteur/jeu/armes.js';
 import { puceArme, imageArme, apport } from './armes.js';
+import { puceModules } from './modules.js';
 import { son } from './sons.js';
 import { MOI, nb, cristaux, or, grande, petite, court, toast, boite, ouvrirBoite, ANNULER } from './outils.js';
 
@@ -45,7 +46,7 @@ export function ecranEquipe() {
   const places = eq.map((r, i) => {
     if (!r) return `<li><button class="place" data-a="place" data-n="${i}"><span class="trou"></span><b>Place ${i + 1}</b><span>Choisir</span></button></li>`;
     const p = personnage(r.character_id);
-    return `<li><button class="place k${p.rarete}" data-a="place" data-n="${i}">${vitrail(p, `src="${grande(p.id)}"`)}<b>${court(p.nom)}</b><span><img class="ic" src="../icones/ro_${p.role}.png" alt="">${ROLES[p.role].nom}</span><span>niv. ${r.level}</span></button>${puceArme(r)}</li>`;
+    return `<li><button class="place k${p.rarete}" data-a="place" data-n="${i}">${vitrail(p, `src="${grande(p.id)}"`)}<b>${court(p.nom)}</b><span><img class="ic" src="../icones/ro_${p.role}.png" alt="">${ROLES[p.role].nom}</span><span>niv. ${r.level}</span></button>${puceArme(r)}${puceModules(r)}</li>`;
   }).join('');
   const enCours = db.partie(), feu = flammes();
   const combats = enCours

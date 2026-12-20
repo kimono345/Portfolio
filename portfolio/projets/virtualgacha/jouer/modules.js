@@ -75,6 +75,12 @@ export function bandeModules(r) {
   return `<div class="mo-h"><div class="mo-ps">${places}</div><div class="mo-t"><b>Modules</b>${sets ? `<ul>${sets}</ul>` : `<span class="mut">${ms.length ? 'Aucun set actif : 2 modules d’un même set donnent un bonus.' : 'Gagnés dans la Zone Exclusive.'}</span>`}${libres ? `<button class="lien" data-a="mod-auto-heros" data-n="${r.id}">Équipement automatique</button>` : ''}</div></div>`;
 }
 
+/** Les 4 emplacements d'un héros en petit, sous sa place dans l'équipe. */
+export function puceModules(r) {
+  const ms = db.modules().filter((m) => m.perso === r.id);
+  return `<div class="mo-mini" role="group" aria-label="Modules de ${court(personnage(r.character_id).nom)}">${PLACES.map((p, i) => { const m = ms.find((x) => x.place === i); return `<button data-a="mod-place" data-n="${r.id}:${i}" aria-label="Emplacement ${p.nom} : ${m ? `${nomModule(m)}, ${rang(m)}` : 'vide'}" title="${m ? `${nomModule(m)} · ${rang(m)}` : `Emplacement ${p.nom} : vide`}">${m ? imageModule(m) : `<span class="ar-i vide">${p.nom}</span>`}</button>`; }).join('')}</div>`;
+}
+
 // ── Boîtes de dialogue
 function montrerModule(id) {
   const m = db.moduleParId(id);

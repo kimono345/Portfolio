@@ -2,7 +2,7 @@
 import * as db from './moteur/db.js';
 import { NIVEAUX, choixArme, choisirArme, equiperArme, calculerArme, ameliorerArme } from './moteur/web.js';
 import { ARMES, arme, texteBonus, texteEffet, coutArme, plafondArme, ARME_EVEIL_MAX, DOUBLON_ARME } from './moteur/jeu/armes.js';
-import { personnage } from './moteur/jeu/personnages.js';
+import { personnage, PERSONNAGES } from './moteur/jeu/personnages.js';
 import { ROLES, ORDRE_RARETES, eveil } from './moteur/jeu/regles.js';
 import { puissance } from './moteur/jeu/equipe.js';
 import { IMAGES_ARMES } from './moteur/jeu/infos.js';
@@ -51,13 +51,21 @@ export const carteButin = (r) => { const a = db.armeParId(r.id), d = arme(r.arme
 const pct = (x) => `${Math.round(x * 100)} %`;
 
 /** Onglets en haut de la collection : personnages, armes ou modules. */
-export const onglets = (actif) => `<p class="ongl"><a href="#collection"${actif === 'collection' ? ' aria-current="page"' : ''}>Personnages</a><a href="#armes"${actif === 'armes' ? ' aria-current="page"' : ''}>Armes</a><a href="#modules"${actif === 'modules' ? ' aria-current="page"' : ''}>Modules</a></p>`;
+/** Onglets de la collection, chacun avec son compte. */
+export const onglets = (actif) => {
+  const n = { collection: `${new Set(db.persos(MOI).map((r) => r.character_id)).size}/${PERSONNAGES.length}`, armes: `${db.armes().length}/${ARMES.length}`, modules: `${db.modules().length}` };
+  return `<p class="ongl">${[['collection', 'Personnages'], ['armes', 'Armes'], ['modules', 'Modules']].map(([k, t]) => `<a href="#${k}"${actif === k ? ' aria-current="page"' : ''}>${t}<small>${n[k]}</small></a>`).join('')}</p>`;
+};
+
+// La section « À obtenir » de l'écran Armes reste ouverte ou fermée d'un affichage à l'autre.
+let manqueOuvert = false;
+document.addEventListener('toggle', (e) => { if (e.target.matches?.('details.manque')) manqueOuvert = e.target.open; }, true);
 
 export function ecranArmes() {
   const l = db.armes().sort(tri), manque = ARMES.filter((d) => !l.some((a) => a.arme === d.id)).sort((a, b) => ORDRE_RARETES.indexOf(a.rarete) - ORDRE_RARETES.indexOf(b.rarete));
   return `<div class="in">${onglets('armes')}<div class="tit"><div><h2>Armes</h2><p class="mut">${l.length} sur ${ARMES.length}. Tu les gagnes à l’entraînement. Une arme que tu as déjà gagne +1 éveil.</p></div><button class="lien" data-a="chances-armes">Chances</button></div>
 ${choixArme() ? '<div class="lig"><div><h3>Ton arme du 7e jour t’attend</h3><p>Une arme SSR, au choix parmi les huit.</p></div><button class="bt fort" data-a="choix-arme">Choisir mon arme</button></div>' : ''}
-${l.length ? '' : '<p style="margin:14px 0">Tu n’as pas encore d’arme. L’entraînement Facile t’en donnera une dès ta première victoire.</p><p><a class="bt fort" href="#equipe">Aller combattre</a></p>'}<ul class="arms">${l.map((a) => { const p = porteur(a), d = arme(a.arme); return `<li><button class="arm k${d.rarete}" data-a="voir-arme" data-n="${a.id}">${imageArme(a.arme)}<span><b>${d.nom}</b><span>${d.rarete} · ${rang(a)}</span><span>${bonus(a)}</span>${p ? `<em><img src="${petite(p.id)}" alt="" width="120" height="120">${court(p.nom)}</em>` : ''}</span></button></li>`; }).join('')}${manque.map((d) => `<li><div class="arm non k${d.rarete}">${imageArme(d.id)}<span><b>${d.nom}</b><span>${d.rarete} · à obtenir</span><span>${texteEffet({ id: d.id }) || texteBonus({ id: d.id, niveau: 1 })}</span></span></div></li>`).join('')}</ul></div>`;
+${l.length ? '' : '<p style="margin:14px 0">Tu n’as pas encore d’arme. L’entraînement Facile t’en donnera une dès ta première victoire.</p><p><a class="bt fort" href="#equipe">Aller combattre</a></p>'}<ul class="arms">${l.map((a) => { const p = porteur(a), d = arme(a.arme); return `<li><button class="arm k${d.rarete}" data-a="voir-arme" data-n="${a.id}">${imageArme(a.arme)}<span><b>${d.nom}</b><span>${d.rarete} · ${rang(a)}</span><span>${bonus(a)}</span>${p ? `<em><img src="${petite(p.id)}" alt="" width="120" height="120">${court(p.nom)}</em>` : ''}</span></button></li>`; }).join('')}</ul>${manque.length ? `<details class="manque"${manqueOuvert ? ' open' : ''}><summary>À obtenir <small>${manque.length}</small></summary><ul class="arms">${manque.map((d) => `<li><div class="arm non k${d.rarete}">${imageArme(d.id)}<span><b>${d.nom}</b><span>${d.rarete} · à obtenir</span><span>${texteEffet({ id: d.id }) || texteBonus({ id: d.id, niveau: 1 })}</span></span></div></li>`).join('')}</ul></details>` : ''}</div>`;
 }
 
 /** Bande « arme » de la fiche d'un personnage. */
