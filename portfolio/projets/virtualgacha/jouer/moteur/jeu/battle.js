@@ -33,7 +33,7 @@ export const REGLES = {
  * Version des valeurs de combat, enregistrée avec chaque combat. À augmenter dès qu'une stat, une capacité ou une règle change :
  * un combat d'une autre version ne peut plus être rejoué à l'identique (voir rejouable).
  */
-export const EQUILIBRAGE = 22;
+export const EQUILIBRAGE = 23;
 export const REGLES_COMMUNES = { equilibrage: EQUILIBRAGE };
 export const rejouable = (regles) => regles?.equilibrage === EQUILIBRAGE;
 /** Règles des combats joués à la main : plus courts (environ 23 actions du joueur au lieu de 41), avec autant de capacités. */
@@ -881,7 +881,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     },
     // Sentence ardente : sur sa DEF
     roderic: (u) => {
-      for (const e of ennemis(u)) { if (u.pv <= 0) return; dissiper(e, '🔥'); frapper(u, e, 1.3); if (e.pv > 0) ajouterEffet(e, 'atkMoins', 2, 0.2, u); }
+      for (const e of ennemis(u)) { if (u.pv <= 0) return; dissiper(e, '🔥'); frapper(u, e, a5(u, 1.3, 1.7)); if (e.pv > 0) ajouterEffet(e, 'atkMoins', 2, 0.2, u); }
       if (u.pv > 0) { ajouterEffet(u, 'provoc', a5(u, 1, 2)); log(`🔥 ${nomC(u)} : -20 % ATK aux ennemis, il les provoque`); }
     },
     // Verdict des profondeurs : d'abord les bonus (l'immunité aussi), puis Noyade, puis les coups
@@ -894,7 +894,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
         if (n) log(`🌊 ${nomC(e)} perd ${n > 1 ? `ses ${n} bonus` : 'son bonus'}`);
         ajouterEffet(e, 'noyade', 2, 0, u);
       }
-      for (const e of ennemis(u)) { if (u.pv <= 0) return; frapper(u, e, a5(u, 1.4, 1.7)); if (e.pv > 0) ajouterEffet(e, 'defMoins', 2, 0.25, u); }
+      for (const e of ennemis(u)) { if (u.pv <= 0) return; frapper(u, e, a5(u, 1.4, 1.85)); if (e.pv > 0) ajouterEffet(e, 'defMoins', 2, 0.25, u); }
     },
     vaelor: (u) => { const d = a5(u, 2, 3); ajouterEffet(u, 'provoc', d); ajouterEffet(u, 'renvoi', d, a5(u, 0.5, 0.65)); log(`🌑 ${nomC(u)} provoque et renvoie ${a5(u, 50, 65)} % des dégâts`); const en = ennemis(u); if (en.length) etourdir(hasard(en), 0.8); },
   };

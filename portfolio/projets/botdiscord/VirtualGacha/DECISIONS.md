@@ -576,3 +576,4 @@ Inspirée de Plume (Etheria). Un premier thème (cire et cierges) a été refus�
 - Maëra à 120 % ATK et -20 % DEF demandait un réglage de 1.42 et restait à 45 % en fin de jeu : passée à 140 % (170 % à l'éveil +4) et -25 % DEF.
 - Réglages : Roderic 0.90, Maëra 1.23 (50 et 48 % de victoires). Avec des modules SSR +15 : 52 et 47 % (Belladone 56 %). L'équipement automatique donne de la DEF à Roderic (roleModules).
 - 3 000 combats sans eux identiques : EQUILIBRAGE reste à 22.
+- Renforcés en fin de jeu à la demande de Killian (ils étaient T2 : 45,6 et 46,9) : à l'éveil +4, Sentence ardente 170 % DEF au lieu de 130 %, Verdict des profondeurs 185 % ATK au lieu de 170 %. Environ 48,6 chacun. Début de jeu inchangé. EQUILIBRAGE 22 → 23.
