@@ -62,6 +62,18 @@ function tirerListe(n, rng, choisir = null) {
 }
 
 // ── Invocation de départ : une x10 gratuite, à relancer autant de fois qu'on veut ; elle n'est ajoutée qu'une fois gardée
+/** Contenu fixe, pour que relancer ne donne jamais un compte trop fort : 1 SSR DPS (ni Lumière ni Ombre), 2 SR et 7 R. */
+export const DEPART_SSR = PERSONNAGES.filter((p) => p.rarete === 'SSR' && p.role === 'dps' && p.element !== 'lumiere' && p.element !== 'ombre');
+/** Un tirage de départ : au moins un healer et un soutien ou contrôleur, le même héros 2 fois au plus, dans un ordre au hasard. */
+function tirageDepart(rng) {
+  for (;;) {
+    const l = [DEPART_SSR[Math.floor(rng() * DEPART_SSR.length)], ...['SR', 'SR', 'R', 'R', 'R', 'R', 'R', 'R', 'R'].map((r) => tirerPerso(rng, r))];
+    if (!l.some((p) => p.role === 'healer') || !l.some((p) => p.role === 'support' || p.role === 'controller')) continue;
+    if (l.some((p) => l.filter((x) => x === p).length > 2)) continue;
+    for (let i = l.length - 1; i > 0; i--) { const k = Math.floor(rng() * (i + 1)); [l[i], l[k]] = [l[k], l[i]]; }
+    return l.map((p) => p.id);
+  }
+}
 /** Ce que donnerait une liste de personnages : { perso, nouveau, etoiles, cristaux }, comme invoquer. */
 function apercu(ids) {
   const etoiles = new Map(db.persos(MOI).map((p) => [p.character_id, p.stars]));
@@ -78,7 +90,7 @@ export const departEnCours = () => (db.joueur().depart ? apercu(db.joueur().depa
 export function tirerDepart(rng = Math.random) {
   return db.transaction(() => {
     if (!db.joueur().offerte) return null;
-    const ids = tirerListe(10, rng).map((t) => t.perso.id);
+    const ids = tirageDepart(rng);
     db.majJoueur(MOI, { depart: ids });
     return apercu(ids);
   });

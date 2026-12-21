@@ -146,7 +146,7 @@ function invocation() {
   if (db.joueur().offerte) {
     const enCours = !!db.joueur().depart;
     return `<section class="rite"><h2 class="vh">Invocation</h2><div class="portail">${cristal(80)}</div>
-<div class="bas"><p class="garde"><b>Invocation de départ : 10 héros offerts</b><span>Relance-la autant de fois que tu veux, puis garde le tirage qui te plaît. Les héros ne rejoignent ta collection qu’une fois le tirage gardé.</span></p>
+<div class="bas"><p class="garde"><b>Invocation de départ : 10 héros offerts</b><span>Toujours 1 SSR DPS, 2 SR et 7 R, avec au moins un healer et un soutien ou contrôleur. Relance-la autant de fois que tu veux, puis garde le tirage qui te plaît.</span></p>
 <div class="bts">${enCours ? '<button class="bt fort" data-a="revoir">Revoir mon tirage</button><button class="bt" data-a="depart">Relancer</button>' : '<button class="bt fort" data-a="depart">Invoquer x10<small>Offerte</small></button>'}</div></div></section>`;
   }
   const j = db.joueur(), premier = sansSSR(MOI), { dure } = seuilsSSR(premier), reste = dure - j.pity_counter, quoi = premier ? 'Premier SSR' : 'SSR', verres = Math.min(80, Math.round((j.pity_counter / dure) * 80));

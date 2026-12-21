@@ -96,7 +96,7 @@ export function verifier(s) {
   if (!entier(j.zone_n, 0, ZONE_TENTATIVES) || !j.zone || typeof j.zone !== 'object' || Array.isArray(j.zone)) return null;
   j.zone = Object.fromEntries(Object.entries(j.zone).filter(([k, v]) => combatZone(`z:${k}`) && entier(v, 1, 7)));
   if (!entier(j.banniere, 0, 20) || !entier(j.vedette_eue, 0, 1)) return null;
-  if (j.depart !== null && !(Array.isArray(j.depart) && j.depart.length === 10 && j.depart.every((id) => personnage(id)))) j.depart = null;
+  if (j.depart !== null && !(Array.isArray(j.depart) && j.depart.length === 10 && j.depart.every((id) => personnage(id)) && j.depart.filter((id) => personnage(id).rarete === 'SSR').length === 1 && j.depart.every((id) => { const p = personnage(id); return p.rarete !== 'SSR' || (p.role === 'dps' && p.element !== 'lumiere' && p.element !== 'ombre'); }))) j.depart = null; // un tirage d'avant le contenu fixe est à refaire
   if (j.vedette !== null && personnage(j.vedette)?.rarete !== 'SSR') j.vedette = null;
   if (!entier(j.sans_arme, 0, PITY_ARME - 1) || !entier(j.flammes, 0, FLAMMES_MAX)) return null;
   for (const k of ['created_at', 'coffre', 'flammes_t']) if (!entier(j[k], 0, 1e14)) return null;
