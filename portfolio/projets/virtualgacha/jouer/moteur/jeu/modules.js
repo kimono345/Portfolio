@@ -4,10 +4,10 @@
 // Les stats s'ajoutent dans statsDe (battle.js) ; les effets à 4 pièces sont dans battle.js (cherche « sets4 »).
 // Pur : pas de sauvegarde ici (le jeu web range les modules dans sa propre sauvegarde).
 
-/** Stats possibles. pct : en % des stats de base ; sinon en points (VIT, taux critique, dégâts critiques). */
+/** Stats possibles. pct : en % des stats de base ; sinon en points (taux critique, dégâts critiques). */
 export const STATS_MODULE = {
   pv: { nom: 'PV', pct: true }, atk: { nom: 'ATK', pct: true }, def: { nom: 'DEF', pct: true },
-  vit: { nom: 'VIT', pct: false }, crit: { nom: 'Taux crit.', pct: false }, critDmg: { nom: 'Dégâts crit.', pct: false },
+  vit: { nom: 'VIT', pct: true }, crit: { nom: 'Taux crit.', pct: false }, critDmg: { nom: 'Dégâts crit.', pct: false },
 };
 /** Emplacements : I et II ont toujours la même stat principale ; III et IV en tirent une. */
 export const PLACES = [
@@ -18,20 +18,25 @@ export const PLACES = [
 ];
 export const NIVEAU_MODULE_MAX = 15;
 /** Stat principale à +0 et à +15 (rareté SSR) ; R et SR en valent une part. */
-const PRINCIPALE = { pv: [5, 20], atk: [5, 20], def: [6, 24], vit: [2, 8], crit: [3, 12], critDmg: [5, 20] };
+const PRINCIPALE = { pv: [5, 20], atk: [5, 20], def: [6, 24], vit: [1.5, 6], crit: [3, 12], critDmg: [5, 20] };
 /** Stat secondaire : un tirage vaut entre ces deux valeurs (tirages à la création, puis un de plus à +5, +10 et +15). */
 const SECONDAIRE = { pv: [2, 4], atk: [2, 4], def: [3, 5], vit: [1, 2], crit: [1, 3], critDmg: [2, 4] };
 export const RARETES_MODULE = { R: { part: 0.6, secondaires: 1 }, SR: { part: 0.8, secondaires: 2 }, SSR: { part: 1, secondaires: 3 } };
 
-/** Sets : un par boss de la Zone. deux : bonus de stats à 2 pièces ; quatre : effet à 4 pièces (texte, appliqué en combat). */
+/** Sets : deux par boss de la Zone (une victoire donne l'un ou l'autre, une chance sur deux). deux : bonus de stats à 2 pièces ; quatre : effet à 4 pièces (texte, appliqué en combat). */
 export const SETS = {
   basalte: { nom: 'Basalte', boss: 'golgoth', couleur: '#ff7a1a', deux: { def: 15 }, texte2: '+15 % DEF', texte4: 'Commence le combat avec un bouclier de 15 % de ses PV max' },
   voile: { nom: 'Voile', boss: 'nyxara', couleur: '#b25aff', deux: { atk: 12 }, texte2: '+12 % ATK', texte4: '+6 % de dégâts par malus sur la cible (+24 % au plus)' },
   abysses: { nom: 'Abysses', boss: 'thalassa', couleur: '#3fb8e8', deux: { pv: 15 }, texte2: '+15 % PV', texte4: 'Les soins et boucliers qu\'il donne sont augmentés de 20 %' },
   ronces: { nom: 'Ronces', boss: 'sylvaran', couleur: '#5fc95a', deux: { def: 12 }, texte2: '+12 % DEF', texte4: 'Renvoie 12 % des dégâts directs reçus à l\'attaquant' },
   zenith: { nom: 'Zénith', boss: 'aurea', couleur: '#ffd36a', deux: { crit: 10 }, texte2: '+10 de taux critique', texte4: '+30 de dégâts critiques' },
+  magma: { nom: 'Magma', boss: 'golgoth', couleur: '#ff4a4a', deux: { atk: 12 }, texte2: '+12 % ATK', texte4: 'Sa capacité inflige +20 % de dégâts' },
+  eclipse: { nom: 'Éclipse', boss: 'nyxara', couleur: '#8f8cff', deux: { vit: 6 }, texte2: '+6 % VIT', texte4: 'Après sa capacité, chaque ennemi qui a un malus recule de 10 % sur sa jauge de tour (sans effet sur les boss)' },
+  courant: { nom: 'Courant', boss: 'thalassa', couleur: '#3fe0b8', deux: { vit: 6 }, texte2: '+6 % VIT', texte4: 'Après sa capacité, sa jauge de tour avance de 25 %' },
+  seve: { nom: 'Sève', boss: 'sylvaran', couleur: '#c3dc3c', deux: { pv: 15 }, texte2: '+15 % PV', texte4: 'Récupère 5 % de ses PV max au début de chacun de ses tours' },
+  sentence: { nom: 'Sentence', boss: 'aurea', couleur: '#f1ecff', deux: { critDmg: 20 }, texte2: '+20 de dégâts critiques', texte4: '+25 % de dégâts contre les cibles sous 40 % de PV' },
 };
-export const setDuBoss = (id) => Object.keys(SETS).find((k) => SETS[k].boss === id) ?? null;
+export const setsDuBoss = (id) => Object.keys(SETS).filter((k) => SETS[k].boss === id);
 
 const arrondi = (v) => Math.round(v * 10) / 10;
 /** Valeur de la stat principale d'un module. */
@@ -70,7 +75,7 @@ export function statsModule(m) {
 /** Sets portés : { basalte: 2, … } (nombre de pièces). */
 export const piecesDe = (modules) => (modules ?? []).reduce((o, m) => ({ ...o, [m.set]: (o[m.set] ?? 0) + 1 }), {});
 /**
- * Bonus de modules portés, prêts pour statsDe : { pv, atk, def } en %, { vit, crit, critDmg } en points, sets4 : sets à 4 pièces.
+ * Bonus de modules portés, prêts pour statsDe : { pv, atk, def, vit } en %, { crit, critDmg } en points, sets4 : sets à 4 pièces.
  * Les bonus de set à 2 pièces s'ajoutent (deux sets différents à 2 pièces chacun : les deux bonus).
  */
 export function bonusModules(modules) {
@@ -126,16 +131,22 @@ const POIDS = {
   support: { vit: 3.5, pv: 2, def: 1.6, atk: 0.8, crit: 0.4, critDmg: 0.3 },
   healer: { pv: 2.5, def: 1.8, vit: 2.5, atk: 1.2, crit: 0.4, critDmg: 0.3 },
 };
-/** Échelle des stats en points (un point de VIT ou de crit vaut plus qu'un % de PV). */
-const ECHELLE = { pv: 1, atk: 1, def: 0.8, vit: 2.2, crit: 1.6, critDmg: 0.9 };
+/** Échelle des stats en points (un % de VIT ou un point de crit vaut plus qu'un % de PV). */
+const ECHELLE = { pv: 1, atk: 1, def: 0.8, vit: 2.8, crit: 1.6, critDmg: 0.9 };
 const poids = (role) => POIDS[role] ?? POIDS.dps;
 export const scoreModule = (m, role) => Object.entries(statsModule(m)).reduce((t, [k, v]) => t + v * ECHELLE[k] * poids(role)[k], 0);
+/** Valeur de l'effet à 4 pièces selon le rôle (calée sur des simulations : un set complet adapté vaut mieux que deux paires de VIT). */
+const EFFET4 = {
+  basalte: { autre: 18 }, voile: { dps: 36, debuffer: 75, autre: 8 }, abysses: { healer: 75, support: 25, autre: 4 }, ronces: { autre: 16 }, zenith: { dps: 54, debuffer: 27, autre: 12 },
+  magma: { dps: 40, debuffer: 85, autre: 6 }, eclipse: { debuffer: 68, controller: 62, support: 60, autre: 6 }, courant: { support: 72, controller: 62, healer: 40, autre: 24 },
+  seve: { controller: 24, autre: 14 }, sentence: { dps: 40, debuffer: 24, autre: 4 },
+};
 /** Valeur d'un bonus de set pour un rôle (pour comparer « 4 pièces du même set » et « les 4 meilleurs modules »). */
 function scoreSets(modules, role) {
   let t = 0;
   for (const [set, n] of Object.entries(piecesDe(modules))) {
     if (n >= 2) for (const [k, v] of Object.entries(SETS[set].deux)) t += v * ECHELLE[k] * poids(role)[k];
-    if (n >= 4) t += { basalte: 18, voile: ['dps', 'debuffer'].includes(role) ? 36 : 8, abysses: { healer: 45, support: 25 }[role] ?? 4, ronces: 16, zenith: 30 * ECHELLE.critDmg * poids(role).critDmg }[set];
+    if (n >= 4) t += (EFFET4[set][role] ?? EFFET4[set].autre);
   }
   return t;
 }

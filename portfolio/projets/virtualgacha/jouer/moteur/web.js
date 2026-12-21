@@ -8,7 +8,7 @@ import { derouler, combat, choixValide, EQUILIBRAGE, REGLES_RAPIDES } from './je
 import { invoquer, payer, tirerRarete, tirerPerso, sansSSR } from './jeu/invocation.js';
 import { ARMES, arme, coutArme, plafondArme, ARME_EVEIL_MAX, DOUBLON_ARME } from './jeu/armes.js';
 import { boss } from './jeu/boss.js';
-import { tirerModule, monterModule, coutModule, valeurRecyclage, setDuBoss, choisirModules, modulesAttendus, texteAttendus, NIVEAU_MODULE_MAX } from './jeu/modules.js';
+import { tirerModule, monterModule, coutModule, valeurRecyclage, setsDuBoss, choisirModules, modulesAttendus, texteAttendus, NIVEAU_MODULE_MAX } from './jeu/modules.js';
 
 export const DEPART = { crystals: 3000, gold: 1500 };
 export const COFFRE = { cristaux: 250, or: 2000, delai: 4 * 3600 * 1000 };
@@ -348,12 +348,12 @@ function gainZone(id, k, rng) {
 // ── Modules
 const ORDRE_MODULE = ['R', 'SR', 'SSR'];
 /**
- * Module gagné dans la Zone : set du boss, rareté selon la difficulté. Recyclé d'office s'il est sous le seuil de recyclage automatique
+ * Module gagné dans la Zone : un des deux sets du boss au hasard, rareté selon la difficulté. Recyclé d'office s'il est sous le seuil de recyclage automatique
  * ou si l'inventaire est plein. → { module, recycle } (recycle : Or reçu, 0 s'il est gardé).
  */
 function gagnerModule(id, k, rng) {
   const t = DIFFICULTES[k].modules, x = rng(), rarete = x < t.SSR ? 'SSR' : x < t.SSR + t.SR ? 'SR' : 'R';
-  const m = tirerModule(setDuBoss(id), rarete, rng), j = db.joueur();
+  const sets = setsDuBoss(id), m = tirerModule(sets[Math.floor(rng() * sets.length)], rarete, rng), j = db.joueur();
   if ((j.recyclage && ORDRE_MODULE.indexOf(rarete) <= ORDRE_MODULE.indexOf(j.recyclage)) || db.modules().length >= db.MODULES_MAX) {
     const or = valeurRecyclage(m); db.majJoueur(MOI, { gold: Math.min(1e12, j.gold + or) });
     return { module: m, recycle: or };

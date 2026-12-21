@@ -4,7 +4,7 @@ import { ZONE, DIFFICULTES, etoilesZone, nbEtoiles, zoneOuverte, tentativesZone,
 import { boss } from './moteur/jeu/boss.js';
 import { ELEMENTS } from './moteur/jeu/regles.js';
 import { arme } from './moteur/jeu/armes.js';
-import { SETS, setDuBoss } from './moteur/jeu/modules.js';
+import { SETS, setsDuBoss } from './moteur/jeu/modules.js';
 import { vitrail, VERRE } from './decor.js';
 import { son } from './sons.js';
 import { MOI, nb, cristaux, or, grande, toast, ouvrirBoite } from './outils.js';
@@ -25,7 +25,7 @@ function carteBoss(id, libre) {
   const objectifs = [[1, 'Gagner le combat'], [2, `Gagner en ${Z.tours[k]} tours au plus`], [4, Z.defi]]
     .map(([m, t]) => `<li class="${bits & m ? 'ok' : ''}">${etoile(bits & m)}<span>${t}</span>${bits & m ? '' : `<em>+${cristaux(d.etoile)}</em>`}</li>`).join('');
   const ennemis = Z.equipe.map((x) => boss(x)).map((x) => court(x)).reduce((l, n) => ({ ...l, [n]: (l[n] ?? 0) + 1 }), {});
-  const gains = `${bits ? '' : `<em class="prime">Première victoire : +${cristaux(d.premiere)}</em>`}${reste ? `<em>Chaque victoire : ${or(d.or)} et un module <b style="color:${SETS[setDuBoss(id)].couleur}">${SETS[setDuBoss(id)].nom}</b> <span>${Math.round(d.modules.SSR * 100)} % SSR, ${Math.round(d.modules.SR * 100)} % SR · ${Math.round(d.arme * 100)} % d’avoir une arme</span></em>` : '<span class="mut">Plus de victoire récompensée aujourd’hui : seules les étoiles rapportent.</span>'}`;
+  const gains = `${bits ? '' : `<em class="prime">Première victoire : +${cristaux(d.premiere)}</em>`}${reste ? `<em>Chaque victoire : ${or(d.or)} et un module ${setsDuBoss(id).map((s) => `<b style="color:${SETS[s].couleur}">${SETS[s].nom}</b>`).join(' ou ')} <span>${Math.round(d.modules.SSR * 100)} % SSR, ${Math.round(d.modules.SR * 100)} % SR · ${Math.round(d.arme * 100)} % d’avoir une arme</span></em>` : '<span class="mut">Plus de victoire récompensée aujourd’hui : seules les étoiles rapportent.</span>'}`;
   return `<article class="boss" style="--el:${VERRE[b.element][0]};--el2:${VERRE[b.element][2]}"><div class="b-img">${vitrail(b, `src="${grande(id)}"`, { format: 'b' })}</div>
 <div class="b-txt"><div class="b-tete"><h3>${court(b)}</h3><p class="mut">${b.nom.slice(court(b).length + 2)} · <img class="ic" src="../icones/el_${b.element}.png" alt="">${ELEMENTS[b.element].nom} · ${total} étoile${total > 1 ? 's' : ''} sur ${DIFFICULTES.length * 3}</p></div>
 <p>${b.conseil}</p><button class="lien" data-a="zone-info" data-n="${id}">Ses capacités</button>

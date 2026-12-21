@@ -21,14 +21,14 @@ const FORMES = [
 export const imageModule = (m) => { const cle = `${m.set}-${m.place + 1}`, v = IMAGES_MODULES[cle]; return `<span class="ar-i mo-i k${m.rarete}" style="--set:${SETS[m.set].couleur}">${v ? `<img src="./modules/${cle}.png?v=${v}" width="256" height="256" alt="">` : `<svg viewBox="0 0 40 40" aria-hidden="true">${FORMES[m.place]}</svg>`}</span>`; };
 
 const virgule = (v) => String(v).replace('.', ',');
-/** « +12 % PV », « +4 VIT », « +3,4 % Taux crit. » */
-export const ligneStat = (stat, v) => `+${virgule(v)}${STATS_MODULE[stat].pct || stat !== 'vit' ? ' %' : ''} ${STATS_MODULE[stat].nom}`;
+/** « +12 % PV », « +4 % VIT », « +3,4 % Taux crit. » */
+export const ligneStat = (stat, v) => `+${virgule(v)} % ${STATS_MODULE[stat].nom}`;
 const nomModule = (m) => `${SETS[m.set].nom} ${PLACES[m.place].nom}`;
 const rang = (m) => `${m.rarete} · +${m.niveau}`;
 const porteur = (m) => { const r = m.perso && db.persoParId(m.perso); return r ? personnage(r.character_id) : null; };
-/** Nom court d'une stat (pastilles) et sa valeur : « +2,4 % », « +1,2 » pour la VIT. */
+/** Nom court d'une stat (pastilles) et sa valeur : « +2,4 % ». */
 const COURT = { pv: 'PV', atk: 'ATK', def: 'DEF', vit: 'VIT', crit: 'Taux crit.', critDmg: 'Dégâts crit.' };
-const valeur = (stat, v) => `+${virgule(v)}${stat === 'vit' ? '' : ' %'}`;
+const valeur = (stat, v) => `+${virgule(v)} %`;
 /** Stat principale, en grand. */
 const principale = (m) => `<span class="mo-main s-${m.principale}"><i>${COURT[m.principale]}</i><b>${valeur(m.principale, valeurPrincipale(m))}</b></span>`;
 /** Stats secondaires, en pastilles colorées. */
@@ -56,7 +56,7 @@ export function ecranModules() {
   const bouton = (cle, v, nom) => `<button class="diff${filtres[cle] === v ? ' on' : ''}" data-a="mod-filtre" data-n="${cle}:${v}" aria-pressed="${filtres[cle] === v}"><b>${nom}</b></button>`;
   const libresR = tous.filter((m) => !m.perso && m.rarete === 'R' && !m.niveau);
   const recyclage = [[null, 'Aucun'], ['R', 'Les R'], ['SR', 'Les R et SR']].map(([v, nom]) => `<button class="diff${j.recyclage === v ? ' on' : ''}" data-a="mod-auto" data-n="${v ?? ''}" aria-pressed="${j.recyclage === v}"><b>${nom}</b></button>`).join('');
-  return `<div class="in">${onglets('modules')}<div class="tit"><div><h2>Modules</h2><p class="mut">${tous.length} sur ${db.MODULES_MAX} au plus. Chaque victoire récompensée de la Zone Exclusive en donne un, du set de son boss. Un héros en porte 4, un par emplacement.</p></div><a class="bt" href="#zone">Zone Exclusive</a></div>
+  return `<div class="in">${onglets('modules')}<div class="tit"><div><h2>Modules</h2><p class="mut">${tous.length} sur ${db.MODULES_MAX} au plus. Chaque victoire récompensée de la Zone Exclusive en donne un, d’un des deux sets de son boss (une chance sur deux). Un héros en porte 4, un par emplacement.</p></div><a class="bt" href="#zone">Zone Exclusive</a></div>
 <details class="mo-aide"><summary>Les sets et les emplacements</summary><ul class="regles">${Object.keys(SETS).map((s) => `<li>${texteSet(s)}</li>`).join('')}
 <li>Emplacement I : toujours des PV. II : toujours de l’ATK. III et IV : une stat principale au hasard.</li><li>Un module se monte jusqu’à +${NIVEAU_MODULE_MAX} avec de l’Or. À +5, +10 et +15, une de ses stats secondaires au hasard grimpe.</li><li>R : 1 stat secondaire, SR : 2, SSR : 3.</li></ul></details>
 <div class="mo-f"><div class="diffs" role="group" aria-label="Set">${bouton('set', '', 'Tous les sets')}${Object.keys(SETS).map((s) => bouton('set', s, SETS[s].nom)).join('')}</div>

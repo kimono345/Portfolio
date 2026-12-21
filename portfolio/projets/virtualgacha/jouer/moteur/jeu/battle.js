@@ -33,7 +33,7 @@ export const REGLES = {
  * Version des valeurs de combat, enregistrée avec chaque combat. À augmenter dès qu'une stat, une capacité ou une règle change :
  * un combat d'une autre version ne peut plus être rejoué à l'identique (voir rejouable).
  */
-export const EQUILIBRAGE = 21;
+export const EQUILIBRAGE = 22;
 export const REGLES_COMMUNES = { equilibrage: EQUILIBRAGE };
 export const rejouable = (regles) => regles?.equilibrage === EQUILIBRAGE;
 /** Règles des combats joués à la main : plus courts (environ 23 actions du joueur au lieu de 41), avec autant de capacités. */
@@ -72,11 +72,11 @@ export function statsDe({ def, level = 1, stars = 1, force = 1, arme = null, mod
   const s = def.stats;
   const r = { pv: Math.round(s.pv * m), atk: Math.round(s.atk * m), def: Math.round(s.def * m), vit: Math.round(s.vit * (1 + REGLES.vitNiveau * (level - 1)) * (1 + REGLES.vitEveil * (stars - 1))), crit: s.crit, critDmg: s.critDmg };
   if (arme) for (const [k, v] of Object.entries(bonusArme(arme))) r[k] = k === 'crit' ? r.crit + v : Math.round(r[k] * (1 + v / 100));
-  // Modules (jeu web) : PV, ATK et DEF en % des stats ci-dessus ; VIT, taux et dégâts critiques en points. sets4 : sets portés à 4 pièces.
+  // Modules (jeu web) : PV, ATK, DEF et VIT en % des stats ci-dessus ; taux et dégâts critiques en points. sets4 : sets portés à 4 pièces.
   if (modules?.length) {
     const b = bonusModules(modules);
-    for (const k of ['pv', 'atk', 'def']) r[k] = Math.round(r[k] * (1 + b[k] / 100));
-    r.vit = Math.round(r.vit + b.vit); r.crit += b.crit; r.critDmg += b.critDmg; r.sets4 = b.sets4;
+    for (const k of ['pv', 'atk', 'def', 'vit']) r[k] = Math.round(r[k] * (1 + b[k] / 100));
+    r.crit += b.crit; r.critDmg += b.critDmg; r.sets4 = b.sets4;
   }
   return r;
 }
@@ -479,6 +479,8 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     if (u.arme?.id === 'arc' && cible.pv > cible.pvMax * 0.7) n *= 1 + u.arme.v / 100;
     if (u.id === 'mareon' && actif(cible, 'defMoins')) n *= 1 + p3(u, 0.2, 0.25);
     if (u.c.flux) n *= 1 + 0.02 * u.c.flux;
+    if (u.c.lance && u.sets4.includes('magma')) n *= 1.2; // set Magma
+    if (u.sets4.includes('sentence') && cible.pv < cible.pvMax * 0.4) n *= 1.25; // set Sentence
     if (u.sets4.includes('voile')) n *= 1 + 0.06 * Math.min(4, nbMalus(cible)); // set Voile
     const liora = allieVivant(u, 'liora');
     if (liora && u.boucliers.some((b) => b.montant > 0 && b.fin > u.n)) n *= 1 + a5(liora, 0.1, 0.15);
@@ -644,6 +646,15 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     if (u.arme?.id === 'banniere') { for (const a of allies(u)) if (a !== u) charger(a, u.arme.v); log(`🚩 Bannière de ralliement : +${u.arme.v} énergie aux alliés`); }
     if (u.arme?.id === 'abime') { const l = ennemis(u); if (l.length) { const e = l.reduce((x, y) => (y.energie > x.energie ? y : x)), n = Math.round((e.energie * u.arme.v) / 100); if (n) { e.energie -= n; charger(u, n); log(`👁️ Œil de l'Abîme : ${nomC(u)} vole ${n} énergie à ${nomC(e)}`); } } }
   }
+
+  /** Sets Éclipse et Courant : après la capacité de celui qui les porte. */
+  function setCapacite(u) {
+    if (u.pv <= 0) return;
+    if (u.sets4.includes('eclipse')) { const l = ennemis(u).filter((e) => affaibli(e) && !e.def.boss); for (const e of l) avancer(e, -10); if (l.length) log(`🌘 Éclipse : ${l.map(nomC).join(', ')} recule${l.length > 1 ? 'nt' : ''} de 10 %`); }
+    if (u.sets4.includes('courant')) { avancer(u, 25); log(`🌀 Courant : ${nomC(u)} avance sa jauge de tour de 25 %`); }
+  }
+  /** Lance la capacité de u (c.lance : les coups qu'elle porte profitent du set Magma). */
+  function lancer(u) { u.c.lance = true; ACTIVES[u.id]?.(u); u.c.lance = false; }
 
   // ── Capacités actives
   const ACTIVES = {
@@ -957,6 +968,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
       }
       if (e.type === 'regen' && e.src) soigner(e.src, u, e.valeur, ' (régénération)');
     }
+    if (u.sets4.includes('seve') && u.pv > 0 && u.pv < u.pvMax) soigner(u, u, u.pvMax * 0.05, ' (Sève)'); // set Sève
     if (u.id === 'lysa' && u.pv > 0) { const c = plusBlesse(u); if (c.pv < c.pvMax) soigner(u, c, (c.pvMax - c.pv) * p3(u, 0.15, 0.22), ' (Rosée)'); }
 
     // Sauvegarde (Sybil) : avant qu'un allié affaibli joue, elle en consomme une pour lui retirer 2 malus (3 à l'éveil +4) et lui donner 1 Flux
@@ -997,7 +1009,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
       if (capacite) {
         log(`⚡ ${nomC(u)} : ${u.def.active.nom}`);
         u.energie = 0;
-        ACTIVES[u.id]?.(u); apresAction(u, null, true); armeCapacite(u);
+        lancer(u); apresAction(u, null, true); armeCapacite(u); setCapacite(u);
       } else {
         const cible = attaquer(u);
         u.energie = Math.min(REGLES.energieMax, u.energie + R.energieAction);
@@ -1010,10 +1022,10 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     }
 
     for (const s of unites) if (s.id === 'severine' && s.pv > 0 && s.c.tourment >= 100 && ennemis(s).length) {
-      filmer('capacite', s); log(`⚡ ${nomC(s)} : ${s.def.active.nom}, Tourment au maximum`); ACTIVES.severine(s); s.c.tourment = 0;
+      filmer('capacite', s); log(`⚡ ${nomC(s)} : ${s.def.active.nom}, Tourment au maximum`); lancer(s); setCapacite(s); s.c.tourment = 0;
     }
     for (const t of unites) if (t.id === 'themis' && t.pv > 0) {
-      if (t.c.appel === 1) { t.c.appel = 2; if (ennemis(t).length) { filmer('capacite', t); log(`⚡ ${nomC(t)} : ${t.def.active.nom}, car son allié est tombé`); ACTIVES.themis(t); } }
+      if (t.c.appel === 1) { t.c.appel = 2; if (ennemis(t).length) { filmer('capacite', t); log(`⚡ ${nomC(t)} : ${t.def.active.nom}, car son allié est tombé`); lancer(t); setCapacite(t); } }
       faireJurer(t);
     }
 
