@@ -73,36 +73,115 @@ function hexa(R, t, rot = -90) {
 const pt = ([x, y], dx = 0, dy = 0) => `${n1(x + dx)},${n1(y + dy)}`;
 /** Hexagone plein de rayon R. */
 const hexagone = (R, rot = -90, dx = 0, dy = 0) => `M${[0, 1, 2, 3, 4, 5].map((k) => pt(hexa(R, k / 6, rot), dx, dy)).join('L')}Z`;
-// ── Cristal d'invocation, en pixel art (grille de 128 × 128) : un cristal qui flotte au-dessus d'un socle.
+// ── Cristal d'invocation, en pixel art (grille de 128 × 128) : un cristal taillé, ses deux anneaux, et un socle hexagonal vu de face.
 // Les 20 cases du socle comptent les invocations sans SSR (4 segments sur 80 par case).
 const px = (x, y, w, h, f, cls = '') => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}"${cls ? ` class="${cls}"` : ''}/>`;
-/** Petit losange de pixels centré en (x, y), de demi-taille t. */
-const losange = (x, y, t, c1, c2) => { let r = ''; for (let i = -t; i < t; i += 2) { const w = (t - Math.abs(i + 1)) * 2 + 2; r += px(x - w / 2, y + i, w / 2, 2, c1) + px(x, y + i, w / 2, 2, c2); } return r; };
-export function cristal(allumes = 0) {
-  const cases = Math.floor(allumes / 4), H = 22, haut = 12, milieu = 50, bas = 88;
-  // Cristal : octaèdre en rangées de 2 px, quatre facettes, un contour sombre et un cœur lumineux
-  let contour = '', faces = '';
-  for (let y = haut; y < bas; y += 2) {
-    const k = y < milieu ? (y + 1 - haut) / (milieu - haut) : (bas - y - 1) / (bas - milieu), w = Math.max(2, Math.round(k * H / 2) * 2);
-    contour += px(64 - w - 2, y - 2, (w + 2) * 2, 4, '#05070f');
-    const [g, d] = y < milieu ? ['#a8f6ff', '#46e6ff'] : ['#1fa8d8', '#1a5fa0'];
-    faces += px(64 - w, y, w, 2, g) + px(64, y, w, 2, d);
-    if (y < milieu) faces += px(64 - w + 2, y, 2, 2, '#e8fdff'); // arête éclairée
+/** Petite toile de 128 × 128 : dessiner(point, forme, trait), puis l'image prête à poser dans le SVG. */
+function calque(dessiner) {
+  const t = document.createElement('canvas'), x = t.getContext('2d');
+  t.width = t.height = 128;
+  const point = (i, j, c, l = 1, h = 1) => { x.fillStyle = c; x.fillRect(i, j, l, h); };
+  /** Polygone plein, sans lissage. c : une couleur, ou une fonction (x, y). */
+  const forme = (p, c) => {
+    for (let j = 0; j < 128; j++) for (let i = 0; i < 128; i++) {
+      let dedans = false;
+      for (let k = 0, q = p.length - 1; k < p.length; q = k++) { const [x1, y1] = p[k], [x2, y2] = p[q]; if ((y1 > j + 0.5) !== (y2 > j + 0.5) && i + 0.5 < ((x2 - x1) * (j + 0.5 - y1)) / (y2 - y1) + x1) dedans = !dedans; }
+      if (dedans) point(i, j, typeof c === 'function' ? c(i, j) : c);
+    }
+  };
+  const trait = (x1, y1, x2, y2, c, h = 1) => { const n = Math.max(Math.abs(x2 - x1), Math.abs(y2 - y1)); for (let k = 0; k <= n; k++) point(Math.round(x1 + ((x2 - x1) * k) / (n || 1)), Math.round(y1 + ((y2 - y1) * k) / (n || 1)), c, 1, h); };
+  dessiner(point, forme, trait);
+  return `<image href="${t.toDataURL()}" width="128" height="128"/>`;
+}
+const NUIT = '#05070f';
+const miroir = (p) => p.map(([x, y]) => [128 - x, y]);
+
+/** Cristal : couronne et pointe, trois facettes de chaque côté, ceinture en V. La lumière vient de la gauche, la ville renvoie du rose à droite. */
+function gemme(point, forme, trait) {
+  const H = [64, 5], B = [64, 86], g = [38, 40], d = [90, 40], c = [64, 49], gm = [51, 46], dm = [77, 46];
+  forme([[64, 1], [94, 40], [64, 90], [34, 40]], NUIT);
+  // tramage léger : une facette passe doucement d'une couleur à l'autre
+  const fondu = (c1, c2, y1, y2) => (i, j) => ((j - y1) / (y2 - y1) > [0.5, 0.58, 0.66, 0.54][(j % 2) * 2 + (i % 2)] ? c2 : c1);
+  forme([H, g, gm], fondu('#dffcff', '#9cecff', 8, 46)); forme([H, gm, c], fondu('#ffffff', '#c9f8ff', 10, 50));
+  forme([H, c, dm], fondu('#8debff', '#46e6ff', 8, 50)); forme([H, dm, d], fondu('#46d0f5', '#259fd8', 10, 46));
+  forme([g, gm, B], fondu('#5fdcf8', '#2b9fdb', 42, 84)); forme([gm, c, B], fondu('#46e6ff', '#2391d4', 46, 86));
+  forme([c, dm, B], fondu('#2385cc', '#1a5fa8', 46, 86)); forme([dm, d, B], fondu('#1c5fa8', '#173f86', 42, 82));
+  // Arêtes
+  trait(64, 6, 64, 48, '#ffffff'); trait(63, 8, 51, 45, '#ffffff'); trait(65, 10, 77, 45, '#c9f8ff');
+  trait(63, 50, 63, 82, '#a8f6ff'); trait(51, 47, 62, 82, '#8debff'); trait(77, 47, 66, 80, '#2f7fc8');
+  trait(38, 40, 51, 46, '#ffffff'); trait(51, 46, 64, 50, '#ffffff'); trait(64, 50, 77, 46, '#dffcff'); trait(77, 46, 89, 40, '#8debff');
+  trait(62, 7, 38, 39, '#ffffff'); trait(88, 43, 68, 78, '#ff6fc0'); trait(87, 43, 69, 74, '#8a4fc0');
+  // Reflets : une vitre claire sur la couronne, un éclat sur la ceinture
+  trait(57, 22, 50, 36, '#ffffff'); trait(58, 23, 52, 36, '#ffffff'); trait(44, 47, 52, 62, '#c9f8ff');
+  point(47, 42, '#ffffff', 9, 1); point(51, 38, '#ffffff', 1, 9); point(49, 41, '#ffffff', 5, 3);
+  // Cœur lumineux
+  for (let j = -5; j <= 5; j++) { const l = 5 - Math.abs(j); point(64 - l, 60 + j, l > 2 ? '#a8f6ff' : '#e8fdff', 2 * l + 1); }
+  for (let j = -2; j <= 2; j++) { const l = 2 - Math.abs(j); point(64 - l, 60 + j, '#ffffff', 2 * l + 1); }
+}
+
+/** Anneau hexagonal vu de biais, moitié arrière ou avant, avec un joyau à chaque angle. */
+const anneau = (cy, rx, ry, avant, vif, eteint) => (point, forme, trait) => {
+  const s = avant ? 1 : -1, p = [[64 - rx, cy], [64 - rx / 2, cy + s * ry], [64 + rx / 2, cy + s * ry], [64 + rx, cy]];
+  for (let k = 0; k < 3; k++) { const [x1, y1] = p[k], [x2, y2] = p[k + 1]; trait(x1, y1 - 1, x2, y2 - 1, NUIT, 4); }
+  for (let k = 0; k < 3; k++) { const [x1, y1] = p[k], [x2, y2] = p[k + 1]; trait(x1, y1, x2, y2, avant ? vif : eteint, avant ? 2 : 1); }
+  for (const [x, y] of p) if (avant || (x !== p[0][0] && x !== p[3][0])) { point(x - 2, y - 1, NUIT, 5, 4); point(x - 1, y - 1, avant ? '#ffffff' : vif, 3, 3); }
+};
+
+/** Socle : une grande marche, une estrade gravée d'un hexagone, la façade de la jauge et quatre griffes. */
+function socle(point, forme, trait) {
+  const prisme = (y, x0, x1, ry, h, dessus, face, cote, bord) => {
+    // x0 : pointe de côté, x1 : angle de devant ; ry : demi-profondeur ; h : hauteur
+    forme([[x0 - 2, y - 1], [x1 - 2, y - ry - 2], [130 - x1, y - ry - 2], [130 - x0, y - 1], [130 - x0, y + h + 1], [130 - x1, y + ry + h + 2], [x1 - 2, y + ry + h + 2], [x0 - 2, y + h + 1]], NUIT);
+    const c = [[x0, y], [x1, y + ry], [x1, y + ry + h], [x0, y + h]];
+    forme(c, cote[0]); forme(miroir(c), cote[1]);
+    forme([[x1, y + ry], [128 - x1, y + ry], [128 - x1, y + ry + h], [x1, y + ry + h]], (i, j) => (j < y + ry + 2 ? face[0] : (i + j * 2) % 9 === 0 ? face[2] : face[1]));
+    forme([[x0, y], [x1, y - ry], [128 - x1, y - ry], [128 - x0, y], [128 - x1, y + ry], [x1, y + ry]], dessus);
+    trait(x0, y, x1, y + ry, bord[0]); trait(127 - x0, y, 127 - x1, y + ry, bord[0]); trait(x1, y + ry, 127 - x1, y + ry, bord[0]);
+    trait(x0, y, x1, y - ry, bord[1]); trait(127 - x0, y, 127 - x1, y - ry, bord[1]); trait(x1, y - ry, 127 - x1, y - ry, bord[1]);
+  };
+  const damier = (c1, c2) => (i, j) => ((i >> 1) + j) % 4 ? c1 : c2;
+  prisme(113, 5, 24, 6, 6, damier('#101b3e', '#15244f'), ['#2a478c', '#0e1838', '#132147'], ['#122046', '#0a1230'], ['#46e6ff', '#28508f']);
+  // Voyants roses et prises sur la marche
+  for (const x of [28, 32, 95, 99]) { point(x, 122, '#ff4fa3', 2, 2); point(x, 122, '#ffb3d8', 1, 1); }
+  point(42, 122, '#2a478c', 44, 1); point(42, 123, '#1a2f63', 44, 1);
+  prisme(97, 17, 31, 6, 11, damier('#1b2f66', '#223b7d'), ['#4a70c8', '#16244c', '#1b2d5e'], ['#1d3266', '#101b3e'], ['#8df2ff', '#3a6cc0']);
+  // Hexagone gravé et sa lumière sur l'estrade
+  for (const [rx, ry, c] of [[34, 4, '#46e6ff'], [24, 3, '#2f8fd6']]) { const p = [[64 - rx, 97], [64 - rx * 0.6, 97 - ry], [64 + rx * 0.6, 97 - ry], [64 + rx, 97], [64 + rx * 0.6, 97 + ry], [64 - rx * 0.6, 97 + ry]]; p.forEach(([x, y], k) => { const [u, v] = p[(k + 1) % 6]; trait(x, y, u, v, c); }); }
+  for (let j = -2; j <= 2; j++) point(64 - (15 - Math.abs(j) * 4), 97 + j, Math.abs(j) < 1 ? '#ffffff' : Math.abs(j) < 2 ? '#c9f8ff' : '#46e6ff', 2 * (15 - Math.abs(j) * 4));
+  // Façade : l'écran de la jauge
+  point(32, 106, NUIT, 64, 8); point(32, 106, '#2f8fd6', 1, 8); point(95, 106, '#2f8fd6', 1, 8);
+  // Griffes : deux montants de chaque côté, tournés vers le cristal, une lumière au bout
+  for (const m of [(p) => p, miroir]) {
+    forme(m([[18, 100], [12, 88], [13, 76], [21, 68], [23, 70], [19, 78], [19, 87], [28, 98]]), NUIT);
+    forme(m([[19, 98], [14, 88], [15, 77], [20, 71], [17, 79], [17, 88], [24, 97]]), (i, j) => (j < 78 ? '#6f97e0' : j < 90 ? '#3f63b4' : '#28427f'));
+    const [[gx]] = m([[22, 0]]); for (let j = -3; j <= 3; j++) { const l = 3 - Math.abs(j); point(Math.round(gx) - l - (m === miroir ? 1 : 0), 67 + j, l > 1 ? '#46e6ff' : '#e8fdff', 2 * l + 1); }
   }
-  faces += px(62, haut + 2, 2, milieu - haut - 4, '#ffffff') + px(64, milieu - 2, 2, 2, '#ffffff') + px(54, milieu - 2, 20, 2, '#e8fdff'); // arête centrale et ceinture
-  faces += px(58, 40, 4, 4, '#ffffff') + px(60, 34, 2, 2, '#ffffff'); // reflets
-  // Éclats autour, à des hauteurs différentes
-  const eclats = [[30, 30, 6], [100, 24, 4], [22, 62, 4], [106, 58, 6], [38, 84, 4], [92, 80, 4]].map(([x, y, t], i) => `<g class="ec e${i}">${losange(x, y, t, i % 2 ? '#a8f6ff' : '#e8fdff', i % 2 ? '#46e6ff' : '#a8f6ff')}</g>`).join('');
-  const etincelles = [[14, 18], [116, 40], [48, 8], [82, 14], [10, 46], [120, 76], [26, 100], [104, 98]].map(([x, y]) => px(x, y, 2, 2, '#e8fdff', 'et')).join('');
-  // Halo de la rareté (invisible au repos), rayons en croix
+}
+
+/** Éclat : une petite aiguille taillée. */
+const eclat = (cx, cy, h) => (point, forme) => {
+  const l = Math.round(h * 0.55), m = cy - Math.round(h * 0.2);
+  forme([[cx, cy - h - 2], [cx + l + 2, m], [cx, cy + h + 2], [cx - l - 2, m]], NUIT);
+  forme([[cx, cy - h], [cx, m + 1], [cx - l, m]], '#ffffff'); forme([[cx, cy - h], [cx + l, m], [cx, m + 1]], '#8debff');
+  forme([[cx - l, m], [cx, m + 1], [cx, cy + h]], '#46e6ff'); forme([[cx, m + 1], [cx + l, m], [cx, cy + h]], '#1f7cc4');
+};
+let calques = null;
+export function cristal(allumes = 0) {
+  calques ??= {
+    gemme: calque(gemme), socle: calque(socle),
+    arriere: calque((...o) => { anneau(38, 46, 7, false, '#46e6ff', '#2f7fc8')(...o); anneau(66, 34, 5, false, '#ff4fa3', '#8a3a86')(...o); }),
+    avant: calque((...o) => { anneau(38, 46, 7, true, '#46e6ff')(...o); anneau(66, 34, 5, true, '#ff4fa3')(...o); }),
+    eclats: [[25, 22, 8], [103, 17, 6], [12, 50, 5], [115, 52, 8], [31, 54, 4], [98, 78, 5]].map((e) => calque(eclat(...e))),
+  };
+  const cases = Math.floor(allumes / 4), k = calques;
+  const etincelles = [[14, 18], [116, 36], [44, 10], [84, 8], [6, 66], [122, 74], [38, 24], [92, 26]].map(([x, y], i) => (i % 2 ? px(x, y, 1, 1, '#e8fdff', 'et') : `<path class="et" fill="#e8fdff" d="M${x} ${y - 1}h1v1h1v1h-1v1h-1v-1h-1v-1h1z"/>`)).join('');
+  // Lumière à la sortie (invisible au repos), rayons en croix
   const jet = `<g class="jet">${px(60, 0, 8, 128, 'var(--c, #46e6ff)')}${px(0, 48, 128, 6, 'var(--c, #46e6ff)')}${px(40, 20, 48, 64, 'var(--c, #46e6ff)')}${px(52, 8, 24, 88, '#ffffff')}</g>`;
-  // Socle : trois marches, liseré néon, jauge en façade
-  let socle = px(30, 98, 68, 4, '#05070f') + px(32, 100, 64, 2, '#2c4a94') + px(22, 102, 84, 16, '#05070f') + px(24, 104, 80, 12, '#16244c') + px(24, 104, 80, 2, '#3a5cb0') + px(14, 118, 100, 8, '#05070f') + px(16, 118, 96, 6, '#0e1838')
-    + px(16, 118, 96, 2, '#46e6ff', 'on') + px(32, 98, 64, 2, '#46e6ff', 'on') + px(18, 120, 4, 2, '#ff4fa3') + px(106, 120, 4, 2, '#ff4fa3');
-  for (let i = 0; i < 20; i++) { const on = i < cases; socle += px(25 + i * 4, 108, 3, 5, on ? (i % 5 === 4 ? '#ffffff' : '#46e6ff') : '#0a1230', on ? 'on' : ''); }
-  // Colonne de lumière entre le socle et le cristal
-  const colonne = px(54, 90, 20, 8, '#46e6ff33') + px(58, 86, 12, 12, '#46e6ff55') + px(62, 84, 4, 14, '#a8f6ffaa');
-  return `<svg class="ros cristal" viewBox="0 0 128 128" shape-rendering="crispEdges" aria-hidden="true">${jet}${etincelles}<g class="so">${socle}${colonne}</g><g class="cr">${contour}${faces}</g>${eclats}</svg>`;
+  let jauge = '';
+  for (let i = 0; i < 20; i++) { const on = i < cases; jauge += px(34 + i * 3, 108, 2, 4, on ? (i % 5 === 4 ? '#ffffff' : '#46e6ff') : '#13214a', on ? 'on' : ''); }
+  // Colonne de lumière, avec des grains qui montent vers le cristal
+  const colonne = `<g class="col"><path d="M50 97L58 80h12L78 97z" fill="#46e6ff" opacity=".22"/><path d="M56 97L61 78h6L72 97z" fill="#8df2ff" opacity=".4"/></g>${[[54, 94], [60, 96], [67, 95], [73, 93]].map(([x, y]) => px(x, y, 1, 2, '#ffffff', 'mo')).join('')}`;
+  return `<svg class="ros cristal" viewBox="0 0 128 128" shape-rendering="crispEdges" aria-hidden="true">${jet}${etincelles}<g class="so">${k.socle}${jauge}</g>${colonne}<g class="an">${k.arriere}</g><g class="cr">${k.gemme}</g><g class="an">${k.avant}</g>${k.eclats.map((e, i) => `<g class="ec e${i}">${e}</g>`).join('')}</svg>`;
 }
 
 // ── La ville du Nexus : ciel en bandes, étoiles, immeubles allumés, et un sol quadrillé de néon

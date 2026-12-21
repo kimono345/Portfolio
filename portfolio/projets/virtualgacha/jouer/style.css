@@ -128,6 +128,8 @@ main{grid-row:3;overflow:hidden auto;scrollbar-color:var(--joint) transparent;sc
 /* Cristal : au repos il flotte et ses éclats bougent ; à l'invocation (.vif) il s'élève, vibre, les éclats se resserrent et il éclate dans la couleur de la rareté */
 .cristal .cr{animation:plane 3.2s steps(6) infinite alternate}.cristal .ec{animation:plane 2.6s steps(4) infinite alternate}.cristal .e1,.cristal .e4{animation-delay:-1.3s}.cristal .e2,.cristal .e5{animation-delay:-.7s}
 .cristal .et{animation:scintille 1.6s steps(2) infinite}.cristal .et:nth-of-type(2n){animation-delay:-.8s}.cristal .jet{opacity:0}
+.cristal image{image-rendering:pixelated}.cristal .an{animation:plane 4s -1s steps(5) infinite alternate}.cristal .col{animation:lueur 1.4s steps(4) infinite alternate}.cristal .mo{animation:monte 1.8s steps(14) infinite}.cristal .mo:nth-of-type(2n){animation-delay:-.9s}.cristal .mo:nth-of-type(3n){animation-delay:-.4s}.portail.vif .cristal .an{animation:serre 1.2s steps(10) forwards;transform-origin:64px 46px}
+@keyframes lueur{from{opacity:.55}}@keyframes monte{from{opacity:1}to{transform:translateY(-16px);opacity:0}}@keyframes serre{60%{transform:scale(1.12)}to{transform:scale(.2);opacity:0}}
 .portail.vif .cristal .cr{animation:eleve 1.8s steps(12) forwards}.portail.vif .cristal .ec{animation:resserre 1.5s cubic-bezier(.6,0,1,.6) forwards;transform-box:fill-box;transform-origin:center}
 .portail.vif .cristal .e0{--x:30px;--y:20px}.portail.vif .cristal .e1{--x:-34px;--y:24px}.portail.vif .cristal .e2{--x:40px;--y:-12px}.portail.vif .cristal .e3{--x:-40px;--y:-8px}.portail.vif .cristal .e4{--x:24px;--y:-34px}.portail.vif .cristal .e5{--x:-26px;--y:-30px}
 .portail.vif .cristal .jet{animation:jaillit .6s 1.2s steps(3) forwards}
