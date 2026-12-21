@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Prompts des attaques SSR</title>
+<style>
+body{margin:0 auto;max-width:900px;padding:24px 16px;background:#0b1024;color:#e8ecff;font:16px/1.5 system-ui}
+h1{font-size:26px}h2{margin:32px 0 8px;font-size:20px;color:#7fe3ff}
+li{display:grid;grid-template-columns:64px 1fr auto;gap:14px;align-items:center;padding:10px 0;border-top:1px solid #26305c}ol{list-style:none;margin:0;padding:0}
+.v{width:64px;height:64px;background:#161e40;overflow:hidden}.v img{width:100%;height:100%;object-fit:contain}
+b,code{display:block}code{color:#9fb0e8}p{margin:0;color:#c3cdf2;font-size:15px}
+button{font:600 16px system-ui;padding:11px 16px;min-width:104px;background:#23dcff;color:#04121c;border:0;cursor:pointer}button.ok{background:#4be08a}
+</style>
+<h1>Prompts des attaques SSR</h1>
+<p>Clique sur Copier, colle dans Gemini, puis enregistre l'image dans ce dossier (<b style="display:inline">jouer/attaques/</b>) avec le nom indiqué. L'image apparaît ici quand tu recharges la page. <span id="n"></span></p>
+<main></main>
+<script>
+const M = ['magenta', '#FF00FF', 'pink or magenta'], V = ['green', '#00FF00', 'green'];
+const L = {
+  Feu: [
+    ['valka', 'Valka', M, 'a giant flaming greatsword, perfectly vertical, blade pointing straight down, handle at the top, blade of glowing molten steel wrapped in orange and yellow flames, golden winged crossguard with a red gem.'],
+    ['pyros', 'Pyros', M, 'a majestic phoenix made of fire seen from the front, wings fully spread and raised, red, orange and golden feathers ending in flames, long burning tail, glowing white eyes, golden crest.'],
+    ['ashkar', 'Ashkar', M, 'the head and neck of a fearsome dragon seen from the side, facing right, jaws wide open with glowing fire inside the throat, dark red scales with cracks of glowing lava, long black horns, burning orange eye.'],
+    ['hestia', 'Hestia', M, 'a tall sacred flame pillar rising from the ground, wide at the bottom and pointed at the top, layers of dark red, orange, yellow and white hot core, curling flame tongues, flat base at the bottom.'],
+    ['liora', 'Liora', M, 'a heavy heraldic shield seen from the front, dark iron with a thick golden rim, a hearth fire burning in its center, warm orange light in the engravings, small flames along the edges.'],
+    ['roderic', 'Roderic', M, 'a colossal judge war hammer, perfectly vertical, handle at the top, massive head at the bottom, dark steel with golden bands, glowing ember runes and cracks of lava, flames on both striking faces.'],
+  ],
+  Eau: [
+    ['ondine', 'Ondine', M, 'a gigantic tidal wave seen from the side, moving to the right, tall curling crest at the right with thick white foam, deep blue body with turquoise light through the water, long slope going down to the left, flat base at the bottom.'],
+    ['mareon', 'Maréon', M, 'an ornate abyssal trident, perfectly vertical, three sharp prongs pointing straight down, shaft at the top, dark blue metal with golden rings, glowing turquoise blades, water swirling around the prongs.'],
+    ['mirabelle', 'Mirabelle', M, 'a magician top hat seen from the front, opening at the top, deep blue velvet with a turquoise ribbon and silver stars, magic playing cards and blue sparks bursting out of the opening.'],
+    ['naia', 'Naïa', M, 'a sacred fountain of water erupting upward, a tall crown-shaped splash seen from the front, clear turquoise and deep blue water, white foam, big droplets, a glowing white pearl of light in the center, flat base at the bottom.'],
+    ['skadi', 'Skadi', M, 'a cluster of giant sharp ice spikes bursting up from the ground, the tallest in the middle, transparent blue and turquoise crystal with white reflections and frost, flat base at the bottom.'],
+    ['jin', 'Jin', M, 'a single horizontal katana slash effect, one long thin crescent of cutting water from left to right, pure white core, turquoise and dark blue edges, torn mist and droplets at both ends, no sword.'],
+    ['maera', 'Maëra', M, 'a colossal ancient ship anchor, perfectly vertical, ring at the top, two hooks at the bottom, dark blue iron covered with barnacles, glowing turquoise runes, a broken heavy chain wrapped around it.'],
+  ],
+  Nature: [
+    ['sylvaris', 'Sylvaris', M, 'an ancient sacred tree seen from the front, thick twisted trunk with glowing green runes, wide round canopy of bright leaves in several shades of green, small golden lights in the foliage, big roots, flat base at the bottom.'],
+    ['grondhal', 'Grondhal', M, 'a colossal clenched stone fist punching straight down, forearm at the top, knuckles at the bottom, cracked grey rock with moss, glowing green crystals and glowing cracks.'],
+    ['elwyn', 'Elwyn', M, 'a giant magical flower in full bloom seen from above, many layers of luminous green and pale yellow petals, glowing golden heart, drops of shining sap on the petals.'],
+    ['belladone', 'Belladone', M, 'a big deep crimson rose seen from the front, surrounded by a circle of thick dark green vines with long sharp thorns, dark red shading, drops of green poison on the thorns.'],
+    ['rielle', 'Rielle', M, 'nine magical fox tails spread in a wide open fan pointing upward, joined at the bottom center, emerald green fur with cream white tips, green spirit fire along the edges, no fox, only the tails.'],
+  ],
+  Lumière: [
+    ['solenne', 'Solenne', M, 'a radiant divine sun seen from the front, golden engraved disc with a white hot center, long and short sharp golden rays all around, ornate rings, orange shading.'],
+    ['kaira', 'Kaïra', M, 'a giant celestial sword of pure light, perfectly vertical, blade pointing straight down, handle at the top, long thin white and gold blade, crossguard shaped like two white wings with a golden star in the center.'],
+    ['isaure', 'Isaure', M, 'a giant holy scythe, long white and gold handle, huge curved golden blade at the top pointing to the left, white feathers and a small red gem where the blade meets the handle, sharp bright edge.'],
+    ['orphea', 'Orphéa', M, 'an ornate golden harp seen from the front, white wings on both sides of its frame, glowing strings of light, golden music notes flying close around it.'],
+    ['ysolde', 'Ysolde', V, 'a large magical dream butterfly seen from the front, wings fully open, golden and cream wings with pale violet patterns shaped like moons and stars, glowing edges.'],
+    ['celestia', 'Célestia', M, 'a giant ornate hourglass, perfectly vertical, golden frame with clock gears and roman engravings, pale blue glass, glowing golden sand flowing inside.'],
+    ['themis', 'Thémis', M, 'the great scales of justice seen from the front, polished gold, central pillar shaped like a sword pointing down, two hanging pans with chains, glowing white runes, small wings at the top.'],
+  ],
+  Ombre: [
+    ['vaelor', 'Vaëlor', V, 'a sinister dark crescent moon, black and deep violet stone with craters, glowing purple edge, wisps of black shadow wrapped around it, a single glowing violet eye in its curve.'],
+    ['morvaine', 'Morvaine', V, 'a menacing raven in flight seen from the side, flying to the right, wings spread wide, black feathers with violet reflections, glowing purple eye, sharp beak open, claws forward.'],
+    ['malrik', 'Malrik', V, 'a shadow dagger, perfectly vertical, blade pointing straight down, handle at the top, jagged black blade with a glowing violet edge, violet gem in the guard, black smoke leaking from the blade.'],
+    ['dragan', 'Dragan', V, 'a monstrous vampire mouth seen from the front, wide open, long sharp white fangs at the top and at the bottom, dark crimson lips and gums, black throat, drops of blood on the fangs.'],
+    ['zahra', 'Zahra', V, 'a giant scorpion tail, stinger pointing straight down, segmented black and violet armor plates curving from the top, golden rings, sharp glowing stinger with a drop of violet poison.'],
+    ['sybil', 'Sybil', V, 'a large open magic grimoire seen from the front, thick old pages covered with glowing violet runes, black leather cover with golden corners, violet runes floating just above the pages.'],
+    ['severine', 'Séverine', V, 'a huge gothic funeral bell seen from the front, black and dark violet metal, engraved skulls and runes glowing purple, cracked rim, broken chains hanging from the top, heavy clapper visible below.'],
+    ['evanne', 'Évanne', V, 'a large heart carved from black obsidian, sharp facets with violet reflections, a deep crack across it glowing crimson from inside, thin silver thorns wrapped around it.'],
+  ],
+};
+const texte = ([, , [nom, hex, sans], objet]) => `Pixel art game attack effect sprite, 16-bit retro RPG style, highly detailed and dramatic. Visible pixel grid of about 256x256 pixels scaled up to 1024x1024, every pixel a clearly visible square of about 4x4. Clean dark pixel outlines, rich shading, bright highlights, stair-stepped edges, no smooth lines, no anti-aliasing, no blur.
+Square image 1:1. One single object, centered, shown whole, filling about 85% of the image, not touching the borders. Background: one flat pure ${nom} color (${hex}) everywhere, no gradient, no glow, no shadow, no particles on the background. No ${sans} in the object. No character, no text, no border, no frame, no watermark.
+Object: ${objet}`;
+const tous = Object.values(L).flat(), main = document.querySelector('main');
+main.innerHTML = Object.entries(L).map(([e, l]) => `<h2>${e}</h2><ol>${l.map((p) => `<li><div class="v"><img src="${p[0]}.png" alt="" onerror="this.remove()"></div><div><b>${p[1]}</b><code>${p[0]}.png</code></div><button data-i="${tous.indexOf(p)}">Copier</button></li>`).join('')}</ol>`).join('');
+document.querySelector('#n').textContent = `${tous.length} images à faire.`;
+main.onclick = async (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  try { await navigator.clipboard.writeText(texte(tous[b.dataset.i])); b.textContent = 'Copié'; b.className = 'ok'; } catch { prompt('Copie ce texte :', texte(tous[b.dataset.i])); }
+};
+</script>
+</html>

@@ -61,6 +61,8 @@ const SONS = {
   nature: () => { for (let i = 0; i < 3; i++) souffle({ t: i * 0.06, d: 0.14, g: 0.16, f: 1800 + i * 600, type: 'bandpass' }); },
   lumiere: () => { [1174.7, 1480, 1760].forEach((f, i) => cloche(f, i * 0.03, 0.08, 0.6)); },
   ombre: () => { note(120, { d: 0.5, g: 0.28, vers: 38, type: 'triangle' }); souffle({ d: 0.35, g: 0.18, f: 350, type: 'lowpass' }); },
+  glas: () => { note(98, { d: 2, g: 0.5, type: 'triangle' }); cloche(196, 0, 0.3, 2.2); cloche(466, 0.01, 0.12, 1.6); },
+  pierre: () => { note(80, { d: 0.5, g: 0.6, vers: 30 }); souffle({ d: 0.45, g: 0.4, f: 420, type: 'lowpass' }); },
   bris: () => { souffle({ d: 0.45, g: 0.4, f: 4200 }); for (let i = 0; i < 7; i++) cloche(1800 + Math.random() * 2600, 0.03 + Math.random() * 0.35, 0.07, 0.25); },
   niveau: () => [523.3, 659.3, 784].forEach((f, i) => cloche(f, i * 0.07, 0.18, 0.7)),
   gain: () => [1046.5, 1318.5, 1568, 2093].forEach((f, i) => cloche(f, i * 0.06, 0.13, 0.5)),

@@ -11,6 +11,7 @@ import { imageArme, carteButin } from './armes.js';
 import { carteModuleGagne } from './modules.js';
 import { arme } from './moteur/jeu/armes.js';
 import * as fx from './effets.js';
+import { aSignature, choc, signature, salve } from './signatures.js';
 import { poserScene, oterScene } from './scenes.js';
 import { heros, titre, cases, feter } from './victoire.js';
 import { $, nb, cristaux, or, grande, petite, court, toast, calme, ouvrirBoite } from './outils.js';
@@ -143,8 +144,6 @@ function peindre(etat, tour, actif = null) {
   q('#ar-n').textContent = `Tour ${Math.max(1, tour)}`;
   noms = new Map(etat.map((u) => [u.uid, u]));
   file(prochains(etat, 6));
-  // Marée d'Ondine : l'eau monte sur toute la rangée
-  for (const [i, camp] of ['B', 'A'].entries()) { const n = etat.find((u) => u.camp === camp && u.pv > 0 && u.c.maree)?.c.maree ?? 0, r = zone.querySelectorAll('.rang')[i]; r.style.setProperty('--maree', n); r.classList.toggle('maree', n > 0); }
   for (const u of etat) {
     const c = cartes.get(u.uid), ko = u.pv <= 0, neuve = !c.dataset.pret;
     // Un vitrail tombe en éclats au moment du K.O. (pas quand on reprend un combat)
@@ -321,6 +320,7 @@ async function montrerScene(s) {
   const vagues = [], total = new Map(), depart = new Map(pvVus), final = new Map(s.etat.map((x) => [x.uid, x]));
   for (const e of s.evts) { const k = total.get(e.uid) ?? 0; total.set(e.uid, k + 1); (vagues[k] ??= []).push(e); }
   const cibles = u ? [...new Set(s.evts.filter((e) => !e.soin && !e.partage && e.uid[0] !== s.uid[0]).map((e) => e.uid))] : [], terrain = q('.terrain');
+  const sig = cap && anime && u.def.rarete === 'SSR' && aSignature(u.id) ? u.id : null; // attaque propre à ce SSR
   let assaut = null;
   if (cap) {
     terrain.classList.add('drame');
@@ -330,6 +330,16 @@ async function montrerScene(s) {
     if (moi !== jeton) return;
   }
   if (!anime) await pause(200);
+  else if (sig) {
+    const debout = (siens) => s.etat.filter((e) => (e.uid[0] === s.uid[0]) === siens && e.pv > 0 && cartes.has(e.uid)).map((e) => geo(e.uid));
+    if (cibles.length) camera(cibles, 1.07);
+    const { ms, son: bruit } = signature(sig, geo(s.uid), cibles.map(geo), debout(true), debout(false));
+    son(u.element);
+    if (cibles.length && INFOS[u.id].cac) { await pause(Math.max(0, ms - 330)); if (moi !== jeton) return; assaut = await foncer(u, cibles); }
+    else { bouge(cartes.get(s.uid).parentElement, [{ scale: 1 }, { scale: 1.1, offset: 0.4 }, { scale: 1 }], 500); await pause(ms); }
+    if (moi !== jeton) return;
+    if (bruit) son(bruit);
+  }
   else if (cibles.length && (cap || s.type === 'attaque')) {
     if (cap) { camera(cibles, 1.07); cibles.forEach((uid, i) => fx.zone(geo(uid), u.element, i * 0.06)); son(u.element); }
     if (INFOS[u.id].cac) assaut = await foncer(u, cibles);
@@ -340,6 +350,7 @@ async function montrerScene(s) {
 
   for (const [k, vague] of vagues.entries()) {
     const coups = vague.filter((e) => !e.soin), crit = coups.some((e) => e.crit);
+    if (sig) { const t = salve(sig, vague.filter((e) => !e.soin && !e.partage && e.uid[0] !== s.uid[0]).map((e) => geo(e.uid)), k); if (t) { await pause(t); if (moi !== jeton) return; } }
     if (coups.length) { son(crit ? 'crit' : 'coup'); if (u && !cap) son(u.element); } else son('soin');
     assaut?.coup(k);
     for (const [i, e] of vague.entries()) {
@@ -351,8 +362,9 @@ async function montrerScene(s) {
       if (e.soin) { fx.soin(g); continue; }
       if (e.partage) { fx.effleure(g, u ? u.element : 'feu'); continue; }
       const direct = u && e.uid[0] !== s.uid[0], force = (e.crit ? 1.9 : cap && direct ? 1.4 : 1) * (direct ? 1 : 0.65);
-      if (direct && assaut) fx.taillade(g, u.element, (k % 2 ? 2.5 : 0.65) + (Math.random() - 0.5) * 0.5, e.crit ? 1.35 : 1);
-      fx.impact(g, u ? u.element : 'feu', force);
+      if (sig && direct) choc(g, u.element, e.crit);
+      else if (direct && assaut) fx.taillade(g, u.element, (k % 2 ? 2.5 : 0.65) + (Math.random() - 0.5) * 0.5, e.crit ? 1.35 : 1);
+      if (!(sig && direct)) fx.impact(g, u ? u.element : 'feu', force);
       encaisser(e.uid, Math.min(1.7, force));
       if (cap && !k && i < vague.length - 1) { await pause(55); if (moi !== jeton) return; } // l'effet traverse les cibles
     }
