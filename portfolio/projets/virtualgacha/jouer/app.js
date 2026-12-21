@@ -10,8 +10,9 @@ import { statsDe } from './moteur/jeu/battle.js';
 import { puissance, slotsDe } from './moteur/jeu/equipe.js';
 import { INFOS } from './moteur/jeu/infos.js';
 import { MOI, $, nb, cristaux, or, grande, animee, petite, court, calme, toast, boite, ouvrirBoite, ANNULER } from './outils.js';
-import { preparer, poussiere, vitrail, cristal, eclater, VERRE } from './decor.js';
+import { preparer, poussiere, vitrail, cristal, VERRE } from './decor.js';
 import { son, sonActif, reglerSon } from './sons.js';
+import { reveler } from './revelation.js';
 import { ecranEquipe, ACTIONS_EQUIPE } from './equipe.js';
 import { ecranZone, ACTIONS_ZONE } from './zone.js';
 import { ecranArmes, bandeArme, onglets, ACTIONS_ARMES } from './armes.js';
@@ -212,14 +213,8 @@ async function jouerScene(res, sorte = 'normal') {
     const { perso, ...r } = res[i];
     if (perso.rarete === 'SSR') {
       liste.hidden = true;
-      zone.insertAdjacentHTML('beforeend', `<div class="gloire" style="--c:${VERRE[perso.element][1]}"><div class="rayons"></div>${vitrail(perso, `src="${src(perso)}"`, { format: 'b' })}<h2>${perso.nom}</h2><p>SSR · ${ELEMENTS[perso.element].nom} · ${ROLES[perso.role].nom}</p><p>${gain(r)}</p><button class="bt" data-a="suite">Continuer</button></div>`);
-      const vit = zone.querySelector('.gloire .vit');
-      son('SSR');
-      if (!calme.matches) eclater(vit, { sens: 1, duree: 950, col: 5, lig: 6 });
-      zone.querySelector('.gloire .bt').focus();
-      await attendre(Infinity);
+      await reveler(zone, perso, { src: src(perso), gain: gain(r), attendre, arretee: () => saut || fini() });
       if (fini()) return;
-      zone.querySelector('.gloire').remove();
       liste.hidden = false;
     } else son(perso.rarete);
     lis[i].classList.add('vu');
