@@ -64,6 +64,7 @@ const SONS = {
   bris: () => { souffle({ d: 0.45, g: 0.4, f: 4200 }); for (let i = 0; i < 7; i++) cloche(1800 + Math.random() * 2600, 0.03 + Math.random() * 0.35, 0.07, 0.25); },
   niveau: () => [523.3, 659.3, 784].forEach((f, i) => cloche(f, i * 0.07, 0.18, 0.7)),
   gain: () => [1046.5, 1318.5, 1568, 2093].forEach((f, i) => cloche(f, i * 0.06, 0.13, 0.5)),
+  etoile: () => { note(1174.7, { d: 0.5, g: 0.2, type: 'square' }); cloche(1760, 0.05, 0.2, 0.7); souffle({ d: 0.12, g: 0.14, f: 5000 }); },
   victoire: () => { orgue([146.8, 220, 293.7, 370], 0, 2.6, 0.09); [587.3, 740, 880, 1174.7].forEach((f, i) => cloche(f, i * 0.15, 0.22, 1.4)); },
   defaite: () => { orgue([110, 164.8, 220, 261.6], 0, 2.4, 0.09); cloche(220, 0, 0.3, 2); },
 };

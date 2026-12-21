@@ -12,6 +12,7 @@ import { carteModuleGagne } from './modules.js';
 import { arme } from './moteur/jeu/armes.js';
 import * as fx from './effets.js';
 import { poserScene, oterScene } from './scenes.js';
+import { heros, titre, cases, feter } from './victoire.js';
 import { $, nb, cristaux, or, grande, petite, court, toast, calme, ouvrirBoite } from './outils.js';
 
 /** Étiquettes des effets : [mot, bonus ou malus]. */
@@ -443,15 +444,24 @@ function tableau(res, camp, titre) {
 const retour = () => (combatZone(p?.niveau) ? 'zone' : 'equipe');
 /** Palier suivant, s'il vient d'être ouvert par cette victoire (ou n'est pas encore gagné). */
 const suivant = (gagne) => { const k = PALIERS[PALIERS.indexOf(p.niveau) + 1]; return gagne && k && palierOuvert(k) && !palierGagne(k) ? k : null; };
-/** Zone Exclusive : étoiles du combat (nouvelles en évidence), primes et gain. */
-function prixZone({ id, k }, gagne) {
-  const etoile = (m) => `<span class="etz${gain?.etoiles & m ? ' on' : ''}${gain?.nouvelles & m ? ' neuve' : ''}" aria-hidden="true">★</span>`;
-  const objectifs = [[1, 'Gagner le combat'], [2, `Gagner en ${ZONE[id].tours[k]} tours au plus`], [4, ZONE[id].defi]];
-  const etoiles = `<ul class="objs">${objectifs.map(([m, t]) => `<li class="${gain?.etoiles & m ? 'ok' : ''}">${etoile(m)}<span>${t}${gain?.nouvelles & m ? ' <em>nouvelle étoile</em>' : ''}</span></li>`).join('')}</ul>`;
-  if (!gagne || !gain) return `${etoiles}<p class="prix">Rien n’est perdu, et la tentative n’est pas utilisée. Relis les capacités du boss, change ton équipe, puis réessaie.</p>`;
-  const n = nbEtoiles(gain.nouvelles), suite = DIFFICULTES[k + 1];
-  return `${etoiles}${gain.premiere ? `<p class="prix prime">${DIFFICULTES[k].nom} battu pour la première fois : +${cristaux(gain.premiere)}${suite ? `. ${suite.nom} est ouvert !` : ''}</p>` : ''}
-<p class="prix">${n ? `${n} nouvelle${n > 1 ? 's' : ''} étoile${n > 1 ? 's' : ''} : +${cristaux(n * DIFFICULTES[k].etoile)}. ` : ''}${gain.vide ? 'Plus de victoire récompensée aujourd’hui : pas d’Or, d’arme ni de module.' : `+${or(gain.or)}${gain.arme ? ', une arme' : ''} et un module.`}</p>${gain.module ? carteModuleGagne(gain.module) : ''}`;
+/** Zone Exclusive perdue : les objectifs et un conseil. */
+const prixZone = ({ id, k }) => `<ul class="objs">${['Gagner le combat', `Gagner en ${ZONE[id].tours[k]} tours au plus`, ZONE[id].defi].map((t) => `<li><span class="etz" aria-hidden="true">★</span><span>${t}</span></li>`).join('')}</ul><p class="prix">Rien n’est perdu, et la tentative n’est pas utilisée. Relis les capacités du boss, change ton équipe, puis réessaie.</p>`;
+/** Écran de victoire : le héros du combat, les étoiles, puis les gains un par un. */
+function victoire(res, z, n, boutons) {
+  const m = mvp({ unites: res.unites.filter((u) => u.camp === 'A') }), total = (gain?.cristaux ?? 0) + (gain?.palier ?? 0), plein = gain && !gain.vide;
+  const infos = [], ouvert = z ? DIFFICULTES[z.k + 1]?.nom : NIVEAUX[PALIERS[PALIERS.indexOf(p.niveau) + 1]]?.nom, restant = PITY_ARME - joueur().sans_arme;
+  if (gain?.palier || (z && gain?.premiere)) infos.push(['or', `${z ? DIFFICULTES[z.k].nom : n.nom} battu pour la première fois !`], ...(ouvert ? [['cyan', `${ouvert} est ouvert !`]] : z ? [] : [['cyan', 'Tu as tout battu !']]));
+  if (!z && gain?.premiere) infos.push(['', 'Première victoire du jour']);
+  if (!z && plein && !gain.arme) infos.push(['', `Arme garantie dans ${restant} victoire${restant > 1 ? 's' : ''} au plus`]);
+  if (z && gain?.vide) infos.push(['', 'Plus de victoire récompensée aujourd’hui : pas d’Or, d’arme ni de module']);
+  if (!z && !plein) infos.push(['', 'Plus de Flamme : une Flamme revient toutes les 30 minutes']);
+  let t = 750;
+  const etoiles = z ? `<ul class="fe-e">${[[1, 'Gagner le combat'], [2, `Gagner en ${ZONE[z.id].tours[z.k]} tours au plus`], [4, ZONE[z.id].defi]].map(([b, x]) => { const ok = gain?.etoiles & b; if (ok) t += 260; return `<li class="${ok ? 'ok' : ''}${gain?.nouvelles & b ? ' neuve' : ''}"><span aria-hidden="true"${ok ? ` data-t="${t}" data-son="etoile"` : ''}>★</span><small>${x}${gain?.nouvelles & b ? ' <em>nouvelle étoile</em>' : ''}</small></li>`; }).join('')}</ul>` : '';
+  const l = [total && ['cristal', total, 'Cristaux'], gain?.or && ['or', gain.or, 'Or']].filter(Boolean); t += 300;
+  const butin = cases(l, t); t += l.length * 260;
+  const cartes = [gain?.arme && carteButin(gain.arme), gain?.module && carteModuleGagne(gain.module)].filter(Boolean).map((c) => `<div class="fe-l" data-t="${(t += 320) - 320}" data-son="SR">${c}</div>`).join('');
+  return `<section class="fin gagne fete">${titre('Victoire !')}<p class="fe-n">${nomCombat(p.niveau)}, en ${res.tours} tour${res.tours > 1 ? 's' : ''}</p>${heros(m)}<div class="fe-g">${etoiles}${butin}${cartes}
+${infos.length ? `<p class="prix" data-t="${t}">${infos.map(([c, x]) => `<span class="${c}">${x}</span>`).join(' ')}</p>` : ''}${boutons}</div></section>`;
 }
 function resultat() {
   const res = p.etat.value, m = mvp(res), gagne = res.gagnant === 'A', z = combatZone(p.niveau), n = z ? null : NIVEAUX[p.niveau];
@@ -460,16 +470,17 @@ function resultat() {
   fx.fermer();
   document.body.classList.remove('combat');
   son(gagne ? 'victoire' : 'defaite');
-  zone.innerHTML = `<section class="autel fin${gagne ? ' gagne' : ''}"><div class="in"><h2 tabindex="-1">${gagne ? 'Victoire !' : res.gagnant ? 'Défaite' : 'Match nul'}</h2>
+  const boutons = `<div class="bts">${z ? `${gain?.premiere && DIFFICULTES[z.k + 1] ? `<button class="bt fort" data-c="suivant">Passer en ${DIFFICULTES[z.k + 1].nom}</button>` : ''}<button class="bt${gain?.premiere && DIFFICULTES[z.k + 1] ? '' : ' fort'}" data-c="rejouer">Rejouer</button><a class="bt" href="#zone">Retour à la Zone</a>` : `${suivant(gagne) ? `<button class="bt fort" data-c="suivant">Passer à ${NIVEAUX[suivant(gagne)].nom}</button>` : ''}<button class="bt${suivant(gagne) ? '' : ' fort'}" data-c="rejouer">Rejouer en ${n.nom}</button><a class="bt" href="#equipe">Retour à l’équipe</a>`}</div>`;
+  zone.innerHTML = `${gagne ? victoire(res, z, n, boutons) : `<section class="autel fin"><div class="in"><h2 tabindex="-1">${res.gagnant ? 'Défaite' : 'Match nul'}</h2>
 <p>${nomCombat(p.niveau)}, en ${res.tours} tour${res.tours > 1 ? 's' : ''}.</p>
-${z ? prixZone(z, gagne) : `${gain?.palier ? `<p class="prix prime">${n.nom} battu pour la première fois : +${cristaux(gain.palier)}${PALIERS[PALIERS.indexOf(p.niveau) + 1] ? `. ${NIVEAUX[PALIERS[PALIERS.indexOf(p.niveau) + 1]].nom} est ouvert !` : '. Tu as tout battu !'}</p>` : ''}
-<p class="prix">${gain?.premiere ? `Première victoire du jour : +${cristaux(gain.cristaux)}, +${or(gain.or)} et une arme` : gain && !gain.vide ? `+${or(gain.or)}${gain.arme ? ' et une arme' : `. Pas d’arme cette fois, elle est garantie dans ${PITY_ARME - joueur().sans_arme} victoire${PITY_ARME - joueur().sans_arme > 1 ? 's' : ''} au plus.`}` : gagne ? 'Plus de Flamme : cette victoire ne rapporte rien. Une Flamme revient toutes les 30 minutes.' : 'Rien n’est perdu. Monte le niveau de ton équipe, équipe des armes et des modules ou change sa composition, puis réessaie.'}</p>`}
-${gain?.arme ? carteButin(gain.arme) : ''}
+${z ? prixZone(z) : '<p class="prix">Rien n’est perdu. Monte le niveau de ton équipe, équipe des armes et des modules ou change sa composition, puis réessaie.</p>'}
 
-<div class="bts">${z ? `${gain?.premiere && DIFFICULTES[z.k + 1] ? `<button class="bt fort" data-c="suivant">Passer en ${DIFFICULTES[z.k + 1].nom}</button>` : ''}<button class="bt${gain?.premiere && DIFFICULTES[z.k + 1] ? '' : ' fort'}" data-c="rejouer">Rejouer</button><a class="bt" href="#zone">Retour à la Zone</a>` : `${suivant(gagne) ? `<button class="bt fort" data-c="suivant">Passer à ${NIVEAUX[suivant(gagne)].nom}</button>` : ''}<button class="bt${suivant(gagne) ? '' : ' fort'}" data-c="rejouer">Rejouer en ${n.nom}</button><a class="bt" href="#equipe">Retour à l’équipe</a>`}</div></div></section>
-<div class="in"><div class="lig mvp k${m.def.rarete}">${vitrail(m.def, `src="${grande(m.id)}"`, { format: 'b' })}<div><h3>Meilleur personnage : ${m.nom}</h3><p>${m.camp === 'A' ? 'Ton équipe' : 'Équipe adverse'}, ${ROLES[m.role].nom}. ${nb(m.stats.degats)} dégâts${m.stats.soins ? ` et ${nb(m.stats.soins)} PV soignés` : ''}.</p></div></div>
+${boutons}</div></section>`}
+<div class="in">${gagne ? '' : `<div class="lig mvp k${m.def.rarete}">${vitrail(m.def, `src="${grande(m.id)}"`, { format: 'b' })}<div><h3>Meilleur personnage : ${m.nom}</h3><p>${m.camp === 'A' ? 'Ton équipe' : 'Équipe adverse'}, ${ROLES[m.role].nom}. ${nb(m.stats.degats)} dégâts${m.stats.soins ? ` et ${nb(m.stats.soins)} PV soignés` : ''}.</p></div></div>`}
 <div class="deux">${tableau(res, 'A', 'Ton équipe')}${tableau(res, 'B', 'Ennemis')}</div>
 <details class="journal"><summary>Voir le détail du combat</summary><p class="mut">🔵 ton équipe · 🔴 ennemis · 💥 critique · ⬆️ avantage d’élément · ⬇️ désavantage</p>${journal}</details></div>`;
+  const f = q('.fete'), v = f && VERRE[p.etat.value.unites.find((u) => u.camp === 'A').element];
+  if (f) feter(f, ['#ffd34d', '#46e6ff', '#ff4fa3', '#ffffff', v[1]]);
   gain = null;
   $('mn').scrollTop = 0;
   zone.querySelector('h2').focus({ preventScroll: true });
