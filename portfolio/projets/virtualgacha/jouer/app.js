@@ -9,7 +9,7 @@ import { daily, jourDe, prochainMinuit, ancienneteJours } from './moteur/jeu/com
 import { statsDe } from './moteur/jeu/battle.js';
 import { puissance, slotsDe } from './moteur/jeu/equipe.js';
 import { INFOS } from './moteur/jeu/infos.js';
-import { MOI, $, nb, cristaux, or, grande, animee, petite, court, calme, toast, boite, ouvrirBoite, ANNULER } from './outils.js';
+import { MOI, $, nb, ic, cristaux, or, grande, animee, petite, court, calme, toast, boite, ouvrirBoite, ANNULER } from './outils.js';
 import { preparer, poussiere, vitrail, cristal, VERRE } from './decor.js';
 import { son, sonActif, reglerSon } from './sons.js';
 import { reveler } from './revelation.js';
@@ -171,6 +171,8 @@ function regles() {
 // Scène animée. Le tirage est déjà payé et enregistré quand elle commence : la fermer ne fait rien perdre.
 const scene = $('scene');
 let jeton = 0, saut = false, avancer = null;
+let demandes = [], reveil = null, tout = false; // cartes touchées, dans l'ordre ; tout : elles se retournent toutes seules
+const LUEURS = { R: '#59b7ff', SR: '#c27bff', SSR: '#ff9f2e' };
 /** Attend, sauf si le joueur touche l'écran, passe ou ferme. */
 const attendre = (ms) => new Promise((fin) => {
   if (saut) return fin();
@@ -178,23 +180,45 @@ const attendre = (ms) => new Promise((fin) => {
   const t = ms === Infinity ? 0 : setTimeout(suite, ms);
   avancer = suite;
 });
-function passer() { saut = true; avancer?.(); }
+function passer() { saut = true; avancer?.(); reveil?.(); }
+/** Retourne toutes les cartes restantes, une par une. */
+function retourner() { tout = true; scene.querySelector('.bas-sc').innerHTML = ''; reveil?.(); }
+
+/** Prochaine carte à retourner : celle que le joueur touche, ou la suivante s'il a choisi « Tout retourner ». */
+async function prochaine(lis) {
+  const libre = () => lis.findIndex((li) => !li.classList.contains('vu'));
+  while (!saut) {
+    const i = demandes.shift();
+    if (i !== undefined && !lis[i].classList.contains('vu')) return i;
+    if (i === undefined) { if (tout) return libre(); await new Promise((f) => { reveil = f; }); reveil = null; }
+  }
+  return -1;
+}
+/** La carte tremble et change de couleur : bleu, puis violet, puis or. On ne sait jamais si elle va encore monter. */
+async function suspense(li, rarete) {
+  const paliers = { R: [['R', 300]], SR: [['R', 420], ['SR', 560]], SSR: [['R', 420], ['SR', 640], ['SSR', 900]] }[rarete];
+  for (const [p, ms] of paliers) {
+    if (saut) break;
+    li.dataset.palier = p; scene.style.setProperty('--c', LUEURS[p]); son(`palier${p}`);
+    await attendre(ms);
+  }
+  delete li.dataset.palier;
+}
 
 const gain = (r) => (r.nouveau ? '<span class="neuf">Nouveau !</span>' : r.cristaux ? `<span>+${cristaux(r.cristaux)}</span>` : `<span>Éveil +${eveil(r.etoiles)}</span>`);
 
 async function jouerScene(res, sorte = 'normal') {
   const moi = ++jeton, fini = () => moi !== jeton;
   const meilleure = ORDRE_RARETES.find((r) => res.some((x) => x.perso.rarete === r));
-  const lueur = { SSR: '#ff9f2e', SR: '#c27bff', R: '#59b7ff' }[meilleure];
-  saut = calme.matches; avancer = null;
+  saut = calme.matches; avancer = null; demandes = []; tout = false;
   scene.innerHTML = `<div class="haut-sc"><button class="bt" data-a="passer">Tout passer</button></div><div class="sc"><div class="portail">${cristal(80)}</div></div><div class="bas-sc"></div>`;
-  scene.style.setProperty('--c', lueur);
+  scene.style.setProperty('--c', LUEURS.R); // toujours la même couleur : le cristal n'annonce rien
   if (!scene.open) scene.showModal();
   // Les SR et les SSR apparaissent avec leur portrait animé ; les R gardent leur image fixe (plus légère)
   const src = (p) => (p.rarete === 'R' ? grande(p.id) : animee(p.id));
   const images = Promise.all(res.map((r) => { const i = new Image(); i.src = src(r.perso); return i.decode().catch(() => {}); }));
 
-  // 1. Le cristal s'élève, ses éclats se resserrent et il éclate dans la couleur de la meilleure rareté
+  // 1. Le cristal s'élève, ses éclats se resserrent et il éclate
   if (!saut) son('portail');
   await attendre(250);
   if (fini()) return;
@@ -203,12 +227,21 @@ async function jouerScene(res, sorte = 'normal') {
   if (!saut) await Promise.race([images, attendre(4000)]); // connexion lente : on n'attend pas plus
   if (fini()) return;
 
-  // 2. Les vitraux s'allument un par un
+  // 2. Des cartes toutes pareilles, face cachée : le joueur les retourne dans l'ordre qu'il veut
   const zone = scene.querySelector('.sc');
-  zone.innerHTML = `<ul class="cartes${res.length === 1 ? ' seul' : ''}">${res.map((r) => `<li class="k${r.perso.rarete}"><div class="ca">${vitrail(r.perso, `src="${src(r.perso)}"`)}</div><b>${r.perso.nom.split(',')[0]}</b>${gain(r)}</li>`).join('')}</ul>`;
+  zone.innerHTML = `<ul class="cartes${res.length === 1 ? ' seul' : ''}">${res.map((r, i) => `<li class="k${r.perso.rarete}"><div class="ca">${vitrail(r.perso, `src="${src(r.perso)}"`)}<button class="dos" data-i="${i}" aria-label="Retourner la carte ${i + 1}"><i>${ic('cristal')}</i></button></div><b>${court(r.perso.nom)}</b>${gain(r)}</li>`).join('')}</ul>`;
   const lis = [...zone.querySelectorAll('li')], liste = zone.firstElementChild;
-  await attendre(500);
-  for (let i = 0; i < res.length && !saut; i++) {
+  if (!saut) {
+    scene.querySelector('.bas-sc').innerHTML = res.length === 1 ? '<p class="invite">Touche la carte</p>' : '<div class="bts"><button class="bt" data-a="retourner">Tout retourner</button></div>';
+    zone.querySelector('.dos').focus({ preventScroll: true });
+  }
+  for (let n = 0; n < res.length && !saut; n++) {
+    const i = await prochaine(lis);
+    if (fini()) return;
+    if (i < 0) break;
+    lis[i].scrollIntoView({ block: 'nearest' });
+    const auClavier = lis[i].contains(document.activeElement);
+    await suspense(lis[i], res[i].perso.rarete);
     if (fini()) return;
     const { perso, ...r } = res[i];
     if (perso.rarete === 'SSR') {
@@ -218,13 +251,15 @@ async function jouerScene(res, sorte = 'normal') {
       liste.hidden = false;
     } else son(perso.rarete);
     lis[i].classList.add('vu');
-    lis[i].scrollIntoView({ block: 'nearest' });
-    await attendre(perso.rarete === 'R' ? 330 : 750);
+    scene.style.setProperty('--c', LUEURS.R);
+    if (auClavier) lis.find((li) => !li.classList.contains('vu'))?.querySelector('.dos').focus({ preventScroll: true });
+    if (n === res.length - 1 || tout) await attendre(perso.rarete === 'R' ? 220 : 650);
   }
   if (fini()) return;
 
   // 3. Résultat
   for (const li of lis) li.classList.add('vu');
+  scene.style.setProperty('--c', LUEURS[meilleure]);
   saut = true;
   scene.querySelector('.haut-sc').innerHTML = `<p class="reste">${cristaux(db.joueur().crystals)}</p>`;
   scene.querySelector('.bas-sc').innerHTML = sorte === 'depart'
@@ -234,7 +269,7 @@ async function jouerScene(res, sorte = 'normal') {
 }
 scene.addEventListener('cancel', (e) => { if (!saut) { e.preventDefault(); passer(); } });
 scene.addEventListener('close', () => { jeton++; passer(); scene.innerHTML = ''; afficher(); });
-scene.addEventListener('click', (e) => { if (!e.target.closest('[data-a]')) avancer?.(); });
+scene.addEventListener('click', (e) => { const dos = e.target.closest('.dos'); if (dos) { demandes.push(+dos.dataset.i); reveil?.(); } if (!e.target.closest('[data-a]')) avancer?.(); });
 
 // ── Collection ──────────────────────────────────────────────────────────────────────────
 const filtres = { q: '', possede: '', rarete: '', element: '', role: '', tri: '' };
@@ -406,7 +441,7 @@ const ACTIONS = {
     ouvrirBoite('Choisis ton SSR vedette', `<p>Il sera garanti au plus tard à la ${BANNIERE.n}e invocation de la bannière débutant. Tant que tu ne l’as pas obtenu, tu peux changer.</p><ul class="vedettes">${VEDETTES.map((p) => `<li><button class="vit-b${p.id === j.vedette ? ' choisi' : ''}" data-a="prendre-vedette" data-n="${p.id}" aria-pressed="${p.id === j.vedette}"><img src="${petite(p.id)}" alt="" width="120" height="120"><b>${court(p.nom)}</b><small>${ELEMENTS[p.element].nom} · ${ROLES[p.role].nom}</small></button></li>`).join('')}</ul>`, '<button class="bt" data-a="annuler">Fermer</button>');
   },
   'prendre-vedette'(b) { if (choisirVedette(b.dataset.n)) { boite.close(); son('SR'); toast(`${court(personnage(b.dataset.n).nom)} est ton SSR vedette.`); } },
-  passer, suite: () => avancer?.(), fermer: () => scene.close(),
+  passer, retourner, suite: () => avancer?.(), fermer: () => scene.close(),
   monter(b) {
     const r = ameliorer(MOI, db.perso(MOI, ecran)?.id, b.dataset.n === 'max' ? 'max' : Number(b.dataset.n));
     if (r.ok) { son('niveau'); queueMicrotask(() => document.querySelector('.hero .vit')?.classList.add('monte')); }
