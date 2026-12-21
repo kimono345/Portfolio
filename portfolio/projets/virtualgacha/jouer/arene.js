@@ -440,12 +440,12 @@ function tableau(res, camp, titre) {
   return `<table class="bilan"><tr><th>${titre}<th>Dégâts<th>Soins<th>PV</tr>${res.unites.filter((u) => u.camp === camp).map((u) => `<tr class="k${u.def.rarete}"><td><img src="${petite(u.id)}" alt="" width="120" height="120">${court(u.nom)}<td>${nb(u.stats.degats)}<td>${u.stats.soins ? nb(u.stats.soins) : '0'}<td>${u.pv > 0 ? `${Math.max(1, Math.round((u.pv / u.pvMax) * 100))} %` : 'K.O.'}</tr>`).join('')}</table>`;
 }
 
-/** Écran où revenir après le combat : la Zone Exclusive ou l'équipe (entraînement). */
-const retour = () => (combatZone(p?.niveau) ? 'zone' : 'equipe');
+/** Écran où revenir après le combat : la Zone Exclusive ou l'entraînement. */
+const retour = () => (combatZone(p?.niveau) ? 'zone' : 'entrainement');
 /** Palier suivant, s'il vient d'être ouvert par cette victoire (ou n'est pas encore gagné). */
 const suivant = (gagne) => { const k = PALIERS[PALIERS.indexOf(p.niveau) + 1]; return gagne && k && palierOuvert(k) && !palierGagne(k) ? k : null; };
 /** Zone Exclusive perdue : les objectifs et un conseil. */
-const prixZone = ({ id, k }) => `<ul class="objs">${['Gagner le combat', `Gagner en ${ZONE[id].tours[k]} tours au plus`, ZONE[id].defi].map((t) => `<li><span class="etz" aria-hidden="true">★</span><span>${t}</span></li>`).join('')}</ul><p class="prix">Rien n’est perdu, et la tentative n’est pas utilisée. Relis les capacités du boss, change ton équipe, puis réessaie.</p>`;
+const prixZone = ({ id, k }) => `<ul class="objs">${['Gagner le combat', `Gagner en ${ZONE[id].tours[k]} tours au plus`, ZONE[id].defi].map((t) => `<li><span class="etz" aria-hidden="true">★</span><span>${t}</span></li>`).join('')}</ul><p class="prix">Rien n’est perdu, et ton énergie n’est pas consommée. Relis les capacités du boss, change ton équipe, puis réessaie.</p>`;
 /** Écran de victoire : le héros du combat, les étoiles, puis les gains un par un. */
 function victoire(res, z, n, boutons) {
   const m = mvp({ unites: res.unites.filter((u) => u.camp === 'A') }), total = (gain?.cristaux ?? 0) + (gain?.palier ?? 0), plein = gain && !gain.vide;
@@ -453,8 +453,8 @@ function victoire(res, z, n, boutons) {
   if (gain?.palier || (z && gain?.premiere)) infos.push(['or', `${z ? DIFFICULTES[z.k].nom : n.nom} battu pour la première fois !`], ...(ouvert ? [['cyan', `${ouvert} est ouvert !`]] : z ? [] : [['cyan', 'Tu as tout battu !']]));
   if (!z && gain?.premiere) infos.push(['', 'Première victoire du jour']);
   if (!z && plein && !gain.arme) infos.push(['', `Arme garantie dans ${restant} victoire${restant > 1 ? 's' : ''} au plus`]);
-  if (z && gain?.vide) infos.push(['', 'Plus de victoire récompensée aujourd’hui : pas d’Or, d’arme ni de module']);
-  if (!z && !plein) infos.push(['', 'Plus de Flamme : une Flamme revient toutes les 30 minutes']);
+  if (z && gain?.vide) infos.push(['', 'Pas assez d’énergie : pas d’Or, d’arme ni de module cette fois']);
+  if (!z && !plein) infos.push(['', 'Pas assez d’énergie : pas d’Or ni d’arme cette fois']);
   let t = 750;
   const etoiles = z ? `<ul class="fe-e">${[[1, 'Gagner le combat'], [2, `Gagner en ${ZONE[z.id].tours[z.k]} tours au plus`], [4, ZONE[z.id].defi]].map(([b, x]) => { const ok = gain?.etoiles & b; if (ok) t += 260; return `<li class="${ok ? 'ok' : ''}${gain?.nouvelles & b ? ' neuve' : ''}"><span aria-hidden="true"${ok ? ` data-t="${t}" data-son="etoile"` : ''}>★</span><small>${x}${gain?.nouvelles & b ? ' <em>nouvelle étoile</em>' : ''}</small></li>`; }).join('')}</ul>` : '';
   const l = [total && ['cristal', total, 'Cristaux'], gain?.or && ['or', gain.or, 'Or']].filter(Boolean); t += 300;
@@ -470,7 +470,7 @@ function resultat() {
   fx.fermer();
   document.body.classList.remove('combat');
   son(gagne ? 'victoire' : 'defaite');
-  const boutons = `<div class="bts">${z ? `${gain?.premiere && DIFFICULTES[z.k + 1] ? `<button class="bt fort" data-c="suivant">Passer en ${DIFFICULTES[z.k + 1].nom}</button>` : ''}<button class="bt${gain?.premiere && DIFFICULTES[z.k + 1] ? '' : ' fort'}" data-c="rejouer">Rejouer</button><a class="bt" href="#zone">Retour à la Zone</a>` : `${suivant(gagne) ? `<button class="bt fort" data-c="suivant">Passer à ${NIVEAUX[suivant(gagne)].nom}</button>` : ''}<button class="bt${suivant(gagne) ? '' : ' fort'}" data-c="rejouer">Rejouer en ${n.nom}</button><a class="bt" href="#equipe">Retour à l’équipe</a>`}</div>`;
+  const boutons = `<div class="bts">${z ? `${gain?.premiere && DIFFICULTES[z.k + 1] ? `<button class="bt fort" data-c="suivant">Passer en ${DIFFICULTES[z.k + 1].nom}</button>` : ''}<button class="bt${gain?.premiere && DIFFICULTES[z.k + 1] ? '' : ' fort'}" data-c="rejouer">Rejouer</button><a class="bt" href="#zone">Retour à la Zone</a>` : `${suivant(gagne) ? `<button class="bt fort" data-c="suivant">Passer à ${NIVEAUX[suivant(gagne)].nom}</button>` : ''}<button class="bt${suivant(gagne) ? '' : ' fort'}" data-c="rejouer">Rejouer en ${n.nom}</button><a class="bt" href="#entrainement">Retour à l’entraînement</a>`}</div>`;
   zone.innerHTML = `${gagne ? victoire(res, z, n, boutons) : `<section class="autel fin"><div class="in"><h2 tabindex="-1">${res.gagnant ? 'Défaite' : 'Match nul'}</h2>
 <p>${nomCombat(p.niveau)}, en ${res.tours} tour${res.tours > 1 ? 's' : ''}.</p>
 ${z ? prixZone(z) : '<p class="prix">Rien n’est perdu. Monte le niveau de ton équipe, équipe des armes et des modules ou change sa composition, puis réessaie.</p>'}

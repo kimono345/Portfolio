@@ -20,6 +20,7 @@ export function demarrer() {
   if (!db.joueur()) db.creerJoueur(DEPART);
   // Horloge de l'appareil reculée : le coffre ne doit jamais attendre plus de 4 h
   if (db.joueur().coffre > Date.now() + COFFRE.delai) db.majJoueur(MOI, { coffre: Date.now() + COFFRE.delai });
+  if (db.joueur().energie_t > Date.now()) db.majJoueur(MOI, { energie_t: Date.now() });
 }
 
 /** Temps (ms) avant le prochain coffre, 0 s'il est prêt. */
@@ -184,7 +185,7 @@ export function prendreCase() {
 /**
  * Paliers d'entraînement, du plus facile au plus dur : chacun s'ouvre quand le précédent est gagné.
  * groupe : la première victoire du jour se compte par groupe ; premiere : Cristaux de la toute première victoire du palier (une seule fois).
- * armes : chances de l'arme du jour (SSR, SR, sinon R) ; victoire : Or et chance d'arme aux victoires suivantes, contre une Flamme.
+ * armes : chances de l'arme du jour (SSR, SR, sinon R) ; victoire : Or et chance d'arme aux victoires suivantes.
  * Ennemis : raretes (ou 'ultime' : un SSR Lumière ou Ombre par rôle), niveau, éveil (stars), arme { rarete, niveau, stars }, force (stats x force).
  */
 const P = (nom, groupe, raretes, level, stars, arme, premiere, cristaux, orJour, armes, victoire, ennemis, plus = {}) => ({ nom, groupe, raretes, level, stars, arme, premiere, cristaux, or: orJour, armes, victoire, ennemis, pity: ['difficile', 'enfer', 'ultime'].includes(groupe), ...plus });
@@ -230,17 +231,30 @@ function equipeAdverse({ raretes, level, stars = 1, arme: a = null, force = 1, m
   });
 }
 
-// ── Flammes : une par victoire récompensée, après la première du jour. Une revient toutes les 30 minutes.
-export const DELAI_FLAMME = 30 * 60 * 1000;
-/** { n, attente } : Flammes disponibles et temps (ms) avant la suivante (0 si c'est plein). */
-export function flammes(t = Date.now()) {
-  const j = db.joueur(), passe = Math.max(0, t - j.flammes_t), n = Math.min(db.FLAMMES_MAX, j.flammes + Math.floor(passe / DELAI_FLAMME));
-  return { n, attente: n >= db.FLAMMES_MAX ? 0 : DELAI_FLAMME - (passe % DELAI_FLAMME) };
+// ── Énergie : chaque victoire récompensée en consomme, à l'entraînement comme dans la Zone Exclusive. Elle revient avec le temps, ou contre des Cristaux.
+export const COUT_ENERGIE = 10;
+export const DELAI_ENERGIE = 3 * 60 * 1000;
+/** Prix d'une recharge : 1 Cristal pour 2 points. */
+export const prixEnergie = (points) => Math.ceil(points / 2);
+/** { n, attente } : énergie disponible et temps (ms) avant le point suivant (0 si c'est plein). */
+export function energie(t = Date.now()) {
+  const j = db.joueur(), passe = Math.max(0, t - j.energie_t), n = Math.min(db.ENERGIE_MAX, j.energie + Math.floor(passe / DELAI_ENERGIE));
+  return { n, attente: n >= db.ENERGIE_MAX ? 0 : DELAI_ENERGIE - (passe % DELAI_ENERGIE) };
 }
-function brulerFlamme(t = Date.now()) {
-  const { n, attente } = flammes(t);
-  // Plein : le temps commence maintenant ; sinon, on garde l'avance prise sur la suivante
-  db.majJoueur(MOI, { flammes: n - 1, flammes_t: attente ? t - (DELAI_FLAMME - attente) : t });
+function changerEnergie(points, t = Date.now()) {
+  const { n, attente } = energie(t);
+  // Plein : le temps commence maintenant ; sinon, on garde l'avance prise sur le point suivant
+  db.majJoueur(MOI, { energie: n + points, energie_t: attente ? t - (DELAI_ENERGIE - attente) : t });
+}
+/** Achète de l'énergie avec des Cristaux, sans dépasser le maximum. → true si c'est fait. */
+export function acheterEnergie(points) {
+  return db.transaction(() => {
+    const j = db.joueur();
+    if (!Number.isSafeInteger(points) || points < 1 || energie().n + points > db.ENERGIE_MAX || j.crystals < prixEnergie(points)) return false;
+    changerEnergie(points);
+    db.majJoueur(MOI, { crystals: j.crystals - prixEnergie(points) });
+    return true;
+  });
 }
 
 // ── Armes
@@ -293,24 +307,24 @@ export function ameliorerArme(id, n) {
   });
 }
 /**
- * Récompense d'une victoire : la première du jour (Cristaux, Or et une arme), puis de l'Or et une chance d'arme contre une Flamme.
- * → { premiere, cristaux, or, arme (recevoirArme, ou null) }, ou null s'il n'y a plus de Flamme.
+ * Récompense d'une victoire : la première du jour (Cristaux, Or et une arme), puis de l'Or et une chance d'arme. Chacune consomme COUT_ENERGIE.
+ * → { premiere, cristaux, or, arme (recevoirArme, ou null) }, ou null s'il n'y a plus assez d'énergie (la récompense du jour reste à prendre).
  */
 function recompenser(niveau, rng) {
   const N = NIVEAUX[niveau];
-  // Toute première victoire du palier : il ouvre le suivant et paie sa prime, même sans Flamme
+  // Toute première victoire du palier : il ouvre le suivant et paie sa prime, même sans énergie
   const palier = rang(niveau) > db.joueur().palier_max ? N.premiere : 0;
   if (palier) db.majJoueur(MOI, { palier_max: rang(niveau), crystals: db.joueur().crystals + palier });
   const premiere = gainPret(niveau);
-  if (!premiere && !flammes().n) return palier ? { vide: true, palier, premiere: false, cristaux: 0, or: 0, arme: null } : null;
+  if (energie().n < COUT_ENERGIE) return palier ? { vide: true, palier, premiere: false, cristaux: 0, or: 0, arme: null } : null;
   const cristaux = premiere ? N.cristaux : 0, or = premiere ? N.or : N.victoire.or;
-  if (!premiere) brulerFlamme();
+  changerEnergie(-COUT_ENERGIE);
   const j = db.joueur(), chance = premiere || j.sans_arme >= db.PITY_ARME - 1 || rng() < N.victoire.arme;
   db.majJoueur(MOI, { crystals: j.crystals + cristaux, gold: j.gold + or, sans_arme: chance ? 0 : j.sans_arme + 1, ...(premiere && { [`gain_${N.groupe}`]: jourDe() }) });
   return { premiere, palier, cristaux, or, arme: chance ? gagnerArme(N, rng) : null };
 }
 
-// ── Zone Exclusive : des boss à battre en 4 difficultés, 3 étoiles par difficulté, ZONE_TENTATIVES victoires récompensées par jour
+// ── Zone Exclusive : des boss à battre en 4 difficultés, 3 étoiles par difficulté ; même énergie que l'entraînement
 /**
  * Difficultés : ennemis au niveau level et à l'éveil stars ; premiere : Cristaux de la toute première victoire ; etoile : Cristaux par étoile
  * obtenue pour la première fois ; or et arme : gain de chaque victoire récompensée (chance d'arme, raretés comme les paliers).
@@ -338,8 +352,6 @@ export const cleZone = (id, k) => `${id}:${k}`;
 export const etoilesZone = (id, k) => db.joueur().zone[cleZone(id, k)] ?? 0;
 export const nbEtoiles = (bits) => (bits & 1) + ((bits >> 1) & 1) + ((bits >> 2) & 1);
 export const zoneOuverte = (id, k) => k === 0 || etoilesZone(id, k - 1) > 0;
-/** Victoires récompensées qui restent aujourd'hui. */
-export const tentativesZone = () => (db.joueur().zone_jour === jourDe() ? db.ZONE_TENTATIVES - db.joueur().zone_n : db.ZONE_TENTATIVES);
 /** Nom du combat, pour l'arène et l'accueil. */
 export const nomCombat = (niveau) => { const z = combatZone(niveau); return z ? `${boss(z.id).nom.split(',')[0]}, ${DIFFICULTES[z.k].nom}` : `Entraînement ${NIVEAUX[niveau].nom}`; };
 const equipeBoss = (id, k) => ZONE[id].equipe.map((x) => ({ id: x, level: DIFFICULTES[k].level, stars: DIFFICULTES[k].stars, force: ZONE[id].force[k], ...(DIFFICULTES[k].mods && { modules: modulesAttendus(DIFFICULTES[k].mods, 'boss') }) }));
@@ -349,11 +361,12 @@ export function etoilesDe(id, k, res) {
   if (res.gagnant !== 'A') return 0;
   return 1 | (res.tours <= ZONE[id].tours[k] ? 2 : 0) | (ZONE[id].reussi(res) ? 4 : 0);
 }
-/** Gain d'une victoire, s'il reste une tentative : Or, chance d'arme et un module du set du boss. Utilise la tentative. → { or, arme, module } ou null. */
+/** Gain d'une victoire, s'il reste assez d'énergie : Or, chance d'arme et un module du set du boss. Consomme COUT_ENERGIE. → { or, arme, module } ou null. */
 function gainZone(id, k, rng) {
-  if (!tentativesZone()) return null;
+  if (energie().n < COUT_ENERGIE) return null;
+  changerEnergie(-COUT_ENERGIE);
   const j = db.joueur(), N = DIFFICULTES[k], chance = j.sans_arme >= db.PITY_ARME - 1 || rng() < N.arme;
-  db.majJoueur(MOI, { gold: j.gold + N.or, zone_jour: jourDe(), zone_n: db.ZONE_TENTATIVES - tentativesZone() + 1, sans_arme: chance ? 0 : j.sans_arme + 1 });
+  db.majJoueur(MOI, { gold: j.gold + N.or, sans_arme: chance ? 0 : j.sans_arme + 1 });
   return { or: N.or, arme: chance ? gagnerArme(N, rng) : null, module: gagnerModule(id, k, rng) };
 }
 
@@ -417,7 +430,7 @@ export function equiperAuto(rowId) {
 export function reglerRecyclage(v) { db.transaction(() => db.majJoueur(MOI, { recyclage: ['R', 'SR'].includes(v) ? v : null })); }
 /**
  * Récompense d'un combat de la Zone : étoiles (Cristaux pour chaque nouvelle, plus la prime de la toute première victoire), puis Or et chance d'arme.
- * → { etoiles, nouvelles, premiere, cristaux, or, arme, vide } (vide : plus de tentative aujourd'hui), ou null si le combat est perdu.
+ * → { etoiles, nouvelles, premiere, cristaux, or, arme, vide } (vide : pas assez d'énergie), ou null si le combat est perdu.
  */
 function recompenserZone(niveau, res, rng) {
   const { id, k } = combatZone(niveau), avant = etoilesZone(id, k), bits = etoilesDe(id, k, res);
@@ -445,7 +458,7 @@ export function balayer(id, k, rng = Math.random) {
 // ── Combats en série
 export const SERIE = 5;
 /** Combats que la série peut jouer : jamais plus que de victoires récompensées. 0 tant qu'on n'a pas gagné cet entraînement une fois. */
-export const serieMax = (niveau) => (palierGagne(niveau) ? Math.min(SERIE, flammes().n + Number(gainPret(niveau))) : 0);
+export const serieMax = (niveau) => (palierGagne(niveau) ? Math.min(SERIE, Math.floor(energie().n / COUT_ENERGIE)) : 0);
 /** Joue la série en automatique, sans l'afficher. Renvoie un { gagne, tours, gain } par combat, ou null si elle est impossible. */
 export function enchainer(niveau, rng = Math.random) {
   return db.transaction(() => {

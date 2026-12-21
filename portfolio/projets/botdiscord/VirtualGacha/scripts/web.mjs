@@ -70,7 +70,7 @@ writeFileSync(path.join(MOTEUR, 'infos.js'), `// Généré par « npm run web »
 
 // Numéros de version dans index.html, pour que le navigateur prenne toujours les derniers fichiers
 const version = (f) => `./${f}?v=${hash(lire(path.join(JEU, f)))}`;
-const modules = ['outils.js', 'decor.js', 'sons.js', 'effets.js', 'revelation.js', 'armes.js', 'modules.js', 'equipe.js', 'zone.js', 'scenes.js', 'victoire.js', 'arene.js', 'moteur/db.js', 'moteur/web.js', ...['battle', 'personnages', 'regles', 'invocation', 'progression', 'compte', 'equipe', 'armes', 'boss', 'modules', 'infos'].map((m) => `moteur/jeu/${m}.js`)];
+const modules = ['outils.js', 'decor.js', 'sons.js', 'effets.js', 'revelation.js', 'armes.js', 'modules.js', 'embleme.js', 'combats.js', 'equipe.js', 'zone.js', 'scenes.js', 'victoire.js', 'arene.js', 'moteur/db.js', 'moteur/web.js', ...['battle', 'personnages', 'regles', 'invocation', 'progression', 'compte', 'equipe', 'armes', 'boss', 'modules', 'infos'].map((m) => `moteur/jeu/${m}.js`)];
 let html = lire(path.join(JEU, 'index.html'));
 for (const [motif, par] of [
   [/(<script type="importmap">)[^<]*(<\/script>)/, (_, a, b) => `${a}${JSON.stringify({ imports: Object.fromEntries(modules.map((f) => [`./${f}`, version(f)])) })}${b}`],

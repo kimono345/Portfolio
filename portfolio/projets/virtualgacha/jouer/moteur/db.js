@@ -20,24 +20,24 @@ const JOUEUR = {
   gain_facile: null, gain_normal: null, gain_difficile: null, gain_enfer: null, gain_ultime: null, palier_max: -1,
   // Armes : victoires de suite sans arme SSR (Difficile et Extrême), et arme du 7e jour déjà choisie
   sans_arme_ssr: 0, arme_choisie: 0,
-  // Victoires de suite sans arme, Flammes restantes et heure de la dernière Flamme revenue (voir flammes dans web.js)
-  sans_arme: 0, flammes: 10, flammes_t: 0,
+  // Victoires de suite sans arme, énergie restante et heure du dernier point revenu (voir energie dans web.js)
+  sans_arme: 0, energie: 500, energie_t: 0,
   // Débuts : objectifs déjà payés, cases du calendrier déjà prises (0 à 7) et jour de la dernière
   parcours: [], calendrier: 0, calendrier_jour: null,
-  // Zone Exclusive : étoiles gagnées (« boss:difficulté » → 1 victoire, 2 vite, 4 défi), jour et nombre de victoires récompensées ce jour-là
-  zone: {}, zone_jour: null, zone_n: 0,
+  // Zone Exclusive : étoiles gagnées (« boss:difficulté » → 1 victoire, 2 vite, 4 défi)
+  zone: {},
   // Modules : recyclage automatique des nouveaux modules de cette rareté ou en dessous (null : aucun), et victoires de suite sans module SSR
   recyclage: null, sans_module_ssr: 0,
 };
-const JOURS = ['zone_jour', 'calendrier_jour', 'last_daily', 'gain_facile', 'gain_normal', 'gain_difficile', 'gain_enfer', 'gain_ultime'];
+const JOURS = ['calendrier_jour', 'last_daily', 'gain_facile', 'gain_normal', 'gain_difficile', 'gain_enfer', 'gain_ultime'];
 /** Anciens entraînements (avant les paliers) → palier équivalent. */
 const ANCIENS = { facile: 'f1', normal: 'n1', difficile: 'd1', extreme: 'e1' };
 const PALIERS = ['f1', 'f2', 'f3', 'n1', 'n2', 'n3', 'd1', 'd2', 'd3', 'e1', 'e2', 'e3', 'e4', 'u'];
 /** La 10e arme de suite sans SSR (Difficile et Extrême) en est une ; la 10e victoire de suite sans arme en donne une. */
 export const PITY_ARME = 10;
-export const FLAMMES_MAX = 10;
-/** Zone Exclusive : victoires récompensées par jour, et difficultés de chaque boss. */
-export const ZONE_TENTATIVES = 15, ZONE_DIFFICULTES = 4;
+export const ENERGIE_MAX = 500;
+/** Zone Exclusive : difficultés de chaque boss. */
+export const ZONE_DIFFICULTES = 4;
 /** Modules gardés au plus (les suivants sont recyclés d'office). */
 export const MODULES_MAX = 300;
 /** 4 modules au plus, un par emplacement. */
@@ -93,13 +93,13 @@ export function verifier(s) {
   if (!entier(j.palier_max, -1, 13)) return null;
   if (j.recyclage !== null && !['R', 'SR'].includes(j.recyclage)) j.recyclage = null;
   if (!entier(j.sans_module_ssr, 0, 1e6)) j.sans_module_ssr = 0;
-  if (!entier(j.zone_n, 0, ZONE_TENTATIVES) || !j.zone || typeof j.zone !== 'object' || Array.isArray(j.zone)) return null;
+  if (!j.zone || typeof j.zone !== 'object' || Array.isArray(j.zone)) return null;
   j.zone = Object.fromEntries(Object.entries(j.zone).filter(([k, v]) => combatZone(`z:${k}`) && entier(v, 1, 7)));
   if (!entier(j.banniere, 0, 20) || !entier(j.vedette_eue, 0, 1)) return null;
   if (j.depart !== null && !(Array.isArray(j.depart) && j.depart.length === 10 && j.depart.every((id) => personnage(id)) && j.depart.filter((id) => personnage(id).rarete === 'SSR').length === 1 && j.depart.every((id) => { const p = personnage(id); return p.rarete !== 'SSR' || (p.role === 'dps' && p.element !== 'lumiere' && p.element !== 'ombre'); }))) j.depart = null; // un tirage d'avant le contenu fixe est à refaire
   if (j.vedette !== null && personnage(j.vedette)?.rarete !== 'SSR') j.vedette = null;
-  if (!entier(j.sans_arme, 0, PITY_ARME - 1) || !entier(j.flammes, 0, FLAMMES_MAX)) return null;
-  for (const k of ['created_at', 'coffre', 'flammes_t']) if (!entier(j[k], 0, 1e14)) return null;
+  if (!entier(j.sans_arme, 0, PITY_ARME - 1) || !entier(j.energie, 0, ENERGIE_MAX)) return null;
+  for (const k of ['created_at', 'coffre', 'energie_t']) if (!entier(j[k], 0, 1e14)) return null;
   for (const k of JOURS) if (j[k] !== null && !/^\d{4}-\d\d-\d\d$/.test(j[k])) return null;
   const persos = [], vus = new Set(), ids = new Set();
   for (const p of s.persos) {

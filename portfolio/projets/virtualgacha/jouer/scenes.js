@@ -200,6 +200,14 @@ export function dessinerScene(id, rapport, toile = document.createElement('canva
   return toile;
 }
 
+const images = new Map();
+/** La même scène en image, pour les bannières de la Zone Exclusive. large : grand écran. */
+export function imageScene(id, large) {
+  const cle = `${id}:${large}`;
+  if (!images.has(cle)) images.set(cle, dessinerScene(id, large ? 2.66 : 1.25).toDataURL());
+  return images.get(cle);
+}
+
 let toile = null, lieu = null, attente = 0;
 const refaire = () => { if (toile) dessinerScene(lieu, innerWidth / innerHeight, toile); };
 /** Montre le décor d'un combat derrière l'arène. id : celui du boss, ou rien pour l'arène du Nexus. */

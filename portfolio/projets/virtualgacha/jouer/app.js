@@ -1,6 +1,6 @@
 // Jeu web VirtualGacha : écrans, invocation animée et sauvegarde. Les règles viennent du bot (moteur/jeu/, voir « npm run web »).
 import * as db from './moteur/db.js';
-import { demarrer, acheter, tirerDepart, garderDepart, departEnCours, BANNIERE, VEDETTES, banniereReste, choisirVedette, acheterBanniere, attenteCoffre, ouvrirCoffre, COFFRE, NIVEAUX, groupesPrets, CALENDRIER, parcours, casePrete, aPrendre, debutsFinis, choixArme, flammes, prendreObjectif, prendreCase, nomCombat, tentativesZone } from './moteur/web.js';
+import { demarrer, acheter, tirerDepart, garderDepart, departEnCours, BANNIERE, VEDETTES, banniereReste, choisirVedette, acheterBanniere, attenteCoffre, ouvrirCoffre, COFFRE, NIVEAUX, groupesPrets, CALENDRIER, parcours, casePrete, aPrendre, debutsFinis, choixArme, energie, prendreObjectif, prendreCase, nomCombat } from './moteur/web.js';
 import { PERSONNAGES, personnage } from './moteur/jeu/personnages.js';
 import { RARETES, ELEMENTS, ROLES, ECO, ORDRE_RARETES, eveil, niveauMax, coutNiveau } from './moteur/jeu/regles.js';
 import { chanceSSR, seuilsSSR, sansSSR } from './moteur/jeu/invocation.js';
@@ -9,11 +9,12 @@ import { daily, jourDe, prochainMinuit, ancienneteJours } from './moteur/jeu/com
 import { statsDe } from './moteur/jeu/battle.js';
 import { puissance, slotsDe } from './moteur/jeu/equipe.js';
 import { INFOS } from './moteur/jeu/infos.js';
-import { MOI, $, nb, cristaux, or, grande, animee, petite, court, calme, toast, boite, ouvrirBoite, ANNULER } from './outils.js';
+import { ic, MOI, $, nb, cristaux, or, grande, animee, petite, court, calme, toast, boite, ouvrirBoite, ANNULER } from './outils.js';
 import { preparer, poussiere, vitrail, cristal, VERRE } from './decor.js';
 import { son, sonActif, reglerSon } from './sons.js';
 import { reveler } from './revelation.js';
-import { ecranEquipe, ACTIONS_EQUIPE } from './equipe.js';
+import { ecranEquipe, ecranEntrainement, ACTIONS_EQUIPE } from './equipe.js';
+import { ecranCombats } from './combats.js';
 import { ecranZone, ACTIONS_ZONE } from './zone.js';
 import { ecranArmes, bandeArme, onglets, ACTIONS_ARMES } from './armes.js';
 import { ecranModules, bandeModules, ACTIONS_MODULES } from './modules.js';
@@ -90,7 +91,7 @@ function accueil() {
   return `<div class="acc${entre ? ' entre' : ''}" style="--a:${VERRE[p.element][0]};--b:${VERRE[p.element][1]};--c:${VERRE[p.element][2]}"><div class="decor" aria-hidden="true"><img class="flou" src="${grande(p.id)}" alt=""><div class="scn"><img src="${grande(p.id)}" alt=""></div>${lames}</div>
 <div class="qui k${p.rarete}"><ul class="bad"><li class="${p.rarete}">${p.rarete}</li><li><img class="ic" src="../icones/el_${p.element}.png" alt="">${ELEMENTS[p.element].nom}</li><li><img class="ic" src="../icones/ro_${p.role}.png" alt="">${ROLES[p.role].nom}</li></ul>
 <h2>${nom}</h2>${suite ? `<p class="epi">${suite[0].toUpperCase()}${suite.slice(1)}</p>` : ''}<p class="etat"><span>Niveau <b>${v.level}</b></span><span>Éveil <b>+${eveil(v.stars)}</b></span><a href="#${p.id}">Voir sa fiche</a></p>
-<div class="agir">${offre}${combat ? `<a class="bt${offre ? '' : ' fort'} grand go" href="#combat">Reprendre le combat<small>${nomCombat(combat.niveau)}</small></a>` : `<a class="bt${offre ? '' : ' fort'} grand go" href="#equipe">Combattre<small>${gains ? `${gains} récompense${gains > 1 ? 's' : ''} à gagner` : (flammes().n ? `${flammes().n} Flamme${flammes().n > 1 ? 's' : ''} à brûler` : 'Plus de Flamme pour l’instant')}</small></a>`}<a class="bt grand go" href="#zone">Zone Exclusive<small>${tentativesZone()} victoire${tentativesZone() > 1 ? 's' : ''} récompensée${tentativesZone() > 1 ? 's' : ''} aujourd’hui</small></a></div>
+<div class="agir">${offre}${combat ? `<a class="bt${offre ? '' : ' fort'} grand go" href="#combat">Reprendre le combat<small>${nomCombat(combat.niveau)}</small></a>` : `<a class="bt${offre ? '' : ' fort'} grand go" href="#combats">Combattre<small>${gains ? `${gains} récompense${gains > 1 ? 's' : ''} à gagner` : `${energie().n} d’énergie`}</small></a>`}</div>
 <ul class="vigs" aria-label="Ton équipe">${vignettes}</ul></div>${jours}${boutonDebuts()}</div>`;
 }
 
@@ -98,16 +99,15 @@ const MENU = `<h3>Son</h3><p><button class="bt" data-a="son" id="ts"></button></
 <div class="bts gauche"><button class="bt" data-a="code">Copier mon code</button><button class="bt" data-a="coller">J’ai un code</button><button class="bt" data-a="effacer">Recommencer à zéro</button></div>
 <h3>Guide</h3><p>Tous les personnages en détail, la tier list et les meilleures équipes.</p><div class="bts gauche"><a class="bt" href="../">Ouvrir le guide</a></div>`;
 
-let flammesVues = null;
-/** Textes qui changent chaque seconde : les deux récompenses de l'accueil et les Flammes. */
+let energieVue = null;
+/** Textes qui changent chaque seconde : les deux récompenses de l'accueil et l'énergie. */
 function minuteries() {
-  const f = $('fl-t');
+  if ($('en-h')) $('en-h').textContent = energie().n;
+  const f = $('en-t');
   if (f) {
-    const { n, attente } = flammes();
-    f.textContent = attente ? `La prochaine revient dans ${duree(attente)}.` : 'C’est plein.';
-    if (flammesVues !== null && flammesVues !== n && !boite.open) { flammesVues = n; afficher(); return; }
-    flammesVues = n;
-  } else flammesVues = null;
+    const { attente } = energie();
+    f.textContent = attente ? `+1 dans ${duree(attente)}` : 'C’est plein !';
+  }
   const d = $('bd'), c = $('bc');
   if (!d) return;
   const poser = (b, pret, texte, attente) => { b.disabled = !pret; b.querySelector('em').textContent = pret ? texte : `Dans ${duree(attente)}`; };
@@ -359,12 +359,14 @@ function fiche(p) {
 }
 
 // ── Affichage ───────────────────────────────────────────────────────────────────────────
-function bourse() { const j = db.joueur(); $('bourse').innerHTML = `<span>${cristaux(j.crystals)}</span><span>${or(j.gold)}</span>`; }
+/** Sur téléphone, les gros nombres sont raccourcis : 999 999 → 999k. */
+const montant = (n, f) => (innerWidth > 480 || n < 1e5 ? f(n) : f(0).replace('0 ', n < 1e6 ? `${Math.floor(n / 1e3)}k ` : `${Math.floor(n / 1e5) / 10}M `.replace('.', ',')));
+function bourse() { const j = db.joueur(); $('bourse').innerHTML = `<button data-a="energie" aria-label="Énergie : ${energie().n} sur ${db.ENERGIE_MAX}. Recharger">${ic('i-energie')}<b id="en-h">${energie().n}</b><small>/${db.ENERGIE_MAX}</small></button><span>${montant(j.crystals, cristaux)}</span><span>${montant(j.gold, or)}</span>`; }
 let ecran = null, defilement = 0, jourAffiche = jourDe();
 function afficher() {
   const h = location.hash.slice(1), p = personnage(h);
-  let nouveau = p ? p.id : ['invocation', 'collection', 'armes', 'modules', 'equipe', 'zone', 'combat'].includes(h) ? h : 'accueil';
-  if (nouveau === 'combat' && ecran !== 'combat' && !db.partie()) { nouveau = 'equipe'; history.replaceState(null, '', '#equipe'); }
+  let nouveau = p ? p.id : ['invocation', 'collection', 'armes', 'modules', 'equipe', 'combats', 'entrainement', 'zone', 'combat'].includes(h) ? h : 'accueil';
+  if (nouveau === 'combat' && ecran !== 'combat' && !db.partie()) { nouveau = 'combats'; history.replaceState(null, '', '#combats'); }
   const change = nouveau !== ecran;
   if (change && ecran === 'collection') defilement = $('mn').scrollTop;
   // Garde le bouton sélectionné au clavier quand on réaffiche le même écran
@@ -377,17 +379,17 @@ function afficher() {
   if (change && ecran === 'combat') quitterArene();
   if (nouveau === 'combat') {
     // L'arène se met à jour toute seule ensuite
-    if (change && !monterArene($('mn'), bourse)) { toast('Ce combat datait d’une ancienne version du jeu.'); location.hash = 'equipe'; return; }
-  } else if (change || nouveau !== 'collection') $('mn').innerHTML = p ? fiche(p) : { accueil, invocation, collection, armes: ecranArmes, modules: ecranModules, equipe: ecranEquipe, zone: ecranZone }[nouveau]();
+    if (change && !monterArene($('mn'), bourse)) { toast('Ce combat datait d’une ancienne version du jeu.'); location.hash = 'combats'; return; }
+  } else if (change || nouveau !== 'collection') $('mn').innerHTML = p ? fiche(p) : { accueil, invocation, collection, armes: ecranArmes, modules: ecranModules, equipe: ecranEquipe, combats: ecranCombats, entrainement: ecranEntrainement, zone: ecranZone }[nouveau]();
   if (nouveau === 'collection') { if (change) $('mn').querySelector('[name=q]').value = filtres.q; grille(); }
   minuteries();
-  const onglet = p || nouveau === 'armes' || nouveau === 'modules' ? 'collection' : nouveau === 'combat' || nouveau === 'zone' ? 'equipe' : nouveau;
+  const onglet = p || nouveau === 'armes' || nouveau === 'modules' ? 'collection' : ['combat', 'zone', 'entrainement'].includes(nouveau) ? 'combats' : nouveau;
   for (const a of document.querySelectorAll('#dock a')) if (a.hash === `#${onglet}`) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   $('alerte').hidden = db.stockage === 'ok';
   $('alerte').textContent = db.stockage === 'bloque'
     ? 'Ton navigateur refuse d’enregistrer la partie : elle sera perdue en fermant la page. Copie ton code de sauvegarde dans le menu.'
     : 'Ta sauvegarde était illisible : une nouvelle partie a commencé. Si tu as un code de sauvegarde, colle-le dans le menu.';
-  document.title = `${p ? p.nom : { accueil: 'Jouer', invocation: 'Invocation', collection: 'Collection', armes: 'Armes', modules: 'Modules', equipe: 'Équipe', zone: 'Zone Exclusive', combat: 'Combat' }[nouveau]} : VirtualGacha`;
+  document.title = `${p ? p.nom : { accueil: 'Jouer', invocation: 'Invocation', collection: 'Collection', armes: 'Armes', modules: 'Modules', equipe: 'Équipe', combats: 'Combat', entrainement: 'Entraînement', zone: 'Zone Exclusive', combat: 'Combat' }[nouveau]} : VirtualGacha`;
   if (change) {
     if (ecran !== null) $('mn').focus({ preventScroll: true });
     $('mn').scrollTop = (nouveau === 'collection' && ecran && personnage(ecran) ? defilement : 0);
@@ -491,7 +493,13 @@ boite.addEventListener('close', () => { if (ecran !== 'combat' && !scene.open) a
 document.addEventListener('submit', (e) => e.preventDefault());
 document.addEventListener('input', (e) => { if (e.target.form && e.target.name in filtres) { filtres[e.target.name] = e.target.value; grille(); } });
 addEventListener('hashchange', () => { if ($('titre')) ACTIONS.entrer(); if (scene.open) scene.close(); if (boite.open) boite.close(); afficher(); });
-setInterval(() => { if (ecran === 'accueil' && jourAffiche !== jourDe()) afficher(); else minuteries(); }, 1000);
+setInterval(() => {
+  if (ecran === 'accueil' && jourAffiche !== jourDe()) afficher(); else minuteries();
+  // L'énergie remonte : les boutons de combat changent avec elle
+  const { n } = energie(), change = energieVue !== null && n !== energieVue;
+  energieVue = n;
+  if (change && ['entrainement', 'zone'].includes(ecran) && !boite.open && !scene.open) afficher();
+}, 1000);
 db.surveiller(() => { demarrer(); if (!scene.open) afficher(); });
 
 function montrerSon() {
