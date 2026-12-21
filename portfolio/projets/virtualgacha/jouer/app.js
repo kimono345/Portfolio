@@ -2,13 +2,11 @@
 import * as db from './moteur/db.js';
 import { demarrer, acheter, tirerDepart, garderDepart, departEnCours, BANNIERE, VEDETTES, banniereReste, choisirVedette, acheterBanniere, attenteCoffre, ouvrirCoffre, COFFRE, NIVEAUX, groupesPrets, CALENDRIER, parcours, casePrete, aPrendre, debutsFinis, choixArme, energie, prendreObjectif, prendreCase, nomCombat } from './moteur/web.js';
 import { PERSONNAGES, personnage } from './moteur/jeu/personnages.js';
-import { RARETES, ELEMENTS, ROLES, ECO, ORDRE_RARETES, eveil, niveauMax, coutNiveau } from './moteur/jeu/regles.js';
+import { RARETES, ELEMENTS, ROLES, ECO, ORDRE_RARETES, eveil } from './moteur/jeu/regles.js';
 import { chanceSSR, seuilsSSR, sansSSR } from './moteur/jeu/invocation.js';
-import { calculer, ameliorer } from './moteur/jeu/progression.js';
+import { ameliorer } from './moteur/jeu/progression.js';
 import { daily, jourDe, prochainMinuit, ancienneteJours } from './moteur/jeu/compte.js';
-import { statsDe } from './moteur/jeu/battle.js';
 import { puissance, slotsDe } from './moteur/jeu/equipe.js';
-import { INFOS } from './moteur/jeu/infos.js';
 import { ic, MOI, $, nb, cristaux, or, grande, animee, petite, court, calme, toast, boite, ouvrirBoite, ANNULER } from './outils.js';
 import { preparer, poussiere, vitrail, cristal, VERRE } from './decor.js';
 import { son, sonActif, reglerSon } from './sons.js';
@@ -16,9 +14,10 @@ import { reveler } from './revelation.js';
 import { ecranEquipe, ecranEntrainement, ACTIONS_EQUIPE } from './equipe.js';
 import { ecranCombats } from './combats.js';
 import { logos } from './icones.js';
+import { fiche } from './fiche.js';
 import { ecranZone, ACTIONS_ZONE } from './zone.js';
-import { ecranArmes, bandeArme, onglets, ACTIONS_ARMES } from './armes.js';
-import { ecranModules, bandeModules, ACTIONS_MODULES } from './modules.js';
+import { ecranArmes, onglets, ACTIONS_ARMES } from './armes.js';
+import { ecranModules, ACTIONS_MODULES } from './modules.js';
 import { monterArene, quitterArene } from './arene.js';
 
 const pct = (x) => `${(x * 100).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} %`;
@@ -89,7 +88,7 @@ function accueil() {
     const q = personnage(r.character_id);
     return `<li><button class="vig k${q.rarete}" data-a="montrer" data-n="${r.id}" aria-pressed="${r.id === v.id}" aria-label="Voir ${q.nom}"><span><img src="${grande(q.id)}" alt=""></span></button></li>`;
   }).join('');
-  return `<div class="acc${entre ? ' entre' : ''}" style="--a:${VERRE[p.element][0]};--b:${VERRE[p.element][1]};--c:${VERRE[p.element][2]}"><div class="decor" aria-hidden="true"><img class="flou" src="${grande(p.id)}" alt=""><div class="scn"><img src="${grande(p.id)}" alt=""></div>${lames}</div>
+  return `<div class="acc${entre ? ' entre' : ''}" style="--a:${VERRE[p.element][0]};--b:${VERRE[p.element][1]};--c:${VERRE[p.element][2]}"><div class="decor" aria-hidden="true"><img class="flou" src="${grande(p.id)}" alt=""><div class="scn"><img src="${grande(p.id)}" alt=""><i class="eclair"></i></div>${lames}</div>
 <div class="qui k${p.rarete}"><ul class="bad"><li class="${p.rarete}">${p.rarete}</li><li><img class="ic" src="../icones/el_${p.element}.png" alt="">${ELEMENTS[p.element].nom}</li><li><img class="ic" src="../icones/ro_${p.role}.png" alt="">${ROLES[p.role].nom}</li></ul>
 <h2>${nom}</h2>${suite ? `<p class="epi">${suite[0].toUpperCase()}${suite.slice(1)}</p>` : ''}<p class="etat"><span>Niveau <b>${v.level}</b></span><span>Éveil <b>+${eveil(v.stars)}</b></span><a href="#${p.id}">Voir sa fiche</a></p>
 <div class="agir">${offre}${combat ? `<a class="bt${offre ? '' : ' fort'} grand go" href="#combat">Reprendre le combat<small>${nomCombat(combat.niveau)}</small></a>` : `<a class="bt${offre ? '' : ' fort'} grand go" href="#combats">Combattre<small>${gains ? `${gains} récompense${gains > 1 ? 's' : ''} à gagner` : `${energie().n} d’énergie`}</small></a>`}</div>
@@ -326,39 +325,6 @@ function grille() {
   $('compte').innerHTML = `<p><b>${aMoi.size} héros sur ${PERSONNAGES.length}</b></p><ul class="bad cpt">${ORDRE_RARETES.map((r) => { const t = PERSONNAGES.filter((p) => p.rarete === r); return `<li class="${r}">${r} ${t.filter((p) => aMoi.has(p.id)).length}/${t.length}</li>`; }).join('')}</ul><progress max="${PERSONNAGES.length}" value="${aMoi.size}" aria-label="Héros synchronisés"></progress>`;
 }
 
-// ── Fiche ───────────────────────────────────────────────────────────────────────────────
-function fiche(p) {
-  const r = db.perso(MOI, p.id), j = db.joueur();
-  const level = r?.level ?? 1, stars = r?.stars ?? 1, plafond = niveauMax(stars), auMax = level >= plafond;
-  const s = statsDe({ def: p, level, stars, arme: r?.arme, modules: r?.modules }), n = r && !auMax ? statsDe({ def: p, level: level + 1, stars, arme: r.arme, modules: r.modules }) : s;
-  const stat = (nom, v, suivant, suffixe = '') => `<div><dt>${nom}</dt><dd>${nb(v)}${suffixe}${suivant > v ? `<small>${nb(suivant)} au niv. ${level + 1}</small>` : ''}</dd></div>`;
-  const bonus = (requis, texte) => `<p class="bonus${stars >= requis ? ' on' : ''}">Éveil +${eveil(requis)}${stars >= requis ? ' (actif)' : ''} : ${texte}</p>`;
-
-  let actions;
-  if (!r) actions = '<p class="niv">Ce héros n’est pas encore synchronisé : tu ne l’as pas encore. Ses statistiques sont celles du niveau 1.</p><a class="bt fort" href="#invocation">Aller invoquer</a>';
-  else {
-    const monter = [[1, '+1 niveau'], [5, '+5 niveaux'], ['max', 'Niveau max']].map(([k, nom]) => {
-      const c = calculer(r, j.gold, k), ok = c.niveau > level;
-      return `<button class="bt haut${k === 'max' ? ' fort' : ''}" data-a="monter" data-n="${k}"${ok ? '' : ' disabled'}>${nom}${ok ? `<small>niv. ${c.niveau} · ${or(c.cout)}</small>` : ''}</button>`;
-    }).join('');
-    const aide = auMax
-      ? (stars >= ECO.etoilesMax ? 'Niveau maximum atteint.' : `Niveau maximum pour l’éveil +${eveil(stars)}. Un doublon débloque les niveaux jusqu’à ${niveauMax(stars + 1)}.`)
-      : j.gold < coutNiveau(p.rarete, level) ? `Il te manque ${nb(coutNiveau(p.rarete, level) - j.gold)} Or pour le prochain niveau. Le coffre, le signal du jour et l’entraînement en donnent.` : '';
-    const fav = j.favori === p.id;
-    actions = `<div class="ev"><span>Éveil +${eveil(stars)}</span>${Array.from({ length: ECO.etoilesMax - 1 }, (_, i) => `<i${i < eveil(stars) ? ' class="on"' : ''}></i>`).join('')}</div>
-<p class="niv">Niveau <b>${level}</b> sur ${plafond} · Puissance ${nb(puissance(r))}</p>
-<div class="bts">${auMax ? '' : monter}<button class="bt" data-a="favori" aria-pressed="${fav}">${fav ? 'Favori sur l’accueil' : 'Mettre en favori'}</button></div>${bandeArme(r)}${bandeModules(r)}${aide ? `<p class="aide">${aide}</p>` : ''}`;
-  }
-  return `<div class="in">${navHeros(p)}<section class="hero k${p.rarete}${r ? '' : ' non'}">
-<div class="fen"><div class="rayons"></div>${vitrail(p, `src="${grande(p.id)}"`, { eteint: !r })}</div><div class="inf"><h2>${p.nom}</h2>
-<ul class="bad"><li class="${p.rarete}">${p.rarete}</li><li><img class="ic" src="../icones/el_${p.element}.png" alt="">${ELEMENTS[p.element].nom}</li><li><img class="ic" src="../icones/ro_${p.role}.png" alt="">${ROLES[p.role].nom}</li></ul>${actions}
-<dl class="st">${stat('PV', s.pv, n.pv)}${stat('ATK', s.atk, n.atk)}${stat('DEF', s.def, n.def)}${stat('Vitesse', s.vit, n.vit)}${stat('Taux critique', s.crit, 0, ' %')}${stat('Dégâts critiques', s.critDmg, 0, ' %')}</dl></div></section>
-<section class="pans"><div class="pan"><h3>${p.active.nom}</h3><p class="mut">Capacité</p><p>${p.active.texte}.</p>${bonus(5, p.active.texte5)}</div>
-<div class="pan"><h3>${p.passive.nom}</h3><p class="mut">Passif</p><p>${p.passive.texte}.</p>${bonus(3, p.passive.texte3)}</div>
-<div class="pan"><h3>Attaque de base</h3><p>${p.basique}.</p></div>
-<div class="pan"><h3>Comment le jouer</h3><p>${INFOS[p.id].conseil}</p><p><a href="../#${p.id}">Ses meilleures équipes dans le guide</a></p></div></section></div>`;
-}
-
 // ── Affichage ───────────────────────────────────────────────────────────────────────────
 /** Sur téléphone, les gros nombres sont raccourcis : 999 999 → 999k. */
 const montant = (n, f) => (innerWidth > 480 || n < 1e5 ? f(n) : f(0).replace('0 ', n < 1e6 ? `${Math.floor(n / 1e3)}k ` : `${Math.floor(n / 1e5) / 10}M `.replace('.', ',')));
@@ -381,7 +347,7 @@ function afficher() {
   if (nouveau === 'combat') {
     // L'arène se met à jour toute seule ensuite
     if (change && !monterArene($('mn'), bourse)) { toast('Ce combat datait d’une ancienne version du jeu.'); location.hash = 'combats'; return; }
-  } else if (change || nouveau !== 'collection') $('mn').innerHTML = p ? fiche(p) : { accueil, invocation, collection, armes: ecranArmes, modules: ecranModules, equipe: ecranEquipe, combats: ecranCombats, entrainement: ecranEntrainement, zone: ecranZone }[nouveau]();
+  } else if (change || nouveau !== 'collection') $('mn').innerHTML = p ? fiche(p, navHeros(p)) : { accueil, invocation, collection, armes: ecranArmes, modules: ecranModules, equipe: ecranEquipe, combats: ecranCombats, entrainement: ecranEntrainement, zone: ecranZone }[nouveau]();
   if (nouveau === 'collection') { if (change) $('mn').querySelector('[name=q]').value = filtres.q; grille(); }
   minuteries();
   const onglet = p || nouveau === 'armes' || nouveau === 'modules' ? 'collection' : ['combat', 'zone', 'entrainement'].includes(nouveau) ? 'combats' : nouveau;
