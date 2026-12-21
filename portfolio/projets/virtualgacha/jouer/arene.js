@@ -11,6 +11,7 @@ import { imageArme, carteButin } from './armes.js';
 import { carteModuleGagne } from './modules.js';
 import { arme } from './moteur/jeu/armes.js';
 import * as fx from './effets.js';
+import { poserScene, oterScene } from './scenes.js';
 import { $, nb, cristaux, or, grande, petite, court, toast, calme, ouvrirBoite } from './outils.js';
 
 /** Étiquettes des effets : [mot, bonus ou malus]. */
@@ -115,6 +116,7 @@ export function monterArene(el, apres) {
 ${b ? barreBoss(b) : ''}<div class="terrain"><ul class="rang fond">${depart.etat.filter((u) => u.camp === 'B').map(carte).join('')}</ul><p class="annonce" aria-live="polite"></p><ul class="rang">${depart.etat.filter((u) => u.camp === 'A').map(carte).join('')}</ul></div>
 <div class="cmd"></div><div class="nombres" aria-hidden="true"></div></section>`;
   document.body.classList.add('combat');
+  poserScene(b?.id);
   cartes = new Map([...zone.querySelectorAll('.u')].map((c) => [c.dataset.u, c]));
   pvVus = new Map(); ordre = '';
   fx.ouvrir(q('.arene')); fx.regler(vitesse);
@@ -127,6 +129,7 @@ export function quitterArene() {
   if (p?.etat.done && gain) toast(`Victoire ! ${[gain.cristaux && `+${nb(gain.cristaux)} Cristaux`, `+${nb(gain.or)} Or`, gain.arme && arme(gain.arme.arme).nom].filter(Boolean).join(', ')}.`);
   fx.fermer();
   zone = p = gain = null; attend = false;
+  oterScene();
   document.body.classList.remove('combat');
 }
 
