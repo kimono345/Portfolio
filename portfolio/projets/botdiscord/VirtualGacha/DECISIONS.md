@@ -504,6 +504,8 @@ Inspirée de Plume (Etheria). Un premier thème (cire et cierges) a été refus�
   ce qui aurait mis presque tous les Supports en T2).
 - Deux tier lists : début (niveau 10, éveil +0) et fin de jeu (niveau 30, éveil +4). Seuils fixes : T0 dès 53 %, T1 dès 47 %, T2 en dessous,
   marge d'1 point. SR en T3, R en T4 comme avant. La fiche affiche les deux rangs.
+- 2026-12-21 : après les renforts, les notes de fin de jeu se sont resserrées (44 à 55,5) et il ne restait que 2 T0, aucun DPS.
+  Choix de Killian : seuils propres à la fin de jeu, T0 dès 51, T1 dès 48, marge de 0,5 point (11 T0, 16 T1, 6 T2). Début de jeu inchangé.
 
 ## Zone Exclusive (2026-12-20)
 - Mode de défi contre des boss, inspiré de la Zone Exclusive d'Etheria: Restart. Première version sans modules (choix de Killian).

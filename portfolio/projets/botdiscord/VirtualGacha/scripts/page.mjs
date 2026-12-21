@@ -83,12 +83,13 @@ if (changes.length || retires.length) {
   (await simuler(taches, avancement('Équipes'))).forEach((r, i) => { const [id, cle] = ou[i]; D[id][cle] = r; });
 }
 
-// Rang des SSR dans chaque tier list (0 = T0, 1 = T1, 2 = T2), seuils fixes sur la note : T0 dès 53, T1 dès 47, T2 en dessous.
-// Marge : un personnage ne change de rang que s'il passe la limite d'au moins 1 point (la note est mesurée à ±1 point près).
-const SEUILS = [53, 47], MARGE = 1;
+// Rang des SSR dans chaque tier list (0 = T0, 1 = T1, 2 = T2), seuils fixes sur la note : [T0 dès, T1 dès], T2 en dessous.
+// Fin de jeu : seuils plus serrés, car les notes y sont plus proches les unes des autres. Ils sont écrits aussi dans page/modele.html.
+// Marge : un personnage ne change de rang que s'il passe la limite d'au moins MARGE point (la note est mesurée à ±1 point près).
+const SEUILS = { debut: [53, 47], fin: [51, 48] }, MARGE = { debut: 1, fin: 0.5 };
 for (const p of SSR) for (const [phase] of PHASES) {
-  const d = D[p.id][phase], rg = (m) => { const i = SEUILS.findIndex((x) => d.w >= x + m); return i === -1 ? SEUILS.length : i; };
-  d.t = d.t === undefined ? rg(0) : Math.min(Math.max(d.t, rg(-MARGE)), rg(MARGE));
+  const d = D[p.id][phase], rg = (m) => { const i = SEUILS[phase].findIndex((x) => d.w >= x + m); return i === -1 ? SEUILS[phase].length : i; };
+  d.t = d.t === undefined ? rg(0) : Math.min(Math.max(d.t, rg(-MARGE[phase])), rg(MARGE[phase]));
 }
 for (const id of ids) { delete D[id].rang; delete D[id].tier; } // ancien calcul (une seule tier list)
 writeFileSync(path.join(PAGE, 'donnees.json'), '{\n' + ids.map((id) => `${JSON.stringify(id)}: ${JSON.stringify(D[id])}`).join(',\n') + '\n}\n');
