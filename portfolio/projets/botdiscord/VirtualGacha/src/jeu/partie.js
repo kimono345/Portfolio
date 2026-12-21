@@ -3,7 +3,7 @@
 // elle est rejouée jusqu'au dernier choix (le moteur est déterministe).
 import { AttachmentBuilder, ButtonStyle, MediaGalleryBuilder, MediaGalleryItemBuilder } from 'discord.js';
 import * as db from '../db.js';
-import { derouler, choixValide, multElement, prochains, rejouable, REGLES, REGLES_RAPIDES } from './battle.js';
+import { derouler, choixValide, multElement, prochains, capaciteDe, basiqueDe, rejouable, REGLES, REGLES_RAPIDES } from './battle.js';
 import { versMoteur } from './equipe.js';
 import { imageArene } from './arene.js';
 import { animationArene } from './animation.js';
@@ -182,7 +182,7 @@ export function ecranPartie(p, { commande, titre, message = null, fixe = false }
   const recit = journal.length > LIGNES ? [`*… ${journal.length - LIGNES} actions avant*`, ...journal.slice(-LIGNES)] : journal;
   const provoque = e.cibles.length < ennemis.filter((x) => x.pv > 0).length && e.unites.some((x) => e.cibles.includes(x.uid) && e.actif(x, 'provoc'));
   const pastille = `${ELEMENTS[u.element].emoji}${ROLES[u.role].emoji}`;
-  const actif = u.def.active;
+  const actif = capaciteDe(u);
 
   return { duree, message: carte(COULEURS.info, [
     `### ${titre} · Tour ${e.tour}`,
@@ -195,7 +195,7 @@ export function ecranPartie(p, { commande, titre, message = null, fixe = false }
     sub(`⏳ Ensuite : ${prochains(e.unites, 6).slice(1).map((uid) => e.unites.find((x) => x.uid === uid)).map((x) => `${x.camp === 'A' ? '🔵' : '🔴'} ${court(x)}`).join(' · ')}`),
     provoque ? sub('Un ennemi provoque : tu ne peux viser que lui.') : null,
     SEP,
-    `⚔️ **Attaquer** : ${u.def.basique}`,
+    `⚔️ **Attaquer** : ${basiqueDe(u)}`,
     viser('a', ButtonStyle.Danger),
     `⚡ **${actif.nom}** : ${actif.texte}`,
     !e.prete ? sub(`Prête à ${REGLES.energieMax} d'énergie`)

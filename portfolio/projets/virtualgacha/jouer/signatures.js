@@ -166,6 +166,15 @@ const SIGNATURES = {
   // ── Lumière
   /** Le soleil se lève et tire un rayon sur chacun. */
   solenne(c) { const z = c.z, n = grand(z, 4.8); geant('soleil', z.x, Math.max(n * 0.3, z.y - z.r * 1.4), n, 1.15, 'lumiere', (k) => ({ a: pas(k * 0.8, 20), y: n * 0.5 * (1 - sortie(borne(k * 2.6))) })); c.cibles.forEach((g, i) => { colonne(g, LUM.slice(1), 0.54 + i * 0.04, 0.55, 0.95); miettes(g, LUM, 12, 0.56 + i * 0.04); }); flash('#fff3b8', 0.4, 0.54); return 0.56; },
+  /** Un effet par Voie : le sabre de lumière, les écus, ou la lumière partagée. */
+  kaelen(c) {
+    const m = c.moi;
+    if (c.nom === 'Voie du Rempart') { onde(m, '#5ff0ff', 6, 0.1, 0.7); c.equipe.forEach((g, i) => { geant('rempart', g.x, g.y, g.r * 2.2, 0.85, 'eau', undefined, 0.2 + i * 0.06); }); monte(c.equipe, EAU, 0.4); return 0.6; }
+    if (c.nom === 'Voie du Guide') { for (const g of c.equipe) { if (g.x !== m.x) vol(m, g, ['#b6f25a', '#fff3b8'], 6, 0.15, 0.4); onde(g, NAT[2], 1.9, 0.55); } colonne(m, ['#2fd27a', '#b6f25a', '#ffffff'], 0.05, 0.6, 0.9); monte(c.equipe, NAT, 0.5); return 0.6; }
+    const g = c.principale; for (let i = 0; i < 3; i++) tracer(0.4, (k) => { const a = (i / 3) * TAU + k * 7, l = m.r * 1.9 * (1 - k * 0.8); carre(m.x + Math.cos(a) * l, m.y + Math.sin(a) * l, 16, ['#ff5a3c', '#5ff0ff', '#b6f25a'][i]); }, 0, true);
+    chute('glaive', g, g.r * 4, 0.24, { t: 0.32, a: 0.35, reste: 0.4 }); entaille(g.x - g.r * 2, g.y + g.r * 1.6, g.x + g.r * 2, g.y - g.r * 1.6, g.r * 0.7, [LUM[0], LUM[1], '#fff'], 0.55, 0.4); miettes(g, LUM, 26, 0.56);
+    return 0.56;
+  },
   /** Une étoile au zénith, puis la lame tombe à la verticale. */
   kaira(c) {
     const g = c.z, y = Math.max(40, g.y - g.r * 3.2); nuit('#0a0714', 0.6, 0.6);
@@ -220,6 +229,16 @@ const SIGNATURES = {
     return 0.58;
   },
   zahra: () => 0.02,
+  /** Des plaques de verre violet enferment la cible, puis tout se fend. */
+  varr(c) {
+    const g = c.principale, R = g.r * 1.9; nuit('#0d0524', 0.6, 0.95);
+    const plaque = (a, l, al) => { const X = g.x + Math.cos(a) * l, Y = g.y + Math.sin(a) * l; x.save(); x.translate(Math.round(X), Math.round(Y)); x.rotate(a); x.globalAlpha = al; x.fillStyle = '#3a1f8f'; x.fillRect(-g.r * 0.2, -g.r * 0.95, g.r * 0.4, g.r * 1.9); x.fillStyle = '#9a52ff'; x.fillRect(-g.r * 0.2, -g.r * 0.95, 8, g.r * 1.9); x.fillStyle = '#ffd8ff'; x.fillRect(-g.r * 0.2 + 12, -g.r * 0.7, 4, g.r * 0.9); x.restore(); };
+    tracer(1.05, (k) => { const m = sortie(borne(k * 2.6)), al = 0.85 * fondu(k, 0.8); for (let i = 0; i < 6; i++) plaque((i / 6) * TAU + 0.52 + (1 - m) * 1.4, R * (2.6 - 1.6 * m), al); }, 0, true);
+    const fentes = Array.from({ length: 7 }, (_, i) => { const p = [[g.x, g.y]]; let a = (i / 7) * TAU; for (let j = 1; j < 6; j++) { a += alea(-0.5, 0.5); p.push([p.at(-1)[0] + Math.cos(a) * R * 0.24, p.at(-1)[1] + Math.sin(a) * R * 0.24]); } return p; });
+    tracer(0.55, (k) => { const n = 1 + Math.floor(borne(k * 4) * 4.99); x.globalAlpha = fondu(k, 0.6); for (const p of fentes) for (let j = 1; j <= n; j++) { const [a, b] = [p[j - 1], p[j]]; for (let u = 0; u < 1; u += 0.12) carre(a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, j < 3 ? 8 : 4, k < 0.3 ? '#fff' : '#ffb0ff'); } }, 0.44, true);
+    flash('#c9a0ff', 0.6, 0.46); miettes(g, OMB, 24, 0.48);
+    return 0.48;
+  },
   /** Le grimoire s'ouvre, les runes partent vers les alliés. */
   sybil(c) { geant('livre', c.e.x, c.e.y, grand(c.e, 4.6), 1.1, 'ombre', (k) => ({ sx: Math.min(1, 0.15 + k * 4), y: Math.sin(k * 9) * 5 })); for (let i = 0; i < 12; i++) vole('rune', c.e, c.equipe[i % c.equipe.length], c.e.r * 0.8, 0.42, 0.28 + i * 0.04, 0.5); return 0.7; },
   /** Le glas sonne. */
@@ -235,7 +254,7 @@ const SALVES = {
   zahra(g, k) { for (let i = 0; i < 4; i++) chute('dard', { ...g, x: g.x + alea(-0.8, 0.8) * g.r, y: g.y + alea(-0.6, 0.6) * g.r }, g.r * 1.45, 0.13, { a: (k % 2 ? -1 : 1) * 0.6, t: i * 0.02, reste: 0.26 }); },
   ysolde(g, k) { geant('papillon', g.x, g.y, g.r * 1.9, 0.36, 'lumiere', (v) => ({ sx: Math.floor(v * 9) % 2 ? 0.5 : 1, a: (k - 1) * 0.3 }), 0.1); },
 };
-const SONS = { severine: 'glas', grondhal: 'pierre', roderic: 'pierre', maera: 'pierre', jin: 'tranche', kaira: 'tranche', rielle: 'tranche', isaure: 'lame', celestia: 'charge', orphea: 'charge', themis: 'charge' };
+const SONS = { severine: 'glas', varr: 'bris', kaelen: 'lame', grondhal: 'pierre', roderic: 'pierre', maera: 'pierre', jin: 'tranche', kaira: 'tranche', rielle: 'tranche', isaure: 'lame', celestia: 'charge', orphea: 'charge', themis: 'charge' };
 
 /** Choc en gros pixels sur une carte : étoile, anneau et éclats. Plus grand sur un critique. */
 export function choc(g, el, crit) {
@@ -247,9 +266,9 @@ export function choc(g, el, crit) {
 
 export const aSignature = (id) => id in SIGNATURES;
 /** Lance l'attaque (cartes données par leur place à l'écran). Rend le temps avant le choc en ms, et le son à jouer à ce moment. */
-export function signature(id, moi, cibles, equipe, ennemis) {
+export function signature(id, moi, cibles, equipe, ennemis, nom = '') {
   const l = cibles.length ? cibles : ennemis.length ? ennemis : [moi], e = equipe.length ? equipe : [moi];
-  return { ms: SIGNATURES[id]({ moi, cibles: l, principale: l[0], equipe: e, ennemis, z: groupe(l), e: groupe(e) }) * 1000, son: SONS[id] };
+  return { ms: SIGNATURES[id]({ moi, cibles: l, principale: l[0], equipe: e, ennemis, nom, z: groupe(l), e: groupe(e) }) * 1000, son: SONS[id] };
 }
 /** Montre le coup numéro k sur ces cartes. Rend le temps avant qu'il touche, 0 si ce héros n'a pas de salve. */
 export function salve(id, cartes, k) { if (!SALVES[id] || !cartes.length) return 0; for (const g of cartes) SALVES[id](g, k); return 170; }

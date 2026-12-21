@@ -1,7 +1,7 @@
 // Arène : combat joué à la main ou en automatique. Le moteur du bot calcule tout, ici on ne fait que montrer et choisir.
 // Le moteur rend un « film » : une scène par action, avec les dégâts, les soins et l'état de tout le monde après l'action.
 import { reprendre, jouer, commencer, abandonner, NIVEAUX, PALIERS, palierOuvert, palierGagne, combatZone, nomCombat, commencerZone, DIFFICULTES, ZONE, nbEtoiles } from './moteur/web.js';
-import { multElement, mvp, prochains, REGLES } from './moteur/jeu/battle.js';
+import { multElement, mvp, prochains, capaciteDe, basiqueDe, REGLES } from './moteur/jeu/battle.js';
 import { ROLES } from './moteur/jeu/regles.js';
 import { INFOS } from './moteur/jeu/infos.js';
 import { vitrail, eclater, VERRE } from './decor.js';
@@ -22,9 +22,14 @@ const EFFETS = {
   brulure: ['Brûlure', 0], atkMoins: ['ATK −', 0], defMoins: ['DEF −', 0], lent: ['VIT −', 0], antisoin: ['Anti-soin', 0], fragile: ['Fragile', 0], cauchemar: ['Cauchemar', 0], silence: ['Silence', 0], noyade: ['Noyade', 0],
 };
 
+const POSTURES = [null, 'Offense', 'Défense', 'Soutien'];
 /** Compteurs propres à certains personnages : [clé, bonus ou malus, étiquette (ou rien)]. L'ordre est celui de l'affichage. */
 const COMPTEURS = [
   ['etourdi', 0, (u) => u.c.etourdi > 0 && 'Étourdi'],
+  ['fracture', 0, (u) => u.c.fracture > 0 && `Fracture ${u.c.fracture}`],
+  ['defracture', 1, (u) => !u.c.fracture && u.c.defracture > u.n && 'Stabilisé'],
+  ['analyse', 1, (u) => u.c.analyse && `Analyse ${u.c.analyse}`],
+  ['posture', 1, (u) => u.c.posture && (u.c.harmonie ? 'Harmonie' : POSTURES[u.c.posture])],
   ['ombres', 1, (u) => u.c.ombres && `${u.c.ombres} ombre${u.c.ombres > 1 ? 's' : ''}`],
   ['queues', 1, (u) => u.c.queues && `${u.c.queues} queue${u.c.queues > 1 ? 's' : ''}`],
   ['tourment', 1, (u) => u.c.tourment >= 1 && `Tourment ${Math.floor(u.c.tourment)}`],
@@ -63,6 +68,10 @@ const DETAILS = {
   silence: () => 'Il ne peut pas lancer sa capacité.',
   noyade: () => 'Il ne peut recevoir ni bonus ni bouclier. Chaque bonus bloqué recule sa jauge de tour de 10 % (30 % au plus par action), tant que Maëra est debout.',
   etourdi: () => 'Il passe sa prochaine action.',
+  fracture: (n) => `Fracturé par Varr : il passe ${n > 1 ? `ses ${n} prochains tours` : 'son prochain tour'}. Il ne reçoit ni soin, ni bonus, ni bouclier, ni énergie, mais on peut le frapper.`,
+  defracture: () => 'Il sort d\'une Fracture : Varr ne peut pas le Fracturer à nouveau pour le moment.',
+  analyse: (n) => `Analyses de Varr (${n} sur 5) : toute son équipe inflige +${3 * n} % de dégâts (+3 % par Analyse). Il en gagne une à chaque attaque et à chaque capacité ennemie. À 5, sa prochaine Fracture les consomme et recule la jauge de tour des autres ennemis de 20 %.`,
+  posture: (n, u) => (u.c.harmonie ? 'Harmonie de Kaelen : il a les bonus des trois postures (+25 % ATK, -25 % de dégâts reçus des coups, +15 % VIT) et sa prochaine capacité est 60 % plus forte.' : ['', 'Posture Offense de Kaelen : +25 % ATK. Prochaine capacité : Voie du Rempart, il passera en Défense.', 'Posture Défense de Kaelen : il subit 25 % de dégâts en moins des coups. Prochaine capacité : Voie du Guide, il passera en Soutien.', 'Posture Soutien de Kaelen : +15 % VIT, et ses attaques soignent l\'allié le plus blessé. Prochaine capacité : Voie du Sabre, il passera en Offense.'][n]),
   ombres: (n) => `Ombres de Malrik (${n}, 4 au plus) : à chaque attaque, chaque ombre frappe aussi la cible (20 % ATK). Sa capacité les fait toutes frapper plus fort.`,
   queues: (n) => `Queues de Rielle (${n}, 9 au plus) : +4 % ATK par queue, donc +${4 * n} %. Sa capacité frappe aussi 10 % plus fort par queue. Elle en gagne une à chaque vol.`,
   tourment: (n) => `Tourment de Séverine (${Math.floor(n)} sur 100) : il monte quand quelqu'un perd des PV (+1 par 4 % de PV max), à chaque K.O. (+30) et à chacune de ses attaques (+10). À 100, elle lance sa capacité gratuitement.`,
@@ -151,6 +160,8 @@ function peindre(etat, tour, actif = null) {
     c.dataset.pret = 1;
     c.classList.toggle('ko', ko);
     c.classList.toggle('actif', u.uid === actif);
+    c.classList.toggle('fracture', !ko && u.c.fracture > 0);
+    c.dataset.posture = ko || !u.c.posture ? '' : u.c.harmonie ? 4 : u.c.posture; // aura de Kaelen
     c.querySelector('strong').hidden = !ko;
     const bo = c.querySelector('.bo'), en = c.querySelector('.en i');
     jauge(u.uid, u.pv, u.pvMax);
@@ -169,7 +180,7 @@ function peindre(etat, tour, actif = null) {
       for (const [cle, bien, mot] of COMPTEURS) { const m = mot(u); if (m) mots.push([m, bien, cle]); }
       for (const e of u.effets) if (EFFETS[e.type] && e.fin > u.n && !mots.some((m) => m[0] === EFFETS[e.type][0])) mots.push([...EFFETS[e.type], e.type]);
     }
-    if (!neuve && !calme.matches) for (const bien of [1, 0]) if (mots.some((m) => m[1] === bien && !avant.has(m[0]) && !/ombre|Marée|Venin|Faute|Givre/.test(m[0]) && !(m[0] === 'Songe 1' && avant.has('Songe 2')))) fx.aura(geo(u.uid), bien);
+    if (!neuve && !calme.matches) for (const bien of [1, 0]) if (mots.some((m) => m[1] === bien && !avant.has(m[0]) && !/ombre|Marée|Venin|Faute|Givre|Analyse|Stabilisé/.test(m[0]) && !(m[0] === 'Songe 1' && avant.has('Songe 2')))) fx.aura(geo(u.uid), bien);
     zoneEt.innerHTML = mots.map(([m, bien, cle]) => `<button class="${bien ? 'bien' : 'mal'}${avant.has(m) ? '' : ' neuf'}" data-c="effet" data-u="${u.uid}" data-k="${cle}" aria-label="${m} : voir le détail">${m}</button>`).join('');
     c.setAttribute('aria-label', `${u.camp === 'A' ? 'Allié' : 'Ennemi'} ${u.nom}, ${ko ? 'K.O.' : `${nb(u.pv)} PV sur ${nb(u.pvMax)}, énergie ${Math.round(u.energie)}, jauge de tour ${Math.round(Math.max(0, u.jauge))} %`}${mots.length ? `, ${mots.map((m) => m[0]).join(', ')}` : ''}`);
   }
@@ -315,7 +326,7 @@ async function montrerScene(s) {
   if (moi !== jeton) return;
   if (u) file([s.uid, ...prochains([...noms.values()].map((x) => (x.uid === s.uid ? { ...x, jauge: 0 } : { ...x, jauge: s.jauges[x.uid] })), 5)]);
   if (u) for (const [uid, c] of cartes) c.classList.toggle('actif', uid === s.uid);
-  annonce.textContent = u ? (s.type === 'etourdi' ? `${court(u.nom)} est ${s.gele ? 'gelé' : 'étourdi'} et passe son tour` : cap ? `${court(u.nom)} : ${s.nom}` : s.nom ? `${court(u.nom)} contre-attaque` : `${court(u.nom)} attaque`) : 'Brûlures et soins de début de tour';
+  annonce.textContent = u ? (s.type === 'etourdi' ? `${court(u.nom)} est ${s.gele === 'fracture' ? 'Fracturé' : s.gele ? 'gelé' : 'étourdi'} et passe son tour` : cap ? `${court(u.nom)} : ${s.nom}` : s.nom ? `${court(u.nom)} contre-attaque` : `${court(u.nom)} attaque`) : 'Brûlures et soins de début de tour';
   // Les coups sur une même carte tombent l'un après l'autre : une vague par coup
   const vagues = [], total = new Map(), depart = new Map(pvVus), final = new Map(s.etat.map((x) => [x.uid, x]));
   for (const e of s.evts) { const k = total.get(e.uid) ?? 0; total.set(e.uid, k + 1); (vagues[k] ??= []).push(e); }
@@ -333,7 +344,7 @@ async function montrerScene(s) {
   else if (sig) {
     const debout = (siens) => s.etat.filter((e) => (e.uid[0] === s.uid[0]) === siens && e.pv > 0 && cartes.has(e.uid)).map((e) => geo(e.uid));
     if (cibles.length) camera(cibles, 1.07);
-    const { ms, son: bruit } = signature(sig, geo(s.uid), cibles.map(geo), debout(true), debout(false));
+    const { ms, son: bruit } = signature(sig, geo(s.uid), cibles.map(geo), debout(true), debout(false), s.nom);
     son(u.element);
     if (cibles.length && INFOS[u.id].cac) { await pause(Math.max(0, ms - 330)); if (moi !== jeton) return; assaut = await foncer(u, cibles); }
     else { bouge(cartes.get(s.uid).parentElement, [{ scale: 1 }, { scale: 1.1, offset: 0.4 }, { scale: 1 }], 500); await pause(ms); }
@@ -346,7 +357,7 @@ async function montrerScene(s) {
     else if (cap) { bouge(cartes.get(s.uid).parentElement, [{ scale: 1 }, { scale: 1.1, offset: 0.4 }, { scale: 1 }], 500); await pause(370); } else await tirer(u, vagues, cap);
   } else if (u && s.type !== 'etourdi' && !cibles.length) { fx.onde(geo(s.uid), u.element); for (const e of vagues[0] ?? []) if (e.uid !== s.uid) fx.projectile(geo(s.uid), geo(e.uid), u.element, 0.3, 0, true); await pause(310); }
   if (moi !== jeton) return;
-  if (s.type === 'etourdi') { flotter(s.uid, s.gele ? 'Gelé' : 'Étourdi', 'mal'); if (anime) bouge(cartes.get(s.uid), [{ rotate: '0deg' }, { rotate: '-5deg' }, { rotate: '5deg' }, { rotate: '-3deg' }, { rotate: '0deg' }], 600); }
+  if (s.type === 'etourdi') { flotter(s.uid, s.gele === 'fracture' ? 'Fracturé' : s.gele ? 'Gelé' : 'Étourdi', 'mal'); if (anime) bouge(cartes.get(s.uid), [{ rotate: '0deg' }, { rotate: '-5deg' }, { rotate: '5deg' }, { rotate: '-3deg' }, { rotate: '0deg' }], 600); }
 
   for (const [k, vague] of vagues.entries()) {
     const coups = vague.filter((e) => !e.soin), crit = coups.some((e) => e.crit);
@@ -429,10 +440,10 @@ function commandes() {
   let haut = auto ? '' : '<div class="deuxc"></div>'; // place gardée : les boutons du bas ne bougent pas
   if (u) {
     peindre(e.unites, e.tour, u.uid);
-    const a = u.def.active, provoque = e.unites.some((x) => e.cibles.includes(x.uid) && e.actif(x, 'provoc')) && e.cibles.length < e.unites.filter((x) => x.camp === 'B' && x.pv > 0).length;
+    const a = capaciteDe(u), provoque = e.unites.some((x) => e.cibles.includes(x.uid) && e.actif(x, 'provoc')) && e.cibles.length < e.unites.filter((x) => x.camp === 'B' && x.pv > 0).length;
     const zoneC = e.prete && e.vise === 'zone';
     q('.annonce').textContent = `${court(u.nom)} : ${mode === 'c' && e.vise === 'allie' ? 'touche l’allié à aider' : provoque ? 'un ennemi provoque, tu ne peux viser que lui' : 'touche l’ennemi à viser'}${zoneC ? ', ou lance sa capacité' : ''}`;
-    haut = `<div class="deuxc"><button class="bt" data-c="mode" data-m="a" aria-pressed="${mode === 'a'}"><b>Attaquer</b><small>${u.def.basique}</small></button>
+    haut = `<div class="deuxc"><button class="bt" data-c="mode" data-m="a" aria-pressed="${mode === 'a'}"><b>Attaquer</b><small>${basiqueDe(u)}</small></button>
 <button class="bt${zoneC ? ' fort' : ''}" ${zoneC ? 'data-c="lancer"' : `data-c="mode" data-m="c" aria-pressed="${mode === 'c'}"`}${e.prete ? '' : ' disabled'}><b>${zoneC ? 'Lancer ' : ''}${a.nom}</b><small>${e.prete ? a.texte : `Capacité à ${REGLES.energieMax} d’énergie (${Math.round(u.energie)})`}</small></button></div>`;
   }
   for (const [uid, c] of cartes) {

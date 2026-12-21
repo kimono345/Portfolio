@@ -1,4 +1,6 @@
 {
   "grondhal": [0.07, 0.12, 0.88],
-  "morvaine": { "rogne": 6 }
+  "morvaine": { "rogne": 6 },
+  "varr": [0.13, 0.08, 0.72],
+  "kaelen": [0.17, 0.22, 0.68]
 }

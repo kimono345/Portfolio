@@ -100,6 +100,9 @@ export function carte(buf, u, x, y, { jauge = null, actif = false, degats = 0, s
   if (!ko) {
     const types = [...new Set(u.effets.filter((e) => e.fin > u.n).map((e) => e.type))].filter((k) => ETATS[k]).map((k) => ETATS[k]);
     if (u.c.etourdi > 0) types.unshift(['ETOURDI', '#8a6a10']);
+    if (u.c.fracture) types.unshift([`FRACTURE ${u.c.fracture}`, '#7a2fa8']);
+    if (u.c.analyse) types.unshift([`ANALYSE ${u.c.analyse}`, '#5a3ab0']);
+    if (u.c.posture) types.unshift([u.c.harmonie ? 'HARMONIE' : ['', 'OFFENSE', 'DEFENSE', 'SOUTIEN'][u.c.posture], u.c.harmonie ? '#b8892a' : ['', '#b03a2a', '#1f6fc0', '#2f8f4a'][u.c.posture]]);
     if (u.c.ombres) types.unshift([`OMBRE ${u.c.ombres}`, '#6a3ab0']);
     if (u.c.queues) types.unshift([`QUEUE ${u.c.queues}`, '#3f8f3a']);
     if (u.c.tourment >= 1) types.unshift([`GLAS ${Math.floor(u.c.tourment)}`, '#8a1f2a']);

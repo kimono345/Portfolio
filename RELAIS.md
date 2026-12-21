@@ -21,6 +21,10 @@ L'utilisateur dépose les images dans `portfolio/projets/virtualgacha/jouer/atta
 6. **Vérifier l'échelle** : `pose()` calcule une échelle par demi-pas d'après la taille du dessin (de 20 à 78 px de côté). Avec des images de 256 px, il faudra une échelle libre ou des images réduites.
 7. Montrer d'abord 3 attaques en local, puis continuer s'il valide.
 
+## Varr et Kaelen (nouveaux SSR, dans la branche)
+
+Codés, équilibrés, avec leurs vraies images, et testés (détails à la fin de `DECISIONS.md`). Il reste, seulement quand l'utilisateur veut publier : `npm run page` une fois (tier list et guide, 6 à 8 min), puis redémarrer le bot. Leurs attaques sont dessinées en code (`varr` et `kaelen` dans `signatures.js`, une par Voie pour Kaelen), sans prompt Gemini pour l'instant.
+
 ## Comment ça marche
 
 - `signature(id, moi, cibles, equipe, ennemis)` lance le spectacle et rend le temps avant le choc. `salve()` montre chaque coup de valka, mareon, themis, zahra et ysolde. `choc()` est l'impact en pixels. Le tout est appelé dans `montrerScene` (`arene.js`), les tracés passent par `effets.js`.
@@ -39,10 +43,10 @@ L'utilisateur dépose les images dans `portfolio/projets/virtualgacha/jouer/atta
 
 ## Tester vite
 
-Sur le jeu local, ouvrir la console (F12) et coller ce code : il débloque les 33 SSR (la sauvegarde est mise de côté dans `virtualgacha-sauvegarde-avant`).
+Sur le jeu local, ouvrir la console (F12) et coller ce code : il débloque les 35 SSR (la sauvegarde est mise de côté dans `virtualgacha-sauvegarde-avant`).
 
 ```js
-(()=>{const k='virtualgacha-sauvegarde',s=JSON.parse(localStorage[k]);localStorage[k+'-avant']??=localStorage[k];let n=Math.max(0,...s.persos.map(p=>p.id));for(const c of 'valka ondine vaelor pyros mareon sylvaris grondhal solenne kaira morvaine elwyn ashkar mirabelle isaure malrik orphea naia hestia dragan belladone ysolde zahra skadi rielle liora sybil severine celestia jin evanne roderic maera themis'.split(' '))if(!s.persos.some(p=>p.character_id===c))s.persos.push({id:++n,character_id:c,stars:3,level:20,obtained_at:Date.now()});localStorage[k]=JSON.stringify(s);location.reload()})()
+(()=>{const k='virtualgacha-sauvegarde',s=JSON.parse(localStorage[k]);localStorage[k+'-avant']??=localStorage[k];let n=Math.max(0,...s.persos.map(p=>p.id));for(const c of 'valka ondine vaelor pyros mareon sylvaris grondhal solenne kaira morvaine elwyn ashkar mirabelle isaure malrik orphea naia hestia dragan belladone ysolde zahra skadi rielle liora sybil severine celestia jin evanne roderic maera themis varr kaelen'.split(' '))if(!s.persos.some(p=>p.character_id===c))s.persos.push({id:++n,character_id:c,stars:3,level:20,obtained_at:Date.now()});localStorage[k]=JSON.stringify(s);location.reload()})()
 ```
 
 ## Pas dans la branche

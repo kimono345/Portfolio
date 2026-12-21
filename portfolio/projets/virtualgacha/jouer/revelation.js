@@ -8,7 +8,7 @@ const TEMPS = { symbole: 750, regard: 1300, image: 2150, fin: 3300 };
 const PIXEL = 4; // un pixel des effets = 4 px d'écran : style 16 bits, et peu de travail pour le téléphone
 
 /** Hauteur des yeux dans l'illustration, en % (35 pour presque tous). */
-const YEUX = { ashkar: 44, morvaine: 45, roderic: 28 };
+const YEUX = { ashkar: 44, morvaine: 45, roderic: 28, varr: 31, kaelen: 44 };
 
 /** Particules pixel sur une petite toile agrandie. mode : 'charge' (vers le centre) puis 'ambiance' (selon l'élément). */
 function particules(toile, element) {

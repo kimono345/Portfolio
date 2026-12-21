@@ -583,3 +583,9 @@ Inspirée de Plume (Etheria). Un premier thème (cire et cierges) a été refus�
 ## Valka renforcée (2026-12-21)
 - Elle était T2 dans les deux phases (43,5 et 45,4). Fureur solaire : coups à 185 % ATK au lieu de 160 %, soit environ 52 en début et 53 en fin de jeu. Choix de Killian.
 - Essayés dans des copies : +8 % ATK par critique au lieu de +5 % (47,4 et 51,1, trop peu) ; les deux ensemble (55,3 et 57,1, trop fort). EQUILIBRAGE 23 → 24.
+
+## Varr et Kaelen (SSR, 2026-12-21)
+- Varr (Ombre, controller + support) : Fracture sort un ennemi du combat (ni tour, ni soin, ni bonus, ni bouclier, ni énergie), mais on peut le frapper. 2 tours, 1 seul sur un boss, le dernier ennemi debout ou un ennemi immunisé, puis 2 tours sans pouvoir être Fracturé. Analyses : 5 au plus, +3 % de dégâts d'équipe chacune.
+- Kaelen (Lumière, DPS + support) : sa capacité le fait passer à la posture suivante, puis agit (Sabre, Rempart, Guide). La posture change AVANT l'effet, pour qu'il ait la réduction de dégâts pendant qu'il provoque (choix de Killian). Il commence en Soutien. Harmonie après les trois Voies.
+- capaciteDe(u) et basiqueDe(u) (battle.js) donnent la capacité et l'attaque du moment : ne plus lire def.active dans un écran de combat.
+- Réglages : Varr 0.86 (51 %), Kaelen 1.19 (52 %). 1 500 combats sans eux identiques : EQUILIBRAGE reste à 24.
