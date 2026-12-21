@@ -54,7 +54,8 @@ export function preparer() {
   const defs = Object.entries(FORMATS).map(([k, f]) => `<clipPath id="og-${k}" clipPathUnits="objectBoundingBox"><path d="${tracer(f, f.bord, f.w, f.h)}"/></clipPath><clipPath id="oge-${k}" clipPathUnits="objectBoundingBox"><path d="${tracer(f, 2, f.w, f.h)}"/></clipPath>`).join('');
   document.body.insertAdjacentHTML('afterbegin', `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${defs}</defs></svg>`);
   const s = document.createElement('style');
-  s.textContent = Object.keys(FORMATS).flatMap((k) => Object.keys(CADRE).flatMap((r) => [`.vit.${k}.m${r}::after{background-image:${cadre(k, r)}}`, `.vit.${k}.eteint.m${r}::after{background-image:${cadre(k, r, true)}}`])).join('\n');
+  s.textContent = Object.keys(FORMATS).flatMap((k) => Object.keys(CADRE).flatMap((r) => [`.vit.${k}.m${r}::after{background-image:${cadre(k, r)}}`, `.vit.${k}.eteint.m${r}::after{background-image:${cadre(k, r, true)}}`])).join('\n')
+    + `\n:root{${['R', 'SR', 'SSR'].map((r) => `--cadre-${r}:${cadre('h', r)};--dos-${r}:${dosCarte(r)}`).join(';')}}`; // le dos des cartes d'invocation porte le même cadre
   document.head.append(s);
   $('fond').innerHTML = ville();
 }
@@ -185,4 +186,42 @@ export function poussiere(calme) {
   taille();
   addEventListener('resize', taille);
   requestAnimationFrame(pas);
+}
+
+// ── Dos des cartes d'invocation : le cristal du portail dans les hexagones du Nexus, dessiné pixel par pixel (80 x 116)
+const DOS = { // nuit : du bord vers le centre ; neon : éteint, moyen, vif ; gemme : du sombre au clair
+  R: { nuit: ['#070b1c', '#0a1129', '#0e1a3c', '#132654', '#1a3873'], neon: ['#1f3f7d', '#2f8fd6', '#46e6ff'], gemme: ['#1c5fa8', '#259fd8', '#46e6ff', '#c9f9ff'] },
+  SR: { nuit: ['#0f071c', '#180b2c', '#251144', '#371963', '#4e2489'], neon: ['#54278f', '#9a45e8', '#dc9bff'], gemme: ['#6a22ad', '#a03fe6', '#d183ff', '#f7e2ff'] },
+  SSR: { nuit: ['#1b0a06', '#2b1108', '#471c09', '#6b2d0a', '#97450d'], neon: ['#8a4a0c', '#f09a1c', '#ffe27a'], gemme: ['#c25a0c', '#f5981f', '#ffd24a', '#fff8d2'] },
+};
+function dosCarte(palier) {
+  const W = 80, H = 116, { nuit, neon, gemme } = DOS[palier], t = document.createElement('canvas'), x = t.getContext('2d');
+  t.width = W; t.height = H;
+  const carre = (i, j, c, l = 1, h = 1) => { x.fillStyle = c; x.fillRect(i, j, l, h); };
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+    const dx = Math.abs(i - 39.5), dy = Math.abs(j - 57.5), d = Math.max(dx, dx / 2 + dy * 0.866); // distance en hexagone
+    let c = nuit[d < 12 ? 4 : d < 18 ? 3 : d < 24 ? 2 : d < 36 ? 1 : 0];
+    if (d >= 29 && d < 31) c = neon[2]; else if (d >= 27.5 && d < 29) c = neon[0]; else if (d >= 23 && d < 24) c = neon[0]; else if (d >= 35 && d < 36) c = neon[0]; else if (d >= 43 && d < 44) c = nuit[2];
+    carre(i, j, c);
+  }
+  // Circuits : du sommet de l'hexagone vers le haut et le bas, et un angle lumineux dans chaque coin
+  for (const [j, h] of [[8, 14], [94, 14]]) { carre(39, j, neon[1], 2, h); carre(37, j < 50 ? j : j + h - 2, neon[2], 6, 2); }
+  for (const s of [-1, 1]) for (const v of [-1, 1]) for (let k = 0; k < 3; k++) {
+    const px = (n) => Math.round(39.5 + s * n - 0.5), py = (n) => Math.round(57.5 + v * n - 0.5), n = 28 - k * 4;
+    for (let q = 0; q < 6 - k; q++) carre(px(n - q), py(46 - q * 0 - k * 3), neon[k === 0 ? 1 : 0], 1, 1);
+  }
+  // Petits éclats autour du cristal, comme sur le portail
+  for (const [i, j, r] of [[21, 44, 2], [58, 42, 2], [20, 68, 1], [59, 70, 2], [27, 80, 1], [53, 82, 1]]) for (let b = -r; b <= r; b++) { const l = r - Math.abs(b); carre(i - l, j + b, gemme[3], l + 1); if (l) carre(i + 1, j + b, gemme[2], l); }
+  // Cristal : contour sombre, moitié gauche claire, moitié droite plus foncée, ceinture blanche
+  for (let j = -23; j <= 23; j++) {
+    const l = Math.floor((j < -3 ? (j + 24) * 0.62 : (24 - j) * 0.48) / 1), y = 58 + j;
+    carre(38 - l, y, '#05070f', 2 * l + 4);
+    if (l < 1) continue;
+    const haut = j < -3;
+    carre(40 - l, y, haut ? gemme[3] : gemme[1], l); carre(40, y, haut ? gemme[2] : gemme[0], l);
+    if (haut && l > 4) carre(40 - Math.ceil(l * 0.45), y, '#ffffff', Math.ceil(l * 0.45) - 1);
+    if (!haut && l > 4) carre(40 - Math.ceil(l * 0.4), y, gemme[2], Math.ceil(l * 0.4));
+    if (j === -3 || j === -4) carre(40 - l, y, '#ffffff', Math.round(l * 1.7));
+  }
+  return `url(${t.toDataURL()})`;
 }

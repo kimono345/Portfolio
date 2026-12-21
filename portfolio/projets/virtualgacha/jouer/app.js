@@ -216,7 +216,7 @@ async function jouerScene(res, sorte = 'normal') {
   if (!scene.open) scene.showModal();
   // Les SR et les SSR apparaissent avec leur portrait animé ; les R gardent leur image fixe (plus légère)
   const src = (p) => (p.rarete === 'R' ? grande(p.id) : animee(p.id));
-  const images = Promise.all([...ORDRE_RARETES.map((p) => `dos/${p}.webp`), ...res.map((r) => src(r.perso))].map((u) => { const i = new Image(); i.src = u; return i.decode().catch(() => {}); }));
+  const images = Promise.all(res.map((r) => { const i = new Image(); i.src = src(r.perso); return i.decode().catch(() => {}); }));
 
   // 1. Le cristal s'élève, ses éclats se resserrent et il éclate
   if (!saut) son('portail');
@@ -229,7 +229,7 @@ async function jouerScene(res, sorte = 'normal') {
 
   // 2. Des cartes toutes pareilles, face cachée : le joueur les retourne dans l'ordre qu'il veut
   const zone = scene.querySelector('.sc');
-  zone.innerHTML = `<ul class="cartes${res.length === 1 ? ' seul' : ''}">${res.map((r, i) => `<li class="k${r.perso.rarete}" style="--i:${i}"><div class="ca">${vitrail(r.perso, `src="${src(r.perso)}"`)}<button class="dos" data-i="${i}" aria-label="Retourner la carte ${i + 1}"><i></i></button></div><b>${court(r.perso.nom)}</b>${gain(r)}</li>`).join('')}</ul>`;
+  zone.innerHTML = `<ul class="cartes${res.length === 1 ? ' seul' : ''}">${res.map((r, i) => `<li class="k${r.perso.rarete}" style="--i:${i}"><div class="ca">${vitrail(r.perso, `src="${src(r.perso)}"`)}<button class="dos" data-i="${i}" aria-label="Retourner la carte ${i + 1}"><i><u></u></i></button></div><b>${court(r.perso.nom)}</b>${gain(r)}</li>`).join('')}</ul>`;
   const lis = [...zone.querySelectorAll('li')], liste = zone.firstElementChild;
   if (!saut) {
     scene.querySelector('.bas-sc').innerHTML = res.length === 1 ? '<p class="invite">Touche la carte</p>' : '<div class="bts"><button class="bt" data-a="retourner">Tout retourner</button></div>';
