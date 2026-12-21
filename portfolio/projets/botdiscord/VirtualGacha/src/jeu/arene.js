@@ -17,7 +17,7 @@ const ETATS = {
   provoc: ['PROV', '#d8902a'], brulure: ['FEU', '#e2571e'], atkMoins: ['ATK-', '#b03040'], defMoins: ['DEF-', '#b03040'], lent: ['VIT-', '#b03040'], vitPlus: ['VIT+', '#2f8f4a'],
   antisoin: ['SOIN-', '#8a2f8a'], atkPlus: ['ATK+', '#2f8f4a'], defPlus: ['DEF+', '#2f8f4a'], critPlus: ['CRIT+', '#2f8f4a'], regen: ['REGEN', '#2f8f4a'],
   fragile: ['FRAGILE', '#b03040'], reduc: ['GARDE', '#3a6ab0'], renvoi: ['RENVOI', '#6a4ac0'], braise: ['BRAISE', '#e2571e'],
-  immortel: ['IMMORTEL', '#c8901c'], immunite: ['IMMUNE', '#2f8f4a'], cauchemar: ['CAUCHEMAR', '#6a2a8a'], silence: ['SILENCE', '#8a6a10'], camouflage: ['BRUME', '#3a7ab0'],
+  immortel: ['IMMORTEL', '#c8901c'], immunite: ['IMMUNE', '#2f8f4a'], cauchemar: ['CAUCHEMAR', '#6a2a8a'], silence: ['SILENCE', '#8a6a10'], noyade: ['NOYADE', '#0f5a7a'], camouflage: ['BRUME', '#3a7ab0'],
 };
 
 const bruit = (a, b) => { let n = Math.imul(a, 374761393) + Math.imul(b, 668265263) | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967296; };

@@ -16,7 +16,7 @@ import { $, nb, cristaux, or, grande, petite, court, toast, calme, ouvrirBoite }
 /** Étiquettes des effets : [mot, bonus ou malus]. */
 const EFFETS = {
   provoc: ['Provoque', 1], reduc: ['Garde', 1], atkPlus: ['ATK +', 1], defPlus: ['DEF +', 1], critPlus: ['Crit +', 1], regen: ['Régén.', 1], renvoi: ['Renvoi', 1], braise: ['Braise', 1], immortel: ['Immortel', 1], immunite: ['Immunité', 1], vitPlus: ['VIT +', 1], camouflage: ['Camouflage', 1],
-  brulure: ['Brûlure', 0], atkMoins: ['ATK −', 0], defMoins: ['DEF −', 0], lent: ['VIT −', 0], antisoin: ['Anti-soin', 0], fragile: ['Fragile', 0], cauchemar: ['Cauchemar', 0], silence: ['Silence', 0],
+  brulure: ['Brûlure', 0], atkMoins: ['ATK −', 0], defMoins: ['DEF −', 0], lent: ['VIT −', 0], antisoin: ['Anti-soin', 0], fragile: ['Fragile', 0], cauchemar: ['Cauchemar', 0], silence: ['Silence', 0], noyade: ['Noyade', 0],
 };
 
 /** Compteurs propres à certains personnages : [clé, bonus ou malus, étiquette (ou rien)]. L'ordre est celui de l'affichage. */
@@ -58,6 +58,7 @@ const DETAILS = {
   fragile: (v) => `Il subit ${pc(v)} de dégâts en plus (au plus +40 % avec ses autres malus).`,
   cauchemar: (v) => `Il subit ${pc(v)} de dégâts en plus, et celui qui le frappe récupère 10 % des dégâts en PV.`,
   silence: () => 'Il ne peut pas lancer sa capacité.',
+  noyade: () => 'Il ne peut recevoir ni bonus ni bouclier. Chaque bonus bloqué recule sa jauge de tour de 10 % (30 % au plus par action), tant que Maëra est debout.',
   etourdi: () => 'Il passe sa prochaine action.',
   ombres: (n) => `Ombres de Malrik (${n}, 4 au plus) : à chaque attaque, chaque ombre frappe aussi la cible (20 % ATK). Sa capacité les fait toutes frapper plus fort.`,
   queues: (n) => `Queues de Rielle (${n}, 9 au plus) : +4 % ATK par queue, donc +${4 * n} %. Sa capacité frappe aussi 10 % plus fort par queue. Elle en gagne une à chaque vol.`,
@@ -311,7 +312,7 @@ async function montrerScene(s) {
   if (moi !== jeton) return;
   if (u) file([s.uid, ...prochains([...noms.values()].map((x) => (x.uid === s.uid ? { ...x, jauge: 0 } : { ...x, jauge: s.jauges[x.uid] })), 5)]);
   if (u) for (const [uid, c] of cartes) c.classList.toggle('actif', uid === s.uid);
-  annonce.textContent = u ? (s.type === 'etourdi' ? `${court(u.nom)} est ${s.gele ? 'gelé' : 'étourdi'} et passe son tour` : cap ? `${court(u.nom)} : ${s.nom}` : `${court(u.nom)} attaque`) : 'Brûlures et soins de début de tour';
+  annonce.textContent = u ? (s.type === 'etourdi' ? `${court(u.nom)} est ${s.gele ? 'gelé' : 'étourdi'} et passe son tour` : cap ? `${court(u.nom)} : ${s.nom}` : s.nom ? `${court(u.nom)} contre-attaque` : `${court(u.nom)} attaque`) : 'Brûlures et soins de début de tour';
   // Les coups sur une même carte tombent l'un après l'autre : une vague par coup
   const vagues = [], total = new Map(), depart = new Map(pvVus), final = new Map(s.etat.map((x) => [x.uid, x]));
   for (const e of s.evts) { const k = total.get(e.uid) ?? 0; total.set(e.uid, k + 1); (vagues[k] ??= []).push(e); }

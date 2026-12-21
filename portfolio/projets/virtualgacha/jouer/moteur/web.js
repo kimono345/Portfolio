@@ -8,7 +8,7 @@ import { derouler, combat, choixValide, EQUILIBRAGE, REGLES_RAPIDES } from './je
 import { invoquer, payer, tirerRarete, tirerPerso, sansSSR } from './jeu/invocation.js';
 import { ARMES, arme, coutArme, plafondArme, ARME_EVEIL_MAX, DOUBLON_ARME } from './jeu/armes.js';
 import { boss } from './jeu/boss.js';
-import { tirerModule, monterModule, coutModule, valeurRecyclage, setsDuBoss, choisirModules, modulesAttendus, texteAttendus, NIVEAU_MODULE_MAX } from './jeu/modules.js';
+import { tirerModule, monterModule, coutModule, valeurRecyclage, setsDuBoss, choisirModules, roleModules, modulesAttendus, texteAttendus, NIVEAU_MODULE_MAX } from './jeu/modules.js';
 
 export const DEPART = { crystals: 3000, gold: 1500 };
 export const COFFRE = { cristaux: 250, or: 2000, delai: 4 * 3600 * 1000 };
@@ -226,7 +226,7 @@ function equipeAdverse({ raretes, level, stars = 1, arme: a = null, force = 1, m
   else for (const r of raretes) choix.push(auHasard(PERSONNAGES.filter((p) => p.rarete === r && !choix.includes(p)), rng));
   return choix.sort(parClasse).map((p) => {
     const l = a ? ARMES.filter((x) => x.rarete === a.rarete && x.roles.includes(p.role)) : [], armes = l.length ? l : ARMES.filter((x) => a && x.rarete === a.rarete);
-    return { id: p.id, level, stars, ...(force !== 1 && { force }), ...(mods && { modules: modulesAttendus(mods, p.role) }), ...(a && armes.length && { arme: { id: auHasard(armes, rng).id, niveau: a.niveau, stars: a.stars } }) };
+    return { id: p.id, level, stars, ...(force !== 1 && { force }), ...(mods && { modules: modulesAttendus(mods, roleModules(p)) }), ...(a && armes.length && { arme: { id: auHasard(armes, rng).id, niveau: a.niveau, stars: a.stars } }) };
   });
 }
 
@@ -407,7 +407,7 @@ export function equiperAuto(rowId) {
   return db.transaction(() => {
     const r = db.persoParId(rowId);
     if (!r) return 0;
-    const choix = choisirModules(db.modules().filter((m) => m.perso === null || m.perso === rowId), personnage(r.character_id).role);
+    const choix = choisirModules(db.modules().filter((m) => m.perso === null || m.perso === rowId), roleModules(personnage(r.character_id)));
     for (const m of db.modules()) if (m.perso === rowId && !choix.includes(m.id)) db.majModule(m.id, { perso: null });
     for (const id of choix) if (id !== null) db.majModule(id, { perso: rowId });
     return choix.filter((x) => x !== null).length;

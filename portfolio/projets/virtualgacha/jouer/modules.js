@@ -1,7 +1,7 @@
 // Modules : l'onglet de la collection, la fiche d'un module, les 4 emplacements d'un héros et la carte d'un module gagné.
 import * as db from './moteur/db.js';
 import { ameliorerModule, recyclerModules, equiperModule, equiperAuto, reglerRecyclage } from './moteur/web.js';
-import { SETS, PLACES, STATS_MODULE, NIVEAU_MODULE_MAX, valeurPrincipale, coutModule, valeurRecyclage, scoreModule, piecesDe } from './moteur/jeu/modules.js';
+import { SETS, PLACES, STATS_MODULE, NIVEAU_MODULE_MAX, valeurPrincipale, coutModule, valeurRecyclage, scoreModule, roleModules, piecesDe } from './moteur/jeu/modules.js';
 import { personnage } from './moteur/jeu/personnages.js';
 import { boss } from './moteur/jeu/boss.js';
 import { ORDRE_RARETES, ROLES } from './moteur/jeu/regles.js';
@@ -102,7 +102,7 @@ const focus = (s) => (boite.querySelector(`${s}:not(:disabled)`) ?? boite.queryS
 /** Liste des modules d'un emplacement pour un héros, les meilleurs pour son rôle d'abord. */
 function choisirPour(rowId, place) {
   const r = db.persoParId(rowId), p = personnage(r.character_id), actuel = db.modules().find((m) => m.perso === rowId && m.place === place);
-  const l = db.modules().filter((m) => m.place === place).sort((a, b) => (b.id === actuel?.id) - (a.id === actuel?.id) || (a.perso !== null && a.perso !== rowId) - (b.perso !== null && b.perso !== rowId) || scoreModule(b, p.role) - scoreModule(a, p.role));
+  const l = db.modules().filter((m) => m.place === place).sort((a, b) => (b.id === actuel?.id) - (a.id === actuel?.id) || (a.perso !== null && a.perso !== rowId) - (b.perso !== null && b.perso !== rowId) || scoreModule(b, roleModules(p)) - scoreModule(a, roleModules(p)));
   ouvrirBoite(`${court(p.nom)} : emplacement ${PLACES[place].nom}`, l.length ? `<p class="mut">Les meilleurs pour sa classe (${ROLES[p.role].nom}) d’abord.</p><ul class="arms">${l.map((m) => { const q = porteur(m); return `<li>${carte(m, `data-a="mod-porter" data-n="${m.id}" data-p="${rowId}"${m.id === actuel?.id ? ' aria-pressed="true"' : ''}`, q ? `<em>${m.perso === rowId ? 'Porté' : `Porté par ${court(q.nom)}`}</em>` : '')}</li>`; }).join('')}</ul>` : `<p>Aucun module pour l’emplacement ${PLACES[place].nom}. La Zone Exclusive en donne à chaque victoire récompensée.</p>`,
   `${actuel ? `<button class="bt" data-a="mod-voir" data-n="${actuel.id}">Améliorer</button><button class="bt" data-a="mod-enlever" data-n="${actuel.id}">Retirer</button>` : ''}<button class="bt" data-a="annuler">Fermer</button>`);
 }
@@ -133,7 +133,7 @@ export const ACTIONS_MODULES = {
   /** Depuis un module : choisir qui le porte. */
   'mod-donner'(b) {
     const m = db.moduleParId(Number(b.dataset.n));
-    const l = db.persos(MOI).map((r) => ({ r, p: personnage(r.character_id) })).sort((x, y) => scoreModule(m, y.p.role) - scoreModule(m, x.p.role) || y.r.level - x.r.level);
+    const l = db.persos(MOI).map((r) => ({ r, p: personnage(r.character_id) })).sort((x, y) => scoreModule(m, roleModules(y.p)) - scoreModule(m, roleModules(x.p)) || y.r.level - x.r.level);
     ouvrirBoite(`${nomModule(m)} : pour qui ?`, `<p class="mut">D’abord ceux à qui ses stats vont le mieux. Il remplace le module ${PLACES[m.place].nom} du héros.</p><ul class="gr">${l.map(({ r, p }) => `<li><button class="k${p.rarete}" data-a="mod-porter" data-n="${m.id}" data-p="${r.id}"${m.perso === r.id ? ' aria-pressed="true"' : ''}><b>${court(p.nom)}</b><span>niv. ${r.level}</span></button></li>`).join('')}</ul>`, `<button class="bt" data-a="mod-voir" data-n="${m.id}">Retour</button>`);
   },
   'mod-porter'(b) {

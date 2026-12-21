@@ -568,3 +568,11 @@ Inspirée de Plume (Etheria). Un premier thème (cire et cierges) a été refus�
   que leur éveil). La vérification accepte maintenant ces armes côté ennemi ; l'arme de l'Ultime passe à l'éveil +5 (mêmes stats, même effet).
 - Images des modules (2026-12-20) : 20 icônes générées avec Gemini (5 sets × 4 emplacements), recadrées pareil et réduites à 256 px
   dans jouer/modules/<set>-<place 1 à 4>.png ; web.mjs les versionne (IMAGES_MODULES). Sans image, le dessin SVG reste en secours.
+
+## Roderic et Maëra (SSR, 2026-12-21)
+- Inspirés de Holden et Nahor (Etheria). Ils remplissent les deux cases vides : aucun SSR debuffer Feu ni Eau.
+- Roderic (Feu, debuffer + DPS) : ses coups suivent sa DEF (90 de base), pas son ATK. Mode Exécution : 35 % de chances de contre-attaquer, +1 % par 20 DEF, 60 % au plus ; un seul tirage par action ennemie, contre-attaque jouée après l'action (ripostes), jamais en réponse à une autre contre-attaque, ni étourdi ou gelé.
+- Maëra (Eau, debuffer + controller) : Noyade, nouveau malus (ni bonus ni bouclier reçus). Les bonus sont retirés avant de poser Noyade : l'immunité ne la protège donc pas. Pression : -10 % de jauge par bonus retiré ou bloqué, 30 % au plus par action (c.pression).
+- Maëra à 120 % ATK et -20 % DEF demandait un réglage de 1.42 et restait à 45 % en fin de jeu : passée à 140 % (170 % à l'éveil +4) et -25 % DEF.
+- Réglages : Roderic 0.90, Maëra 1.23 (50 et 48 % de victoires). Avec des modules SSR +15 : 52 et 47 % (Belladone 56 %). L'équipement automatique donne de la DEF à Roderic (roleModules).
+- 3 000 combats sans eux identiques : EQUILIBRAGE reste à 22.

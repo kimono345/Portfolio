@@ -93,6 +93,7 @@ export function bonusModules(modules) {
 /** Stats principales de III et IV, puis ordre des secondaires, selon le rôle (boss : ATK et PV). */
 const TYPES = {
   dps: [['crit', 'critDmg'], ['atk', 'critDmg', 'crit', 'vit', 'pv', 'def']], debuffer: [['vit', 'atk'], ['vit', 'atk', 'pv', 'crit', 'def', 'critDmg']],
+  juge: [['def', 'crit'], ['def', 'crit', 'critDmg', 'vit', 'pv', 'atk']],
   controller: [['vit', 'pv'], ['vit', 'pv', 'def', 'atk', 'crit', 'critDmg']], support: [['vit', 'pv'], ['vit', 'pv', 'def', 'atk', 'crit', 'critDmg']],
   healer: [['pv', 'vit'], ['pv', 'vit', 'def', 'atk', 'crit', 'critDmg']], boss: [['atk', 'pv'], ['pv', 'atk', 'def', 'critDmg', 'crit', 'vit']],
 };
@@ -123,10 +124,14 @@ export function moduleValide(m) {
 /** Copie réduite aux champs utiles en combat. */
 export const pourCombatModule = ({ set, place, rarete, niveau, principale, secondaires }) => ({ set, place, rarete, niveau, principale, secondaires: secondaires.map(({ stat, v }) => ({ stat, v })) });
 
+/** Rôle d'un personnage pour ses modules : celui de sa classe, sauf Roderic, qui frappe avec sa DEF. */
+export const roleModules = (p) => (p.id === 'roderic' ? 'juge' : p.role);
+
 /** Poids des stats selon le rôle, pour l'équipement automatique (1 point de stat principale à +15 SSR ≈ son poids). */
 const POIDS = {
   dps: { atk: 3, crit: 3, critDmg: 2, vit: 2, pv: 0.8, def: 0.5 },
   debuffer: { atk: 2.2, vit: 3, crit: 1.5, critDmg: 1, pv: 1.2, def: 0.8 },
+  juge: { def: 3.5, crit: 2, critDmg: 1.3, vit: 2, pv: 1.5, atk: 0 }, // Roderic : ses coups suivent sa DEF, l'ATK ne lui sert à rien
   controller: { vit: 3, pv: 1.8, def: 1.6, atk: 1.5, crit: 0.8, critDmg: 0.6 },
   support: { vit: 3.5, pv: 2, def: 1.6, atk: 0.8, crit: 0.4, critDmg: 0.3 },
   healer: { pv: 2.5, def: 1.8, vit: 2.5, atk: 1.2, crit: 0.4, critDmg: 0.3 },

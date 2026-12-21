@@ -203,6 +203,12 @@ export const PERSONNAGES = [
   P('evanne', 'Évanne, Cœur d\'Obsidienne', 'SSR', 'ombre', 'healer',
     { nom: 'Pacte d\'obsidienne', texte: 'Vole 8 % des PV max de chaque ennemi et les partage entre les alliés (PV max en plus, déjà remplis), puis soigne chaque allié de 10 % de ses PV max' },
     { nom: 'Cœur battant', texte: 'Vitalité : un allié peut gagner jusqu\'à +40 % de ses PV max de départ, un ennemi en perdre jusqu\'à 30 % (ce vol ne se retire pas). Un allié qui a au moins +20 % de PV max gagne +15 % ATK' }),
+  P('roderic', 'Roderic, Juge de Braise', 'SSR', 'feu', 'debuffer+dps',
+    { nom: 'Sentence ardente', texte: '130 % DEF à tous les ennemis, retire 1 bonus à chacun et leur donne -20 % ATK pendant 2 tours. Roderic provoque pendant 1 tour' },
+    { nom: 'Mode Exécution', texte: 'Quand un ennemi le frappe, il a 35 % de chances de contre-attaquer avec son attaque de base (une fois par action). +1 % de chances par tranche de 20 DEF, 60 % au maximum' }, { pv: 1100, def: 90 }),
+  P('maera', 'Maëra, Sentence des Abysses', 'SSR', 'eau', 'debuffer+controller',
+    { nom: 'Verdict des profondeurs', texte: 'Retire tous les bonus de l\'ennemi qui en a le plus et lui inflige Noyade pendant 2 tours : il ne peut plus recevoir ni bonus ni bouclier. Puis 140 % ATK à tous les ennemis et -25 % DEF pendant 2 tours' },
+    { nom: 'Pression', texte: 'Chaque bonus retiré par Maëra ou bloqué par la Noyade recule la jauge de tour de cet ennemi de 10 % (30 % maximum par action)' }),
   P('themis', 'Thémis, Juge Implacable', 'SSR', 'lumiere', 'dps+debuffer',
     { nom: 'Grand Procès', texte: '3 coups de 4 % de ses PV max à tous les ennemis, 1 Faute par coup. 1 coup de plus à chaque utilisation (5 maximum)' },
     { nom: 'Serment', texte: 'L\'allié qui a le plus de PV prête serment. Quand il attaque, il perd 8 % de ses PV actuels, la jauge de tour de Thémis avance de 15 % et elle frappe la même cible (5 % de ses PV max, 1 Faute). S\'il tombe, elle lance Grand Procès gratuitement (une fois par combat) et un autre allié prête serment' }, { pv: 1150, atk: 70 }),
@@ -265,6 +271,8 @@ const ETOILES = {
   liora: ['Bouclier de la capacité : 20 % de ses PV max au lieu de 15 %', 'Braises protectrices : +15 % de dégâts au lieu de +10 %'],
   sybil: ['Commence le combat avec 2 Sauvegardes', 'Chaque Sauvegarde retire 3 malus au lieu de 2'],
   rielle: ['Commence le combat avec 2 queues', 'Vole jusqu\'à 2 bonus par ennemi au lieu de 1'],
+  roderic: ['Ses contre-attaques baissent toujours la DEF de l\'ennemi', 'Provoque pendant 2 tours au lieu de 1'],
+  maera: ['Son attaque de base retire aussi 1 bonus', 'La Noyade touche les 2 ennemis qui ont le plus de bonus, 170 % ATK au lieu de 140 %'],
   themis: ['L\'allié ne perd que 5 % de ses PV, jauge de Thémis +20 % au lieu de +15 %', 'Commence à 4 coups au lieu de 3'],
   skadi: ['La glace brisée par Skadi rend 80 % des dégâts retenus au lieu de 60 %', 'Provoque pendant 2 tours au lieu de 1, bouclier de 15 % de ses PV max au lieu de 10 %'],
   malrik: ['Commence avec 2 ombres au lieu de 1', 'Les ombres frappent à 70 % ATK au lieu de 50 %'],
@@ -296,6 +304,8 @@ const BASIQUES = {
   liora: '100 % ATK à un ennemi, puis l\'allié qui a le moins de PV reçoit un bouclier de 5 % des PV max de Liora pendant 2 tours',
   sybil: '100 % ATK à un ennemi, Sybil gagne 1 Sauvegarde',
   rielle: '100 % ATK à un ennemi, 50 % de chances de le voler (voir son passif)',
+  roderic: '2 coups de 60 % de sa DEF à un ennemi, avec 30 % de chances par coup de lui donner -15 % DEF pendant 2 tours',
+  maera: '100 % ATK à un ennemi, avec 40 % de chances de lui donner -15 % DEF pendant 2 tours',
   themis: '9 % de ses PV max à un ennemi et 1 Faute (8 maximum, une part à la fin de chaque tour de l\'ennemi). Par Faute : +6 % de dégâts de Thémis. À 3 Fautes : soins et boucliers reçus -50 %. À 5 : sa jauge de tour ne peut plus être avancée. À 7 : il ne reçoit plus aucun bonus',
   pyros: '100 % ATK à un ennemi, soigne l\'allié le plus blessé de 50 % des dégâts',
   isaure: '90 % ATK à un ennemi, 40 % des dégâts rendus en PV et partagés entre les alliés',
@@ -312,7 +322,7 @@ const BASIQUES = {
  */
 const REGLAGE = {
   // SSR
-  evanne: 1.35, jin: 1.06, severine: 0.93, celestia: 1.0, liora: 0.74, sybil: 1.06, rielle: 0.93, skadi: 0.89, themis: 1.14, zahra: 1.20, ysolde: 0.85, valka: 1.23, ondine: 1.05, vaelor: 1.34, pyros: 1.30, mareon: 1.36, sylvaris: 0.79, grondhal: 1.27, solenne: 1.41, kaira: 1.16, morvaine: 0.88, elwyn: 0.85, ashkar: 1.42, mirabelle: 0.92, isaure: 1.32, malrik: 1.35,
+  maera: 1.23, roderic: 0.90, evanne: 1.35, jin: 1.06, severine: 0.93, celestia: 1.0, liora: 0.74, sybil: 1.06, rielle: 0.93, skadi: 0.89, themis: 1.14, zahra: 1.20, ysolde: 0.85, valka: 1.23, ondine: 1.05, vaelor: 1.34, pyros: 1.30, mareon: 1.36, sylvaris: 0.79, grondhal: 1.27, solenne: 1.41, kaira: 1.16, morvaine: 0.88, elwyn: 0.85, ashkar: 1.42, mirabelle: 0.92, isaure: 1.32, malrik: 1.35,
   orphea: 0.85, naia: 0.65, hestia: 1.15, dragan: 1.37, belladone: 1.29,
   // SR
   ignara: 0.99, varn: 0.94, sylve: 0.72, kesh: 0.76, aurel: 0.97, pyra: 1.08, garrak: 1.11, maelis: 0.71, ronce: 1.19, seraphin: 1.20, vespera: 1.02, kael: 0.92,
@@ -324,7 +334,7 @@ const REGLAGE = {
 const VITESSE = {
   // SSR
   valka: 112, ondine: 116, vaelor: 94, pyros: 94, mareon: 98, sylvaris: 104, grondhal: 88, solenne: 90, kaira: 118, morvaine: 124, elwyn: 102, ashkar: 86, mirabelle: 128, isaure: 106, malrik: 104,
-  orphea: 116, naia: 108, hestia: 102, dragan: 100, belladone: 108, ysolde: 114, zahra: 106, themis: 102, skadi: 98, rielle: 122, liora: 108, sybil: 112, severine: 110, celestia: 100, jin: 116, evanne: 104,
+  orphea: 116, naia: 108, hestia: 102, dragan: 100, belladone: 108, ysolde: 114, zahra: 106, themis: 102, skadi: 98, rielle: 122, liora: 108, sybil: 112, severine: 110, celestia: 100, jin: 116, evanne: 104, roderic: 92, maera: 112,
   // SR
   ignara: 96, varn: 86, sylve: 104, kesh: 118, aurel: 106, pyra: 120, garrak: 88, maelis: 98, ronce: 80, seraphin: 100, vespera: 112, kael: 130,
   // R

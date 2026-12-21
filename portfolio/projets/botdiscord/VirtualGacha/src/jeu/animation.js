@@ -11,7 +11,7 @@ const NOIR = hex('#0b0714'), BLANC = hex('#ffffff');
 const COULEUR = { degats: '#ff6a5c', crit: '#ffd84a', soin: '#7df08a', bonus: '#ffd84a', malus: '#b06cff', feu: '#ff8a2a', etourdi: '#ffe27a' };
 const FIXES = [NOIR, BLANC, ...JAUGE.pleine.map(hex), ...Object.values(COULEUR).map(hex), ...Object.values(EL).flatMap((e) => [hex(e.aura), hex(e.clair)])];
 /** Corps à corps : la carte s'élance ; les autres lancent un projectile. */
-const CAC = new Set(['brannoc', 'pique', 'gorm', 'torrek', 'bruyere', 'lucan', 'nox', 'varn', 'aurel', 'garrak', 'ronce', 'kael', 'valka', 'vaelor', 'mareon', 'grondhal', 'kaira', 'isaure', 'malrik', 'hestia', 'dragan', 'rielle', 'severine', 'jin']);
+const CAC = new Set(['brannoc', 'pique', 'gorm', 'torrek', 'bruyere', 'lucan', 'nox', 'varn', 'aurel', 'garrak', 'ronce', 'kael', 'valka', 'vaelor', 'mareon', 'grondhal', 'kaira', 'isaure', 'malrik', 'hestia', 'dragan', 'rielle', 'severine', 'jin', 'roderic']);
 const enTexte = (t) => t.replace(/œ/g, 'oe').replace(/’/g, '\'').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9 '+!.%-]/g, '');
 
 // Gros plans des SSR pour leur ultime (images/plans/<id>.png, 210 × 150 cases agrandies ×3 ; npm run illustrations).
@@ -40,7 +40,7 @@ function decoupe(x, y, w, h, dessiner) {
 }
 
 /** Ce qui a changé sur une unité sans dégâts ni soin : 'bonus', 'malus' ou null. */
-const MALUS = new Set(['brulure', 'lent', 'atkMoins', 'defMoins', 'antisoin', 'fragile', 'cauchemar', 'silence']);
+const MALUS = new Set(['brulure', 'lent', 'atkMoins', 'defMoins', 'antisoin', 'fragile', 'cauchemar', 'silence', 'noyade']);
 function change(a, b) {
   if (b.pv <= 0) return null;
   const cle = (e) => `${e.type}:${e.fin}:${e.valeur}`, deja = new Set(a.effets.map(cle)), neufs = b.effets.filter((e) => !deja.has(cle(e)));
