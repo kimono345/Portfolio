@@ -33,7 +33,7 @@ export const REGLES = {
  * Version des valeurs de combat, enregistrée avec chaque combat. À augmenter dès qu'une stat, une capacité ou une règle change :
  * un combat d'une autre version ne peut plus être rejoué à l'identique (voir rejouable).
  */
-export const EQUILIBRAGE = 23;
+export const EQUILIBRAGE = 24;
 export const REGLES_COMMUNES = { equilibrage: EQUILIBRAGE };
 export const rejouable = (regles) => regles?.equilibrage === EQUILIBRAGE;
 /** Règles des combats joués à la main : plus courts (environ 23 actions du joueur au lieu de 41), avec autant de capacités. */
@@ -694,7 +694,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     sylve: (u) => { for (const a of allies(u)) { soigner(u, a, a.pvMax * a5(u, 0.1, 0.13)); ajouterEffet(a, 'regen', a5(u, 2, 3), a.pvMax * 0.04, u); } log(`🌿 ${nomC(u)} : floraison sur l'équipe`); },
     kesh: (u) => { for (const e of ennemis(u)) ajouterEffet(e, 'atkMoins', 2, a5(u, 0.18, 0.25), u); log(`💧 ${nomC(u)} : -${a5(u, 18, 25)} % ATK aux ennemis`); },
     aurel: (u) => { const f = frapper(u, cibleUnique(u), a5(u, 2.2, 2.7)); soigner(u, u, f * a5(u, 0.3, 0.4), '', true); },
-    valka: (u) => { for (let i = 0; i < a5(u, 3, 4); i++) { const en = ennemis(u); if (en.length) frapper(u, hasard(en), 1.6); } },
+    valka: (u) => { for (let i = 0; i < a5(u, 3, 4); i++) { const en = ennemis(u); if (en.length) frapper(u, hasard(en), 1.85); } },
     ondine: (u) => {
       for (const e of ennemis(u)) frapper(u, e, a5(u, 1.0, 1.3));
       const n = a5(u, 25, 35);

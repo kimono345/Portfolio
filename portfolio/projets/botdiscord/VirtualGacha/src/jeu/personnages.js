@@ -58,7 +58,7 @@ export const PERSONNAGES = [
     { nom: 'Éclat', texte: '+20 % de dégâts critiques' }, { critDmg: 170 }),
   // ── SSR
   P('valka', 'Valka l\'Embrasée', 'SSR', 'feu', 'dps',
-    { nom: 'Fureur solaire', texte: '3 coups de 160 % ATK sur des ennemis au hasard' },
+    { nom: 'Fureur solaire', texte: '3 coups de 185 % ATK sur des ennemis au hasard' },
     { nom: 'Brasier', texte: 'Chaque critique donne +5 % ATK (5 fois maximum). Frapper un ennemi au-dessus de 70 % PV lui donne +15 % de taux de crit pendant 2 tours' }, { crit: 20 }),
   P('ondine', 'Ondine, Reine des Marées', 'SSR', 'eau', 'support+dps',
     { nom: 'Raz', texte: '100 % ATK à tous les ennemis et avance la jauge de tour des alliés de 25 %' },

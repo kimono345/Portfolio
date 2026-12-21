@@ -579,3 +579,7 @@ Inspirée de Plume (Etheria). Un premier thème (cire et cierges) a été refus�
 - Réglages : Roderic 0.90, Maëra 1.23 (50 et 48 % de victoires). Avec des modules SSR +15 : 52 et 47 % (Belladone 56 %). L'équipement automatique donne de la DEF à Roderic (roleModules).
 - 3 000 combats sans eux identiques : EQUILIBRAGE reste à 22.
 - Renforcés en fin de jeu à la demande de Killian (ils étaient T2 : 45,6 et 46,9) : à l'éveil +4, Sentence ardente 170 % DEF au lieu de 130 %, Verdict des profondeurs 185 % ATK au lieu de 170 %. Environ 48,6 chacun. Début de jeu inchangé. EQUILIBRAGE 22 → 23.
+
+## Valka renforcée (2026-12-21)
+- Elle était T2 dans les deux phases (43,5 et 45,4). Fureur solaire : coups à 185 % ATK au lieu de 160 %, soit environ 52 en début et 53 en fin de jeu. Choix de Killian.
+- Essayés dans des copies : +8 % ATK par critique au lieu de +5 % (47,4 et 51,1, trop peu) ; les deux ensemble (55,3 et 57,1, trop fort). EQUILIBRAGE 23 → 24.
