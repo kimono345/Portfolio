@@ -25,8 +25,8 @@ export const RARETES_MODULE = { R: { part: 0.6, secondaires: 1 }, SR: { part: 0.
 /** Sets : un par boss de la Zone. deux : bonus de stats à 2 pièces ; quatre : effet à 4 pièces (texte, appliqué en combat). */
 export const SETS = {
   basalte: { nom: 'Basalte', boss: 'golgoth', couleur: '#ff7a1a', deux: { def: 15 }, texte2: '+15 % DEF', texte4: 'Commence le combat avec un bouclier de 15 % de ses PV max' },
-  voile: { nom: 'Voile', boss: 'nyxara', couleur: '#b25aff', deux: { atk: 12 }, texte2: '+12 % ATK', texte4: 'Ses attaques ont 20 % de chances de poser un malus au hasard pendant 1 tour' },
-  abysses: { nom: 'Abysses', boss: 'thalassa', couleur: '#3fb8e8', deux: { pv: 15 }, texte2: '+15 % PV', texte4: 'Soins reçus +25 %' },
+  voile: { nom: 'Voile', boss: 'nyxara', couleur: '#b25aff', deux: { atk: 12 }, texte2: '+12 % ATK', texte4: '+6 % de dégâts par malus sur la cible (+24 % au plus)' },
+  abysses: { nom: 'Abysses', boss: 'thalassa', couleur: '#3fb8e8', deux: { pv: 15 }, texte2: '+15 % PV', texte4: 'Les soins et boucliers qu\'il donne sont augmentés de 20 %' },
   ronces: { nom: 'Ronces', boss: 'sylvaran', couleur: '#5fc95a', deux: { def: 12 }, texte2: '+12 % DEF', texte4: 'Renvoie 12 % des dégâts directs reçus à l\'attaquant' },
   zenith: { nom: 'Zénith', boss: 'aurea', couleur: '#ffd36a', deux: { crit: 10 }, texte2: '+10 de taux critique', texte4: '+30 de dégâts critiques' },
 };
@@ -134,7 +134,7 @@ function scoreSets(modules, role) {
   let t = 0;
   for (const [set, n] of Object.entries(piecesDe(modules))) {
     if (n >= 2) for (const [k, v] of Object.entries(SETS[set].deux)) t += v * ECHELLE[k] * poids(role)[k];
-    if (n >= 4) t += { basalte: 18, voile: role === 'debuffer' ? 30 : 18, abysses: role === 'healer' ? 12 : 18, ronces: 16, zenith: 30 * ECHELLE.critDmg * poids(role).critDmg }[set];
+    if (n >= 4) t += { basalte: 18, voile: ['dps', 'debuffer'].includes(role) ? 36 : 8, abysses: { healer: 45, support: 25 }[role] ?? 4, ronces: 16, zenith: 30 * ECHELLE.critDmg * poids(role).critDmg }[set];
   }
   return t;
 }

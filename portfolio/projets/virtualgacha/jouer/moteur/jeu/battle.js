@@ -33,7 +33,7 @@ export const REGLES = {
  * Version des valeurs de combat, enregistrée avec chaque combat. À augmenter dès qu'une stat, une capacité ou une règle change :
  * un combat d'une autre version ne peut plus être rejoué à l'identique (voir rejouable).
  */
-export const EQUILIBRAGE = 20;
+export const EQUILIBRAGE = 21;
 export const REGLES_COMMUNES = { equilibrage: EQUILIBRAGE };
 export const rejouable = (regles) => regles?.equilibrage === EQUILIBRAGE;
 /** Règles des combats joués à la main : plus courts (environ 23 actions du joueur au lieu de 41), avec autant de capacités. */
@@ -196,7 +196,9 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     empoisonner(u);
   };
   /** Bouclier offert à un allié. */
-  const proteger = (u, montant, duree, src) => { if (u.c.faute >= 3) montant = Math.round(montant / 2); u.boucliers.push({ montant, fin: finDe(u, duree), liora: src?.id === 'liora' }); trame(u, true, src); };
+  /** Montant d'un bouclier donné par src : +20 % avec le set Abysses. */
+  const donne = (src, m) => (src?.sets4.includes('abysses') ? Math.round(m * 1.2) : m);
+  const proteger = (u, montant, duree, src) => { montant = donne(src, montant); if (u.c.faute >= 3) montant = Math.round(montant / 2); u.boucliers.push({ montant, fin: finDe(u, duree), liora: src?.id === 'liora' }); trame(u, true, src); };
   /**
    * Les boucliers de u absorbent n ; renvoie le reste. Braises protectrices (Liora) : un de ses boucliers cassé donne 10 énergie
    * à celui qui le portait, une fois par action (c.foyer, remis à 0 à chaque tour).
@@ -283,6 +285,8 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     return true;
   };
   /** Retire un seul malus (tout le Venin, toutes les Fautes ou tout le Givre comptent pour un et partent en dernier). */
+  /** Nombre de malus d'une cible (Venin, Fautes et Givre comptent chacun pour un). */
+  const nbMalus = (u) => (u.c.venin > 0) + (u.c.faute > 0) + (u.c.givre > 0) + u.effets.filter((e) => MALUS.includes(e.type) && e.fin > u.n).length;
   const purgerUn = (u) => { const i = u.effets.findIndex((e) => MALUS.includes(e.type) && e.fin > u.n); if (i >= 0) u.effets.splice(i, 1); else if (u.c.venin) u.c.venin = 0; else if (u.c.faute) u.c.faute = 0; else viderGlace(u); };
   const purger = (u) => { u.effets = u.effets.filter((e) => !MALUS.includes(e.type)); u.c.etourdi = 0; u.c.venin = 0; u.c.faute = 0; viderGlace(u); };
   const BONUS = ['atkPlus', 'defPlus', 'critPlus', 'vitPlus', 'regen', 'reduc', 'renvoi', 'braise', 'immortel', 'immunite'];
@@ -374,7 +378,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     if (src.id === 'aube') n *= 1 + p3(src, 0.15, 0.22);
     const maelis = allieVivant(src, 'maelis');
     if (maelis) n *= 1 + p3(maelis, 0.1, 0.15);
-    if (cible.sets4.includes('abysses')) n *= 1.25; // set Abysses
+    if (src.sets4.includes('abysses')) n *= 1.2; // set Abysses (boucliers : voir proteger)
     n *= Math.max(0, 1 - somme(cible, 'antisoin'));
     if (cible.c.faute >= 3) n *= 0.5;
     if (src.arme?.id === 'sceptre') n *= 1 + src.arme.v / 100;
@@ -475,6 +479,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     if (u.arme?.id === 'arc' && cible.pv > cible.pvMax * 0.7) n *= 1 + u.arme.v / 100;
     if (u.id === 'mareon' && actif(cible, 'defMoins')) n *= 1 + p3(u, 0.2, 0.25);
     if (u.c.flux) n *= 1 + 0.02 * u.c.flux;
+    if (u.sets4.includes('voile')) n *= 1 + 0.06 * Math.min(4, nbMalus(cible)); // set Voile
     const liora = allieVivant(u, 'liora');
     if (liora && u.boucliers.some((b) => b.montant > 0 && b.fin > u.n)) n *= 1 + a5(liora, 0.1, 0.15);
     const morgue = allieVivant(u, 'morgue');
@@ -587,7 +592,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     ondine: (u, c) => { frapper(u, c, 0.9); },
     grondhal: (u, c) => { frapper(u, c, 0.75); frapperAutre(u, c, 0.75); },
     vaelor: (u, c) => { frapper(u, c, 0.9); etourdir(c, 0.1); },
-    hestia: (u, c) => { frapper(u, c, 0.8); const a = plusBlesse(u); if (a) { const m = Math.round(a.pvMax * 0.03); proteger(a, m, 2, u); log(`🕯️ ${nomC(a)} : bouclier de ${m}`); } },
+    hestia: (u, c) => { frapper(u, c, 0.8); const a = plusBlesse(u); if (a) { const m = Math.round(a.pvMax * 0.03); proteger(a, m, 2, u); log(`🕯️ ${nomC(a)} : bouclier de ${donne(u, m)}`); } },
     sylvaris: (u, c) => { frapper(u, c, 0.8); const al = allies(u).filter((a) => a !== u); if (al.length) petitEffet(al.reduce((a, b) => (atk(b) > atk(a) ? b : a)), 'atkPlus', 1, 0.1, u); },
     morvaine: (u, c) => { frapper(u, c, 0.9); petitEffet(c, 'atkMoins', 2, 0.08, u); },
     belladone: (u, c) => { frapper(u, c, 0.9); petitEffet(c, 'fragile', 2, 0.2, u); },
@@ -628,7 +633,6 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     if (c) (BASIQUES[u.id] ?? ((x, y) => frapper(x, y, 1.0)))(u, c);
     if (u.arme?.id === 'grimoire' && c?.pv > 0 && u.pv > 0 && rng() < u.arme.v / 100) petitEffet(c, 'defMoins', 1, 0.1, u.arme);
     if (u.arme?.id === 'torche' && c?.pv > 0 && u.pv > 0 && rng() < u.arme.v / 100) ajouterEffet(c, 'brulure', 2, REGLES.brulure * atk(u), u);
-    if (u.sets4.includes('voile') && c?.pv > 0 && u.pv > 0 && rng() < 0.2) ajouterEffet(c, hasard(['atkMoins', 'defMoins', 'lent']), 1, 0.15, u); // set Voile
     return c;
   }
 
@@ -651,7 +655,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     alba: (u) => { for (const a of allies(u)) { ajouterEffet(a, 'atkPlus', 2, a5(u, 0.4, 0.5), u); if (a !== u) avancer(a, 15); } log(`☀️ ${nomC(u)} : +${a5(u, 40, 50)} % ATK aux alliés, jauge de tour +15 %`); },
     ombrelin: (u) => frapper(u, cibleUnique(u, true), a5(u, 2.0, 2.6)),
     ignara: (u) => { for (const e of ennemis(u)) { frapper(u, e, a5(u, 0.8, 1.0)); if (e.pv > 0) ajouterEffet(e, 'brulure', 2, REGLES.brulure * atk(u), u); } },
-    varn: (u) => { const m = Math.round(u.pvMax * a5(u, 0.1, 0.14)); for (const a of allies(u)) proteger(a, m, 3, u); log(`💧 ${nomC(u)} : bouclier de ${m} à toute l'équipe`); },
+    varn: (u) => { const m = Math.round(u.pvMax * a5(u, 0.1, 0.14)); for (const a of allies(u)) proteger(a, m, 3, u); log(`💧 ${nomC(u)} : bouclier de ${donne(u, m)} à toute l'équipe`); },
     sylve: (u) => { for (const a of allies(u)) { soigner(u, a, a.pvMax * a5(u, 0.1, 0.13)); ajouterEffet(a, 'regen', a5(u, 2, 3), a.pvMax * 0.04, u); } log(`🌿 ${nomC(u)} : floraison sur l'équipe`); },
     kesh: (u) => { for (const e of ennemis(u)) ajouterEffet(e, 'atkMoins', 2, a5(u, 0.18, 0.25), u); log(`💧 ${nomC(u)} : -${a5(u, 18, 25)} % ATK aux ennemis`); },
     aurel: (u) => { const f = frapper(u, cibleUnique(u), a5(u, 2.2, 2.7)); soigner(u, u, f * a5(u, 0.3, 0.4), '', true); },
@@ -818,7 +822,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     liora: (u) => {
       const m = Math.round(u.pvMax * p3(u, 0.15, 0.2));
       for (const a of allies(u)) { proteger(a, m, 2, u); ajouterEffet(a, 'atkPlus', 2, 0.2, u); }
-      log(`🏮 ${nomC(u)} protège l'équipe : bouclier de ${m} et +20 % ATK`);
+      log(`🏮 ${nomC(u)} protège l'équipe : bouclier de ${donne(u, m)} et +20 % ATK`);
       const l = allies(u).filter((a) => a !== u);
       if (l.length) { const f = l.reduce((x, y) => (atk(y) > atk(x) ? y : x)); avancer(f, REGLES.jauge); log(`🏮 ${nomC(f)} joue juste après`); }
     },
@@ -838,7 +842,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     skadi: (u) => {
       for (const e of ennemis(u)) { if (u.pv <= 0) return; frapper(u, e, 0.4); givrer(e); givrer(e); }
       const d = a5(u, 1, 2), m = Math.round(u.pvMax * a5(u, 0.1, 0.15));
-      ajouterEffet(u, 'provoc', d); proteger(u, m, d, u); log(`❄️ ${nomC(u)} provoque les ennemis (bouclier de ${m})`);
+      ajouterEffet(u, 'provoc', d); proteger(u, m, d, u); log(`❄️ ${nomC(u)} provoque les ennemis (bouclier de ${donne(u, m)})`);
     },
     vaelor: (u) => { const d = a5(u, 2, 3); ajouterEffet(u, 'provoc', d); ajouterEffet(u, 'renvoi', d, a5(u, 0.5, 0.65)); log(`🌑 ${nomC(u)} provoque et renvoie ${a5(u, 50, 65)} % des dégâts`); const en = ennemis(u); if (en.length) etourdir(hasard(en), 0.8); },
   };
@@ -925,7 +929,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     if (u.id === 'jin') ajouterEffet(u, 'camouflage', 3, 0, u);
     if (u.arme?.id === 'couronne') for (const a of allies(u)) avancer(a, u.arme.v);
     if (u.sets4.includes('basalte')) u.boucliers.push({ montant: Math.round(u.pvMax * 0.15), fin: REGLES.toursSecurite * 9 }); // set Basalte
-    if (u.arme?.id === 'egide') u.boucliers.push({ montant: Math.round((u.pvMax * u.arme.v) / 100), fin: REGLES.toursSecurite * 9 });
+    if (u.arme?.id === 'egide') u.boucliers.push({ montant: Math.round(((u.pvMax * u.arme.v) / 100) * (u.sets4.includes('abysses') ? 1.2 : 1)), fin: REGLES.toursSecurite * 9 });
   }
 
   for (const u of unites) u.rang = rng();
