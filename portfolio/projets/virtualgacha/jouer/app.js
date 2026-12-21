@@ -15,6 +15,7 @@ import { son, sonActif, reglerSon } from './sons.js';
 import { reveler } from './revelation.js';
 import { ecranEquipe, ecranEntrainement, ACTIONS_EQUIPE } from './equipe.js';
 import { ecranCombats } from './combats.js';
+import { logos } from './icones.js';
 import { ecranZone, ACTIONS_ZONE } from './zone.js';
 import { ecranArmes, bandeArme, onglets, ACTIONS_ARMES } from './armes.js';
 import { ecranModules, bandeModules, ACTIONS_MODULES } from './modules.js';
@@ -509,6 +510,7 @@ function montrerSon() {
 }
 
 preparer();
+logos($('dock'));
 poussiere(calme);
 montrerSon();
 // Écran titre à l'arrivée, sauf si l'adresse mène à un écran précis

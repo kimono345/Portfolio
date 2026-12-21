@@ -9,7 +9,6 @@ import { arme } from './moteur/jeu/armes.js';
 import { puceArme, imageArme, apport } from './armes.js';
 import { puceModules } from './modules.js';
 import { RETOUR } from './combats.js';
-import { embleme } from './embleme.js';
 import { imageScene } from './scenes.js';
 import { son } from './sons.js';
 import { MOI, nb, ic, cristaux, or, grande, petite, court, toast, boite, ouvrirBoite, ANNULER } from './outils.js';
@@ -25,7 +24,7 @@ export const cout = (n) => `<small class="en-c">${ic('i-energie')}${n}</small>`;
 function recharge() {
   const { n } = energie(), manque = db.ENERGIE_MAX - n, riche = db.joueur().crystals;
   const offre = (points, titre) => `<button class="en-o" data-a="energie-achat" data-n="${points}"${riche >= prixEnergie(points) ? '' : ' disabled'}>${ic('i-energie')}<b>+${points}</b><span>${titre}</span><em>${cristaux(prixEnergie(points))}</em></button>`;
-  ouvrirBoite('Recharger l’énergie', `<p class="en-n">${ic('i-energie')}<b>${n}</b> / ${db.ENERGIE_MAX}</p>${jaugeEnergie(n)}${manque ? `<div class="en-os">${manque > 100 ? offre(100, '10 victoires') : ''}${offre(manque, 'Remplir la jauge')}</div>${riche < prixEnergie(Math.min(100, manque)) ? '<p class="mut">Tu n’as pas assez de Cristaux.</p>' : ''}` : '<p>Ta jauge est pleine.</p>'}<p class="mut">L’énergie revient aussi toute seule : 1 point toutes les 3 minutes.</p>`, '<button class="bt" data-a="annuler">Fermer</button>');
+  ouvrirBoite('Recharger l’énergie', `<p class="en-n">${ic('i-energie')}<b>${n}</b> / ${db.ENERGIE_MAX}<span id="en-t"></span></p>${jaugeEnergie(n)}${manque ? `<div class="en-os">${manque > 100 ? offre(100, '10 victoires') : ''}${offre(manque, 'Remplir la jauge')}</div>${riche < prixEnergie(Math.min(100, manque)) ? '<p class="mut">Tu n’as pas assez de Cristaux.</p>' : ''}` : '<p>Ta jauge est pleine.</p>'}<p class="mut">L’énergie revient aussi toute seule : 1 point toutes les 3 minutes.</p>`, '<button class="bt" data-a="annuler">Fermer</button>');
 }
 function boutonSerie(k, plein) {
   const n = serieMax(k), jamais = !palierGagne(k);
@@ -67,16 +66,14 @@ export function ecranEquipe() {
 <div class="bts eq-go"><a class="bt fort" href="#combats">Aller combattre</a></div></div>`;
 }
 
-/** Écran Entraînement : l'énergie, puis une carte par groupe de paliers. */
+/** Écran Entraînement : une carte par groupe de paliers. */
 export function ecranEntrainement() {
   if (!db.persos(MOI).length) return `<div class="in">${RETOUR}<h2>Entraînement</h2><p class="mut" style="margin:6px 0 18px">Il te faut une équipe pour t’entraîner. Ton invocation de départ est offerte.</p><a class="bt fort" href="#invocation">Aller invoquer</a></div>`;
   const pleins = lignes().filter(Boolean), enCours = db.partie(), { n } = energie(), cartes = Object.keys(GROUPES).map((g, i) => porte(g, i, pleins.length > 0, n));
   const combats = enCours
     ? `<div class="lig"><div><h3>Combat en cours</h3><p>${nomCombat(enCours.niveau)}. Il reprend là où tu l’as laissé.</p></div><div class="bts"><button class="bt" data-a="abandonner">Abandonner</button><a class="bt fort" href="#combat">Reprendre</a></div></div>`
     : `<div class="trs">${cartes.filter((x) => !x.includes(' ferme"')).join('')}${cartes.some((x) => x.includes(' ferme"')) ? `<div class="tr-v">${cartes.filter((x) => x.includes(' ferme"')).join('')}</div>` : ''}</div>`;
-  return `<div class="in entr">${RETOUR}<header class="eng" style="background-image:linear-gradient(90deg,#070b18e8,#070b1899 55%,#070b1855),url(${imageScene('arene', true)})"><img class="en-e" src="${embleme()}" alt=""><div><h2>Entraînement</h2>
-<p class="en-n">${ic('i-energie')}<b>${n}</b> / ${db.ENERGIE_MAX}<span id="en-t"></span></p>${jaugeEnergie(n)}<p class="en-d">Une victoire consomme ${COUT_ENERGIE} d’énergie, ici comme dans la Zone Exclusive. Une défaite ne coûte rien.</p></div>
-<div class="bts"><button class="bt fort" data-a="energie">Recharger</button><a class="bt" href="#equipe">Mon équipe</a></div></header>
+  return `<div class="in entr">${RETOUR}<div class="tit ent"><div><h2>Entraînement</h2><p class="mut">Une victoire consomme ${COUT_ENERGIE} d’énergie. Une défaite ne coûte rien.</p></div><a class="bt" href="#equipe">Mon équipe</a></div>
 ${combats}<p class="regle-j">Un héros joue quand sa <b>jauge de tour</b> est pleine. Plus sa vitesse est haute, plus il joue souvent.</p></div>`;
 }
 
