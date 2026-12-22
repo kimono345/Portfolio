@@ -137,29 +137,47 @@ export function acheterBanniere(n, rng = Math.random) {
   });
 }
 
-// ── Bannière Éclipse : un SSR Lumière ou Ombre en vedette, qui change toutes les 2 semaines (même vedette pour tout le monde)
-// Chaque SSR tiré y est Lumière ou Ombre : 50 % de chances que ce soit la vedette ; sinon, le SSR suivant l'est forcément.
-export const ECLIPSE = { debut: Date.UTC(2026, 11, 21), duree: 14 * 864e5, prix: 2 }; // lundi 21 décembre 2026 ; prix : 2 fois l'invocation normale
-export const ECLIPSE_SSR = PERSONNAGES.filter((p) => p.rarete === 'SSR' && (p.element === 'lumiere' || p.element === 'ombre'));
-/** Rotation en cours : la vedette et l'heure de fin. Elle alterne Ombre et Lumière. */
-export function eclipse(t = Date.now()) {
-  const k = Math.max(0, Math.floor((t - ECLIPSE.debut) / ECLIPSE.duree)), l = ECLIPSE_SSR.filter((p) => p.element === (k % 2 ? 'lumiere' : 'ombre'));
-  return { perso: l[Math.floor(k / 2) % l.length], fin: ECLIPSE.debut + (k + 1) * ECLIPSE.duree };
-}
-/** n invocations (1 ou 10) sur la bannière Éclipse, au double du prix normal et avec la même pity. Renvoie null si c'est impossible. */
+// ── Bannière Éclipse : chaque SR et SSR tiré est de Lumière ou d'Ombre (les R restent normaux) ; deux fois le prix normal
+export const ECLIPSE = { prix: 2 };
+const lumiereOmbre = (r) => PERSONNAGES.filter((p) => p.rarete === r && (p.element === 'lumiere' || p.element === 'ombre'));
+/** n invocations (1 ou 10) sur la bannière Éclipse, avec la même pity. Renvoie null si c'est impossible. */
 export function acheterEclipse(n, rng = Math.random) {
   return db.transaction(() => {
-    const j = db.joueur(), v = eclipse().perso, autres = ECLIPSE_SSR.filter((p) => p.id !== v.id);
-    if (j.offerte || (n !== 1 && n !== 10) || !payer(MOI, (n === 10 ? ECO.prixX10 : ECO.prixInvocation) * ECLIPSE.prix)) return null;
-    let perdu = j.eclipse_perdu;
+    if (db.joueur().offerte || (n !== 1 && n !== 10) || !payer(MOI, (n === 10 ? ECO.prixX10 : ECO.prixInvocation) * ECLIPSE.prix)) return null;
+    const imposes = tirerListe(n, rng, (i, rarete) => {
+      if (rarete === 'R') return null;
+      const l = lumiereOmbre(rarete);
+      return { rarete, perso: l[Math.floor(rng() * l.length)] };
+    });
+    return invoquer(MOI, n, rng, { imposes });
+  });
+}
+
+// ── Bannière vedette : un SSR de n'importe quel élément, qui change toutes les 2 semaines (même vedette pour tout le monde)
+// Chaque SSR tiré a 50 % de chances d'être la vedette ; sinon c'est un SSR au hasard, et le SSR suivant est forcément la vedette.
+export const ROTATION = { debut: Date.UTC(2026, 11, 21), duree: 14 * 864e5 }; // lundi 21 décembre 2026
+const TOUS_SSR = PERSONNAGES.filter((p) => p.rarete === 'SSR');
+/** Rotation en cours : le SSR vedette et l'heure de fin. */
+export function rotation(t = Date.now()) {
+  const k = Math.max(0, Math.floor((t - ROTATION.debut) / ROTATION.duree));
+  return { perso: TOUS_SSR[k % TOUS_SSR.length], fin: ROTATION.debut + (k + 1) * ROTATION.duree };
+}
+/** n invocations (1 ou 10) sur la bannière vedette, au prix normal et avec la même pity. Renvoie null si c'est impossible. */
+export function acheterVedette(n, rng = Math.random) {
+  return db.transaction(() => {
+    const j = db.joueur(), v = rotation().perso;
+    if (j.offerte || (n !== 1 && n !== 10) || !payer(MOI, n === 10 ? ECO.prixX10 : ECO.prixInvocation)) return null;
+    let perdu = j.vedette_perdu;
     const imposes = tirerListe(n, rng, (i, rarete) => {
       if (rarete !== 'SSR') return null;
       if (perdu || rng() < 0.5) { perdu = 0; return { rarete, perso: v }; }
+      let p;
+      do p = tirerPerso(rng, 'SSR'); while (p.id === v.id);
       perdu = 1;
-      return { rarete, perso: autres[Math.floor(rng() * autres.length)] };
+      return { rarete, perso: p };
     });
     const res = invoquer(MOI, n, rng, { imposes });
-    db.majJoueur(MOI, { eclipse_perdu: perdu });
+    db.majJoueur(MOI, { vedette_perdu: perdu });
     return res;
   });
 }
