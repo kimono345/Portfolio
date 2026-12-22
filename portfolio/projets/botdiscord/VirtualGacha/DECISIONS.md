@@ -589,3 +589,9 @@ Inspirée de Plume (Etheria). Un premier thème (cire et cierges) a été refus�
 - Kaelen (Lumière, DPS + support) : sa capacité le fait passer à la posture suivante, puis agit (Sabre, Rempart, Guide). La posture change AVANT l'effet, pour qu'il ait la réduction de dégâts pendant qu'il provoque (choix de Killian). Il commence en Soutien. Harmonie après les trois Voies.
 - capaciteDe(u) et basiqueDe(u) (battle.js) donnent la capacité et l'attaque du moment : ne plus lire def.active dans un écran de combat.
 - Réglages : Varr 0.86 (51 %), Kaelen 1.19 (52 %). 1 500 combats sans eux identiques : EQUILIBRAGE reste à 24.
+
+## Bramgar et Tilleul (SSR, 2026-12-22)
+- Bramgar (Feu, support) : Livraison donne un objet pour tout le combat, dans l'ordre Arme, Trousse de soin, Bouclier (Jetpack à l'éveil +4), puis une amélioration, puis de l'énergie. L'Arme est livrée dès le début du combat : sans ça il livrait trop tard (34 % de victoires). Objets à +25/+25/+30 % (+35/+35/+45 % améliorés), 5 % des PV max par tour au porteur.
+- Tilleul (Nature, healer) : n'attaque jamais (Méditation soigne 15 % de ses PV max), Enseignement fait d'un allié son Disciple (+25 à +45 % ATK, +15 à +25 % VIT, 6 % des PV max par tour). +50 énergie si le Disciple tombe ; seul, il frappe.
+- Objets et Disciple ne sont pas des bonus (compteurs u.c.objet, u.c.disciple) : Rielle, Maëra et Thémis ne peuvent ni les voler ni les retirer.
+- REGLAGE : bramgar 1.01, tilleul 1.18 (48 % de victoires tous les deux, objectif 48,5 %).

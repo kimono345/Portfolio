@@ -1,7 +1,7 @@
 // Arène : combat joué à la main ou en automatique. Le moteur du bot calcule tout, ici on ne fait que montrer et choisir.
 // Le moteur rend un « film » : une scène par action, avec les dégâts, les soins et l'état de tout le monde après l'action.
 import { reprendre, jouer, commencer, abandonner, NIVEAUX, PALIERS, palierOuvert, palierGagne, combatZone, nomCombat, commencerZone, DIFFICULTES, ZONE, nbEtoiles } from './moteur/web.js';
-import { multElement, mvp, prochains, capaciteDe, basiqueDe, REGLES } from './moteur/jeu/battle.js';
+import { multElement, mvp, prochains, capaciteDe, basiqueDe, REGLES, OBJETS } from './moteur/jeu/battle.js';
 import { ROLES } from './moteur/jeu/regles.js';
 import { INFOS } from './moteur/jeu/infos.js';
 import { vitrail, eclater, VERRE } from './decor.js';
@@ -30,6 +30,8 @@ const COMPTEURS = [
   ['fracture', 0, (u) => u.c.fracture > 0 && `Fracture ${u.c.fracture}`],
   ['defracture', 1, (u) => !u.c.fracture && u.c.defracture > u.n && 'Stabilisé'],
   ['analyse', 1, (u) => u.c.analyse && `Analyse ${u.c.analyse}`],
+  ['objet', 1, (u) => u.c.objet && `${OBJETS[u.c.objet.type][0].split(' ')[0]}${u.c.objet.fort ? ' +' : ''}`],
+  ['disciple', 1, (u) => u.c.disciple && `Disciple ${u.c.disciple}`],
   ['posture', 1, (u) => u.c.posture && (u.c.harmonie ? 'Harmonie' : POSTURES[u.c.posture])],
   ['ombres', 1, (u) => u.c.ombres && `${u.c.ombres} ombre${u.c.ombres > 1 ? 's' : ''}`],
   ['queues', 1, (u) => u.c.queues && `${u.c.queues} queue${u.c.queues > 1 ? 's' : ''}`],
@@ -71,6 +73,8 @@ const DETAILS = {
   etourdi: () => 'Il passe sa prochaine action.',
   fracture: (n) => `Fracturé par Varr : il passe ${n > 1 ? `ses ${n} prochains tours` : 'son prochain tour'}. Il ne reçoit ni soin, ni bonus, ni bouclier, ni énergie, mais on peut le frapper.`,
   defracture: () => 'Il sort d\'une Fracture : Varr ne peut pas le Fracturer à nouveau pour le moment.',
+  objet: (o) => { const [nom, quoi, v, f] = OBJETS[o.type]; return `${nom} de Bramgar${o.fort ? ' (version améliorée)' : ''}, jusqu'à la fin du combat : +${Math.round((o.fort ? f : v) * 100)} % ${quoi}. Il récupère aussi 5 % de ses PV max au début de chacun de ses tours. Ce n'est pas un bonus : on ne peut ni le voler ni le retirer.`; },
+  disciple: (n) => `Disciple de Tilleul (niveau ${n} sur 3), jusqu'à la fin du combat : +${15 + 10 * n} % ATK, +${10 + 5 * n} % VIT et 6 % de ses PV max récupérés au début de chacun de ses tours. Ce n'est pas un bonus : on ne peut ni le voler ni le retirer.`,
   analyse: (n) => `Analyses de Varr (${n} sur 5) : toute son équipe inflige +${3 * n} % de dégâts (+3 % par Analyse). Il en gagne une à chaque attaque et à chaque capacité ennemie. À 5, sa prochaine Fracture les consomme et recule la jauge de tour des autres ennemis de 20 %.`,
   posture: (n, u) => (u.c.harmonie ? 'Harmonie de Kaelen : il a les bonus des trois postures (+25 % ATK, -25 % de dégâts reçus des coups, +15 % VIT) et sa prochaine capacité est 60 % plus forte.' : ['', 'Posture Offense de Kaelen : +25 % ATK. Prochaine capacité : Voie du Rempart, il passera en Défense.', 'Posture Défense de Kaelen : il subit 25 % de dégâts en moins des coups. Prochaine capacité : Voie du Guide, il passera en Soutien.', 'Posture Soutien de Kaelen : +15 % VIT, et ses attaques soignent l\'allié le plus blessé. Prochaine capacité : Voie du Sabre, il passera en Offense.'][n]),
   ombres: (n) => `Ombres de Malrik (${n}, 4 au plus) : à chaque attaque, chaque ombre frappe aussi la cible (20 % ATK). Sa capacité les fait toutes frapper plus fort.`,
@@ -345,7 +349,7 @@ async function montrerScene(s) {
   else if (sig) {
     const debout = (siens) => s.etat.filter((e) => (e.uid[0] === s.uid[0]) === siens && e.pv > 0 && cartes.has(e.uid)).map((e) => geo(e.uid));
     if (cibles.length) camera(cibles, 1.07);
-    const { ms, son: bruit } = signature(sig, geo(s.uid), cibles.map(geo), debout(true), debout(false), s.nom);
+    const { ms, son: bruit } = signature(sig, geo(s.uid), cibles.map(geo), debout(true), debout(false), s.nom, s.pour && cartes.has(s.pour) ? geo(s.pour) : null);
     son(u.element);
     if (cibles.length && INFOS[u.id].cac) { await pause(Math.max(0, ms - 330)); if (moi !== jeton) return; assaut = await foncer(u, cibles); }
     else { bouge(cartes.get(s.uid).parentElement, [{ scale: 1 }, { scale: 1.1, offset: 0.4 }, { scale: 1 }], 500); await pause(ms); }

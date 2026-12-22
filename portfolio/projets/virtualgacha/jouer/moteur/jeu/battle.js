@@ -107,20 +107,28 @@ function creerUnite(entree, camp, pos) {
     mods: { atk: 0, def: 0, vit: 0, crit: 0, critDmg: 0 }, // bonus permanents (passifs)
     effets: [], boucliers: [],
     jauge: 0, vit: s.vit, rang: 0, n: 0, // jauge de tour (0 à 100), VIT du moment, départage, nombre de tours déjà joués
-    c: { valka: 0, survie: true, sylve: false, phenix: true, etourdi: 0, double: false, ombres: 0, grace: 0, melodie: 0, maree: 0, songe: 0, trame: 0, lame: false, venin: 0, nuee: 0, faute: 0, proces: 0, serment: false, appel: 0, givre: 0, gel: false, glace: 0, degel: 0, peau: false, queues: 0, flux: 0, sauvegarde: 0, foyer: false, tourment: 0, faucon: 0, fin: false, carapace: false, brises: 0, vagues: 0, brisees: 0, sceau: null, sceauDeg: 0, sceaux: 0, brulait: false, cendres: 0, riposte: null, pression: 0, fracture: 0, defracture: 0, figee: 0, brisure: null, analyse: 0, posture: 0, voies: 0, harmonie: false }, // compteurs des passifs
+    c: { valka: 0, survie: true, sylve: false, phenix: true, etourdi: 0, double: false, ombres: 0, grace: 0, melodie: 0, maree: 0, songe: 0, trame: 0, lame: false, venin: 0, nuee: 0, faute: 0, proces: 0, serment: false, appel: 0, givre: 0, gel: false, glace: 0, degel: 0, peau: false, queues: 0, flux: 0, sauvegarde: 0, foyer: false, tourment: 0, faucon: 0, fin: false, carapace: false, brises: 0, vagues: 0, brisees: 0, sceau: null, sceauDeg: 0, sceaux: 0, brulait: false, cendres: 0, riposte: null, pression: 0, fracture: 0, defracture: 0, figee: 0, brisure: null, analyse: 0, posture: 0, voies: 0, harmonie: false, objet: null, livraisons: 0, ameliore: false, dernier: null, disciple: 0, maitre: null, medite: false }, // compteurs des passifs
     stats: { degats: 0, soins: 0, ko: 0, recus: 0 },
   };
 }
 
 /** Capacités qui visent une seule cible (choisie par le joueur en combat manuel) ; les autres agissent seules. */
 const CIBLE_ENNEMI = new Set(['brannoc', 'pique', 'ombrelin', 'aurel', 'bruyere', 'lucan', 'nox', 'garrak', 'kael', 'mareon', 'kaira', 'malrik', 'dragan', 'rielle', 'jin', 'varr']);
-const CIBLE_ALLIE = new Set(['aube']);
+const CIBLE_ALLIE = new Set(['aube', 'tilleul']);
+
+// Bramgar : objets donnés pour tout le combat (valeur normale, puis améliorée). Ce ne sont pas des bonus : on ne peut ni les voler ni les retirer.
+export const OBJETS = { arme: ['Arme', 'ATK', 0.25, 0.35], trousse: ['Trousse de soin', 'soins reçus', 0.25, 0.35], bouclier: ['Bouclier', 'DEF', 0.3, 0.45], jetpack: ['Jetpack', 'VIT', 0.2, 0.3] };
+const objetVal = (u, t) => (u.c.objet?.type === t ? OBJETS[t][u.c.objet.fort ? 3 : 2] : 0);
+// Tilleul : niveau de Disciple (1 à 3), jusqu'à la fin du combat. Ce n'est pas un bonus non plus.
+const discipleAtk = (u) => (u.c.disciple ? 0.15 + 0.1 * u.c.disciple : 0);
+const discipleVit = (u) => (u.c.disciple ? 0.1 + 0.05 * u.c.disciple : 0);
 
 // Kaelen : sa capacité et son attaque de base changent avec sa posture (c.posture : 1 Offense, 2 Défense, 3 Soutien).
 export const POSTURES = [null, 'Offense', 'Défense', 'Soutien'];
 const voieSuivante = (u) => (u.c.posture % 3) + 1;
 /** Capacité que u lancerait maintenant : { nom, texte }. */
 export function capaciteDe(u) {
+  if (u.id === 'bramgar') { const l = ['arme', 'trousse', 'bouclier', ...(a5(u, false, true) ? ['jetpack'] : [])]; return { ...u.def.active, nom: u.c.livraisons < l.length ? `Livraison : ${OBJETS[l[u.c.livraisons]][0]}` : u.c.ameliore ? 'Livraison : énergie' : 'Amélioration' }; }
   if (u.id !== 'kaelen') return u.def.active;
   const v = voieSuivante(u), h = u.c.harmonie ? 1.6 : 1, pc = (n) => Math.round(n * h);
   return { ...u.def.active, nom: ['', 'Voie du Sabre', 'Voie du Rempart', 'Voie du Guide'][v], texte: `Passe en ${POSTURES[v]}. ${['', `${pc(a5(u, 250, 310))} % ATK à un ennemi en ignorant 25 % de sa DEF`, `Provoque pendant 1 tour, bouclier de ${pc(a5(u, 12, 16))} % de ses PV max à l'équipe`, `+${pc(20)} % ATK à l'équipe et +${pc(a5(u, 20, 30))} énergie aux autres alliés`][v]}` };
@@ -350,6 +358,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     if (u.pvMax >= u.pvBase * 1.2 && allieVivant(u, 'evanne')) m += 0.15; // Cœur battant (Évanne)
     if (u.id === 'dragan' && u.pv > u.pvMax * 0.5) m += 0.3;
     if (u.id === 'kaelen' && posture(u, 1)) m += 0.25;
+    m += objetVal(u, 'arme') + discipleAtk(u);
     if (u.id === 'bruyere') m += p3(u, 0.05, 0.08) * koEnnemis(u);
     if (u.id === 'garrak') m += p3(u, 0.03, 0.04) * Math.floor((1 - u.pv / u.pvMax) * 10);
     if (u.id === 'nyxara') m += Math.min(0.8, 0.08 * ennemis(u).reduce((n, e) => n + e.effets.filter((x) => MALUS.includes(x.type) && x.fin > e.n).length, 0));
@@ -358,10 +367,11 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
   const defense = (u) => {
     let m = 1 + u.mods.def + somme(u, 'defPlus') - Math.min(REGLES.defMoinsMax, somme(u, 'defMoins'));
     if (u.id === 'ronce' && u.pv < u.pvMax / 2) m += p3(u, 0.15, 0.22);
+    m += objetVal(u, 'bouclier');
     return u.base.def * Math.max(0, m);
   };
   /** VIT : tous les bonus et malus sont en pourcentage et s'additionnent. maree : +4 % par niveau de la marée d'Ondine, tant qu'elle est debout. */
-  const vit = (u) => u.base.vit * Math.max(0.3, 1 + u.mods.vit + somme(u, 'vitPlus') - somme(u, 'lent') - 0.02 * u.c.venin - 0.05 * u.c.givre + 0.015 * u.c.flux + 0.04 * (u.pv > 0 && allieVivant(u, 'ondine')?.c.maree || 0) + (u.id === 'jin' ? p3(u, 0.2, 0.25) * tombes(u) : 0) + (posture(u, 3) ? 0.15 : 0));
+  const vit = (u) => u.base.vit * Math.max(0.3, 1 + u.mods.vit + somme(u, 'vitPlus') - somme(u, 'lent') - 0.02 * u.c.venin - 0.05 * u.c.givre + 0.015 * u.c.flux + 0.04 * (u.pv > 0 && allieVivant(u, 'ondine')?.c.maree || 0) + (u.id === 'jin' ? p3(u, 0.2, 0.25) * tombes(u) : 0) + (posture(u, 3) ? 0.15 : 0) + objetVal(u, 'jetpack') + discipleVit(u));
   const majVit = () => { for (const u of unites) u.vit = vit(u); };
   /** Avance ou recule la jauge de tour. Celui qui joue vient de repartir de 0 : lui seul peut descendre plus bas (prochain tour retardé). */
   const avancer = (u, n) => { if (u.pv > 0 && !(n > 0 && u.c.faute >= 5)) u.jauge = Math.max(u === joueur ? -50 : 0, Math.min(REGLES.jauge, u.jauge + n)); };
@@ -413,6 +423,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     if (maelis) n *= 1 + p3(maelis, 0.1, 0.15);
     if (src.sets4.includes('abysses')) n *= 1.2; // set Abysses (boucliers : voir proteger)
     n *= Math.max(0, 1 - somme(cible, 'antisoin'));
+    n *= 1 + objetVal(cible, 'trousse');
     if (cible.c.faute >= 3) n *= 0.5;
     if (src.arme?.id === 'sceptre') n *= 1 + src.arme.v / 100;
     if (src.arme?.id === 'calice' && cible.pv < cible.pvMax * 0.5) n *= 1 + src.arme.v / 100;
@@ -477,6 +488,9 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
       for (const m of ennemis(cible)) if (m.id === 'malrik') invoquer(m);
       if (src.id === 'garrak' && src.camp !== cible.camp && src.pv > 0) { avancer(src, 50); log(`⏩ ${nomC(src)} avance sa jauge de tour de 50 %`); }
       if (src.arme?.id === 'crepuscule' && !src.c.lame && src.camp !== cible.camp && src.pv > 0) { src.c.lame = true; avancer(src, src.arme.v); log(`🌒 Lame du Crépuscule : ${nomC(src)} avance sa jauge de tour de ${src.arme.v} %`); }
+      // Patience (Tilleul) : son Disciple tombe, il gagne 50 énergie pour former un nouvel élève
+      const maitre = cible.c.disciple && allies(cible).find((x) => x.uid === cible.c.maitre);
+      if (maitre) { charger(maitre, 50); log(`🍃 ${nomC(maitre)} perd son Disciple : +50 énergie`); }
       const solenne = allieVivant(cible, 'solenne');
       if (solenne) { const e = p3(solenne, 20, 30); for (const a of allies(cible)) a.energie = Math.min(REGLES.energieMax, a.energie + e); log(`☀️ Halo de ${nomC(solenne)} : +${e} énergie aux alliés`); }
     }
@@ -667,6 +681,14 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     roderic: (u, c, sur = false) => { for (let i = 0; i < 2 && u.pv > 0 && c.pv > 0; i++) { frapper(u, c, 0.6); if (c.pv > 0 && u.pv > 0 && (sur ? !i : rng() < 0.3)) petitEffet(c, 'defMoins', 2, 0.15, u); } },
     maera: (u, c) => { if (p3(u, false, true) && dissiper(c, '🌊')) presser(c); frapper(u, c, 1.0); if (u.pv > 0 && c.pv > 0 && rng() < 0.4) petitEffet(c, 'defMoins', 2, 0.15, u); },
     varr: (u, c) => { frapper(u, c, 0.95); c.energie = Math.max(0, c.energie - 10); if (u.pv > 0) u.c.analyse = Math.min(5, u.c.analyse + 1); },
+    bramgar: (u, c) => { frapper(u, c, 0.85); petitEffet(c, 'brulure', 1, REGLES.brulure * atk(u), u); },
+    // Méditation : Tilleul ne frappe jamais, sauf s'il reste seul (bâton, 80 % ATK)
+    tilleul: (u, c) => {
+      if (seul(u)) { frapper(u, c, 0.8); return; }
+      const a = plusBlesse(u); if (!a) return;
+      u.c.medite = true; soigner(u, a, u.pvMax * 0.15, ' (Méditation)');
+      if (p3(u, false, true) && affaibli(a)) { purgerUn(a); log(`🍃 ${nomC(a)} perd un malus`); }
+    },
     kaelen: (u, c) => {
       frapper(u, c, u.c.posture === 1 ? 1.2 : 0.8);
       if (u.pv <= 0) return;
@@ -693,7 +715,9 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
   /** Attaque de base de u. Renvoie sa cible. */
   function attaquer(u) {
     const c = cibleUnique(u);
+    u.c.medite = false;
     if (c) (BASIQUES[u.id] ?? ((x, y) => frapper(x, y, 1.0)))(u, c);
+    if (u.c.medite) return c; // Tilleul n'a pas frappé : pas d'effet d'arme
     if (u.arme?.id === 'grimoire' && c?.pv > 0 && u.pv > 0 && rng() < u.arme.v / 100) petitEffet(c, 'defMoins', 1, 0.1, u.arme);
     if (u.arme?.id === 'torche' && c?.pv > 0 && u.pv > 0 && rng() < u.arme.v / 100) ajouterEffet(c, 'brulure', 2, REGLES.brulure * atk(u), u);
     return c;
@@ -941,6 +965,49 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
       fracturer(u, c);
       if (plein) { u.c.analyse = 0; for (const e of ennemis(u)) if (e !== c) avancer(e, -20); log(`♟️ ${nomC(u)} : plan parfait, la jauge de tour des autres ennemis recule de 20 %`); }
     },
+    // Livraison : l'objet suivant (Arme, Trousse de soin, Bouclier, puis Jetpack à l'éveil +4), à l'allié qui n'en a pas encore. Ensuite une amélioration, puis de l'énergie.
+    bramgar: (u) => {
+      const liste = ['arme', 'trousse', 'bouclier', ...(a5(u, false, true) ? ['jetpack'] : [])];
+      while (u.c.livraisons < liste.length) {
+        const t = liste[u.c.livraisons++], l = allies(u).filter((a) => !a.c.objet && !a.c.fracture);
+        if (!l.length) continue;
+        const pire = (f) => l.reduce((a, b) => (f(b) < f(a) ? b : a));
+        const a = t === 'arme' ? pire((x) => -atk(x)) : t === 'trousse' ? pire((x) => x.pv / x.pvMax) : t === 'bouclier' ? pire((x) => x.pvMax) : pire((x) => x.vit);
+        a.c.objet = { type: t, src: u.uid, fort: false }; u.c.dernier = t; if (scene) scene.pour = a.uid;
+        log(`🧰 ${nomC(u)} donne ${t === 'arme' || t === 'trousse' ? 'une' : 'un'} ${OBJETS[t][0]} à ${nomC(a)}`);
+        if (t === 'trousse') soigner(u, a, a.pvMax * 0.25, ' (Trousse de soin)');
+        charger(a, p3(u, 10, 25));
+        majVit(); return;
+      }
+      if (!u.c.ameliore) {
+        u.c.ameliore = true; u.c.dernier = 'ameliore';
+        for (const x of unites) if (x.c.objet?.src === u.uid) x.c.objet.fort = true;
+        log(`🔧 ${nomC(u)} améliore tous ses objets`); majVit(); return;
+      }
+      u.c.dernier = 'energie';
+      for (const a of allies(u)) if (a !== u) charger(a, 25);
+      log(`🧰 ${nomC(u)} : +25 énergie aux alliés`);
+    },
+    // Enseignement : un allié devient Disciple (ou monte d'un niveau, 3 au plus)
+    tilleul: (u) => {
+      const autres = allies(u).filter((a) => a !== u);
+      if (!autres.length) { const c = cibleUnique(u); if (c) frapper(u, c, 1.5); return; }
+      const max = a5(u, 1, 2), disc = autres.filter((a) => a.c.disciple && a.c.maitre === u.uid), bas = disc.filter((a) => a.c.disciple < 3);
+      const choisi = u.choix && autres.find((a) => a.uid === u.choix);
+      const fort = (l) => l.reduce((a, b) => ((b.role === 'dps') - (a.role === 'dps') || atk(b) - atk(a)) > 0 ? b : a);
+      const neufs = autres.filter((a) => !a.c.disciple && !a.c.fracture);
+      const a = choisi || (bas.length ? bas.reduce((x, y) => (y.c.disciple < x.c.disciple ? y : x)) : disc.length < max && neufs.length ? fort(neufs) : disc[0]);
+      if (!a || a.c.fracture) return;
+      if (scene) scene.pour = a.uid;
+      if (a.c.disciple && a.c.maitre === u.uid) {
+        if (a.c.disciple < 3) { a.c.disciple++; log(`🍃 ${nomC(a)} progresse : Disciple niveau ${a.c.disciple}`); }
+        else { avancer(a, 30); log(`🍃 ${nomC(a)}, Disciple accompli, avance sa jauge de tour de 30 %`); }
+      } else {
+        if (disc.length >= max) { const v = disc.reduce((x, y) => (y.c.disciple < x.c.disciple ? y : x)); v.c.disciple = 0; v.c.maitre = null; }
+        a.c.disciple = 1; a.c.maitre = u.uid; log(`🍃 ${nomC(a)} devient le Disciple de ${nomC(u)}`);
+      }
+      majVit();
+    },
     // La posture change avant l'effet : son bonus sert déjà
     kaelen: (u) => {
       const h = u.c.harmonie ? 1.6 : 1;
@@ -1037,6 +1104,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     if (u.id === 'sybil') u.c.sauvegarde = p3(u, 0, 2);
     if (u.id === 'varr') u.c.analyse = p3(u, 0, 2);
     if (u.id === 'kaelen') u.c.posture = 3;
+    if (u.id === 'bramgar') ACTIVES.bramgar(u); // Ouverture de boutique : l'Arme est livrée dès le début
     if (u.id === 'jin') ajouterEffet(u, 'camouflage', 3, 0, u);
     if (u.arme?.id === 'couronne') for (const a of allies(u)) avancer(a, u.arme.v);
     if (u.sets4.includes('basalte')) u.boucliers.push({ montant: Math.round(u.pvMax * 0.15), fin: REGLES.toursSecurite * 9 }); // set Basalte
@@ -1069,6 +1137,9 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
       if (e.type === 'regen' && e.src) soigner(e.src, u, e.valeur, ' (régénération)');
     }
     if (u.sets4.includes('seve') && u.pv > 0 && u.pv < u.pvMax) soigner(u, u, u.pvMax * 0.05, ' (Sève)'); // set Sève
+    // Service après-vente (Bramgar) et Enseignement (Tilleul) : 5 % des PV max par tour
+    if (u.pv > 0 && u.c.objet) soigner(unites.find((x) => x.uid === u.c.objet.src), u, u.pvMax * 0.05, ' (Service après-vente)');
+    if (u.pv > 0 && u.c.disciple) soigner(unites.find((x) => x.uid === u.c.maitre), u, u.pvMax * 0.06, ' (Enseignement)');
     if (u.id === 'lysa' && u.pv > 0) { const c = plusBlesse(u); if (c.pv < c.pvMax) soigner(u, c, (c.pvMax - c.pv) * p3(u, 0.15, 0.22), ' (Rosée)'); }
 
     // Sauvegarde (Sybil) : avant qu'un allié affaibli joue, elle en consomme une pour lui retirer 2 malus (3 à l'éveil +4) et lui donner 1 Flux

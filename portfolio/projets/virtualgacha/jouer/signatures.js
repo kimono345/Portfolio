@@ -241,6 +241,30 @@ const SIGNATURES = {
     return 0.58;
   },
   zahra: () => 0.02,
+  /** L'objet sort de la caisse, vole jusqu'à l'allié et s'y pose. Ensuite : l'atelier améliore tout, puis l'énergie part vers l'équipe. */
+  bramgar(c) {
+    const m = c.moi, p = c.pour ?? m, t = { 'Livraison : Arme': ['bramgar-arme', 'marteau'], 'Livraison : Trousse de soin': ['bramgar-trousse', 'coeur'], 'Livraison : Bouclier': ['bramgar-bouclier', 'rempart'], 'Livraison : Jetpack': ['bramgar-jetpack', 'flamme'] }[c.nom];
+    if (t) {
+      const n = im(...t), haut = { x: m.x, y: m.y - m.r * 1.1 };
+      geant(n, haut.x, haut.y, m.r * 2, 0.32, 'feu', (k) => ({ y: -k * m.r * 0.5 }));
+      vole(n, haut, p, p.r * 1.7, 0.36, 0.3, 0.35, n === 'bramgar-arme' ? TAU : 0);
+      geant(n, p.x, p.y - p.r * 0.1, p.r * 2.4, 0.75, 'feu', (k) => ({ y: k < 0.2 ? un([-2, 0, 2]) : 0 }), 0.66);
+      onde(p, FEU[2], 2.2, 0.66); miettes(p, ['#ffd76a', '#c08a3a', '#ffffff'], 16, 0.68); monte([p], FEU, 0.7);
+      return 0.68;
+    }
+    if (c.nom === 'Amélioration') { for (const g of c.equipe) { onde(g, '#ffd76a', 1.9, 0.18); miettes(g, ['#ffd76a', '#c08a3a', '#ffffff'], 10, 0.2); } flash('#ffd76a', 0.45, 0.18); return 0.3; }
+    for (const g of c.equipe) if (g.x !== m.x) vol(m, g, FEU, 6, 0.1, 0.4);
+    monte(c.equipe, FEU, 0.4); return 0.5;
+  },
+  /** Des feuilles tournent autour de Tilleul, puis la grande feuille se pose sur son Disciple. */
+  tilleul(c) {
+    const m = c.moi, p = c.pour ?? m, f = im('tilleul', 'seve');
+    for (let i = 0; i < 6; i++) tracer(0.6, (k) => { const a = (i / 6) * TAU + k * 5, l = m.r * 1.5 * (1 - k * 0.3); pose(f, m.x + Math.cos(a) * l, m.y + Math.sin(a) * l * 0.55, m.r * 0.6, { a: a + Math.PI / 2, al: fondu(k, 0.7) }); }, 0, true);
+    vol(m, p, NAT, 8, 0.32, 0.4);
+    geant(f, p.x, p.y - p.r * 0.2, p.r * 2.6, 0.85, 'nature', (k) => ({ a: Math.sin(k * 6) * 0.2, y: -k * p.r * 0.4 }), 0.5);
+    colonne(p, [NAT[0], NAT[1], NAT[3]], 0.55, 0.6, 1); onde(p, NAT[2], 2.2, 0.55); monte([p], NAT, 0.6);
+    return 0.56;
+  },
   /** Des plaques de verre violet enferment la cible, puis tout se fend. */
   varr(c) {
     const g = c.principale, R = g.r * 1.9; nuit('#0d0524', 0.6, 0.95);
@@ -285,9 +309,9 @@ try { actives = localStorage.getItem(CLE) !== '0'; } catch { /* stockage bloqué
 export const attaquesSSR = () => actives;
 export function reglerAttaquesSSR(v) { actives = v; try { localStorage.setItem(CLE, v ? '1' : '0'); } catch { /* stockage bloqué */ } }
 /** Lance l'attaque (cartes données par leur place à l'écran). Rend le temps avant le choc en ms, et le son à jouer à ce moment. */
-export function signature(id, moi, cibles, equipe, ennemis, nom = '') {
+export function signature(id, moi, cibles, equipe, ennemis, nom = '', pour = null) {
   const l = cibles.length ? cibles : ennemis.length ? ennemis : [moi], e = equipe.length ? equipe : [moi];
-  return { ms: SIGNATURES[id]({ moi, cibles: l, principale: l[0], equipe: e, ennemis, nom, z: groupe(l), e: groupe(e) }) * 1000, son: SONS[id] };
+  return { ms: SIGNATURES[id]({ moi, cibles: l, principale: l[0], equipe: e, ennemis, nom, pour, z: groupe(l), e: groupe(e) }) * 1000, son: SONS[id] };
 }
 /** Montre le coup numéro k sur ces cartes. Rend le temps avant qu'il touche, 0 si ce héros n'a pas de salve. */
 export function salve(id, cartes, k) { if (!SALVES[id] || !cartes.length) return 0; for (const g of cartes) SALVES[id](g, k); return 170; }
