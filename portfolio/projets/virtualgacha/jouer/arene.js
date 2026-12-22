@@ -1,7 +1,7 @@
 // Arène : combat joué à la main ou en automatique. Le moteur du bot calcule tout, ici on ne fait que montrer et choisir.
 // Le moteur rend un « film » : une scène par action, avec les dégâts, les soins et l'état de tout le monde après l'action.
 import { reprendre, jouer, commencer, abandonner, NIVEAUX, PALIERS, palierOuvert, palierGagne, combatZone, nomCombat, commencerZone, DIFFICULTES, ZONE, nbEtoiles } from './moteur/web.js';
-import { multElement, mvp, prochains, capaciteDe, basiqueDe, REGLES, OBJETS } from './moteur/jeu/battle.js';
+import { multElement, mvp, prochains, capaciteDe, basiqueDe, REGLES, OBJETS, GRADES } from './moteur/jeu/battle.js';
 import { ROLES } from './moteur/jeu/regles.js';
 import { INFOS } from './moteur/jeu/infos.js';
 import { vitrail, eclater, VERRE } from './decor.js';
@@ -32,6 +32,7 @@ const COMPTEURS = [
   ['analyse', 1, (u) => u.c.analyse && `Analyse ${u.c.analyse}`],
   ['objet', 1, (u) => u.c.objet && `${OBJETS[u.c.objet.type][0].split(' ')[0]}${u.c.objet.fort ? ' +' : ''}`],
   ['conc', 1, (u) => u.id === 'jin' && u.pv > 0 && `Concentration ${u.c.conc}`],
+  ['grade', 1, (u) => u.c.grade && GRADES[u.c.grade]],
   ['disciple', 1, (u) => u.c.disciple && `Disciple ${u.c.disciple}`],
   ['posture', 1, (u) => u.c.posture && (u.c.harmonie ? 'Harmonie' : POSTURES[u.c.posture])],
   ['ombres', 1, (u) => u.c.ombres && `${u.c.ombres} ombre${u.c.ombres > 1 ? 's' : ''}`],
@@ -76,6 +77,7 @@ const DETAILS = {
   defracture: () => 'Il sort d\'une Fracture : Varr ne peut pas le Fracturer à nouveau pour le moment.',
   objet: (o) => { const [nom, quoi, v, f] = OBJETS[o.type]; return `${nom} de Bramgar${o.fort ? ' (version améliorée)' : ''}, jusqu'à la fin du combat : +${Math.round((o.fort ? f : v) * 100)} % ${quoi}. Il récupère aussi 5 % de ses PV max au début de chacun de ses tours. Ce n'est pas un bonus : on ne peut ni le voler ni le retirer.`; },
   conc: (n) => `Concentration de Jin (${n} sur 3) : +${10 * n} de taux de crit. Il en gagne une au début de chacun de ses tours et à chaque attaque de base. Iaï, Lame unique les consomme toutes : +50 % de dégâts par Concentration.${n >= 3 ? ' À 3, il riposte (60 % ATK) au premier ennemi qui le frappe seul, une fois par tour.' : ''}`,
+  grade: (n) => `${GRADES[n]} d'Aldric, jusqu'à la fin du combat : +${10 * n} % ATK et DEF.${n >= 2 ? ' Il ne peut plus être étourdi.' : ''}${n === 3 ? ' À chaque attaque de base d\'Aldric, il joue aussitôt sa propre attaque de base.' : ' Chaque Assaut général promeut le soldat qui a fait le plus de dégâts.'}`,
   disciple: (n) => `Disciple de Tilleul (niveau ${n} sur 3), jusqu'à la fin du combat : +${15 + 10 * n} % ATK, +${10 + 5 * n} % VIT et 6 % de ses PV max récupérés au début de chacun de ses tours. Ce n'est pas un bonus : on ne peut ni le voler ni le retirer.`,
   analyse: (n) => `Analyses de Varr (${n} sur 5) : toute son équipe inflige +${3 * n} % de dégâts (+3 % par Analyse). Il en gagne une à chaque attaque et à chaque capacité ennemie. À 5, sa prochaine Fracture les consomme et recule la jauge de tour des autres ennemis de 20 %.`,
   posture: (n, u) => (u.c.harmonie ? 'Harmonie de Kaelen : il a les bonus des trois postures (+25 % ATK, -25 % de dégâts reçus des coups, +15 % VIT) et sa prochaine capacité est 60 % plus forte.' : ['', 'Posture Offense de Kaelen : +25 % ATK. Prochaine capacité : Voie du Rempart, il passera en Défense.', 'Posture Défense de Kaelen : il subit 25 % de dégâts en moins des coups. Prochaine capacité : Voie du Guide, il passera en Soutien.', 'Posture Soutien de Kaelen : +15 % VIT, et ses attaques soignent l\'allié le plus blessé. Prochaine capacité : Voie du Sabre, il passera en Offense.'][n]),

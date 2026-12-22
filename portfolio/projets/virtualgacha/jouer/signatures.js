@@ -265,6 +265,20 @@ const SIGNATURES = {
     colonne(p, [NAT[0], NAT[1], NAT[3]], 0.55, 0.6, 1); onde(p, NAT[2], 2.2, 0.55); monte([p], NAT, 0.6);
     return 0.56;
   },
+  /** L'étendard se plante au-dessus de l'escouade, chaque soldat s'élance, puis l'insigne se pose sur le soldat promu. */
+  aldric(c) {
+    const m = c.moi, e = im('aldric', 'rempart'), sol = c.equipe.filter((g) => g.x !== m.x || g.y !== m.y);
+    const cx = sol.length ? sol.reduce((a, g) => a + g.x, 0) / sol.length : m.x, cy = Math.min(...(sol.length ? sol : [m]).map((g) => g.y)) - m.r * 1.2;
+    geant(e, cx, cy, m.r * 2.6, 0.7, 'nature', (k) => ({ y: k < 0.15 ? -m.r * (1 - k / 0.15) : 0, a: Math.sin(k * 9) * 0.06 }));
+    onde({ x: cx, y: cy + m.r, r: m.r }, NAT[2], 2.4, 0.12); flash(NAT[3], 0.3, 0.12);
+    for (const g of sol) { vol(m, g, NAT, 6, 0.18, 0.35); monte([g], NAT, 0.3); }
+    if (c.pour) {
+      const p = c.pour, i = im('aldric-promotion', 'coeur');
+      geant(i, p.x, p.y - p.r * 0.2, p.r * 1.9, 0.6, 'lumiere', (k) => ({ y: -k * p.r * 0.5 }), 0.5);
+      onde(p, '#ffd76a', 2, 0.55); miettes(p, ['#ffd76a', '#c08a3a', '#ffffff'], 14, 0.56); flash('#ffd76a', 0.35, 0.55);
+    }
+    return 0.55;
+  },
   /** Des plaques de verre violet enferment la cible, puis tout se fend. */
   varr(c) {
     const g = c.principale, R = g.r * 1.9; nuit('#0d0524', 0.6, 0.95);

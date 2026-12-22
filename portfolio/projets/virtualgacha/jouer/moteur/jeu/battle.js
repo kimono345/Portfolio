@@ -107,7 +107,7 @@ function creerUnite(entree, camp, pos) {
     mods: { atk: 0, def: 0, vit: 0, crit: 0, critDmg: 0 }, // bonus permanents (passifs)
     effets: [], boucliers: [],
     jauge: 0, vit: s.vit, rang: 0, n: 0, // jauge de tour (0 à 100), VIT du moment, départage, nombre de tours déjà joués
-    c: { valka: 0, survie: true, sylve: false, phenix: true, etourdi: 0, double: false, ombres: 0, grace: 0, melodie: 0, maree: 0, songe: 0, trame: 0, lame: false, venin: 0, nuee: 0, faute: 0, proces: 0, serment: false, appel: 0, givre: 0, gel: false, glace: 0, degel: 0, peau: false, queues: 0, flux: 0, sauvegarde: 0, foyer: false, tourment: 0, faucon: 0, fin: false, carapace: false, brises: 0, vagues: 0, brisees: 0, sceau: null, sceauDeg: 0, sceaux: 0, brulait: false, cendres: 0, riposte: null, pression: 0, fracture: 0, defracture: 0, figee: 0, brisure: null, analyse: 0, posture: 0, voies: 0, harmonie: false, objet: null, conc: 0, ripJin: false, livraisons: 0, ameliore: false, dernier: null, disciple: 0, maitre: null, medite: false }, // compteurs des passifs
+    c: { valka: 0, survie: true, sylve: false, phenix: true, etourdi: 0, double: false, ombres: 0, grace: 0, melodie: 0, maree: 0, songe: 0, trame: 0, lame: false, venin: 0, nuee: 0, faute: 0, proces: 0, serment: false, appel: 0, givre: 0, gel: false, glace: 0, degel: 0, peau: false, queues: 0, flux: 0, sauvegarde: 0, foyer: false, tourment: 0, faucon: 0, fin: false, carapace: false, brises: 0, vagues: 0, brisees: 0, sceau: null, sceauDeg: 0, sceaux: 0, brulait: false, cendres: 0, riposte: null, pression: 0, fracture: 0, defracture: 0, figee: 0, brisure: null, analyse: 0, posture: 0, voies: 0, harmonie: false, objet: null, disc: null, grade: 0, rappel: true, conc: 0, ripJin: false, livraisons: 0, ameliore: false, dernier: null, disciple: 0, maitre: null, medite: false }, // compteurs des passifs
     stats: { degats: 0, soins: 0, ko: 0, recus: 0 },
   };
 }
@@ -117,6 +117,13 @@ const CIBLE_ENNEMI = new Set(['brannoc', 'pique', 'ombrelin', 'aurel', 'bruyere'
 const CIBLE_ALLIE = new Set(['aube', 'tilleul']);
 
 // Bramgar : objets donnés pour tout le combat (valeur normale, puis améliorée). Ce ne sont pas des bonus : on ne peut ni les voler ni les retirer.
+/** Grades des soldats d'Aldric (alliés R et SR) : bonus d'ATK et de DEF par grade. */
+export const GRADES = ['Soldat', 'Caporal', 'Sergent', 'Capitaine'];
+const soldat = (a) => a.def.rarete === 'R' || a.def.rarete === 'SR';
+export const DISCIPLINE = { R: 1.55, SR: 1.02 }; // Discipline de fer, escouade complète : les soldats approchent le niveau d'un SSR
+/** Discipline de fer : bonus d'ATK, de DEF et de PV max d'un soldat, selon sa rareté ; moitié si l'escouade n'est pas complète (3 soldats). */
+const plein = (al, l) => l.filter((a) => a !== al && soldat(a)).length === 3 && l.length === 4;
+const escouade = (al, l, a) => (plein(al, l) ? 1 : 0.5) * DISCIPLINE[a.def.rarete];
 export const OBJETS = { arme: ['Arme', 'ATK', 0.25, 0.35], trousse: ['Trousse de soin', 'soins reçus', 0.25, 0.35], bouclier: ['Bouclier', 'DEF', 0.3, 0.45], jetpack: ['Jetpack', 'VIT', 0.2, 0.3] };
 const objetVal = (u, t) => (u.c.objet?.type === t ? OBJETS[t][u.c.objet.fort ? 3 : 2] : 0);
 // Tilleul : niveau de Disciple (1 à 3), jusqu'à la fin du combat. Ce n'est pas un bonus non plus.
@@ -355,6 +362,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     if (u.id === 'rielle') m += 0.04 * u.c.queues;
     if (u.pvMax >= u.pvBase * 1.2 && allieVivant(u, 'evanne')) m += 0.15; // Cœur battant (Évanne)
     if (u.id === 'dragan' && u.pv > u.pvMax * 0.5) m += 0.3;
+    m += 0.1 * u.c.grade; // grade (Aldric)
     if (u.id === 'kaelen' && posture(u, 1)) m += 0.25;
     m += objetVal(u, 'arme') + discipleAtk(u);
     if (u.id === 'bruyere') m += p3(u, 0.05, 0.08) * koEnnemis(u);
@@ -365,7 +373,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
   const defense = (u) => {
     let m = 1 + u.mods.def + somme(u, 'defPlus') - Math.min(REGLES.defMoinsMax, somme(u, 'defMoins'));
     if (u.id === 'ronce' && u.pv < u.pvMax / 2) m += p3(u, 0.15, 0.22);
-    m += objetVal(u, 'bouclier');
+    m += objetVal(u, 'bouclier') + 0.1 * u.c.grade;
     return u.base.def * Math.max(0, m);
   };
   /** VIT : tous les bonus et malus sont en pourcentage et s'additionnent. maree : +4 % par niveau de la marée d'Ondine, tant qu'elle est debout. */
@@ -461,6 +469,10 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     let reste = encaisser(cible, Math.max(1, Math.round(n)));
     let ko = false;
     if (reste >= cible.pv && !cible.c.fin && tour < REGLES.soinsDebut + 10 && actif(cible, 'immortel')) reste = cible.pv - 1; // Eaux éternelles de Naïa
+    if (reste >= cible.pv && !cible.c.fin && soldat(cible)) { // Personne n'est laissé derrière (Aldric), une fois par combat
+      const al = allies(cible).find((x) => x.id === 'aldric' && x !== cible && x.c.rappel);
+      if (al) { al.c.rappel = false; reste = cible.pv - 1; log(`🎖️ ${nomC(al)} couvre ${nomC(cible)}, qui tient à 1 PV`); }
+    }
     if (reste >= cible.pv && !cible.c.fin && cible.id === 'vaelor' && cible.c.survie) {
       cible.c.survie = false;
       const garde = Math.max(1, Math.round(cible.pvMax * p3(cible, 0, 0.15)));
@@ -498,7 +510,16 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
       if (src.id === 'garrak' && src.camp !== tombe.camp && src.pv > 0) { avancer(src, 50); log(`⏩ ${nomC(src)} avance sa jauge de tour de 50 %`); }
       if (src.arme?.id === 'crepuscule' && !src.c.lame && src.camp !== tombe.camp && src.pv > 0) { src.c.lame = true; avancer(src, src.arme.v); log(`🌒 Lame du Crépuscule : ${nomC(src)} avance sa jauge de tour de ${src.arme.v} %`); }
       // Dernière leçon : Tilleul tombe, ses Disciples passent au niveau 3 (et récupèrent 25 % de leurs PV max, sauf celui qu'il vient de sauver)
-      if (tombe.id === 'tilleul') for (const d of allies(tombe)) if (d.c.disciple && d.c.maitre === tombe.uid) { d.c.disciple = 3; if (d !== cible) soigner(tombe, d, d.pvMax * 0.25, ' (Dernière leçon)'); log(`🍃 Dernière leçon : ${nomC(d)} devient Disciple niveau 3`); }
+      if (tombe.c.grade === 3) { const s = allies(tombe).filter((x) => x.c.grade === 2); if (s.length) { const n = s.reduce((a, b) => (b.stats.degats > a.stats.degats ? b : a)); n.c.grade = 3; log(`🎖️ ${nomC(n)} devient Capitaine`); } }
+    if (tombe.id === 'aldric') { // Ses soldats perdent la Discipline de fer et leurs grades
+      const l = allies(tombe).filter((a) => a.c.disc || a.c.grade);
+      for (const a of l) {
+        if (a.c.disc) { const { k, vit, pv } = a.c.disc; a.mods.atk -= k; a.mods.def -= k; a.mods.vit -= vit; const max = Math.max(1, Math.round(a.pvMax * (1 - pv))); a.pv = Math.max(1, Math.round(a.pv * max / a.pvMax)); a.pvMax = max; a.c.disc = null; }
+        a.c.grade = 0;
+      }
+      if (l.length) log(`🚩 ${nomC(tombe)} tombe : ses soldats perdent la Discipline de fer et leurs grades`);
+    }
+    if (tombe.id === 'tilleul') for (const d of allies(tombe)) if (d.c.disciple && d.c.maitre === tombe.uid) { d.c.disciple = 3; if (d !== cible) soigner(tombe, d, d.pvMax * 0.25, ' (Dernière leçon)'); log(`🍃 Dernière leçon : ${nomC(d)} devient Disciple niveau 3`); }
       const solenne = allieVivant(tombe, 'solenne');
       if (solenne) { const e = p3(solenne, 20, 30); for (const a of allies(tombe)) a.energie = Math.min(REGLES.energieMax, a.energie + e); log(`☀️ Halo de ${nomC(solenne)} : +${e} énergie aux alliés`); }
     }
@@ -657,7 +678,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
   // ── Contrôle
   /** Chance d'étourdir : la cible perd sa prochaine action (ne se cumule pas). */
   function etourdir(cible, chance) {
-    if (cible.pv <= 0 || cible.def.boss || rng() >= chance || resiste(cible)) return;
+    if (cible.pv <= 0 || cible.def.boss || cible.c.grade >= 2 || rng() >= chance || resiste(cible)) return;
     cible.c.etourdi = 1; log(`💫 ${nomC(cible)} est étourdi`);
   }
   /** Vole jusqu'à n énergie à chaque ennemi et la partage entre les alliés : [total volé, part de chacun]. */
@@ -697,6 +718,12 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     skadi: (u, c) => { frapper(u, c, 0.8); if (c.pv <= 0) return; if (c.c.gel) rendreGlace(c, p3(u, 0.6, 0.8), true); else givrer(c); },
     severine: (u, c) => { frapper(u, c, 1.1); if (u.pv > 0) { u.c.tourment = Math.min(100, u.c.tourment + 10); executer(u, c); } },
     celestia: (u, c) => { frapper(u, c, 1.0); avancer(c, -10); },
+    // Ordre de charge : son Capitaine joue aussitôt sa propre attaque de base
+    aldric: (u, c) => {
+      frapper(u, c, 0.9);
+      const k = allies(u).find((a) => a !== u && a.c.grade === 3);
+      if (k && u.pv > 0 && !k.c.fracture && !k.c.gel && ennemis(u).length) { log(`🎖️ ${nomC(k)} suit l'ordre`); if (scene) scene.pour = k.uid; attaquer(k); }
+    },
     jin: (u, c) => { frapper(u, c, 1.1); if (u.pv > 0) u.c.conc = Math.min(3, u.c.conc + 1); },
     // sur : contre-attaque à l'éveil +2, le malus est certain
     roderic: (u, c, sur = false) => { for (let i = 0; i < 2 && u.pv > 0 && c.pv > 0; i++) { frapper(u, c, 0.6); if (c.pv > 0 && u.pv > 0 && (sur ? !i : rng() < 0.3)) petitEffet(c, 'defMoins', 2, 0.15, u); } },
@@ -933,6 +960,17 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
       for (const a of al) soigner(u, a, a.pvMax * a5(u, 0.1, 0.15), ' (Pacte d\'obsidienne)');
     },
     // Lame unique : un effet de plus par allié tombé (cumulés)
+    // Assaut général : chaque soldat (R ou SR) joue son attaque de base, +15 % de jauge, puis le soldat qui a fait le plus de dégâts est promu
+    aldric: (u) => {
+      const r = () => allies(u).filter((a) => a !== u && soldat(a));
+      if (!r().length) { const c = cibleUnique(u); if (c) frapper(u, c, 2); return; }
+      log(`🚩 ${nomC(u)} lance l'Assaut général`);
+      for (const a of r()) if (u.pv > 0 && a.pv > 0 && !a.c.fracture && !a.c.gel && ennemis(u).length) attaquer(a);
+      if (u.pv <= 0) return; // tombé pendant l'Assaut (dégâts renvoyés) : pas de jauge ni de promotion
+      for (const a of r()) { avancer(a, 15); if (a5(u, false, true)) proteger(a, u.pvMax * 0.15, 2, u); }
+      const cap = r().some((a) => a.c.grade === 3), l = r().filter((a) => a.c.grade < (cap ? 2 : 3));
+      if (l.length) { const p = l.reduce((a, b) => (b.stats.degats > a.stats.degats ? b : a)); p.c.grade++; if (p.c.grade >= 2) p.c.etourdi = 0; if (scene) scene.pour = p.uid; log(`🎖️ ${nomC(p)} est promu ${GRADES[p.c.grade]}`); }
+    },
     // Iaï : 160 % ATK + 50 % par Concentration (toute consommée), +40 % sous 30 % de PV ; s'il met la cible K.O., il garde 1 Concentration
     jin: (u) => {
       const c = cibleUnique(u);
@@ -1110,6 +1148,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     if (u.id === 'kael') u.mods.crit += p3(u, 0, 10);
     if (u.id === 'pyra') for (const a of allies(u)) a.mods.critDmg += p3(u, 15, 20);
     if (u.id === 'seraphin') for (const a of allies(u)) a.mods.atk += p3(u, 0.05, 0.08);
+    if (u.id === 'aldric') { const p = plein(u, allies(u)); for (const a of allies(u)) if (a !== u && soldat(a)) { const k = escouade(u, allies(u), a); a.mods.atk += k; a.mods.def += k; if (p) a.mods.vit += 0.1; a.c.grade = p3(u, 0, 1); a.c.disc = { k, vit: p ? 0.1 : 0, pv: 0 }; } }
   }
   for (const u of unites) u.energie = Math.min(REGLES.energieMax, u.energie);
   // Bonus de PV max (après les autres passifs) : Torrek pour lui, Sylvaris pour l'équipe.
@@ -1118,7 +1157,10 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     if (u.id === 'torrek') m += p3(u, 0.1, 0.15);
     const sylvaris = allies(u).find((x) => x.id === 'sylvaris');
     if (sylvaris) m += p3(sylvaris, 0.12, 0.18);
+    const aldric = allies(u).find((x) => x.id === 'aldric');
+    if (aldric && soldat(u)) m += escouade(aldric, allies(u), u);
     for (const a of allies(u)) if (a.arme?.id === 'titan') m += a.arme.v / 100; // Cœur de Titan
+    if (u.c.disc) u.c.disc.pv = u.c.disc.k / m; // part des PV max venue d'Aldric
     if (m !== 1) { u.pvMax = Math.round(u.pvMax * m); u.pv = u.pvMax; }
   }
   for (const u of unites) u.pvBase = u.pvMax; // PV max de départ (Vitalité d'Évanne)
