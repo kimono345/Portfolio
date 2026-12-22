@@ -621,3 +621,9 @@ Inspirée de Plume (Etheria). Un premier thème (cire et cierges) a été refus�
 - Aldric n'a pas été touché. EQUILIBRAGE 29 → 30.
 - Effet de bord mesuré : ses escouades perdent 7 à 8 points contre des équipes de SSR (niveaux 10 / 30 : + 3 R de 42 / 47 % à 34 / 40 %, + 3 SR de 43 / 56 % à 35 / 49 %). À revoir à la main.
 - Zone Exclusive : 0 à 4 points de victoires en plus pour l'équipe de référence ; paliers d'entraînement toujours vers 50 %.
+
+## Aldric renforcé (2026-12-22)
+
+- Le rééquilibrage de fin de jeu avait fait baisser ses escouades (voir plus haut). Discipline de fer, escouade complète : R +165 % au lieu de +155 %, SR +106 % au lieu de +102 % (la moitié avec 1 ou 2 soldats, comme avant). Son REGLAGE reste à 1.35.
+- Mesures (moyenne des niveaux 10 et 30, règles communes et rapides, contre des équipes types de SSR) : + 3 R 51 %, + 3 SR 49,5 %, + 2 R et 1 SR 50 %. Toujours inutile avec des SSR, comme voulu : + 2 SR et 1 SSR 3 %, + 3 SSR 16 % (inchangé).
+- Pour le régler : changer DISCIPLINE (battle.js), qui ne profite qu'aux soldats. +10 points de Discipline pour les R donnent environ +8 points de victoires. EQUILIBRAGE 30 → 31.

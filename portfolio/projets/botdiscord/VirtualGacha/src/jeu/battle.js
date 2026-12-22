@@ -32,7 +32,7 @@ export const REGLES = {
  * Version des valeurs de combat, enregistrée avec chaque combat. À augmenter dès qu'une stat, une capacité ou une règle change :
  * un combat d'une autre version ne peut plus être rejoué à l'identique (voir rejouable).
  */
-export const EQUILIBRAGE = 30;
+export const EQUILIBRAGE = 31;
 export const REGLES_COMMUNES = { equilibrage: EQUILIBRAGE };
 export const rejouable = (regles) => regles?.equilibrage === EQUILIBRAGE;
 /** Règles des combats joués à la main : plus courts (environ 23 actions du joueur au lieu de 41), avec autant de capacités. */
@@ -119,7 +119,7 @@ const CIBLE_ALLIE = new Set(['aube', 'tilleul']);
 /** Grades des soldats d'Aldric (alliés R et SR) : bonus d'ATK et de DEF par grade. */
 export const GRADES = ['Soldat', 'Caporal', 'Sergent', 'Capitaine'];
 const soldat = (a) => a.def.rarete === 'R' || a.def.rarete === 'SR';
-export const DISCIPLINE = { R: 1.55, SR: 1.02 }; // Discipline de fer, escouade complète : les soldats approchent le niveau d'un SSR
+export const DISCIPLINE = { R: 1.65, SR: 1.06 }; // Discipline de fer, escouade complète : les soldats approchent le niveau d'un SSR
 /** Discipline de fer : bonus d'ATK, de DEF et de PV max d'un soldat, selon sa rareté ; moitié si l'escouade n'est pas complète (3 soldats). */
 const plein = (al, l) => l.filter((a) => a !== al && soldat(a)).length === 3 && l.length === 4;
 const escouade = (al, l, a) => (plein(al, l) ? 1 : 0.5) * DISCIPLINE[a.def.rarete];
