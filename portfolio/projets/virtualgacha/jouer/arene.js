@@ -33,6 +33,7 @@ const COMPTEURS = [
   ['objet', 1, (u) => u.c.objet && `${OBJETS[u.c.objet.type][0].split(' ')[0]}${u.c.objet.fort ? ' +' : ''}`],
   ['conc', 1, (u) => u.id === 'jin' && u.pv > 0 && `Concentration ${u.c.conc}`],
   ['grade', 1, (u) => u.c.grade && GRADES[u.c.grade]],
+  ['abri', 1, (u) => u.id === 'aldric' && u.pv > 0 && [...noms.values()].every((x) => x.camp !== u.camp || x.pv > 0) && 'À couvert'],
   ['disciple', 1, (u) => u.c.disciple && `Disciple ${u.c.disciple}`],
   ['posture', 1, (u) => u.c.posture && (u.c.harmonie ? 'Harmonie' : POSTURES[u.c.posture])],
   ['ombres', 1, (u) => u.c.ombres && `${u.c.ombres} ombre${u.c.ombres > 1 ? 's' : ''}`],
@@ -51,6 +52,7 @@ const COMPTEURS = [
 const pc = (v) => `${String(Math.round(v * 1000) / 10).replace('.', ',')} %`;
 /** Ce que fait chaque effet. v : somme des valeurs (fraction, points de crit ou PV), n : compteur. */
 const DETAILS = {
+  abri: () => 'Tant que toute son équipe est debout, Aldric ne peut pas être visé par les attaques à une seule cible : elles frappent ses soldats. Les attaques de zone le touchent quand même. Ce bonus ne peut pas être volé ni retiré ; il disparaît dès qu\'un de ses alliés tombe.',
   provoc: () => 'Les ennemis sont obligés de le viser avec leurs attaques à une seule cible (Kael ignore la provocation).',
   reduc: (v) => `Il subit ${pc(v)} de dégâts en moins.`,
   atkPlus: (v) => `Son ATK augmente de ${pc(v)}.`,
