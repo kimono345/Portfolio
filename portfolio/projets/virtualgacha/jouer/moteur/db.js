@@ -16,6 +16,8 @@ const JOUEUR = {
   offerte: 1, coffre: 0, favori: null,
   // Invocation de départ en attente (10 identifiants, ou null), et bannière débutant : SSR vedette, invocations faites, vedette obtenu
   depart: null, vedette: null, banniere: 0, vedette_eue: 0,
+  // Bannière Éclipse : 1 si le dernier SSR tiré n'était pas la vedette (le prochain le sera)
+  eclipse_perdu: 0,
   // Jour (AAAA-MM-JJ) de la dernière première victoire du jour dans chaque groupe de paliers, et rang du plus haut palier gagné (-1 : aucun)
   gain_facile: null, gain_normal: null, gain_difficile: null, gain_enfer: null, gain_ultime: null, palier_max: -1,
   // Armes : victoires de suite sans arme SSR (Difficile et Extrême), et arme du 7e jour déjà choisie
@@ -96,6 +98,7 @@ export function verifier(s) {
   if (!j.zone || typeof j.zone !== 'object' || Array.isArray(j.zone)) return null;
   j.zone = Object.fromEntries(Object.entries(j.zone).filter(([k, v]) => combatZone(`z:${k}`) && entier(v, 1, 7)));
   if (!entier(j.banniere, 0, 20) || !entier(j.vedette_eue, 0, 1)) return null;
+  if (!entier(j.eclipse_perdu, 0, 1)) j.eclipse_perdu = 0;
   if (j.depart !== null && !(Array.isArray(j.depart) && j.depart.length === 10 && j.depart.every((id) => personnage(id)) && j.depart.filter((id) => personnage(id).rarete === 'SSR').length === 1 && j.depart.every((id) => { const p = personnage(id); return p.rarete !== 'SSR' || (p.role === 'dps' && p.element !== 'lumiere' && p.element !== 'ombre'); }))) j.depart = null; // un tirage d'avant le contenu fixe est à refaire
   if (j.vedette !== null && personnage(j.vedette)?.rarete !== 'SSR') j.vedette = null;
   if (!entier(j.sans_arme, 0, PITY_ARME - 1) || !entier(j.energie, 0, ENERGIE_MAX)) return null;

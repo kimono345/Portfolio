@@ -137,6 +137,33 @@ export function acheterBanniere(n, rng = Math.random) {
   });
 }
 
+// ── Bannière Éclipse : un SSR Lumière ou Ombre en vedette, qui change toutes les 2 semaines (même vedette pour tout le monde)
+// Chaque SSR tiré y est Lumière ou Ombre : 50 % de chances que ce soit la vedette ; sinon, le SSR suivant l'est forcément.
+export const ECLIPSE = { debut: Date.UTC(2026, 11, 21), duree: 14 * 864e5, prix: 2 }; // lundi 21 décembre 2026 ; prix : 2 fois l'invocation normale
+export const ECLIPSE_SSR = PERSONNAGES.filter((p) => p.rarete === 'SSR' && (p.element === 'lumiere' || p.element === 'ombre'));
+/** Rotation en cours : la vedette et l'heure de fin. Elle alterne Ombre et Lumière. */
+export function eclipse(t = Date.now()) {
+  const k = Math.max(0, Math.floor((t - ECLIPSE.debut) / ECLIPSE.duree)), l = ECLIPSE_SSR.filter((p) => p.element === (k % 2 ? 'lumiere' : 'ombre'));
+  return { perso: l[Math.floor(k / 2) % l.length], fin: ECLIPSE.debut + (k + 1) * ECLIPSE.duree };
+}
+/** n invocations (1 ou 10) sur la bannière Éclipse, au double du prix normal et avec la même pity. Renvoie null si c'est impossible. */
+export function acheterEclipse(n, rng = Math.random) {
+  return db.transaction(() => {
+    const j = db.joueur(), v = eclipse().perso, autres = ECLIPSE_SSR.filter((p) => p.id !== v.id);
+    if (j.offerte || (n !== 1 && n !== 10) || !payer(MOI, (n === 10 ? ECO.prixX10 : ECO.prixInvocation) * ECLIPSE.prix)) return null;
+    let perdu = j.eclipse_perdu;
+    const imposes = tirerListe(n, rng, (i, rarete) => {
+      if (rarete !== 'SSR') return null;
+      if (perdu || rng() < 0.5) { perdu = 0; return { rarete, perso: v }; }
+      perdu = 1;
+      return { rarete, perso: autres[Math.floor(rng() * autres.length)] };
+    });
+    const res = invoquer(MOI, n, rng, { imposes });
+    db.majJoueur(MOI, { eclipse_perdu: perdu });
+    return res;
+  });
+}
+
 // ── Débuts : objectifs payés une seule fois, et calendrier de 7 jours
 const niveauHaut = () => Math.max(0, ...db.persos(MOI).map((p) => p.level));
 const gagne = (k) => Number(palierGagne(k));

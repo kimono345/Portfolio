@@ -1,7 +1,7 @@
 // Jeu web VirtualGacha : écrans, invocation animée et sauvegarde. Les règles viennent du bot (moteur/jeu/, voir « npm run web »).
 import { attaquesSSR, reglerAttaquesSSR } from './signatures.js';
 import * as db from './moteur/db.js';
-import { demarrer, acheter, tirerDepart, garderDepart, departEnCours, BANNIERE, VEDETTES, banniereReste, choisirVedette, acheterBanniere, attenteCoffre, ouvrirCoffre, COFFRE, NIVEAUX, groupesPrets, CALENDRIER, parcours, casePrete, aPrendre, debutsFinis, choixArme, energie, prendreObjectif, prendreCase, nomCombat } from './moteur/web.js';
+import { demarrer, acheter, tirerDepart, garderDepart, departEnCours, BANNIERE, VEDETTES, banniereReste, choisirVedette, acheterBanniere, eclipse, acheterEclipse, ECLIPSE, attenteCoffre, ouvrirCoffre, COFFRE, NIVEAUX, groupesPrets, CALENDRIER, parcours, casePrete, aPrendre, debutsFinis, choixArme, energie, prendreObjectif, prendreCase, nomCombat } from './moteur/web.js';
 import { PERSONNAGES, personnage } from './moteur/jeu/personnages.js';
 import { RARETES, ELEMENTS, ROLES, ECO, ORDRE_RARETES, eveil } from './moteur/jeu/regles.js';
 import { chanceSSR, seuilsSSR, sansSSR } from './moteur/jeu/invocation.js';
@@ -103,6 +103,9 @@ const MENU = `<h3>Son</h3><p><button class="bt" data-a="son" id="ts"></button></
 let energieVue = null;
 /** Textes qui changent chaque seconde : les deux récompenses de l'accueil et l'énergie. */
 function minuteries() {
+  const fin = eclipse().fin;
+  for (const e of document.querySelectorAll('.ecl-t')) e.textContent = enJours(fin - Date.now());
+  if (ecran === 'invocation' && eclipseVue && eclipse().perso.id !== eclipseVue && !scene.open && !boite.open) { eclipseVue = null; afficher(); return; }
   if ($('en-h')) $('en-h').textContent = energie().n;
   const f = $('en-t');
   if (f) {
@@ -125,6 +128,28 @@ function boutonsInvoquer(encore = '') {
     return `<button class="bt${n === 10 ? ' fort' : ''}" data-a="invoquer" data-n="${n}"${manque > 0 ? ' disabled' : ''}>${encore}x${n}<small>${manque > 0 ? `Il manque ${cristaux(manque)}` : cristaux(prix)}</small></button>`;
   };
   return b(1, ECO.prixInvocation) + b(10, ECO.prixX10);
+}
+/** Boutons de la bannière Éclipse : x1 et x10, au double du prix normal. */
+function boutonsEclipse(encore = '') {
+  const j = db.joueur();
+  return [[1, ECO.prixInvocation], [10, ECO.prixX10]].map(([n, p]) => {
+    const prix = p * ECLIPSE.prix, manque = prix - j.crystals;
+    return `<button class="bt${n === 10 ? ' fort' : ''}" data-a="eclipse" data-n="${n}"${manque > 0 ? ' disabled' : ''}>${encore}x${n}<small>${manque > 0 ? `Il manque ${cristaux(manque)}` : cristaux(prix)}</small></button>`;
+  }).join('');
+}
+/** Temps restant d'une rotation : « 9 j 14 h », puis « 5 h ». */
+const enJours = (ms) => { const h = Math.max(1, Math.ceil(ms / 36e5)), d = Math.floor(h / 24); return d ? `${d} j ${h % 24} h` : `${h} h`; };
+let typeInv = 'perm', eclipseVue = null; // type d'invocation choisi à gauche, vedette Éclipse affichée
+/** Colonne de gauche : invocation permanente, bannière Éclipse, et bannière débutant tant qu'elle dure. */
+function typesInvocation() {
+  const j = db.joueur(), { perso: v, fin } = eclipse(), bv = j.vedette && personnage(j.vedette);
+  const carte = (n, image, tag, titre, texte) => `<button class="typ${n === typeInv ? ' on' : ''}${n === 'eclipse' ? ' ecl' : ''}" data-a="type-inv" data-n="${n}" aria-pressed="${n === typeInv}">${image}<span>${tag}<b>${titre}</b><small>${texte}</small></span></button>`;
+  const img = (p) => `<img class="typ-i" src="${petite(p.id)}" alt="" width="72" height="72">`;
+  return `<nav class="types" aria-label="Types d’invocation"><h3>Invocations</h3>
+${carte('perm', `<span class="typ-i">${ic('cristal')}</span>`, '', 'Invocation permanente', `Tous les personnages. ${pct(RARETES.SSR.taux)} de SSR, garanti à la ${ECO.pity}e.`)}
+${carte('eclipse', img(v), `<em>Vedette · ${ELEMENTS[v.element].nom}</em>`, `Éclipse : ${court(v.nom)}`, `Que des SSR Lumière ou Ombre, prix double. ${court(v.nom)} a 50 % de chances, garanti au 2e SSR. Encore <span class="ecl-t">${enJours(fin - Date.now())}</span>.`)}
+${!j.offerte && banniereReste() > 0 ? carte('debutant', bv ? img(bv) : '<span class="typ-i">?</span>', '<em class="d">Débutant</em>', 'Bannière débutant', `${banniereReste()} invocation${banniereReste() > 1 ? 's' : ''} à moitié prix, ton SSR vedette garanti.`) : ''}
+</nav>`;
 }
 /** Boutons de la bannière débutant : x1 et x10 (ou ce qui reste). */
 function boutonsBanniere(encore = '') {
@@ -152,11 +177,18 @@ function invocation() {
 <div class="bts">${enCours ? '<button class="bt fort" data-a="revoir">Revoir mon tirage</button><button class="bt" data-a="depart">Relancer</button>' : '<button class="bt fort" data-a="depart">Invoquer x10<small>Offerte</small></button>'}</div></div></section>`;
   }
   const j = db.joueur(), premier = sansSSR(MOI), { dure } = seuilsSSR(premier), reste = dure - j.pity_counter, quoi = premier ? 'Premier SSR' : 'SSR', verres = Math.min(80, Math.round((j.pity_counter / dure) * 80));
-  return `<section class="rite"><h2 class="vh">Invocation</h2><div class="portail">${cristal(verres)}</div>
-<div class="bas"><p class="garde"><b>${reste > 1 ? `${quoi} garanti dans ${reste} invocations au plus` : `${quoi} garanti à la prochaine invocation`}</b><span>${premier ? 'Pour ton premier SSR, chaque invocation remplit la jauge du cristal deux fois plus vite' : 'Chaque invocation sans SSR remplit la jauge du cristal'} : ${verres} sur 80.</span></p>
-<div class="bts">${boutonsInvoquer('Invoquer ')}</div>
-${banniere()}
-${j.crystals < ECO.prixInvocation ? '<p>Plus assez de Cristaux ? <a href="#accueil">Le signal du jour et le coffre</a> en donnent.</p>' : ''}<button class="lien" data-a="regles">Chances et règles</button></div></section>`;
+  if (typeInv === 'debutant' && banniereReste() <= 0) typeInv = 'perm';
+  const garantie = reste > 1 ? `${quoi} garanti dans ${reste} invocations au plus` : `${quoi} garanti à la prochaine invocation`;
+  const { perso: v, fin } = eclipse(); eclipseVue = v.id;
+  const corps = typeInv === 'debutant' ? banniere()
+    : typeInv === 'eclipse' ? `<p class="inv-t">Éclipse : ${court(v.nom)}</p><p class="garde"><b>${garantie}</b><span>${j.eclipse_perdu ? `Ton dernier SSR n’était pas ${court(v.nom)} : le prochain le sera.` : `Chaque SSR est Lumière ou Ombre, avec 50 % de chances d’être ${court(v.nom)}.`}</span></p>
+<div class="bts">${boutonsEclipse('Invoquer ')}</div>`
+    : `<p class="inv-t">Invocation permanente</p><p class="garde"><b>${garantie}</b><span>${premier ? 'Pour ton premier SSR, chaque invocation remplit la jauge du cristal deux fois plus vite' : 'Chaque invocation sans SSR remplit la jauge du cristal'} : ${verres} sur 80.</span></p>
+<div class="bts">${boutonsInvoquer('Invoquer ')}</div>`;
+  const vedetteEcl = typeInv === 'eclipse' ? `<div class="ecl-v"><img src="${grande(v.id)}" alt="" width="230" height="230"><div><b>${court(v.nom)}</b><span>SSR ${ELEMENTS[v.element].nom}</span><span class="chrono">Se termine dans <span class="ecl-t">${enJours(fin - Date.now())}</span></span></div></div>` : '';
+  return `<section class="rite inv${typeInv === 'eclipse' ? ' ecl' : ''}"><h2 class="vh">Invocation</h2>${typesInvocation()}<div class="inv-d">${vedetteEcl}<div class="portail">${cristal(verres)}</div>
+<div class="bas">${corps}
+${j.crystals < ECO.prixInvocation * (typeInv === 'eclipse' ? ECLIPSE.prix : 1) ? '<p>Plus assez de Cristaux ? <a href="#accueil">Le signal du jour et le coffre</a> en donnent.</p>' : ''}<button class="lien" data-a="regles">Chances et règles</button></div></section>`;
 }
 
 function regles() {
@@ -166,6 +198,7 @@ function regles() {
 <ul class="regles"><li>Ta chance d’avoir un SSR à la prochaine invocation : <b>${pct(chanceSSR(db.joueur().pity_counter, premier))}</b>. Elle monte à partir de la ${douce}e invocation sans SSR, jusqu’à 100 % à la ${dure}e.${premier ? ` Après ton premier SSR, ce sera à partir de la ${ECO.pityDouce}e et jusqu’à la ${ECO.pity}e.` : ''}</li>
 <li>Tu as toujours au moins un SR ou un SSR toutes les ${ECO.pitySR} invocations. La chance de SR du tableau est un minimum.</li>
 <li>Dans chaque rareté, 1 personnage sur 4 est de Lumière ou d’Ombre.</li>
+<li>Bannière Éclipse : chaque SSR y est de Lumière ou d’Ombre, avec 50 % de chances d’être la vedette. Si ce n’est pas elle, ton SSR suivant sur cette bannière l’est forcément. Elle coûte deux fois plus de Cristaux ; les chances de SSR et la jauge du cristal sont les mêmes que l’invocation permanente. La vedette change toutes les 2 semaines.</li>
 <li>Un personnage que tu as déjà gagne +1 éveil. À l’éveil +5, il rapporte des Cristaux : ${ORDRE_RARETES.map((r) => `${RARETES[r].doublon} pour un ${r}`).join(', ')}.</li></ul>`;
 }
 
@@ -265,7 +298,7 @@ async function jouerScene(res, sorte = 'normal') {
   scene.querySelector('.haut-sc').innerHTML = `<p class="reste">${cristaux(db.joueur().crystals)}</p>`;
   scene.querySelector('.bas-sc').innerHTML = sorte === 'depart'
     ? '<div class="bts"><button class="bt" data-a="depart">Relancer</button><button class="bt fort" data-a="garder">Garder ce tirage</button></div>'
-    : `<div class="bts"><button class="bt" data-a="fermer">Terminer</button>${sorte === 'banniere' && banniereReste() > 0 ? boutonsBanniere('Encore ') : sorte === 'banniere' ? '' : boutonsInvoquer('Encore ')}</div>`;
+    : `<div class="bts"><button class="bt" data-a="fermer">Terminer</button>${sorte === 'banniere' && banniereReste() > 0 ? boutonsBanniere('Encore ') : sorte === 'banniere' ? '' : sorte === 'eclipse' ? boutonsEclipse('Encore ') : boutonsInvoquer('Encore ')}</div>`;
   scene.querySelector(sorte === 'depart' ? '[data-a=garder]' : '[data-a=fermer]').focus();
 }
 scene.addEventListener('cancel', (e) => { if (!saut) { e.preventDefault(); passer(); } });
@@ -400,6 +433,12 @@ const ACTIONS = {
     const res = garderDepart();
     scene.close();
     if (res) { son('gain'); toast(`Tirage gardé : ${res.filter((r) => r.nouveau).length} héros rejoignent ta collection.`); }
+  },
+  'type-inv'(b) { typeInv = b.dataset.n; },
+  eclipse(b) {
+    const res = acheterEclipse(Number(b.dataset.n));
+    if (!res) return toast('Tu n’as pas assez de Cristaux.');
+    jouerScene(res, 'eclipse');
   },
   banniere(b) {
     const res = acheterBanniere(Number(b.dataset.n));
