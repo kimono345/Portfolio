@@ -1,4 +1,5 @@
 // Jeu web VirtualGacha : écrans, invocation animée et sauvegarde. Les règles viennent du bot (moteur/jeu/, voir « npm run web »).
+import { attaquesSSR, reglerAttaquesSSR } from './signatures.js';
 import * as db from './moteur/db.js';
 import { demarrer, acheter, tirerDepart, garderDepart, departEnCours, BANNIERE, VEDETTES, banniereReste, choisirVedette, acheterBanniere, attenteCoffre, ouvrirCoffre, COFFRE, NIVEAUX, groupesPrets, CALENDRIER, parcours, casePrete, aPrendre, debutsFinis, choixArme, energie, prendreObjectif, prendreCase, nomCombat } from './moteur/web.js';
 import { PERSONNAGES, personnage } from './moteur/jeu/personnages.js';
@@ -95,7 +96,7 @@ function accueil() {
 <ul class="vigs" aria-label="Ton équipe">${vignettes}</ul></div>${jours}${boutonDebuts()}</div>`;
 }
 
-const MENU = `<h3>Son</h3><p><button class="bt" data-a="son" id="ts"></button></p><h3>Ta sauvegarde</h3><p>Ta partie s’enregistre toute seule dans ce navigateur. Elle est séparée du bot Discord. Pour changer d’appareil, ou pour ne pas la perdre si tu vides ton navigateur, copie ton code.</p>
+const MENU = `<h3>Son</h3><p><button class="bt" data-a="son" id="ts"></button></p><h3>Animations</h3><p><label class="case"><input type="checkbox" id="asr"> Une attaque animée pour chaque SSR <span class="beta">Bêta</span></label></p><p class="mut">Décoche pour revenir aux effets d’attaque communs à tous les héros.</p><h3>Ta sauvegarde</h3><p>Ta partie s’enregistre toute seule dans ce navigateur. Elle est séparée du bot Discord. Pour changer d’appareil, ou pour ne pas la perdre si tu vides ton navigateur, copie ton code.</p>
 <div class="bts gauche"><button class="bt" data-a="code">Copier mon code</button><button class="bt" data-a="coller">J’ai un code</button><button class="bt" data-a="effacer">Recommencer à zéro</button></div>
 <h3>Guide</h3><p>Tous les personnages en détail, la tier list et les meilleures équipes.</p><div class="bts gauche"><a class="bt" href="../">Ouvrir le guide</a></div>`;
 
@@ -375,7 +376,7 @@ let aCharger = null;
 const ACTIONS = {
   entrer() { $('titre').remove(); $('jeu').inert = false; son('entrer'); $('mn').focus({ preventScroll: true }); },
   son() { reglerSon(!sonActif()); montrerSon(); son('SR'); },
-  menu() { ouvrirBoite('Menu', MENU, '<button class="bt" data-a="annuler">Fermer</button>'); montrerSon(); },
+  menu() { ouvrirBoite('Menu', MENU, '<button class="bt" data-a="annuler">Fermer</button>'); montrerSon(); const c = $('asr'); c.checked = attaquesSSR(); c.onchange = () => reglerAttaquesSSR(c.checked); },
   regles() { ouvrirBoite('Chances et règles', regles(), '<button class="bt" data-a="annuler">Fermer</button>'); },
   ...ACTIONS_EQUIPE, ...ACTIONS_ARMES, ...ACTIONS_MODULES, ...ACTIONS_ZONE,
   daily() {

@@ -11,7 +11,8 @@ import { imageArme, carteButin } from './armes.js';
 import { carteModuleGagne } from './modules.js';
 import { arme } from './moteur/jeu/armes.js';
 import * as fx from './effets.js';
-import { aSignature, choc, signature, salve } from './signatures.js';
+import { aSignature, attaquesSSR, choc, signature, salve } from './signatures.js';
+import { charger } from './lutins.js';
 import { poserScene, oterScene } from './scenes.js';
 import { heros, titre, cases, feter } from './victoire.js';
 import { $, nb, cristaux, or, grande, petite, court, toast, calme, ouvrirBoite } from './outils.js';
@@ -130,7 +131,7 @@ ${b ? barreBoss(b) : ''}<div class="terrain"><ul class="rang fond">${depart.etat
   poserScene(b?.id);
   cartes = new Map([...zone.querySelectorAll('.u')].map((c) => [c.dataset.u, c]));
   pvVus = new Map(); ordre = '';
-  fx.ouvrir(q('.arene')); fx.regler(vitesse);
+  fx.ouvrir(q('.arene')); fx.regler(vitesse); charger(depart.etat.map((u) => u.id));
   if (vu === 1) { peindre(depart.etat, depart.tour); entree(); } else boucle();
   return true;
 }
@@ -331,7 +332,7 @@ async function montrerScene(s) {
   const vagues = [], total = new Map(), depart = new Map(pvVus), final = new Map(s.etat.map((x) => [x.uid, x]));
   for (const e of s.evts) { const k = total.get(e.uid) ?? 0; total.set(e.uid, k + 1); (vagues[k] ??= []).push(e); }
   const cibles = u ? [...new Set(s.evts.filter((e) => !e.soin && !e.partage && e.uid[0] !== s.uid[0]).map((e) => e.uid))] : [], terrain = q('.terrain');
-  const sig = cap && anime && u.def.rarete === 'SSR' && aSignature(u.id) ? u.id : null; // attaque propre à ce SSR
+  const sig = cap && anime && attaquesSSR() && u.def.rarete === 'SSR' && aSignature(u.id) ? u.id : null; // attaque propre à ce SSR
   let assaut = null;
   if (cap) {
     terrain.classList.add('drame');

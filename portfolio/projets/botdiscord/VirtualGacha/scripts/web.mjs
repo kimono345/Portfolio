@@ -66,7 +66,10 @@ for (const { id } of ARMES) {
 // Images des modules : jouer/modules/<set>-<1 à 4>.png (256 px). Absente : dessin provisoire (jouer/modules.js).
 const imagesModules = {};
 for (const f of existsSync(path.join(JEU, 'modules')) ? readdirSync(path.join(JEU, 'modules')) : []) { const m = /^([a-z]+-[1-4])\.png$/.exec(f); if (m) imagesModules[m[1]] = hash(readFileSync(path.join(JEU, 'modules', f))).slice(0, 6); }
-writeFileSync(path.join(MOTEUR, 'infos.js'), `// Généré par « npm run web » : ne pas modifier ici.\nexport const INFOS = ${JSON.stringify(infos)};\n/** Version de l'image de chaque arme (absente : pas encore d'image). */\nexport const IMAGES_ARMES = ${JSON.stringify(imagesArmes)};\n/** Version de l'image de chaque module, « set-place » (place de 1 à 4). */\nexport const IMAGES_MODULES = ${JSON.stringify(imagesModules)};\n`);
+// Images des attaques des SSR : jouer/attaques/<id>.png ou <id>-<variante>.png, déjà détourées. Absente : dessin en code (jouer/lutins.js).
+const imagesAttaques = {};
+for (const f of existsSync(path.join(JEU, 'attaques')) ? readdirSync(path.join(JEU, 'attaques')) : []) { const m = /^([a-z]+(-[a-z]+)?)\.png$/.exec(f); if (m) imagesAttaques[m[1]] = hash(readFileSync(path.join(JEU, 'attaques', f))).slice(0, 6); }
+writeFileSync(path.join(MOTEUR, 'infos.js'), `// Généré par « npm run web » : ne pas modifier ici.\nexport const INFOS = ${JSON.stringify(infos)};\n/** Version de l'image de chaque arme (absente : pas encore d'image). */\nexport const IMAGES_ARMES = ${JSON.stringify(imagesArmes)};\n/** Version de l'image de chaque module, « set-place » (place de 1 à 4). */\nexport const IMAGES_MODULES = ${JSON.stringify(imagesModules)};\n/** Version de l'image de chaque attaque de SSR. */\nexport const IMAGES_ATTAQUES = ${JSON.stringify(imagesAttaques)};\n`);
 
 // Numéros de version dans index.html, pour que le navigateur prenne toujours les derniers fichiers
 const version = (f) => `./${f}?v=${hash(lire(path.join(JEU, f)))}`;

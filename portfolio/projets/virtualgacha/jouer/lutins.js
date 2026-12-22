@@ -1,4 +1,5 @@
 // Dessins en pixels des attaques des SSR, faits à la main dans le code : chaque forme est remplie pixel par pixel, sans flou, puis cernée de noir.
+import { IMAGES_ATTAQUES } from './moteur/jeu/infos.js';
 const NOIR = '#0a0714';
 /** Petite toile : on y remplit des formes, une couleur par pixel. */
 function toile(l, h) {
@@ -60,11 +61,33 @@ const D = {
   ecu: () => toile(36, 42).poly('#c8281e', [18, 1], [35, 7], [33, 26], [18, 41], [3, 26], [1, 7]).poly('#ff7a2a', [18, 5], [31, 10], [29, 25], [18, 36], [7, 25], [5, 10]).poly('#ffd76a', [18, 10], [22, 18], [25, 23], [22, 30], [14, 30], [11, 23], [14, 21]).poly(BL, [18, 21], [20, 26], [18, 29], [16, 26]),
 };
 const faits = new Map();
+/** Images Gemini détourées : elles remplacent le dessin dès qu'elles sont chargées. */
+const IMAGES = new Map();
+/** Images partagées par plusieurs héros : toujours chargées. */
+const COMMUNS = ['flamme'];
+/** Charge les images d'attaque des héros donnés (leur id, ou id-variante). */
+export function charger(ids) {
+  for (const [n, v] of Object.entries(IMAGES_ATTAQUES)) if (!IMAGES.has(n) && (COMMUNS.includes(n) || ids.some((id) => n === id || n.startsWith(id + '-')))) { const i = new Image(); i.src = `./attaques/${n}.png?v=${v}`; IMAGES.set(n, i); }
+}
+export const aImage = (n) => { const i = IMAGES.get(n); return !!i && i.complete && i.naturalWidth > 0; };
+/** Dessin en code utilisé tant que l'image n'est pas là. */
+const SECOURS = { 'kaelen-sabre': 'glaive', 'kaelen-rempart': 'rempart' };
 /** Grille d'un dessin : largeur, hauteur, couleurs. */
 export const grille = (nom) => D[nom]().fin();
 export const NOMS = Object.keys(D);
 /** Dessin prêt à poser. blanc : seulement sa silhouette, pour l'éclair d'apparition. */
 export function lutin(nom, blanc = false) {
+  if (aImage(nom)) {
+    const cle = 'i' + nom + blanc;
+    if (!faits.has(cle)) {
+      const i = IMAGES.get(nom), t = document.createElement('canvas'), y = t.getContext('2d');
+      t.width = i.naturalWidth; t.height = i.naturalHeight; t.image = true; y.drawImage(i, 0, 0);
+      if (blanc) { y.globalCompositeOperation = 'source-in'; y.fillStyle = '#fff'; y.fillRect(0, 0, t.width, t.height); }
+      faits.set(cle, t);
+    }
+    return faits.get(cle);
+  }
+  if (!D[nom]) nom = SECOURS[nom];
   const cle = nom + blanc;
   if (!faits.has(cle)) {
     const { l, h, g } = grille(nom), t = document.createElement('canvas'), y = t.getContext('2d');
