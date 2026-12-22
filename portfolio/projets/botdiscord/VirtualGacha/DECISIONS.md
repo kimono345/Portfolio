@@ -596,3 +596,10 @@ Inspirée de Plume (Etheria). Un premier thème (cire et cierges) a été refus�
 - Objets et Disciple ne sont pas des bonus (compteurs u.c.objet, u.c.disciple) : Rielle, Maëra et Thémis ne peuvent ni les voler ni les retirer.
 - REGLAGE : bramgar 1.01, tilleul 1.18 (48 % de victoires tous les deux, objectif 48,5 %).
 - Tilleul, refonte (même jour) : Dernière leçon remplace Patience. Si son Disciple devait tomber, Tilleul tombe à sa place et le Disciple garde 30 % de ses PV max (d'abord « les PV restants de Tilleul » : trop fort, 59 %). Quand Tilleul tombe, ses Disciples passent au niveau 3. Attaque de base Démonstration : le Disciple frappe la cible à 45 % de son ATK (60 % était trop fort) et Tilleul le soigne de 8 % de ses PV max ; sans Disciple, Méditation. REGLAGE 0.86 (50 % ; niveau 10 : 57 %, à surveiller). EQUILIBRAGE 25.
+
+## Jin refait (2026-12-22)
+
+- Il était T0 en début et en fin de jeu et présent dans 69 des 128 meilleures équipes du guide (42 fois avec Tilleul) : camouflage presque permanent (3 tours au départ, 2 après chaque Lame unique) et bonus par allié tombé, que le sacrifice de Tilleul déclenchait aussi.
+- Nouveau kit, maître du iaï : Concentration (0 à 3, +1 au début de son tour et à chaque attaque de base, +10 de crit chacune). Iaï, Lame unique : 160 % ATK + 50 % par Concentration consommée, +40 % sous 30 % de PV, garde 1 Concentration sur un K.O. Camouflage 1 tour au départ seulement. Riposte à 60 % ATK à 3 Concentration, une fois par tour, seulement contre un coup sur lui seul (pas une zone).
+- Retirés : bonus par allié tombé, camouflage après Lame unique, effets du dernier debout. Éveils : +2 commence avec 1 Concentration, +4 Lame unique ignore 25 % de la DEF.
+- La frappe de la Démonstration de Tilleul ne donne pas de Concentration. EQUILIBRAGE 26. REGLAGE jin 1.06 → 1.30, tilleul 0.86 → 0.88 (environ 48-49 %).

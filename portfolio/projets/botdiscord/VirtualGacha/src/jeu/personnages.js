@@ -197,8 +197,8 @@ export const PERSONNAGES = [
     { nom: 'Arrêt du temps', texte: '120 % ATK à tous les ennemis, recule leur jauge de tour de 20 % et les met en Silence pendant 1 tour : ils ne peuvent pas lancer leur capacité, mais gardent leur énergie' },
     { nom: 'Grains de sable', texte: 'Quand un ennemi en Silence aurait dû lancer sa capacité, il attaque à la place et Célestia gagne 15 énergie' }),
   P('jin', 'Jin, Rōnin des Brumes', 'SSR', 'eau', 'dps',
-    { nom: 'Lame unique', texte: '260 % ATK sur un ennemi, puis Camouflage pendant 2 tours. Chaque allié tombé ajoute un effet (cumulés) : 1 tombé, ignore 30 % de la DEF ; 2 tombés, s\'il met la cible K.O., frappe un autre ennemi à 150 % ; seul, toujours critique et récupère 25 % des dégâts en PV' },
-    { nom: 'Voie solitaire', texte: 'Commence avec Camouflage pendant 3 tours : il ne peut pas être visé par les coups sur une seule cible (les zones le touchent). +20 % ATK, +20 de taux de crit et +20 % VIT par allié tombé. Dernier debout : ne peut plus être étourdi, et sa jauge de tour avance de 30 % après chaque action' }),
+    { nom: 'Iaï, Lame unique', texte: 'Dégaine et consomme toute sa Concentration : 160 % ATK sur un ennemi, +50 % par Concentration (310 % à 3). +40 % de dégâts si la cible a moins de 30 % de ses PV. S\'il la met K.O., il garde 1 Concentration' },
+    { nom: 'Lame au fourreau', texte: 'Gagne 1 Concentration au début de chacun de ses tours et à chaque attaque de base (3 au plus) ; +10 de taux de crit par Concentration. Commence caché dans la brume pendant 1 tour (Camouflage : les coups sur une seule cible ne peuvent pas le viser). Riposte : à 3 Concentration, s\'il est frappé seul par un ennemi, il contre-attaque à 60 % ATK (une fois par tour)' }),
   P('evanne', 'Évanne, Cœur d\'Obsidienne', 'SSR', 'ombre', 'healer',
     { nom: 'Pacte d\'obsidienne', texte: 'Vole 8 % des PV max de chaque ennemi et les partage entre les alliés (PV max en plus, déjà remplis), puis soigne chaque allié de 10 % de ses PV max' },
     { nom: 'Cœur battant', texte: 'Vitalité : un allié peut gagner jusqu\'à +40 % de ses PV max de départ, un ennemi en perdre jusqu\'à 30 % (ce vol ne se retire pas). Un allié qui a au moins +20 % de PV max gagne +15 % ATK' }),
@@ -276,7 +276,7 @@ const ETOILES = {
   ysolde: ['6 % au lieu de 4 % (12 % pour ses propres effets)', '+35 % ATK au lieu de +25 %, 50 % de chances de Cauchemar par coup au lieu de 40 %'],
   zahra: ['Jauge des alliés +4 % au lieu de +3 %', '-30 % DEF au lieu de -20 %'],
   evanne: ['Un allié peut gagner jusqu\'à +50 % de PV max au lieu de +40 %', 'Vole 12 % des PV max au lieu de 8 %, soigne de 15 % au lieu de 10 %'],
-  jin: ['+25 % ATK, +25 de taux de crit et +25 % VIT par allié tombé', 'Lame unique : 340 % ATK au lieu de 260 %'],
+  jin: ['Commence le combat avec 1 Concentration', 'Lame unique ignore 25 % de la DEF'],
   severine: ['L\'exécution est définitive : la survie de Vaëlor, le retour de Pyros, l\'immortalité de Naïa et les résurrections ne marchent plus', '190 % ATK au lieu de 150 %'],
   celestia: ['Recule la jauge de tour de 30 % au lieu de 20 %', 'Silence pendant 2 tours au lieu de 1 sur les 2 ennemis qui ont le plus d\'énergie'],
   liora: ['Bouclier de la capacité : 20 % de ses PV max au lieu de 15 %', 'Braises protectrices : +15 % de dégâts au lieu de +10 %'],
@@ -312,7 +312,7 @@ const BASIQUES = {
   ysolde: '2 coups de 50 % ATK : le premier donne un Songe à un allié au hasard (annule le prochain malus ou étourdissement, 2 charges maximum), le second a 60 % de chances de poser Cauchemar pendant 2 tours (dégâts reçus +15 %, ceux qui frappent la cible récupèrent 10 % des dégâts en PV)',
   zahra: '45 % ATK à tous les ennemis et 1 Venin à chacun (8 doses maximum ; par dose : dégâts reçus +3 % et -2 % VIT ; une dose part à la fin de chaque tour de l\'ennemi)',
   skadi: '80 % ATK à un ennemi et 1 Givre (-5 % VIT). Au 3e Givre, il est gelé : il perd sa prochaine action, et la glace retient les dégâts qu\'il reçoit. Elle en rend 30 % en fondant à ce tour perdu. Si Skadi l\'attaque avant, elle la brise et en rend 60 %, mais il garde son action. Ensuite, il ne reçoit plus de Givre pendant 2 tours',
-  jin: '120 % ATK à un ennemi',
+  jin: '110 % ATK à un ennemi, +1 Concentration',
   evanne: '100 % ATK à un ennemi et vole 4 % de ses PV max, donnés à l\'allié le plus blessé (PV max en plus, déjà remplis)',
   severine: '110 % ATK à un ennemi et +10 Tourment. Si la cible finit sous 15 % de ses PV, elle est exécutée (sa survie, son retour ou son immortalité la sauvent encore, sauf à l\'éveil +2)',
   celestia: '100 % ATK à un ennemi et recule sa jauge de tour de 10 %',
@@ -341,7 +341,7 @@ const BASIQUES = {
  */
 const REGLAGE = {
   // SSR
-  bramgar: 1.01, tilleul: 0.86, kaelen: 1.19, varr: 0.86, maera: 1.23, roderic: 0.90, evanne: 1.35, jin: 1.06, severine: 0.93, celestia: 1.0, liora: 0.74, sybil: 1.06, rielle: 0.93, skadi: 0.89, themis: 1.14, zahra: 1.20, ysolde: 0.85, valka: 1.23, ondine: 1.05, vaelor: 1.34, pyros: 1.30, mareon: 1.36, sylvaris: 0.79, grondhal: 1.27, solenne: 1.41, kaira: 1.16, morvaine: 0.88, elwyn: 0.85, ashkar: 1.42, mirabelle: 0.92, isaure: 1.32, malrik: 1.35,
+  bramgar: 1.01, tilleul: 0.88, kaelen: 1.19, varr: 0.86, maera: 1.23, roderic: 0.90, evanne: 1.35, jin: 1.30, severine: 0.93, celestia: 1.0, liora: 0.74, sybil: 1.06, rielle: 0.93, skadi: 0.89, themis: 1.14, zahra: 1.20, ysolde: 0.85, valka: 1.23, ondine: 1.05, vaelor: 1.34, pyros: 1.30, mareon: 1.36, sylvaris: 0.79, grondhal: 1.27, solenne: 1.41, kaira: 1.16, morvaine: 0.88, elwyn: 0.85, ashkar: 1.42, mirabelle: 0.92, isaure: 1.32, malrik: 1.35,
   orphea: 0.85, naia: 0.65, hestia: 1.15, dragan: 1.37, belladone: 1.29,
   // SR
   ignara: 0.99, varn: 0.94, sylve: 0.72, kesh: 0.76, aurel: 0.97, pyra: 1.08, garrak: 1.11, maelis: 0.71, ronce: 1.19, seraphin: 1.20, vespera: 1.02, kael: 0.92,
