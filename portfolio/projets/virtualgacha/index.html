@@ -15,7 +15,7 @@ header{background:var(--band);color:#fff}
 h1,h2{font-family:"Pixelify Sans",system-ui,sans-serif;font-weight:600}
 h1{font-size:clamp(32px,5vw,50px);line-height:1.05;margin:0;padding-top:28px}
 header p{margin:8px 0 20px;max-width:64ch}
-#tete div{display:flex}#tete a{flex:1}
+#tete{overflow:hidden}#tete .fil{display:flex;width:max-content;animation:fil 110s linear infinite}#tete:hover .fil,#tete:focus-within .fil{animation-play-state:paused}@keyframes fil{to{transform:translateX(-50%)}}@media(prefers-reduced-motion:reduce){#tete{overflow-x:auto}#tete .fil{animation:none}}#tete a{flex:none;width:clamp(96px,11vw,150px)}
 #tete a{display:block}#tete img{width:100%;height:auto;display:block}
 img{image-rendering:pixelated}
 form{display:grid;grid-template-columns:2fr repeat(4,1fr);gap:10px;padding-block:20px}
@@ -138,7 +138,7 @@ const E={feu:'Feu',eau:'Eau',nature:'Nature',lumiere:'Lumière',ombre:'Ombre'},O
 const im=(d,alt)=>`<img src="cartes/${d.id}.png?v=${d.v}" width="120" height="120" loading="lazy" alt="${alt}">`,pl=(s)=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/’/g,"'").toLowerCase();
 const ic=(k,v)=>`<img class="ic" src="icones/${k}_${v}.png" width="22" height="22" alt="">`;
 const tx=(x,l,v,b)=>`<td class="txt" data-l="${l}">${b&&b!=='100 % ATK à un ennemi'?`<p class="pl">Attaque de base : ${b}</p>`:''}<b>${x[0]}</b><p>${x[1]}</p>${x[2]?`<p class="pl">${x[2]}</p>`:''}<p class="ev">Éveil +${v} : ${x[3]}</p></td>`;
-const TEL=matchMedia('(max-width:700px)'),tete=()=>{const l=D.filter(d=>d.r==='SSR'),k=Math.ceil(l.length/(TEL.matches?5:11));$('tete').innerHTML=Array.from({length:k},(_,i)=>`<div>${l.slice(Math.round(i*l.length/k),Math.round((i+1)*l.length/k)).map(d=>`<a href="#${d.id}" aria-label="${d.n}">${im(d,'')}</a>`).join('')}</div>`).join('')};tete();TEL.addEventListener('change',tete);
+const TEL=matchMedia('(max-width:700px)'),tete=()=>{const r=D.filter(d=>d.r==='SSR').map(d=>`<a href="#${d.id}" aria-label="${d.n}">${im(d,'')}</a>`).join('');$('tete').innerHTML=`<div class="fil">${r}${r.replaceAll('<a ','<a tabindex="-1" aria-hidden="true" ')}</div>`};tete();TEL.addEventListener('change',tete);
 const L=D.map(d=>({d,c:pl([d.n,d.r,E[d.e],O[d.o],...d.k.map(k=>O[k]),d.b,...d.a,...d.p].join(' ')),h:`<tr data-id="${d.id}"><td><div class="qui k${d.r}">${im(d,d.n)}<div><div class="nom"><a href="#${d.id}">${d.n}</a></div><span class="r ${d.r}">${d.r}</span><div class="t">${ic('el',d.e)}${E[d.e]}</div><div class="cl">${ic('ro',d.o)}${O[d.o]}</div>${d.k.length?`<div class="t">+ ${d.k.map(k=>O[k]).join(", ")}</div>`:""}</div></div></td><td><dl><dt>PV<dd>${d.s.pv.toLocaleString('fr-FR')}<dt>ATK<dd>${d.s.atk}<dt>DEF<dd>${d.s.def}<dt>Vitesse<dd>${d.s.vit}<dt>Crit<dd>${d.s.crit} %<dt>Dégâts crit<dd>${d.s.critDmg} %</dl></td>${tx(d.a,'Capacité',4,d.b)}${tx(d.p,'Passif',2)}</tr>`}));
 const go=()=>{const q=pl($('q').value.trim()),t=$('t').value;
 const l=L.filter(({d,c})=>c.includes(q)&&['r','e','o'].every(k=>!$(k).value||d[k]===$(k).value)).sort((x,y)=>(t==='nom'?0:t?y.d.s[t]-x.d.s[t]:K[x.d.r]-K[y.d.r])||x.d.n.localeCompare(y.d.n,'fr'));
