@@ -122,7 +122,7 @@ export function choisirVedette(id) {
 }
 /** n invocations de la bannière. Tant que le vedette n'est pas sorti, tout SSR est lui, et la 20e en est un. Renvoie null si c'est impossible. */
 export function acheterBanniere(n, rng = Math.random) {
-  return db.transaction(() => {
+  return db.transaction(() => avecPity('debutant', () => {
     const j = db.joueur();
     if (j.offerte || !j.vedette || !Number.isInteger(n) || n < 1 || n > banniereReste() || !payer(MOI, n * BANNIERE.prix)) return null;
     let eue = j.vedette_eue;
@@ -134,7 +134,18 @@ export function acheterBanniere(n, rng = Math.random) {
     const res = invoquer(MOI, n, rng, { imposes });
     db.majJoueur(MOI, { banniere: j.banniere + n, vedette_eue: eue });
     return res;
-  });
+  }));
+}
+
+// ── Pity propre à chaque bannière : l'invocation permanente garde pity_counter et pity_sr ; les autres ont leur paire [SSR, SR].
+// Le temps d'un achat, on met les compteurs de la bannière à la place de ceux de l'invocation permanente, puis on remet ceux-ci.
+export const PITIES = { debutant: 'pity_debutant', vedette: 'pity_vedette', eclipse: 'pity_eclipse' };
+function avecPity(banniere, achat) {
+  const cle = PITIES[banniere], j = db.joueur(), perm = { pity_counter: j.pity_counter, pity_sr: j.pity_sr };
+  db.majJoueur(MOI, { pity_counter: j[cle][0], pity_sr: j[cle][1] });
+  const res = achat(), k = db.joueur();
+  db.majJoueur(MOI, { [cle]: [k.pity_counter, k.pity_sr], ...perm });
+  return res;
 }
 
 // ── Bannière Éclipse : chaque SR et SSR tiré est de Lumière ou d'Ombre (les R restent normaux) ; deux fois le prix normal
@@ -142,7 +153,7 @@ export const ECLIPSE = { prix: 2 };
 const lumiereOmbre = (r) => PERSONNAGES.filter((p) => p.rarete === r && (p.element === 'lumiere' || p.element === 'ombre'));
 /** n invocations (1 ou 10) sur la bannière Éclipse, avec la même pity. Renvoie null si c'est impossible. */
 export function acheterEclipse(n, rng = Math.random) {
-  return db.transaction(() => {
+  return db.transaction(() => avecPity('eclipse', () => {
     if (db.joueur().offerte || (n !== 1 && n !== 10) || !payer(MOI, (n === 10 ? ECO.prixX10 : ECO.prixInvocation) * ECLIPSE.prix)) return null;
     const imposes = tirerListe(n, rng, (i, rarete) => {
       if (rarete === 'R') return null;
@@ -150,7 +161,7 @@ export function acheterEclipse(n, rng = Math.random) {
       return { rarete, perso: l[Math.floor(rng() * l.length)] };
     });
     return invoquer(MOI, n, rng, { imposes });
-  });
+  }));
 }
 
 // ── Bannière vedette : un SSR de n'importe quel élément, qui change toutes les 2 semaines (même vedette pour tout le monde)
@@ -164,7 +175,7 @@ export function rotation(t = Date.now()) {
 }
 /** n invocations (1 ou 10) sur la bannière vedette, au prix normal et avec la même pity. Renvoie null si c'est impossible. */
 export function acheterVedette(n, rng = Math.random) {
-  return db.transaction(() => {
+  return db.transaction(() => avecPity('vedette', () => {
     const j = db.joueur(), v = rotation().perso;
     if (j.offerte || (n !== 1 && n !== 10) || !payer(MOI, n === 10 ? ECO.prixX10 : ECO.prixInvocation)) return null;
     let perdu = j.vedette_perdu;
@@ -179,7 +190,7 @@ export function acheterVedette(n, rng = Math.random) {
     const res = invoquer(MOI, n, rng, { imposes });
     db.majJoueur(MOI, { vedette_perdu: perdu });
     return res;
-  });
+  }));
 }
 
 // ── Débuts : objectifs payés une seule fois, et calendrier de 7 jours

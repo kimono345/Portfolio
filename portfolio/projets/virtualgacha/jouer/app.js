@@ -1,7 +1,7 @@
 // Jeu web VirtualGacha : écrans, invocation animée et sauvegarde. Les règles viennent du bot (moteur/jeu/, voir « npm run web »).
 import { attaquesSSR, reglerAttaquesSSR } from './signatures.js';
 import * as db from './moteur/db.js';
-import { demarrer, acheter, tirerDepart, garderDepart, departEnCours, BANNIERE, VEDETTES, banniereReste, choisirVedette, acheterBanniere, acheterEclipse, ECLIPSE, rotation, acheterVedette, attenteCoffre, ouvrirCoffre, COFFRE, NIVEAUX, groupesPrets, CALENDRIER, parcours, casePrete, aPrendre, debutsFinis, choixArme, energie, prendreObjectif, prendreCase, nomCombat } from './moteur/web.js';
+import { demarrer, acheter, tirerDepart, garderDepart, departEnCours, BANNIERE, VEDETTES, banniereReste, choisirVedette, acheterBanniere, acheterEclipse, ECLIPSE, rotation, acheterVedette, PITIES, attenteCoffre, ouvrirCoffre, COFFRE, NIVEAUX, groupesPrets, CALENDRIER, parcours, casePrete, aPrendre, debutsFinis, choixArme, energie, prendreObjectif, prendreCase, nomCombat } from './moteur/web.js';
 import { PERSONNAGES, personnage } from './moteur/jeu/personnages.js';
 import { RARETES, ELEMENTS, ROLES, ECO, ORDRE_RARETES, eveil } from './moteur/jeu/regles.js';
 import { chanceSSR, seuilsSSR, sansSSR } from './moteur/jeu/invocation.js';
@@ -143,6 +143,8 @@ const boutonsVedette = (encore = '') => boutonsPrix('rotation', 1, encore);
 const enJours = (ms) => { const h = Math.max(1, Math.ceil(ms / 36e5)), d = Math.floor(h / 24); return d ? `${d} j ${h % 24} h` : `${h} h`; };
 // Teinte du cristal (bleu au départ) pour l'élément de la vedette
 const TEINTE = { feu: '165deg', eau: '25deg', nature: '-75deg', lumiere: '-150deg', ombre: '62deg' };
+/** Invocations sans SSR sur une bannière : chacune a sa propre jauge. */
+const pityDe = (type) => (PITIES[type] ? db.joueur()[PITIES[type]][0] : db.joueur().pity_counter);
 let typeInv = 'perm', rotationVue = null; // type d'invocation choisi à gauche, vedette affichée
 /** Colonne de gauche : invocation permanente, vedette, Éclipse, et bannière débutant tant qu'elle dure. */
 function typesInvocation() {
@@ -181,8 +183,8 @@ function invocation() {
 <div class="bas"><p class="garde"><b>Invocation de départ : 10 héros offerts</b><span>Toujours 1 SSR DPS, 2 SR et 7 R, avec au moins un healer et un soutien ou contrôleur. Relance-la autant de fois que tu veux, puis garde le tirage qui te plaît.</span></p>
 <div class="bts">${enCours ? '<button class="bt fort" data-a="revoir">Revoir mon tirage</button><button class="bt" data-a="depart">Relancer</button>' : '<button class="bt fort" data-a="depart">Invoquer x10<small>Offerte</small></button>'}</div></div></section>`;
   }
-  const j = db.joueur(), premier = sansSSR(MOI), { dure } = seuilsSSR(premier), reste = dure - j.pity_counter, quoi = premier ? 'Premier SSR' : 'SSR', verres = Math.min(80, Math.round((j.pity_counter / dure) * 80));
   if (typeInv === 'debutant' && banniereReste() <= 0) typeInv = 'perm';
+  const j = db.joueur(), pc = pityDe(typeInv), premier = sansSSR(MOI), { dure } = seuilsSSR(premier), reste = dure - pc, quoi = premier ? 'Premier SSR' : 'SSR', verres = Math.min(80, Math.round((pc / dure) * 80));
   const garantie = reste > 1 ? `${quoi} garanti dans ${reste} invocations au plus` : `${quoi} garanti à la prochaine invocation`;
   const { perso: v, fin } = rotation(); rotationVue = v.id;
   const corps = typeInv === 'debutant' ? banniere()
@@ -203,12 +205,12 @@ function regles() {
   const premier = sansSSR(MOI), { douce, dure } = seuilsSSR(premier);
   const part = (r) => pct(RARETES[r].taux);
   return `<table class="bilan"><tr><th>Rareté<th>Par invocation</tr><tr><td>SSR<td>${part('SSR')}</tr><tr><td>SR<td>${part('SR')}</tr><tr><td>R<td>${part('R')}</tr></table>
-<ul class="regles"><li>Ta chance d’avoir un SSR à la prochaine invocation : <b>${pct(chanceSSR(db.joueur().pity_counter, premier))}</b>. Elle monte à partir de la ${douce}e invocation sans SSR, jusqu’à 100 % à la ${dure}e.${premier ? ` Après ton premier SSR, ce sera à partir de la ${ECO.pityDouce}e et jusqu’à la ${ECO.pity}e.` : ''}</li>
+<ul class="regles"><li>Ta chance d’avoir un SSR à la prochaine invocation : <b>${pct(chanceSSR(pityDe(typeInv), premier))}</b> sur cette bannière. Elle monte à partir de la ${douce}e invocation sans SSR, jusqu’à 100 % à la ${dure}e.${premier ? ` Après ton premier SSR, ce sera à partir de la ${ECO.pityDouce}e et jusqu’à la ${ECO.pity}e.` : ''}</li>
 <li>Tu as toujours au moins un SR ou un SSR toutes les ${ECO.pitySR} invocations. La chance de SR du tableau est un minimum.</li>
 <li>Dans chaque rareté, 1 personnage sur 4 est de Lumière ou d’Ombre.</li>
 <li>Bannière vedette : chaque SSR a 50 % de chances d’être la vedette. Si ce n’est pas elle, ton SSR suivant sur cette bannière l’est forcément. La vedette change toutes les 2 semaines.</li>
 <li>Éclipse : chaque SR et SSR est de Lumière ou d’Ombre ; elle coûte deux fois plus de Cristaux.</li>
-<li>Les chances de SSR et la jauge du cristal sont les mêmes sur toutes les bannières, et la jauge est partagée.</li>
+<li>Les chances de SSR sont les mêmes sur toutes les bannières, mais chaque bannière a sa propre jauge du cristal : les invocations faites sur l’une ne comptent pas pour les autres.</li>
 <li>Un personnage que tu as déjà gagne +1 éveil. À l’éveil +5, il rapporte des Cristaux : ${ORDRE_RARETES.map((r) => `${RARETES[r].doublon} pour un ${r}`).join(', ')}.</li></ul>`;
 }
 
