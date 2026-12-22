@@ -186,29 +186,70 @@ export function cristal(allumes = 0) {
 
 // ── La ville du Nexus : ciel en bandes, étoiles, immeubles allumés, et un sol quadrillé de néon
 function ville() {
-  const W = 1600, H = 900, hz = 560, r = hasard(5), cx = 800;
-  const bandes = ['#04050c', '#060816', '#080b1f', '#0b0e29', '#100f33', '#170f3c', '#221046', '#2e1250', '#3d1558'];
+  const W = 1600, H = 900, hz = 560, r = hasard(5), cx = 800, P = 6; // P : taille d'un « gros pixel » du décor
+  const px = (v) => Math.round(v / P) * P;
+  // Ciel : bandes du noir bleuté au violet, puis une brume rose près de l'horizon
+  const bandes = ['#04050c', '#060816', '#080b1f', '#0b0e29', '#100f33', '#170f3c', '#221046', '#2e1250', '#3d1558', '#4e1a5e', '#621f63'];
   const ciel = bandes.map((c, i) => { const y0 = Math.round((hz * i) / bandes.length), y1 = Math.round((hz * (i + 1)) / bandes.length); return `<rect y="${y0}" width="${W}" height="${y1 - y0 + 1}" fill="${c}"/>`; }).join('');
+  // Étoiles ; une sur cinq scintille
   let etoiles = '';
-  for (let i = 0; i < 140; i++) { const t = r() < 0.15 ? 4 : 2; etoiles += `<rect x="${Math.round(r() * W)}" y="${Math.round(r() * (hz - 120))}" width="${t}" height="${t}" fill="${r() < 0.2 ? '#a8f6ff' : '#ffffff'}" opacity="${n1(0.25 + r() * 0.6)}"/>`; }
+  for (let i = 0; i < 170; i++) {
+    const t = r() < 0.15 ? 4 : 2, sc = r() < 0.2;
+    etoiles += `<rect${sc ? ` class="scint" style="animation-delay:-${n1(r() * 4)}s"` : ''} x="${Math.round(r() * W)}" y="${Math.round(r() * (hz - 200))}" width="${t}" height="${t}" fill="${r() < 0.2 ? '#a8f6ff' : '#ffffff'}" opacity="${n1(0.25 + r() * 0.6)}"/>`;
+  }
+  const filante = '<g class="filante"><rect x="0" y="0" width="90" height="2" fill="#ffffff" opacity=".9"/><rect x="-60" y="0" width="60" height="2" fill="#a8f6ff" opacity=".4"/></g>';
+  // Grand soleil rayé, à moitié caché par l'horizon : du jaune au rose, des rayures de plus en plus larges vers le bas
+  const R = 216, sy = hz - 70, couleurs = ['#ffe27a', '#ffc65a', '#ffa14d', '#ff7a55', '#ff5a78', '#f2418f', '#d23599'];
+  let soleil = '';
+  for (let y = sy - R; y < hz; y += P) {
+    const d = (y + P / 2 - sy) / R, l = px(Math.sqrt(Math.max(0, 1 - d * d)) * R);
+    if (!l) continue;
+    const bas = y - (sy - 24); // rayures sous le centre du soleil
+    if (bas > 0 && (bas / P) % Math.max(2, 7 - Math.floor(bas / 30)) === 0) continue;
+    const c = couleurs[Math.min(couleurs.length - 1, Math.floor(((y - (sy - R)) / (hz - (sy - R))) * couleurs.length))];
+    soleil += `<rect x="${cx - l}" y="${y}" width="${2 * l}" height="${P}" fill="${c}"/>`;
+  }
+  const halo = [[R + 70, 0.07], [R + 36, 0.1], [R + 12, 0.14]].map(([rr, o]) => `<circle cx="${cx}" cy="${sy}" r="${rr}" fill="#ff5aa0" opacity="${o}"/>`).join('');
   // Deux grands hexagones de lumière dans le ciel, écho du portail
-  const anneaux = `<path d="${hexagone(300, -90, cx, 330)}" fill="none" stroke="#5a3fb0" stroke-width="6" opacity=".35"/><path d="${hexagone(225, -90, cx, 330)}" fill="none" stroke="#46e6ff" stroke-width="3" opacity=".15"/>`;
-  // Trois rangs d'immeubles, du plus loin au plus proche. Plus bas au centre, pour laisser voir l'horizon.
+  const anneaux = `<path d="${hexagone(300, -90, cx, 330)}" fill="none" stroke="#5a3fb0" stroke-width="6" opacity=".28"/><path d="${hexagone(225, -90, cx, 330)}" fill="none" stroke="#46e6ff" stroke-width="3" opacity=".12"/>`;
+  // Montagnes lointaines en marches de pixels, avec une crête claire
+  const montagnes = (c, crete, haut, decal) => {
+    let h = 40, d = '', bord = '';
+    for (let x = -P; x < W + P; x += P) {
+      h += (r() - 0.5 + (Math.abs(x - cx) < 300 ? -0.12 : 0.05)) * 14; h = Math.max(12, Math.min(haut, h));
+      const y = px(hz - decal - h);
+      d += `<rect x="${x}" y="${y}" width="${P}" height="${hz - y}" fill="${c}"/>`; bord += `<rect x="${x}" y="${y}" width="${P}" height="3" fill="${crete}"/>`;
+    }
+    return d + bord;
+  };
+  // Trois rangs d'immeubles, du plus loin au plus proche. Plus bas au centre, pour laisser voir le soleil.
   let immeubles = '';
-  [['#100f2e', 0.55, 60, 190], ['#0b0b22', 0.75, 90, 150], ['#07081a', 1, 120, 110]].forEach(([c, k, hmin, larg], rang) => {
+  const neons = ['#46e6ff', '#ff4fa3', '#ffd36a', '#7b6cff'];
+  [['#140f34', 0.55, 60, 190], ['#0d0b26', 0.75, 90, 150], ['#07081a', 1, 120, 110]].forEach(([c, k, hmin, larg], rang) => {
     for (let x = -40; x < W + 40;) {
-      const l = Math.round(larg * (0.5 + r())), h = Math.round((hmin + r() * 170) * k * (Math.abs(x + l / 2 - cx) < 280 ? 0.5 : 1));
-      immeubles += `<rect x="${x}" y="${hz - h}" width="${l}" height="${h + 2}" fill="${c}"/>`;
-      for (let fy = hz - h + 10; fy < hz - 8; fy += 14) for (let fx = x + 8; fx < x + l - 8; fx += 12) if (r() < 0.16 + rang * 0.04) immeubles += `<rect x="${fx}" y="${fy}" width="4" height="6" fill="${['#46e6ff', '#ff4fa3', '#ffd36a', '#7b6cff'][Math.floor(r() * 4)]}" opacity="${n1(0.35 + r() * 0.5)}"/>`;
-      x += l + Math.round(r() * 14);
+      const l = px(larg * (0.5 + r())), h = px((hmin + r() * 170) * k * (Math.abs(x + l / 2 - cx) < 300 ? 0.45 : 1)), y = hz - h;
+      immeubles += `<rect x="${x}" y="${y}" width="${l}" height="${h + 2}" fill="${c}"/>`;
+      // Toit : un rebord clair, parfois un étage en retrait ou une antenne avec un feu rouge qui clignote
+      immeubles += `<rect x="${x}" y="${y}" width="${l}" height="2" fill="#2a2466" opacity="${0.5 + rang * 0.2}"/>`;
+      if (r() < 0.35 && l > 40) { const w2 = px(l * 0.5); immeubles += `<rect x="${x + px((l - w2) / 2)}" y="${y - 18}" width="${w2}" height="20" fill="${c}"/>`; }
+      if (r() < 0.3) { const ax = x + px(l * (0.2 + r() * 0.6)), ah = 24 + px(r() * 40); immeubles += `<rect x="${ax}" y="${y - ah}" width="2" height="${ah}" fill="${c}"/><rect class="feu" style="animation-delay:-${n1(r() * 2)}s" x="${ax - 1}" y="${y - ah - 4}" width="4" height="4" fill="#ff3b5c"/>`; }
+      // Fenêtres allumées ; quelques-unes clignotent
+      for (let fy = y + 10; fy < hz - 8; fy += 14) for (let fx = x + 8; fx < x + l - 8; fx += 12) if (r() < 0.16 + rang * 0.04) immeubles += `<rect${r() < 0.06 ? ` class="scint" style="animation-delay:-${n1(r() * 4)}s"` : ''} x="${fx}" y="${fy}" width="4" height="6" fill="${neons[Math.floor(r() * 4)]}" opacity="${n1(0.35 + r() * 0.5)}"/>`;
+      // Enseigne néon verticale sur les immeubles proches
+      if (rang === 2 && h > 120 && r() < 0.35) { const nc = neons[Math.floor(r() * 2)], ny = y + 20 + px(r() * 30), nh = px(40 + r() * 50); immeubles += `<rect x="${x + l - 10}" y="${ny - 3}" width="10" height="${nh + 6}" fill="${nc}" opacity=".18"/><rect class="neon" style="animation-delay:-${n1(r() * 6)}s" x="${x + l - 7}" y="${ny}" width="4" height="${nh}" fill="${nc}"/>`; }
+      x += l + px(r() * 14);
     }
   });
-  // Sol : lignes qui fuient vers l'horizon et lignes de plus en plus serrées
+  // Brume rose qui monte de l'horizon, par-dessus la ville
+  const brume = [[60, 0.05], [36, 0.08], [18, 0.12]].map(([h, o]) => `<rect y="${hz - h}" width="${W}" height="${h}" fill="#ff4fa3" opacity="${o}"/>`).join('');
+  // Sol : fond, reflet du soleil, lignes qui fuient vers l'horizon et lignes qui avancent vers nous
   let sol = `<rect y="${hz}" width="${W}" height="${H - hz}" fill="#05060f"/>`;
-  for (let i = -24; i <= 24; i++) sol += `<path d="M${cx + i * 14},${hz}L${cx + i * 150},${H}" stroke="#2a5cff" stroke-opacity=".45" stroke-width="2"/>`;
-  for (let i = 1; i < 12; i++) sol += `<rect y="${Math.round(hz + (H - hz) * (i / 11) ** 2.2)}" width="${W}" height="2" fill="#2a5cff" opacity="${n1(0.2 + i * 0.03)}"/>`;
-  const lueur = `<rect y="${hz - 6}" width="${W}" height="6" fill="#ff4fa3" opacity=".35"/><rect y="${hz - 2}" width="${W}" height="4" fill="${CYAN}" opacity=".8"/>`;
-  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" shape-rendering="crispEdges" aria-hidden="true">${ciel}${etoiles}${anneaux}${immeubles}${sol}${lueur}</svg>`;
+  for (let y = hz, j = 0; y < hz + 140; y += P, j++) { const l = px((R - j * 12) * 0.9); if (l > 0 && j % 2 === 0) sol += `<rect x="${cx - l}" y="${y}" width="${2 * l}" height="${P}" fill="#ff4fa3" opacity="${n1(0.16 - j * 0.006)}"/>`; }
+  for (let i = -24; i <= 24; i++) sol += `<path d="M${cx + i * 14},${hz}L${cx + i * 150},${H}" stroke="${Math.abs(i) < 3 ? '#ff4fa3' : '#2a5cff'}" stroke-opacity=".45" stroke-width="2"/>`;
+  for (let i = 1; i < 12; i++) sol += `<rect y="${Math.round(hz + (H - hz) * (i / 11) ** 2.2)}" width="${W}" height="2" fill="#2a5cff" opacity="${n1(0.08 + i * 0.015)}"/>`;
+  for (let i = 0; i < 10; i++) sol += `<rect class="avance" style="animation-delay:-${n1(i * 0.8)}s" y="${hz}" width="${W}" height="2" fill="#2a5cff"/>`;
+  const lueur = `<rect y="${hz - 6}" width="${W}" height="6" fill="#ff4fa3" opacity=".45"/><rect y="${hz - 2}" width="${W}" height="4" fill="${CYAN}" opacity=".85"/>`;
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" shape-rendering="crispEdges" aria-hidden="true">${ciel}${etoiles}${filante}${halo}${soleil}${anneaux}${montagnes('#1d1146', '#5a2a8a', 150, 30)}${montagnes('#150c36', '#7a3aa0', 90, 0)}${immeubles}${brume}${sol}${lueur}</svg>`;
 }
 
 // ── Désagrégation en pixels
