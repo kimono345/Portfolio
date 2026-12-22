@@ -358,8 +358,11 @@ async function montrerScene(s) {
   }
   else if (cibles.length && (cap || s.type === 'attaque')) {
     if (cap) { camera(cibles, 1.07); cibles.forEach((uid, i) => fx.zone(geo(uid), u.element, i * 0.06)); son(u.element); }
-    if (INFOS[u.id].cac) assaut = await foncer(u, cibles);
-    else if (cap) { bouge(cartes.get(s.uid).parentElement, [{ scale: 1 }, { scale: 1.1, offset: 0.4 }, { scale: 1 }], 500); await pause(370); } else await tirer(u, vagues, cap);
+    // Démonstration de Tilleul : c'est son Disciple qui frappe
+    const v = !cap && s.pour && cartes.has(s.pour) ? s.etat.find((x) => x.uid === s.pour) ?? u : u;
+    if (v !== u && anime) { fx.onde(geo(s.uid), u.element); fx.projectile(geo(s.uid), geo(v.uid), u.element, 0.25, 0, true); await pause(260); if (moi !== jeton) return; }
+    if (INFOS[v.id].cac) assaut = await foncer(v, cibles);
+    else if (cap) { bouge(cartes.get(s.uid).parentElement, [{ scale: 1 }, { scale: 1.1, offset: 0.4 }, { scale: 1 }], 500); await pause(370); } else await tirer(v, vagues, cap);
   } else if (u && s.type !== 'etourdi' && !cibles.length) { fx.onde(geo(s.uid), u.element); for (const e of vagues[0] ?? []) if (e.uid !== s.uid) fx.projectile(geo(s.uid), geo(e.uid), u.element, 0.3, 0, true); await pause(310); }
   if (moi !== jeton) return;
   if (s.type === 'etourdi') { flotter(s.uid, s.gele === 'fracture' ? 'Fracturé' : s.gele ? 'Gelé' : 'Étourdi', 'mal'); if (anime) bouge(cartes.get(s.uid), [{ rotate: '0deg' }, { rotate: '-5deg' }, { rotate: '5deg' }, { rotate: '-3deg' }, { rotate: '0deg' }], 600); }

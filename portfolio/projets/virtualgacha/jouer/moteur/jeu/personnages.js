@@ -220,7 +220,7 @@ export const PERSONNAGES = [
     { nom: 'Service après-vente', texte: 'Ouvre boutique dès le début du combat : l\'Arme est déjà livrée. Chaque allié qui porte un de ses objets récupère 5 % de ses PV max au début de son tour' }),
   P('tilleul', 'Tilleul, le Vieux Sage', 'SSR', 'nature', 'healer+support',
     { nom: 'Enseignement', texte: 'Un allié devient son Disciple jusqu\'à la fin du combat : +25 % ATK, +15 % VIT et 6 % de ses PV max récupérés au début de son tour. Relancée sur le même Disciple, elle le fait progresser (3 niveaux : jusqu\'à +45 % ATK et +25 % VIT, puis sa jauge de tour avance de 30 %). Ce n\'est pas un bonus : on ne peut ni le voler ni le retirer' },
-    { nom: 'Patience', texte: 'N\'attaque jamais : son attaque de base soigne. Si son Disciple tombe, il gagne 50 énergie. S\'il reste seul, il frappe enfin avec son bâton (80 % ATK)' }),
+    { nom: 'Dernière leçon', texte: 'Si son Disciple devait tomber K.O., Tilleul se sacrifie à sa place : il tombe, et son Disciple survit avec 30 % de ses PV max. Quand Tilleul tombe, ses Disciples passent au niveau 3 (et récupèrent 25 % de leurs PV max s\'il ne vient pas de les sauver). Il n\'attaque jamais, sauf s\'il reste seul (bâton, 80 % ATK)' }),
   P('themis', 'Thémis, Juge Implacable', 'SSR', 'lumiere', 'dps+debuffer',
     { nom: 'Grand Procès', texte: '3 coups de 4 % de ses PV max à tous les ennemis, 1 Faute par coup. 1 coup de plus à chaque utilisation (5 maximum)' },
     { nom: 'Serment', texte: 'L\'allié qui a le plus de PV prête serment. Quand il attaque, il perd 8 % de ses PV actuels, la jauge de tour de Thémis avance de 15 % et elle frappe la même cible (5 % de ses PV max, 1 Faute). S\'il tombe, elle lance Grand Procès gratuitement (une fois par combat) et un autre allié prête serment' }, { pv: 1150, atk: 70 }),
@@ -290,7 +290,7 @@ const ETOILES = {
   varr: ['Commence le combat avec 2 Analyses', 'À la fin de sa Fracture, l\'ennemi a aussi -25 % DEF pendant 2 tours'],
   kaelen: ['Jauge de tour +30 % au lieu de +20 % à chaque changement de posture', 'Voie du Sabre : 310 % ATK ; Voie du Rempart : bouclier de 16 % ; Voie du Guide : +30 énergie'],
   bramgar: ['Chaque allié qui reçoit un objet gagne 25 énergie au lieu de 10', 'Un 4e objet avant l\'amélioration : le Jetpack (+20 % VIT, +30 % amélioré) à l\'allié le plus lent'],
-  tilleul: ['Méditation retire aussi 1 malus à l\'allié soigné', 'Il peut avoir 2 Disciples à la fois'],
+  tilleul: ['Son attaque de base retire aussi 1 malus à l\'allié soigné', 'Il peut avoir 2 Disciples à la fois'],
   malrik: ['Commence avec 2 ombres au lieu de 1', 'Les ombres frappent à 70 % ATK au lieu de 50 %'],
 };
 
@@ -324,7 +324,7 @@ const BASIQUES = {
   maera: '100 % ATK à un ennemi, avec 40 % de chances de lui donner -15 % DEF pendant 2 tours',
   varr: '95 % ATK à un ennemi et lui retire 10 énergie. Varr gagne 1 Analyse',
   bramgar: '85 % ATK à un ennemi + brûlure 1 tour',
-  tilleul: 'Méditation : soigne l\'allié le plus blessé de 15 % des PV max de Tilleul, sans attaquer',
+  tilleul: 'Démonstration : son Disciple frappe aussitôt la cible (45 % de son ATK) et Tilleul le soigne de 8 % de ses propres PV max. Sans Disciple : Méditation, soigne l\'allié le plus blessé de 15 % des PV max de Tilleul',
   kaelen: 'Selon sa posture. Offense : 120 % ATK à un ennemi. Défense : 80 % ATK et un bouclier de 8 % de ses PV max pendant 2 tours. Soutien : 80 % ATK et soigne l\'allié le plus blessé de 8 % des PV max de Kaelen',
   themis: '9 % de ses PV max à un ennemi et 1 Faute (8 maximum, une part à la fin de chaque tour de l\'ennemi). Par Faute : +6 % de dégâts de Thémis. À 3 Fautes : soins et boucliers reçus -50 %. À 5 : sa jauge de tour ne peut plus être avancée. À 7 : il ne reçoit plus aucun bonus',
   pyros: '100 % ATK à un ennemi, soigne l\'allié le plus blessé de 50 % des dégâts',
@@ -342,7 +342,7 @@ const BASIQUES = {
  */
 const REGLAGE = {
   // SSR
-  bramgar: 1.01, tilleul: 1.18, kaelen: 1.19, varr: 0.86, maera: 1.23, roderic: 0.90, evanne: 1.35, jin: 1.06, severine: 0.93, celestia: 1.0, liora: 0.74, sybil: 1.06, rielle: 0.93, skadi: 0.89, themis: 1.14, zahra: 1.20, ysolde: 0.85, valka: 1.23, ondine: 1.05, vaelor: 1.34, pyros: 1.30, mareon: 1.36, sylvaris: 0.79, grondhal: 1.27, solenne: 1.41, kaira: 1.16, morvaine: 0.88, elwyn: 0.85, ashkar: 1.42, mirabelle: 0.92, isaure: 1.32, malrik: 1.35,
+  bramgar: 1.01, tilleul: 0.86, kaelen: 1.19, varr: 0.86, maera: 1.23, roderic: 0.90, evanne: 1.35, jin: 1.06, severine: 0.93, celestia: 1.0, liora: 0.74, sybil: 1.06, rielle: 0.93, skadi: 0.89, themis: 1.14, zahra: 1.20, ysolde: 0.85, valka: 1.23, ondine: 1.05, vaelor: 1.34, pyros: 1.30, mareon: 1.36, sylvaris: 0.79, grondhal: 1.27, solenne: 1.41, kaira: 1.16, morvaine: 0.88, elwyn: 0.85, ashkar: 1.42, mirabelle: 0.92, isaure: 1.32, malrik: 1.35,
   orphea: 0.85, naia: 0.65, hestia: 1.15, dragan: 1.37, belladone: 1.29,
   // SR
   ignara: 0.99, varn: 0.94, sylve: 0.72, kesh: 0.76, aurel: 0.97, pyra: 1.08, garrak: 1.11, maelis: 0.71, ronce: 1.19, seraphin: 1.20, vespera: 1.02, kael: 0.92,

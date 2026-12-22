@@ -32,7 +32,7 @@ export const REGLES = {
  * Version des valeurs de combat, enregistrée avec chaque combat. À augmenter dès qu'une stat, une capacité ou une règle change :
  * un combat d'une autre version ne peut plus être rejoué à l'identique (voir rejouable).
  */
-export const EQUILIBRAGE = 24;
+export const EQUILIBRAGE = 25;
 export const REGLES_COMMUNES = { equilibrage: EQUILIBRAGE };
 export const rejouable = (regles) => regles?.equilibrage === EQUILIBRAGE;
 /** Règles des combats joués à la main : plus courts (environ 23 actions du joueur au lieu de 41), avec autant de capacités. */
@@ -480,18 +480,28 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
       purger(cible);
       log(`🔥 ${nomC(cible)} renaît de ses cendres (${cible.pv} PV) !`);
     }
-    if (cible.pv <= 0) {
+    // Dernière leçon : si un Disciple devait tomber, son maître Tilleul tombe à sa place et lui rend 30 % de ses PV max
+    let tombe = cible;
+    if (cible.pv <= 0 && cible.c.disciple && !cible.c.fin) {
+      const t = allies(cible).find((x) => x.uid === cible.c.maitre && x !== cible);
+      if (t) {
+        const pv = Math.round(cible.pvMax * 0.3);
+        cible.pv = pv; t.pv = 0; tombe = t;
+        evts.push({ uid: cible.uid, n: pv, soin: true }, { uid: t.uid, n: pv, partage: true });
+        log(`🍃 ${nomC(t)} se sacrifie pour ${nomC(cible)} (${pv} PV)`);
+      }
+    }
+    if (tombe.pv <= 0) {
       tourmenter(30);
-      cible.pv = 0; cible.jauge = 0; cible.c.maree = 0; cible.c.songe = 0; cible.c.venin = 0; cible.c.faute = 0; cible.c.fracture = 0; viderGlace(cible); ko = true; src.stats.ko++; log(`💀 ${nomC(cible)} est K.O.`);
-      if (cible.c.serment) { cible.c.serment = false; const t = allieVivant(cible, 'themis'); if (t && !t.c.appel) t.c.appel = 1; } // Grand Procès gratuit à la fin de l'action
-      for (const m of ennemis(cible)) if (m.id === 'malrik') invoquer(m);
-      if (src.id === 'garrak' && src.camp !== cible.camp && src.pv > 0) { avancer(src, 50); log(`⏩ ${nomC(src)} avance sa jauge de tour de 50 %`); }
-      if (src.arme?.id === 'crepuscule' && !src.c.lame && src.camp !== cible.camp && src.pv > 0) { src.c.lame = true; avancer(src, src.arme.v); log(`🌒 Lame du Crépuscule : ${nomC(src)} avance sa jauge de tour de ${src.arme.v} %`); }
-      // Patience (Tilleul) : son Disciple tombe, il gagne 50 énergie pour former un nouvel élève
-      const maitre = cible.c.disciple && allies(cible).find((x) => x.uid === cible.c.maitre);
-      if (maitre) { charger(maitre, 50); log(`🍃 ${nomC(maitre)} perd son Disciple : +50 énergie`); }
-      const solenne = allieVivant(cible, 'solenne');
-      if (solenne) { const e = p3(solenne, 20, 30); for (const a of allies(cible)) a.energie = Math.min(REGLES.energieMax, a.energie + e); log(`☀️ Halo de ${nomC(solenne)} : +${e} énergie aux alliés`); }
+      tombe.pv = 0; tombe.jauge = 0; tombe.c.maree = 0; tombe.c.songe = 0; tombe.c.venin = 0; tombe.c.faute = 0; tombe.c.fracture = 0; viderGlace(tombe); ko = tombe === cible; src.stats.ko++; log(`💀 ${nomC(tombe)} est K.O.`);
+      if (tombe.c.serment) { tombe.c.serment = false; const t = allieVivant(tombe, 'themis'); if (t && !t.c.appel) t.c.appel = 1; } // Grand Procès gratuit à la fin de l'action
+      for (const m of ennemis(tombe)) if (m.id === 'malrik') invoquer(m);
+      if (src.id === 'garrak' && src.camp !== tombe.camp && src.pv > 0) { avancer(src, 50); log(`⏩ ${nomC(src)} avance sa jauge de tour de 50 %`); }
+      if (src.arme?.id === 'crepuscule' && !src.c.lame && src.camp !== tombe.camp && src.pv > 0) { src.c.lame = true; avancer(src, src.arme.v); log(`🌒 Lame du Crépuscule : ${nomC(src)} avance sa jauge de tour de ${src.arme.v} %`); }
+      // Dernière leçon : Tilleul tombe, ses Disciples passent au niveau 3 (et récupèrent 25 % de leurs PV max, sauf celui qu'il vient de sauver)
+      if (tombe.id === 'tilleul') for (const d of allies(tombe)) if (d.c.disciple && d.c.maitre === tombe.uid) { d.c.disciple = 3; if (d !== cible) soigner(tombe, d, d.pvMax * 0.25, ' (Dernière leçon)'); log(`🍃 Dernière leçon : ${nomC(d)} devient Disciple niveau 3`); }
+      const solenne = allieVivant(tombe, 'solenne');
+      if (solenne) { const e = p3(solenne, 20, 30); for (const a of allies(tombe)) a.energie = Math.min(REGLES.energieMax, a.energie + e); log(`☀️ Halo de ${nomC(solenne)} : +${e} énergie aux alliés`); }
     }
     // Passif de Sylve : soigne un allié qui passe sous 30 % PV (une fois par allié).
     if (!ko && cible.pv < cible.pvMax * 0.3 && !cible.c.sylve) {
@@ -681,12 +691,17 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     maera: (u, c) => { if (p3(u, false, true) && dissiper(c, '🌊')) presser(c); frapper(u, c, 1.0); if (u.pv > 0 && c.pv > 0 && rng() < 0.4) petitEffet(c, 'defMoins', 2, 0.15, u); },
     varr: (u, c) => { frapper(u, c, 0.95); c.energie = Math.max(0, c.energie - 10); if (u.pv > 0) u.c.analyse = Math.min(5, u.c.analyse + 1); },
     bramgar: (u, c) => { frapper(u, c, 0.85); petitEffet(c, 'brulure', 1, REGLES.brulure * atk(u), u); },
-    // Méditation : Tilleul ne frappe jamais, sauf s'il reste seul (bâton, 80 % ATK)
+    // Démonstration : Tilleul ne frappe jamais (sauf seul, bâton à 80 % ATK). Son Disciple frappe la cible à 45 % de son ATK, et Tilleul le soigne.
+    // Sans Disciple en état de frapper : Méditation, soin de l'allié le plus blessé.
     tilleul: (u, c) => {
       if (seul(u)) { frapper(u, c, 0.8); return; }
-      const a = plusBlesse(u); if (!a) return;
-      u.c.medite = true; soigner(u, a, u.pvMax * 0.15, ' (Méditation)');
-      if (p3(u, false, true) && affaibli(a)) { purgerUn(a); log(`🍃 ${nomC(a)} perd un malus`); }
+      u.c.medite = true;
+      const d = allies(u).find((a) => a !== u && a.c.disciple && a.c.maitre === u.uid && !a.c.fracture && !a.c.gel);
+      const a = d ?? plusBlesse(u); if (!a) return;
+      if (d && scene) scene.pour = d.uid; // le jeu web montre le Disciple qui frappe
+      if (d) { log(`🍃 ${nomC(d)} reproduit le geste de ${nomC(u)}`); frapper(d, c, 0.45); if (u.pv > 0) soigner(u, d, u.pvMax * 0.08, ' (Démonstration)'); }
+      else soigner(u, a, u.pvMax * 0.15, ' (Méditation)');
+      if (u.pv > 0 && a.pv > 0 && p3(u, false, true) && affaibli(a)) { purgerUn(a); log(`🍃 ${nomC(a)} perd un malus`); }
     },
     kaelen: (u, c) => {
       frapper(u, c, u.c.posture === 1 ? 1.2 : 0.8);
