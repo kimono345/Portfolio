@@ -32,7 +32,7 @@ export const REGLES = {
  * Version des valeurs de combat, enregistrée avec chaque combat. À augmenter dès qu'une stat, une capacité ou une règle change :
  * un combat d'une autre version ne peut plus être rejoué à l'identique (voir rejouable).
  */
-export const EQUILIBRAGE = 27;
+export const EQUILIBRAGE = 28;
 export const REGLES_COMMUNES = { equilibrage: EQUILIBRAGE };
 export const rejouable = (regles) => regles?.equilibrage === EQUILIBRAGE;
 /** Règles des combats joués à la main : plus courts (environ 23 actions du joueur au lieu de 41), avec autant de capacités. */
@@ -569,6 +569,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     if (morgue && cible.pv < cible.pvMax * 0.4) n *= 1 + p3(morgue, 0.15, 0.22);
     const grondhal = allieVivant(cible, 'grondhal');
     if (grondhal) n *= 1 - p3(grondhal, 0.08, 0.12);
+    if (cible.id === 'aldric' && allies(cible).length === unites.filter((x) => x.camp === cible.camp).length) n *= 0.7; // Aldric : -30 % tant que toute son équipe est debout
     if (tour >= REGLES.rampeDebut) n *= 1 + REGLES.rampeParTour * (tour - REGLES.rampeDebut + 1);
     n *= 1 - somme(cible, 'reduc');
     let tauxCrit = u.base.crit + u.mods.crit + somme(u, 'critPlus') + (u.id === 'jin' ? 10 * u.c.conc : 0) + (u.arme?.id === 'faucon' ? u.arme.v * u.c.faucon : 0);
