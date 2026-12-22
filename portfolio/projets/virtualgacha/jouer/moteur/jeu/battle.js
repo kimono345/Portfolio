@@ -33,7 +33,7 @@ export const REGLES = {
  * Version des valeurs de combat, enregistrée avec chaque combat. À augmenter dès qu'une stat, une capacité ou une règle change :
  * un combat d'une autre version ne peut plus être rejoué à l'identique (voir rejouable).
  */
-export const EQUILIBRAGE = 26;
+export const EQUILIBRAGE = 27;
 export const REGLES_COMMUNES = { equilibrage: EQUILIBRAGE };
 export const rejouable = (regles) => regles?.equilibrage === EQUILIBRAGE;
 /** Règles des combats joués à la main : plus courts (environ 23 actions du joueur au lieu de 41), avec autant de capacités. */
@@ -386,20 +386,22 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
   /** Ennemis qui obligent u à les viser (Kael ignore la provocation). */
   const provocateurs = (u, en) => (u.id === 'kael' ? [] : en.filter((e) => actif(e, 'provoc')));
   const visibles = (en) => { const l = en.filter((e) => !(actif(e, 'camouflage') && !seul(e))); return l.length ? l : en; };
-  function cibleUnique(u, faible = u.role === 'dps') {
+  function cibleUnique(u) {
     const en = visibles(ennemis(u));
     if (!en.length) return null;
     const provoc = provocateurs(u, en);
     const choisie = u.choix && en.find((e) => e.uid === u.choix);
     if (choisie && (!provoc.length || provoc.includes(choisie))) return choisie;
     if (provoc.length) return hasard(provoc);
+    // Contre Nyxara, ses Familiers d'abord (ils la soignent et réduisent ses dégâts subis)
+    const fam = en.filter((e) => e.id === 'familier');
+    if (fam.length) return fam.reduce((a, b) => (b.pv < a.pv ? b : a));
     // Skadi laisse la glace en place, sauf si la briser met l'ennemi K.O.
     if (u.id === 'skadi' && en.some((e) => e.c.gel)) { const l = en.filter((e) => !e.c.gel); return en.find((e) => e.c.gel && e.c.glace * p3(u, 0.6, 0.8) >= e.pv) ?? hasard(l.length ? l : en); }
     // Varr garde sa Fracture pour un ennemi qui peut la subir : celui qui est le plus près de lancer sa capacité, les healers d'abord
     if (u.id === 'varr' && u.c.lance) { const l = en.filter(fracturable), note = (e) => e.energie + (e.role === 'healer' ? 30 : e.role === 'dps' ? 15 : 0); if (l.length) return l.reduce((a, b) => (note(b) > note(a) ? b : a)); }
-    // Les DPS visent celui qui a le moins de PV, les debuffers le plus dangereux (ATK), les autres frappent au hasard.
-    if (faible) return en.reduce((a, b) => (b.pv < a.pv ? b : a));
-    return u.role === 'debuffer' ? en.reduce((a, b) => (atk(b) > atk(a) ? b : a)) : hasard(en);
+    // Tout le monde vise l'ennemi qui a le moins de PV (en valeur)
+    return en.reduce((a, b) => (b.pv < a.pv ? b : a));
   }
   // null si plus aucun allié debout (ex. le lanceur tombe sous un renvoi pendant sa propre attaque).
   const plusBlesse = (u) => (u.choix && allies(u).find((a) => a.uid === u.choix)) || allies(u).reduce((a, b) => (!a || b.pv / b.pvMax < a.pv / a.pvMax ? b : a), null);
@@ -802,7 +804,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     fenna: (u) => { for (const e of ennemis(u)) { frapper(u, e, a5(u, 0.8, 1.0)); if (e.pv > 0) { ajouterEffet(e, 'lent', 2, a5(u, 0.1, 0.15), u); ajouterEffet(e, 'defMoins', 2, 0.15, u); } } },
     lysa: (u) => { for (const a of allies(u)) soigner(u, a, (a.pvMax - a.pv) * a5(u, 0.4, 0.5)); log(`💧 ${nomC(u)} soigne toute l'équipe`); },
     alba: (u) => { for (const a of allies(u)) { ajouterEffet(a, 'atkPlus', 2, a5(u, 0.4, 0.5), u); if (a !== u) avancer(a, 15); } log(`☀️ ${nomC(u)} : +${a5(u, 40, 50)} % ATK aux alliés, jauge de tour +15 %`); },
-    ombrelin: (u) => frapper(u, cibleUnique(u, true), a5(u, 2.0, 2.6)),
+    ombrelin: (u) => frapper(u, cibleUnique(u), a5(u, 2.0, 2.6)),
     ignara: (u) => { for (const e of ennemis(u)) { frapper(u, e, a5(u, 0.8, 1.0)); if (e.pv > 0) ajouterEffet(e, 'brulure', 2, REGLES.brulure * atk(u), u); } },
     varn: (u) => { const m = Math.round(u.pvMax * a5(u, 0.1, 0.14)); for (const a of allies(u)) proteger(a, m, 3, u); log(`💧 ${nomC(u)} : bouclier de ${donne(u, m)} à toute l'équipe`); },
     sylve: (u) => { for (const a of allies(u)) { soigner(u, a, a.pvMax * a5(u, 0.1, 0.13)); ajouterEffet(a, 'regen', a5(u, 2, 3), a.pvMax * 0.04, u); } log(`🌿 ${nomC(u)} : floraison sur l'équipe`); },
