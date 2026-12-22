@@ -627,3 +627,9 @@ Inspirée de Plume (Etheria). Un premier thème (cire et cierges) a été refus�
 - Le rééquilibrage de fin de jeu avait fait baisser ses escouades (voir plus haut). Discipline de fer, escouade complète : R +165 % au lieu de +155 %, SR +106 % au lieu de +102 % (la moitié avec 1 ou 2 soldats, comme avant). Son REGLAGE reste à 1.35.
 - Mesures (moyenne des niveaux 10 et 30, règles communes et rapides, contre des équipes types de SSR) : + 3 R 51 %, + 3 SR 49,5 %, + 2 R et 1 SR 50 %. Toujours inutile avec des SSR, comme voulu : + 2 SR et 1 SSR 3 %, + 3 SSR 16 % (inchangé).
 - Pour le régler : changer DISCIPLINE (battle.js), qui ne profite qu'aux soldats. +10 points de Discipline pour les R donnent environ +8 points de victoires. EQUILIBRAGE 30 → 31.
+
+## Tour du jeu web (2026-12-22)
+
+- Équipe de départ : `slotsDe` n'enregistre plus l'équipe automatique tant que le joueur n'a aucun personnage (sinon une équipe vide restait figée après l'invocation de départ).
+- Équipe vide : Combat, Zone et Entraînement affichent `EQUIPE_VIDE` (combats.js), avec un bouton « Équipe auto ».
+- La scène d'invocation ignore l'événement « close » s'il arrive après sa réouverture (elle restait vide).

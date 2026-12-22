@@ -21,7 +21,7 @@ img{height:auto}
 #fond svg{width:100%;height:100%;display:block}
 #fond .lieu{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;image-rendering:pixelated;animation:arrive .5s steps(6)}@keyframes arrive{from{opacity:0}}.terrain .u b,.terrain .u small{text-shadow:1px 0 #05070f,-1px 0 #05070f,0 1px #05070f,0 -1px #05070f,0 0 6px #05070f,0 0 6px #05070f!important}
 #lumiere{background:radial-gradient(ellipse 46% 62% at 50% 40%,color-mix(in srgb,var(--lum) 38%,transparent),transparent 72%),linear-gradient(#05070f66,transparent 30%,transparent 55%,#05070fcc)}
-[data-ecran=collection] #lumiere,[data-ecran=fiche] #lumiere,[data-ecran=equipe] #lumiere,[data-ecran=entrainement] #lumiere,[data-ecran=armes] #lumiere{background:linear-gradient(#070b18d9,#070b18e8)}
+[data-ecran=collection] #lumiere,[data-ecran=fiche] #lumiere,[data-ecran=equipe] #lumiere,[data-ecran=entrainement] #lumiere,[data-ecran=armes] #lumiere,[data-ecran=modules] #lumiere,[data-ecran=zone] #lumiere,[data-ecran=combats]:not(:has(.co-p)) #lumiere{background:linear-gradient(#070b18d9,#070b18e8)}
 .combat #lumiere{background:linear-gradient(#05070f80,#05070f4d 30%,#05070f59 60%,#05070fb8)}
 
 /* ── Charpente : bandeau, écran, barre du bas */
@@ -487,7 +487,9 @@ div.porte{cursor:default}div.porte:hover{transform:none}.porte.ferme{opacity:.55
 .ongl{gap:6px;flex-wrap:nowrap}.ongl a{flex:1 1 0;flex-direction:column;align-items:center;gap:1px;padding:7px 4px 5px;font-size:22px}.ongl a small{font-size:16px}
 form{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:12px 0 18px;padding:0;overflow:visible}form label,form label:first-child{flex:none;grid-column:span 2;min-width:0}form label:first-child{grid-column:1/-1}form label:nth-child(n+5){grid-column:span 3}form select,form input{font-size:15px;padding-inline:8px}
 .nav-h .pn{font-size:15px;padding-inline:10px}.mo-mini{display:grid;grid-template-columns:repeat(2,auto);justify-content:center;gap:4px 6px}.mo-mini button{padding:2px}.mo-mini .ar-i{width:26px;font-size:12px}
-.combat-boss .rang.fond li{width:min(84px,13vh)}.combat-boss .rang.fond li.chef{width:min(160px,25vh)}}
+.combat-boss .rang.fond li{width:min(84px,13vh)}.combat-boss .rang.fond li.chef{width:min(160px,25vh)}
+/* Combat : le texte des deux grands boutons reste dans son cadre, et les icônes ne cachent plus le nom des héros */
+.deuxc .bt{padding:6px 16px}.deuxc .bt::before{transform:skewX(-5deg)}.deuxc small{font-size:14px}.u .el,.u .ar-i{bottom:7px}}
 @media(max-width:420px){.logo{font-size:22px}#hd{gap:5px;padding-inline:8px}#bourse{gap:4px}#bourse>span{font-size:15px;padding:3px 6px}#bourse .ic{width:15px;height:15px}}
 
 /* Armes : même carte que les modules */
@@ -606,7 +608,7 @@ ul.gains{list-style:none;margin:0;padding:0;display:grid;gap:7px}.gains li{displ
 .inv.ved .portail{filter:hue-rotate(var(--teinte)) saturate(1.2) drop-shadow(0 0 34px color-mix(in srgb,var(--vc) 45%,transparent))}
 .ved-v{position:absolute;left:0;top:4%;z-index:1;width:min(230px,24%);display:grid;gap:6px;text-align:center}
 .ved-v img{width:100%;height:auto;aspect-ratio:1;object-fit:cover;border:3px solid var(--plomb);outline:3px solid var(--vc);border-radius:14px;box-shadow:0 0 40px color-mix(in srgb,var(--vc) 55%,transparent)}
-.ved-v div{display:grid;gap:2px}
+.ved-v div{display:grid;gap:2px}.ved-v b,.ved-v div>span:not(.chrono){text-shadow:0 0 6px #05070f,0 0 6px #05070f,0 1px 2px #05070f}.ved-v div>span:not(.chrono){color:var(--ink)}
 .ved-v b{font:400 30px var(--px);letter-spacing:.03em}
 .ved-v span{color:var(--mut);font-size:15px}
 .chrono{justify-self:center;margin-top:4px;padding:3px 12px;border-radius:6px;background:#2a1650;color:#e6d6ff!important;font-weight:700;font-size:14px}

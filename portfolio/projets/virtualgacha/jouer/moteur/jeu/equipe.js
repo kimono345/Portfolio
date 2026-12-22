@@ -39,10 +39,10 @@ export function equipeAuto(userId) {
   return [0, 1, 2, 3].map((i) => meilleure[i]?.r.id ?? null);
 }
 
-/** Slots de l'équipe du joueur. La première fois, l'équipe automatique est enregistrée. */
+/** Slots de l'équipe du joueur. La première fois qu'il a des personnages, l'équipe automatique est enregistrée. */
 export function slotsDe(userId) {
   let slots = db.equipe(userId);
-  if (!slots) { slots = equipeAuto(userId); db.majEquipe(userId, slots); }
+  if (!slots) { slots = equipeAuto(userId); if (slots.some(Boolean)) db.majEquipe(userId, slots); }
   // Un slot qui ne correspond plus à un personnage du joueur est vidé.
   return slots.map((id) => { const r = id ? db.persoParId(id) : null; return r && r.user_id === userId ? id : null; });
 }

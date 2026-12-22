@@ -4,10 +4,11 @@ import { ZONE, DIFFICULTES, etoilesZone, nbEtoiles, zoneOuverte, energie, COUT_E
 import { boss } from './moteur/jeu/boss.js';
 import { ELEMENTS } from './moteur/jeu/regles.js';
 import { arme } from './moteur/jeu/armes.js';
+import { slotsDe } from './moteur/jeu/equipe.js';
 import { SETS, setsDuBoss } from './moteur/jeu/modules.js';
 import { vitrail, VERRE } from './decor.js';
 import { imageScene } from './scenes.js';
-import { RETOUR } from './combats.js';
+import { RETOUR, EQUIPE_VIDE } from './combats.js';
 import { cout } from './equipe.js';
 import { son } from './sons.js';
 import { MOI, nb, ic, cristaux, or, grande, toast, ouvrirBoite } from './outils.js';
@@ -46,9 +47,9 @@ function carteBoss(id, libre) {
 
 export function ecranZone() {
   if (!db.persos(MOI).length) return '<div class="in"><h2>Zone Exclusive</h2><p class="mut" style="margin:6px 0 18px">Il te faut une équipe pour affronter les boss. Ton invocation de départ est offerte.</p><a class="bt fort" href="#invocation">Aller invoquer</a></div>';
-  const enCours = db.partie(), plein = db.persos(MOI).length > 0;
+  const enCours = db.partie(), plein = slotsDe(MOI).some(Boolean);
   const enTete = enCours
-    ? `<div class="lig"><div><h3>Combat en cours</h3><p>${nomCombat(enCours.niveau)}. Termine-le avant d’en commencer un autre.</p></div><div class="bts"><a class="bt fort" href="#combat">Reprendre</a></div></div>` : '';
+    ? `<div class="lig"><div><h3>Combat en cours</h3><p>${nomCombat(enCours.niveau)}. Termine-le avant d’en commencer un autre.</p></div><div class="bts"><a class="bt fort" href="#combat">Reprendre</a></div></div>` : plein ? '' : EQUIPE_VIDE;
   return `<div class="in zone">${RETOUR}<div class="tit"><div><h2>Zone Exclusive</h2><p class="mut">Des boss avec leurs propres règles. Chaque difficulté a 3 étoiles à gagner ; avec les 3, tu peux la balayer sans combattre.</p></div><a class="bt" href="#equipe">Mon équipe</a></div>
 <p class="tent">Une victoire ou un balayage consomme <b>${COUT_ENERGIE} d’énergie</b>, la même que pour l’entraînement. <span class="mut">Une défaite ne coûte rien.</span></p>
 ${enTete}<div class="bosses">${Object.keys(ZONE).map((id) => carteBoss(id, plein && !enCours)).join('')}</div></div>`;

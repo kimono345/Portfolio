@@ -314,7 +314,7 @@ async function jouerScene(res, sorte = 'normal') {
   scene.querySelector(sorte === 'depart' ? '[data-a=garder]' : '[data-a=fermer]').focus();
 }
 scene.addEventListener('cancel', (e) => { if (!saut) { e.preventDefault(); passer(); } });
-scene.addEventListener('close', () => { jeton++; passer(); scene.innerHTML = ''; afficher(); });
+scene.addEventListener('close', () => { if (scene.open) return; /* déjà rouverte par une nouvelle invocation : l'événement arrive en retard */ jeton++; passer(); scene.innerHTML = ''; afficher(); });
 scene.addEventListener('click', (e) => { const dos = e.target.closest('.dos'); if (dos) { demandes.push(+dos.dataset.i); reveil?.(); } if (!e.target.closest('[data-a]')) avancer?.(); });
 
 // ── Collection ──────────────────────────────────────────────────────────────────────────
