@@ -33,7 +33,7 @@ export const REGLES = {
  * Version des valeurs de combat, enregistrée avec chaque combat. À augmenter dès qu'une stat, une capacité ou une règle change :
  * un combat d'une autre version ne peut plus être rejoué à l'identique (voir rejouable).
  */
-export const EQUILIBRAGE = 29;
+export const EQUILIBRAGE = 30;
 export const REGLES_COMMUNES = { equilibrage: EQUILIBRAGE };
 export const rejouable = (regles) => regles?.equilibrage === EQUILIBRAGE;
 /** Règles des combats joués à la main : plus courts (environ 23 actions du joueur au lieu de 41), avec autant de capacités. */
@@ -320,7 +320,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
   const resiste = (u) => {
     if (actif(u, 'immunite')) { log(`🕯️ ${nomC(u)} est immunisé`); return true; }
     const hestia = u.pv > 0 && allieVivant(u, 'hestia');
-    if (hestia && rng() < p3(hestia, 0.3, 0.45)) { u.energie = Math.min(REGLES.energieMax, u.energie + 10); log(`🕯️ ${nomC(u)} résiste (+10 énergie)`); return true; }
+    if (hestia && rng() < p3(hestia, 0.3, 0.4)) { u.energie = Math.min(REGLES.energieMax, u.energie + 10); log(`🕯️ ${nomC(u)} résiste (+10 énergie)`); return true; }
     if (u.pv <= 0 || !u.c.songe) return false;
     u.c.songe--; log(`🌙 Le Songe de ${nomC(u)} annule le malus`);
     return true;
@@ -537,7 +537,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
   function partager(src, cible, n) {
     const naia = allieVivant(cible, 'naia'), autres = naia ? allies(cible).filter((a) => a !== cible) : [];
     if (!autres.length) return 0;
-    const part = n * p3(naia, 0.15, 0.2), chacun = Math.max(1, Math.round(part / autres.length));
+    const part = n * p3(naia, 0.15, 0.17), chacun = Math.max(1, Math.round(part / autres.length));
     for (const a of autres) {
       const reste = encaisser(a, chacun);
       a.pv = Math.max(1, a.pv - reste);
@@ -670,7 +670,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     }
     // Attaques de base qui soignent : Elwyn l'allié le plus blessé (le surplus devient un bouclier), Naïa les deux alliés les plus bas en % de PV
     if (u.id === 'elwyn' && cible) { const a = plusBlesse(u); if (a) soigner(u, a, a.pvMax * p3(u, 0.08, 0.11), ' (Surabondance)'); }
-    if (u.id === 'naia' && cible) for (const a of allies(u).sort((x, y) => x.pv / x.pvMax - y.pv / y.pvMax).slice(0, 2)) soigner(u, a, u.pvMax * p3(u, 0.12, 0.15), ' (Ricochet)');
+    if (u.id === 'naia' && cible) for (const a of allies(u).sort((x, y) => x.pv / x.pvMax - y.pv / y.pvMax).slice(0, 2)) soigner(u, a, u.pvMax * p3(u, 0.12, 0.13), ' (Ricochet)');
     if (u.id === 'isaure' && u.c.grace >= 1) {
       const en = ennemis(u), n = u.c.grace; u.c.grace = 0;
       if (en.length) { const c = en.reduce((a, b) => (b.pv < a.pv ? b : a)); log(`✨ Grâce vengeresse : ${nomC(c)} -${Math.round(n)}`); blesser(u, c, n); }
@@ -740,7 +740,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
       const d = allies(u).find((a) => a !== u && a.c.disciple && a.c.maitre === u.uid && !a.c.fracture && !a.c.gel);
       const a = d ?? plusBlesse(u); if (!a) return;
       if (d && scene) scene.pour = d.uid; // le jeu web montre le Disciple qui frappe
-      if (d) { log(`🍃 ${nomC(d)} reproduit le geste de ${nomC(u)}`); frapper(d, c, 0.45); if (u.pv > 0) soigner(u, d, u.pvMax * 0.08, ' (Démonstration)'); }
+      if (d) { log(`🍃 ${nomC(d)} reproduit le geste de ${nomC(u)}`); frapper(d, c, p3(u, 0.45, 0.7)); if (u.pv > 0) soigner(u, d, u.pvMax * 0.08, ' (Démonstration)'); }
       else soigner(u, a, u.pvMax * 0.15, ' (Méditation)');
       if (u.pv > 0 && a.pv > 0 && p3(u, false, true) && affaibli(a)) { purgerUn(a); log(`🍃 ${nomC(a)} perd un malus`); }
     },
@@ -759,7 +759,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     liora: (u, c) => { frapper(u, c, 1.0); const a = u.pv > 0 && allies(u).reduce((x, y) => (y.pv / y.pvMax < x.pv / x.pvMax ? y : x)); if (a) proteger(a, Math.round(u.pvMax * 0.05), 2, u); },
     sybil: (u, c) => { frapper(u, c, 1.0); u.c.sauvegarde = Math.min(6, u.c.sauvegarde + 1); },
     rielle: (u, c) => { frapper(u, c, 1.0); if (u.pv > 0 && c.pv > 0 && rng() < 0.5) derober(u, c); },
-    pyros: (u, c) => { const f = frapper(u, c, p3(u, 1.0, 1.25)); soigner(u, plusBlesse(u), f * p3(u, 0.5, 0.8), ' (Flamme vitale)', true); },
+    pyros: (u, c) => { const f = frapper(u, c, p3(u, 1.0, 1.25)); soigner(u, plusBlesse(u), f * p3(u, 0.5, 0.65), ' (Flamme vitale)', true); },
     isaure: (u, c) => { const f = frapper(u, c, 0.9), al = allies(u); for (const a of al) soigner(u, a, (f * p3(u, 0.4, 0.6)) / al.length, ' (Grâce)', true); },
     // Soin de l'allié le plus blessé : PV max du healer, PV max de la cible ou PV manquants de la cible
     ...Object.fromEntries(Object.entries({ varn: (u) => u.pvMax * 0.05, maelis: (u) => u.pvMax * 0.04, sylve: (u, a) => a.pvMax * 0.03, lysa: (u, a) => (a.pvMax - a.pv) * 0.08, aube: (u, a) => (a.pvMax - a.pv) * 0.1 })
@@ -812,8 +812,8 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     aurel: (u) => { const f = frapper(u, cibleUnique(u), a5(u, 2.2, 2.7)); soigner(u, u, f * a5(u, 0.3, 0.4), '', true); },
     valka: (u) => { for (let i = 0; i < a5(u, 3, 4); i++) { const en = ennemis(u); if (en.length) frapper(u, hasard(en), 1.85); } },
     ondine: (u) => {
-      for (const e of ennemis(u)) frapper(u, e, a5(u, 1.0, 1.3));
-      const n = a5(u, 25, 35);
+      for (const e of ennemis(u)) frapper(u, e, a5(u, 1.0, 1.7));
+      const n = a5(u, 25, 40);
       for (const a of allies(u)) if (a !== u) avancer(a, n);
       log(`🌊 ${nomC(u)} : jauge de tour des alliés +${n} %`);
     },
@@ -844,9 +844,9 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     pyros: (u) => {
       const morts = unites.filter((x) => x.camp === u.camp && x.pv <= 0 && !x.c.fin);
       if (morts.length) {
-        const m = morts[0]; m.pv = Math.round(m.pvMax * a5(u, 0.3, 0.45)); m.effets = []; m.boucliers = []; m.energie = 0; m.jauge = 0; m.c.etourdi = 0; m.c.venin = 0; m.c.faute = 0; viderGlace(m);
+        const m = morts[0]; m.pv = Math.round(m.pvMax * a5(u, 0.3, 0.4)); m.effets = []; m.boucliers = []; m.energie = 0; m.jauge = 0; m.c.etourdi = 0; m.c.venin = 0; m.c.faute = 0; viderGlace(m);
         log(`🔥 ${nomC(u)} ressuscite ${nomC(m)} (${m.pv} PV)`);
-      } else { for (const a of allies(u)) soigner(u, a, atk(u) * a5(u, 1.75, 2.4)); log(`🔥 ${nomC(u)} soigne toute l'équipe`); }
+      } else { for (const a of allies(u)) soigner(u, a, atk(u) * a5(u, 1.75, 2.1)); log(`🔥 ${nomC(u)} soigne toute l'équipe`); }
     },
     mareon: (u) => {
       const c = cibleUnique(u);
@@ -893,9 +893,9 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     },
     isaure: (u) => {
       let total = 0;
-      for (const e of ennemis(u)) total += frapper(u, e, a5(u, 1.2, 1.5));
+      for (const e of ennemis(u)) total += frapper(u, e, a5(u, 1.2, 1.8));
       const al = allies(u);
-      for (const a of al) soigner(u, a, (total * a5(u, 0.5, 0.7)) / al.length, ' (Moisson sacrée)', true);
+      for (const a of al) soigner(u, a, (total * a5(u, 0.5, 0.8)) / al.length, ' (Moisson sacrée)', true);
     },
     malrik: (u) => {
       invoquer(u);
@@ -924,8 +924,8 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     zahra: (u) => {
       for (let i = 0; i < 3 && u.pv > 0; i++) for (const e of ennemis(u)) { if (u.pv <= 0) break; frapper(u, e, 0.4); if (e.pv > 0 && rng() < 0.5) dissiper(e); }
       if (u.pv <= 0) return;
-      for (const e of ennemis(u)) { ajouterEffet(e, 'defMoins', 2, a5(u, 0.2, 0.3), u); ajouterEffet(e, 'atkMoins', 2, 0.15, u); }
-      log(`🦂 ${nomC(u)} : -${a5(u, 20, 30)} % DEF et -15 % ATK aux ennemis`);
+      for (const e of ennemis(u)) { ajouterEffet(e, 'defMoins', 2, a5(u, 0.2, 0.35), u); ajouterEffet(e, 'atkMoins', 2, a5(u, 0.15, 0.25), u); }
+      log(`🦂 ${nomC(u)} : -${a5(u, 20, 35)} % DEF et -${a5(u, 15, 25)} % ATK aux ennemis`);
     },
     themis: (u) => {
       const n = Math.min(5, a5(u, 3, 4) + u.c.proces); u.c.proces++;
@@ -1079,9 +1079,9 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     kaelen: (u) => {
       const h = u.c.harmonie ? 1.6 : 1;
       u.c.posture = voieSuivante(u);
-      if (u.c.posture === 1) frapper(u, cibleUnique(u), a5(u, 2.5, 3.1) * h, { perce: 0.25 });
-      if (u.c.posture === 2) { ajouterEffet(u, 'provoc', 1); for (const a of allies(u)) proteger(a, Math.round(u.pvMax * a5(u, 0.12, 0.16) * h), 2, u); }
-      if (u.c.posture === 3) for (const a of allies(u)) { ajouterEffet(a, 'atkPlus', 2, 0.2 * h, u); if (a !== u) charger(a, Math.round(a5(u, 20, 30) * h)); }
+      if (u.c.posture === 1) frapper(u, cibleUnique(u), a5(u, 2.5, 2.8) * h, { perce: 0.25 });
+      if (u.c.posture === 2) { ajouterEffet(u, 'provoc', 1); for (const a of allies(u)) proteger(a, Math.round(u.pvMax * a5(u, 0.12, 0.14) * h), 2, u); }
+      if (u.c.posture === 3) for (const a of allies(u)) { ajouterEffet(a, 'atkPlus', 2, 0.2 * h, u); if (a !== u) charger(a, Math.round(a5(u, 20, 25) * h)); }
       u.c.harmonie = false;
       if (++u.c.voies >= 3) { u.c.voies = 0; u.c.harmonie = true; }
       log(`🧭 ${nomC(u)} : posture ${POSTURES[u.c.posture]}${u.c.harmonie ? ', il entre en Harmonie' : ''}`);
@@ -1264,7 +1264,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
       }
       u.choix = null; u.capacite = false;
       const zahra = u.c.venin && ennemis(u).find((x) => x.id === 'zahra');
-      if (zahra) for (const a of allies(zahra)) avancer(a, p3(zahra, 3, 4));
+      if (zahra) for (const a of allies(zahra)) avancer(a, p3(zahra, 3, 5));
     }
 
     for (const s of unites) if (s.id === 'severine' && s.pv > 0 && s.c.tourment >= 100 && !s.c.fracture && ennemis(s).length) {

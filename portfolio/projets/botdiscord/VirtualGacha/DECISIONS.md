@@ -611,3 +611,13 @@ Inspirée de Plume (Etheria). Un premier thème (cire et cierges) a été refus�
 - Pourquoi si haut : un SSR a 1,9 fois les stats d'un R. Avec +20 %, une escouade de R gagnait 0 % contre des équipes de SSR. Mesures (contre équipes types SSR, niveaux 10 et 30) : Aldric + 3 R 50 %, + 3 SR environ 48 %, équipes mixtes avec des SSR 0 à 3 %, Aldric + 3 SSR 17 % (voulu).
 - Si Aldric tombe, ses soldats perdent la Discipline de fer (ATK, DEF, VIT, et leurs PV max en proportion) et leurs grades (demande de Killian). Sans compensation, l'escouade tombait à 26 % (R) et 18 % (SR) : les ennemis visent Aldric. D'où ses PV et son ATK plus hauts (REGLAGE 1.35) et le SR à +102 %. Mesures finales : + 3 R 53 %, + 3 SR 48 %, mixtes 0 à 2 %, + 3 SSR 20 %.
 - REGLAGE aldric 1.35, fixé à la main : ne pas lancer equilibrer sur lui, il mesure avec des coéquipiers SSR et gonflerait ses stats. La tier list (équipes de SSR) le classe en bas, c'est voulu.
+
+## Rééquilibrage de fin de jeu après le nouveau ciblage (2026-12-22)
+
+- Depuis que tout le monde vise l'ennemi qui a le moins de PV, les notes de fin de jeu allaient de 37 à 60 % (hors Aldric). Elles vont maintenant de 45 à 54 % (écart-type 6,0 → 2,1), vérifié sur deux séries de combats. En début de jeu : écart-type 6,7 → 4,3.
+- Décalés seulement en fin de jeu : bonus d'éveil. Baissés : Pyros, Naïa, Kaelen, Hestia. Montés : Isaure, Ondine, Zahra (-25 % ATK en plus), Tilleul (son Disciple frappe à 70 % ATK dans la Démonstration, éveil +2).
+- Décalés dans les deux phases, ou ajustement fin : REGLAGE (PV et ATK), ce qui change aussi le début de jeu. Baissés : Malrik, Valka, Belladone, Roderic, Sybil. Montés : Séverine, Liora, Orphéa, Ysolde, Elwyn, Rielle, Grondhal, Ondine, Maëra, Ashkar.
+- Séverine est très sensible à son réglage : 16 % de victoires en fin de jeu à 0.83, 51 % à 0.99, 65 % à 1.06. Ne la modifier que par pas de 0.01.
+- Aldric n'a pas été touché. EQUILIBRAGE 29 → 30.
+- Effet de bord mesuré : ses escouades perdent 7 à 8 points contre des équipes de SSR (niveaux 10 / 30 : + 3 R de 42 / 47 % à 34 / 40 %, + 3 SR de 43 / 56 % à 35 / 49 %). À revoir à la main.
+- Zone Exclusive : 0 à 4 points de victoires en plus pour l'équipe de référence ; paliers d'entraînement toujours vers 50 %.

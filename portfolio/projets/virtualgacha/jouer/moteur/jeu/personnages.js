@@ -244,7 +244,7 @@ const ETOILES = {
   kesh: ['+15 % VIT aux alliés au lieu de +10 %', '-25 % ATK au lieu de -18 %'],
   aurel: ['+30 % de dégâts critiques au lieu de +20 %', '270 % ATK, soigne de 40 %'],
   valka: ['ATK cumulable 8 fois au lieu de 5', '4 coups au lieu de 3'],
-  ondine: ['La marée monte jusqu\'à 7 fois au lieu de 5', '130 % ATK, jauge des alliés +35 %'],
+  ondine: ['La marée monte jusqu\'à 7 fois au lieu de 5', '170 % ATK, jauge des alliés +40 %'],
   vaelor: ['Survit avec 15 % de ses PV au lieu de 1', 'Renvoie 65 % des dégâts, pendant 3 tours'],
   cendrine: ['+15 % de crit au lieu de +10 %', '3 ennemis au lieu de 2'],
   torrek: ['+15 % PV max au lieu de +10 %', 'Provoque pendant 3 tours'],
@@ -261,7 +261,7 @@ const ETOILES = {
   seraphin: ['+8 % ATK aux alliés au lieu de +5 %', 'Bouclier de 12 % au lieu de 9 %'],
   vespera: ['+22 % de dégâts au lieu de +15 %', '120 % ATK, soins reçus -60 %'],
   kael: ['+10 % de crit en plus', '200 % ATK au lieu de 150 %'],
-  pyros: ['Revient avec 50 % PV au lieu de 35 % ; attaques : 125 % ATK au lieu de 100 %, soin de 80 % des dégâts au lieu de 50 %', 'Ressuscite à 45 % PV au lieu de 30 % (sinon soin de 240 % ATK au lieu de 175 %)'],
+  pyros: ['Revient avec 50 % PV au lieu de 35 % ; attaques : 125 % ATK au lieu de 100 %, soin de 65 % des dégâts au lieu de 50 %', 'Ressuscite à 40 % PV au lieu de 30 % (sinon soin de 210 % ATK au lieu de 175 %)'],
   mareon: ['+25 % de dégâts au lieu de +20 %, +8 énergie au lieu de +5', '4 coups de 80 % ATK au lieu de 3 de 95 %'],
   sylvaris: ['+18 % PV max au lieu de +12 %', '+35 % ATK et DEF au lieu de +25 %'],
   grondhal: ['-12 % de dégâts au lieu de -8 % ; Séisme recule la jauge de 30 % au lieu de 20 %', '170 % ATK au lieu de 120 % et 35 % de chances d\'étourdir au lieu de 25 %'],
@@ -271,14 +271,14 @@ const ETOILES = {
   elwyn: ['Attaques : soin de 11 % des PV max au lieu de 8 % ; bouclier jusqu\'à 28 % des PV max au lieu de 20 %', 'Soin de 45 % des PV max au lieu de 40 %'],
   ashkar: ['+8 énergie au lieu de +5', '150 % ATK au lieu de 130 %, +60 % sur les ennemis qui brûlent au lieu de +40 %'],
   mirabelle: ['+22 énergie au Double au lieu de +15, et il frappe à 90 % ATK au lieu de 60 %', '+40 % de taux de crit, +35 énergie à l\'équipe (toujours +75 au Double)'],
-  isaure: ['45 % des PV rendus au lieu de 30 % ; attaques : 60 % des dégâts rendus au lieu de 40 %', '150 % ATK au lieu de 120 % et 70 % des dégâts rendus au lieu de 50 %'],
+  isaure: ['45 % des PV rendus au lieu de 30 % ; attaques : 60 % des dégâts rendus au lieu de 40 %', '180 % ATK au lieu de 120 % et 80 % des dégâts rendus au lieu de 50 %'],
   orphea: ['Mélodies 20 % plus fortes', 'Retire aussi un malus à chaque allié'],
-  naia: ['Attaques : soin de 15 % de ses PV max au lieu de 12 % ; 20 % des dégâts répartis au lieu de 15 %', 'Soin de 7 % des PV max au lieu de 5 %'],
-  hestia: ['45 % de chances au lieu de 30 %', 'Retire aussi les malus déjà présents'],
+  naia: ['Attaques : soin de 13 % de ses PV max au lieu de 12 % ; 17 % des dégâts répartis au lieu de 15 %', 'Soin de 7 % des PV max au lieu de 5 %'],
+  hestia: ['40 % de chances au lieu de 30 %', 'Retire aussi les malus déjà présents'],
   dragan: ['35 % des dégâts au lieu de 25 %', '270 % ATK au lieu de 220 %'],
   belladone: ['+35 % de dégâts au lieu de +20 %', '180 % ATK au lieu de 130 %, -40 % DEF au lieu de -30 %'],
   ysolde: ['6 % au lieu de 4 % (12 % pour ses propres effets)', '+35 % ATK au lieu de +25 %, 50 % de chances de Cauchemar par coup au lieu de 40 %'],
-  zahra: ['Jauge des alliés +4 % au lieu de +3 %', '-30 % DEF au lieu de -20 %'],
+  zahra: ['Jauge des alliés +5 % au lieu de +3 %', '-35 % DEF au lieu de -20 %, -25 % ATK au lieu de -15 %'],
   evanne: ['Un allié peut gagner jusqu\'à +50 % de PV max au lieu de +40 %', 'Vole 12 % des PV max au lieu de 8 %, soigne de 15 % au lieu de 10 %'],
   jin: ['Commence le combat avec 1 Concentration', 'Lame unique ignore 25 % de la DEF'],
   severine: ['L\'exécution est définitive : la survie de Vaëlor, le retour de Pyros, l\'immortalité de Naïa et les résurrections ne marchent plus', '190 % ATK au lieu de 150 %'],
@@ -291,10 +291,10 @@ const ETOILES = {
   themis: ['L\'allié ne perd que 5 % de ses PV, jauge de Thémis +20 % au lieu de +15 %', 'Commence à 4 coups au lieu de 3'],
   skadi: ['La glace brisée par Skadi rend 80 % des dégâts retenus au lieu de 60 %', 'Provoque pendant 2 tours au lieu de 1, bouclier de 15 % de ses PV max au lieu de 10 %'],
   varr: ['Commence le combat avec 2 Analyses', 'À la fin de sa Fracture, l\'ennemi a aussi -25 % DEF pendant 2 tours'],
-  kaelen: ['Jauge de tour +30 % au lieu de +20 % à chaque changement de posture', 'Voie du Sabre : 310 % ATK ; Voie du Rempart : bouclier de 16 % ; Voie du Guide : +30 énergie'],
+  kaelen: ['Jauge de tour +30 % au lieu de +20 % à chaque changement de posture', 'Voie du Sabre : 280 % ATK ; Voie du Rempart : bouclier de 14 % ; Voie du Guide : +25 énergie'],
   bramgar: ['Chaque allié qui reçoit un objet gagne 25 énergie au lieu de 10', 'Un 4e objet avant l\'amélioration : le Jetpack (+20 % VIT, +30 % amélioré) à l\'allié le plus lent'],
   aldric: ['Ses soldats commencent Caporal', 'Assaut général donne aussi un bouclier de 15 % de ses PV max à chaque soldat'],
-  tilleul: ['Son attaque de base retire aussi 1 malus à l\'allié soigné', 'Il peut avoir 2 Disciples à la fois'],
+  tilleul: ['Son attaque de base retire aussi 1 malus à l\'allié soigné, et son Disciple y frappe à 70 % ATK au lieu de 45 %', 'Il peut avoir 2 Disciples à la fois'],
   malrik: ['Commence avec 2 ombres au lieu de 1', 'Les ombres frappent à 70 % ATK au lieu de 50 %'],
 };
 
@@ -347,8 +347,8 @@ const BASIQUES = {
  */
 const REGLAGE = {
   // SSR
-  aldric: 1.35, bramgar: 1.01, tilleul: 0.88, kaelen: 1.19, varr: 0.86, maera: 1.23, roderic: 0.90, evanne: 1.35, jin: 1.30, severine: 0.93, celestia: 1.0, liora: 0.74, sybil: 1.06, rielle: 0.93, skadi: 0.89, themis: 1.14, zahra: 1.20, ysolde: 0.85, valka: 1.23, ondine: 1.05, vaelor: 1.34, pyros: 1.30, mareon: 1.36, sylvaris: 0.79, grondhal: 1.27, solenne: 1.41, kaira: 1.16, morvaine: 0.88, elwyn: 0.85, ashkar: 1.42, mirabelle: 0.92, isaure: 1.32, malrik: 1.35,
-  orphea: 0.85, naia: 0.65, hestia: 1.15, dragan: 1.37, belladone: 1.29,
+  aldric: 1.35, bramgar: 1.01, tilleul: 0.88, kaelen: 1.19, varr: 0.86, maera: 1.35, roderic: 0.82, evanne: 1.35, jin: 1.30, severine: 0.99, celestia: 1.0, liora: 0.86, sybil: 0.98, rielle: 0.99, skadi: 0.89, themis: 1.14, zahra: 1.20, ysolde: 0.94, valka: 1.18, ondine: 1.11, vaelor: 1.34, pyros: 1.32, mareon: 1.36, sylvaris: 0.79, grondhal: 1.42, solenne: 1.41, kaira: 1.16, morvaine: 0.88, elwyn: 0.93, ashkar: 1.48, mirabelle: 0.92, isaure: 1.32, malrik: 1.30,
+  orphea: 0.93, naia: 0.65, hestia: 1.15, dragan: 1.37, belladone: 1.21,
   // SR
   ignara: 0.99, varn: 0.94, sylve: 0.72, kesh: 0.76, aurel: 0.97, pyra: 1.08, garrak: 1.11, maelis: 0.71, ronce: 1.19, seraphin: 1.20, vespera: 1.02, kael: 0.92,
   // R
