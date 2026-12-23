@@ -487,7 +487,7 @@ function commandes() {
 }
 
 function tableau(res, camp, titre) {
-  return `<table class="bilan"><tr><th>${titre}<th>Dégâts<th>Soins<th>PV</tr>${res.unites.filter((u) => u.camp === camp).map((u) => `<tr class="k${u.def.rarete}"><td><img src="${petite(u.id)}" alt="" width="120" height="120">${court(u.nom)}<td>${nb(u.stats.degats)}<td>${u.stats.soins ? nb(u.stats.soins) : '0'}<td>${u.pv > 0 ? `${Math.max(1, Math.round((u.pv / u.pvMax) * 100))} %` : 'K.O.'}</tr>`).join('')}</table>`;
+  return `<table class="bilan"><tr><th>${titre}<th>Dégâts<th>Soins<th><abbr title="Dégâts subis">Subis</abbr><th>PV</tr>${res.unites.filter((u) => u.camp === camp).map((u) => `<tr class="k${u.def.rarete}"><td><img src="${petite(u.id)}" alt="" width="120" height="120">${court(u.nom)}<td>${nb(u.stats.degats)}<td>${u.stats.soins ? nb(u.stats.soins) : '0'}<td>${nb(u.stats.recus ?? 0)}<td>${u.pv > 0 ? `${Math.max(1, Math.round((u.pv / u.pvMax) * 100))} %` : 'K.O.'}</tr>`).join('')}</table>`;
 }
 
 /** Écran où revenir après le combat : la Zone Exclusive ou l'entraînement. */
