@@ -32,7 +32,7 @@ const COMPTEURS = [
   ['analyse', 1, (u) => u.c.analyse && `Analyse ${u.c.analyse}`],
   ['objet', 1, (u) => u.c.objet && `${OBJETS[u.c.objet.type][0].split(' ')[0]}${u.c.objet.fort ? ' +' : ''}`],
   ['conc', 1, (u) => u.id === 'jin' && u.pv > 0 && `Concentration ${u.c.conc}`],
-  ['style', 1, (u) => u.id === 'dorian' && u.pv > 0 && `Rang ${'DCBAS'[u.c.style]}`],
+  ['style', 1, (u) => u.id === 'dorian' && u.pv > 0 && 'DCBAS'[u.c.style]],
   ['grade', 1, (u) => u.c.grade && GRADES[u.c.grade]],
   ['galon', 1, (u) => u.c.invoque && u.pv > 0 && GRADES_CHEVALIER[u.c.galon]],
   ['garde', 1, (u) => u.id === 'aeline' && u.pv > 0 && [...noms.values()].some((x) => x.camp === u.camp && x.c.invoque && x.pv > 0) && 'Protégée'],
