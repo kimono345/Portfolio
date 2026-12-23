@@ -647,3 +647,12 @@ Inspirée de Plume (Etheria). Un premier thème (cire et cierges) a été refus�
 - Appel aux armes : Bastien entre (100 % PV), revient (50 %), ou prend du galon (Écuyer 70 % des stats d'Aéline, Chevalier +20 %, Paladin +40 % et insensible aux critiques) ; déjà Paladin, il frappe. Puis le Ralliement selon le rôle principal de chaque allié.
 - Couronne : Bastien prend les coups sur une seule cible qui visent Aéline (+10 % ATK par coup, 3 au plus). +8 % ATK et DEF à l'équipe tant qu'elle est debout. Bastien tombe : +50 énergie ; Aéline tombe : il quitte le combat.
 - Éveil +2 : il arrive directement Chevalier (au lieu d'être là dès le début : 62 % de victoires à l'éveil +4). Réglage 0,81 : 52 % de victoires (niveau 10 54 %, éveil +4 niveau 30 61 %, à surveiller).
+
+## Sire Bastien devient un vrai personnage (EQUILIBRAGE 33)
+- Bastien garde 70 % des stats d'Aéline (sa VIT entière au lieu de ×0.95) et gagne une capacité et un passif à lui. Essayé à 100 % puis 85 % : c'est un 5e combattant, qui gagne en force à mesure que les combats s'allongent (niveau 30 : 13,6 tours contre 11,2 au niveau 10) ; plus il porte la force d'Aéline, plus elle grimpe en fin de jeu.
+- Coup de taille : 100 % ATK ; Paladin, il touche aussi un 2e ennemi à 50 %.
+- Lame du Serment (capacité) : 160 % ATK, bouclier de 15 % de ses PV max pour lui et Aéline (2 tours), puis provoque 1 tour. Il peut désormais lancer sa capacité (avant, les unités invoquées ne le pouvaient pas).
+- Serment du Lige : il prend toujours les coups sur une seule cible qui visent Aéline. Chaque fois qu'Aéline joue, il fait une attaque de base et gagne 1 Serment (+10 % ATK et DEF, 3 au maximum), tous perdus s'il tombe. Paladin : plus aucune immunité (critiques, gel, étourdissement) ; son attaque de base touche 2 ennemis.
+- Pour compenser, le réglage d'Aéline passe de 0.81 à 0.65 (52 % de victoires). Ses stats servant de base à Bastien, il baisse aussi un peu ; ses bonus font la différence.
+- À surveiller : éveil +4 niveau 30 à 71 % (61 % avant).
+- Bénédiction royale (attaque de base d'Aéline) : chaque allié récupère 10 % de ses PV max (au lieu de 5 %) ; réglage d'Aéline 0.76 → 0.71.
