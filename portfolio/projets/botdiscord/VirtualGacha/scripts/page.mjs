@@ -1,6 +1,6 @@
 // Met à jour le site public (tableau, tier list, fiches, équipes) dans projets/virtualgacha/. Ne recalcule que ce qui a changé.
 //   npm run page            nouveaux personnages et personnages modifiés
-//   npm run page tout       tout recalculer (environ 10 min)
+//   npm run page tout       tout recalculer
 // À écrire à la main pour un nouveau personnage : page/textes.json (« apporte » et « conseil »).
 // page/ : modèle, textes et données. Le site est mis en ligne avec le portfolio (GitHub Pages) au prochain git push.
 import { readFileSync, writeFileSync, existsSync, statSync, mkdirSync, copyFileSync, rmSync, readdirSync } from 'node:fs';
@@ -79,6 +79,26 @@ if (changes.length || retires.length) {
     const complet = changes.includes(id) || !vieux || vieux.some((e) => e.t.some((q) => q !== id && (modifies.includes(q) || retires.includes(q))));
     if (!complet && !groupe.length) continue;
     taches.push(['equipes', { id, sans, ...(complet ? {} : { avant: vieux, nouveaux: groupe }) }]); ou.push([id, cle]);
+  }
+  // Premier tri commun : toutes les équipes de 4 SSR (ou de 4 non-SSR) une seule fois, au lieu d'un balayage par personnage.
+  //   Un personnage du groupe reprend ses 400 meilleures équipes ; un autre n'essaie que les 600 trios les plus prometteurs (note moyenne du trio).
+  const balayages = {};
+  for (const sans of [false, true]) {
+    if (!taches.some(([, a]) => a.sans === sans && !a.avant)) continue;
+    const groupe = PERSONNAGES.filter((p) => (p.rarete === 'SSR') === !sans), E = [];
+    for (let i = 0; i < groupe.length; i++) for (let j = i + 1; j < groupe.length; j++) for (let k = j + 1; k < groupe.length; k++) for (let l = k + 1; l < groupe.length; l++) {
+      const t = [groupe[i], groupe[j], groupe[k], groupe[l]]; if (t.some((p) => p.role === 'dps')) E.push(t.map((p) => p.id)); }
+    const paquets = []; for (let i = 0; i < E.length; i += 1500) paquets.push(['balayage', { equipes: E.slice(i, i + 1500), sans, g: 1e5, n: 6 }]);
+    const notes = (await simuler(paquets, avancement(`Premier tri (${sans ? 'sans SSR' : 'SSR'})`))).flat();
+    const trios = new Map();
+    E.forEach((t, n) => { for (let m = 0; m < 4; m++) { const c = t.filter((_, q) => q !== m).sort().join(), v = trios.get(c) ?? [0, 0]; v[0] += notes[n]; v[1]++; trios.set(c, v); } });
+    balayages[sans] = { ids: new Set(groupe.map((p) => p.id)), E, notes, trios: [...trios].map(([c, [t, n]]) => [c.split(','), t / n]).sort((a, b) => b[1] - a[1]) };
+  }
+  const role = (id) => PERSONNAGES.find((p) => p.id === id).role;
+  for (const [, a] of taches) {
+    const b = balayages[a.sans]; if (!b || a.avant) continue;
+    if (b.ids.has(a.id)) a.pre = b.E.map((t, n) => [t, b.notes[n]]).filter(([t]) => t.includes(a.id)).sort((x, y) => y[1] - x[1]).slice(0, 400).map(([t]) => t.filter((q) => q !== a.id));
+    else a.candidats = b.trios.filter(([c]) => role(a.id) === 'dps' || c.some((q) => role(q) === 'dps')).slice(0, 600).map(([c]) => c);
   }
   (await simuler(taches, avancement('Équipes'))).forEach((r, i) => { const [id, cle] = ou[i]; D[id][cle] = r; });
 }

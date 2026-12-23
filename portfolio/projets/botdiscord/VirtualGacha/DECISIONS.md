@@ -633,3 +633,10 @@ Inspirée de Plume (Etheria). Un premier thème (cire et cierges) a été refus�
 - Équipe de départ : `slotsDe` n'enregistre plus l'équipe automatique tant que le joueur n'a aucun personnage (sinon une équipe vide restait figée après l'invocation de départ).
 - Équipe vide : Combat, Zone et Entraînement affichent `EQUIPE_VIDE` (combats.js), avec un bouton « Équipe auto ».
 - La scène d'invocation ignore l'événement « close » s'il arrive après sa réouverture (elle restait vide).
+
+## Dorian, Lame Virtuose (2026-12-23)
+- SSR Lumière DPS. Style : rang D à S (`c.style` 0 à 4, `RANGS` dans battle.js). +1 rang après chaque action (`styler`), -1 rang par coup direct d'un ennemi (dans `frapper`).
+- Par rang : +5 % ATK et +5 % VIT. Estoc : C jauge +25 %, B 2e ennemi à 50 % ATK, A vol de vie 20 %, S double ces trois bonus.
+- Grand Final : 120 % ATK + 40 % par rang, sans perte de rang. Éveils : +2 commence au rang C, +4 ignore 30 % de la DEF.
+- Réglage 1,29 : 49 % de victoires (niveau 10 53 %, éveil +4 niveau 30 54 %). EQUILIBRAGE 32.
+- Tier list : recherche des équipes accélérée (balayage commun des équipes, puis affinage par personnage) : environ 22 min au lieu de 45.

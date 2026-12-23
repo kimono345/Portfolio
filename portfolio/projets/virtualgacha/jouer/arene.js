@@ -32,6 +32,7 @@ const COMPTEURS = [
   ['analyse', 1, (u) => u.c.analyse && `Analyse ${u.c.analyse}`],
   ['objet', 1, (u) => u.c.objet && `${OBJETS[u.c.objet.type][0].split(' ')[0]}${u.c.objet.fort ? ' +' : ''}`],
   ['conc', 1, (u) => u.id === 'jin' && u.pv > 0 && `Concentration ${u.c.conc}`],
+  ['style', 1, (u) => u.id === 'dorian' && u.pv > 0 && `Rang ${'DCBAS'[u.c.style]}`],
   ['grade', 1, (u) => u.c.grade && GRADES[u.c.grade]],
   ['abri', 1, (u) => u.id === 'aldric' && u.pv > 0 && [...noms.values()].every((x) => x.camp !== u.camp || x.pv > 0) && 'À couvert'],
   ['disciple', 1, (u) => u.c.disciple && `Disciple ${u.c.disciple}`],
@@ -78,6 +79,7 @@ const DETAILS = {
   fracture: (n) => `Fracturé par Varr : il passe ${n > 1 ? `ses ${n} prochains tours` : 'son prochain tour'}. Il ne reçoit ni soin, ni bonus, ni bouclier, ni énergie, mais on peut le frapper.`,
   defracture: () => 'Il sort d\'une Fracture : Varr ne peut pas le Fracturer à nouveau pour le moment.',
   objet: (o) => { const [nom, quoi, v, f] = OBJETS[o.type]; return `${nom} de Bramgar${o.fort ? ' (version améliorée)' : ''}, jusqu'à la fin du combat : +${Math.round((o.fort ? f : v) * 100)} % ${quoi}. Il récupère aussi 5 % de ses PV max au début de chacun de ses tours. Ce n'est pas un bonus : on ne peut ni le voler ni le retirer.`; },
+  style: (n) => `Rang de Style de Dorian : ${'DCBAS'[n]}. +${5 * n} % ATK et +${5 * n} % VIT. Il monte d'un rang après chacune de ses actions et redescend d'un rang à chaque coup direct reçu.${n >= 1 ? ` Son attaque de base avance sa jauge de tour de ${n >= 4 ? 50 : 25} %` : ''}${n >= 2 ? `, frappe un 2e ennemi à ${n >= 4 ? 100 : 50} % ATK` : ''}${n >= 3 ? ` et lui rend ${n >= 4 ? 40 : 20} % des dégâts faits` : ''}${n >= 1 ? '.' : ''}${n >= 4 ? ' Au rang S, tous ces bonus sont doublés.' : ''} Grand Final : ${120 + 40 * n} % ATK.`,
   conc: (n) => `Concentration de Jin (${n} sur 3) : +${10 * n} de taux de crit. Il en gagne une au début de chacun de ses tours et à chaque attaque de base. Iaï, Lame unique les consomme toutes : +50 % de dégâts par Concentration.${n >= 3 ? ' À 3, il riposte (60 % ATK) au premier ennemi qui le frappe seul, une fois par tour.' : ''}`,
   grade: (n) => `${GRADES[n]} d'Aldric, jusqu'à la fin du combat : +${10 * n} % ATK et DEF.${n >= 2 ? ' Il ne peut plus être étourdi.' : ''}${n === 3 ? ' À chaque attaque de base d\'Aldric, il joue aussitôt sa propre attaque de base.' : ' Chaque Assaut général promeut le soldat qui a fait le plus de dégâts.'}`,
   disciple: (n) => `Disciple de Tilleul (niveau ${n} sur 3), jusqu'à la fin du combat : +${15 + 10 * n} % ATK, +${10 + 5 * n} % VIT et 6 % de ses PV max récupérés au début de chacun de ses tours. Ce n'est pas un bonus : on ne peut ni le voler ni le retirer.`,
@@ -192,7 +194,7 @@ function peindre(etat, tour, actif = null) {
       for (const e of u.effets) if (EFFETS[e.type] && e.fin > u.n && !mots.some((m) => m[0] === EFFETS[e.type][0])) mots.push([...EFFETS[e.type], e.type]);
     }
     if (!neuve && !calme.matches) for (const bien of [1, 0]) if (mots.some((m) => m[1] === bien && !avant.has(m[0]) && !/ombre|Marée|Venin|Faute|Givre|Analyse|Stabilisé/.test(m[0]) && !(m[0] === 'Songe 1' && avant.has('Songe 2')))) fx.aura(geo(u.uid), bien);
-    zoneEt.innerHTML = mots.map(([m, bien, cle]) => `<button class="${bien ? 'bien' : 'mal'}${avant.has(m) ? '' : ' neuf'}" data-c="effet" data-u="${u.uid}" data-k="${cle}" aria-label="${m} : voir le détail">${m}</button>`).join('');
+    zoneEt.innerHTML = mots.map(([m, bien, cle]) => `<button class="${bien ? 'bien' : 'mal'}${avant.has(m) ? '' : ' neuf'}" data-c="effet" data-u="${u.uid}" data-k="${cle}"${cle === 'style' ? ` data-r="${u.c.style}"` : ''} aria-label="${m} : voir le détail">${m}</button>`).join('');
     c.setAttribute('aria-label', `${u.camp === 'A' ? 'Allié' : 'Ennemi'} ${u.nom}, ${ko ? 'K.O.' : `${nb(u.pv)} PV sur ${nb(u.pvMax)}, énergie ${Math.round(u.energie)}, jauge de tour ${Math.round(Math.max(0, u.jauge))} %`}${mots.length ? `, ${mots.map((m) => m[0]).join(', ')}` : ''}`);
   }
 }
@@ -464,6 +466,9 @@ function commandes() {
     const vise = !!u && (mode === 'a' || e.vise === 'ennemi' ? e.cibles.includes(uid) : e.vise === 'allie' && e.allies.includes(uid));
     c.disabled = !vise;
     c.classList.toggle('visee', vise);
+    // Ennemi debout qu'on ne peut pas viser (à couvert, camouflé, ou un autre provoque) : grisé pendant le choix
+    const ennemi = uid[0] === 'B' && e.unites.find((x) => x.uid === uid)?.pv > 0;
+    c.classList.toggle('horsvise', !!u && ennemi && !vise && (mode === 'a' || e.vise === 'ennemi'));
     const m = vise && uid[0] === 'B' ? multElement(u.element, e.unites.find((x) => x.uid === uid).element) : 1;
     const f = c.querySelector('.fl');
     f.textContent = m > 1 ? '▲ +25 %' : m < 1 ? '▼ −25 %' : '';

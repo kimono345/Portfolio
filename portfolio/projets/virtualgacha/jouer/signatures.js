@@ -186,6 +186,8 @@ const SIGNATURES = {
     return 0.56;
   },
   /** Une étoile au zénith, puis la lame tombe à la verticale. */
+  /** L'épée dorée plonge sur la cible dans ses rubans de lumière. */
+  dorian(c) { const g = c.z; nuit('#140d04', 0.5, 0.55); chute(im('dorian', 'epee'), g, grand(g, 4.2), 0.18, { a: -0.6, t: 0.2, reste: 0.45 }); colonne(g, LUM.slice(1), 0.4, 0.45, 1); miettes(g, ['#ffd76a', '#fff3c0', '#ffffff'], 24, 0.42); return 0.5; },
   kaira(c) {
     const g = c.z, y = Math.max(40, g.y - g.r * 3.2); nuit('#0a0714', 0.6, 0.6);
     tracer(0.44, (k) => { const l = g.r * 2.4 * sortie(k); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) for (let i = 0; i < l; i += P) carre(g.x + a * i, y + b * i, cran(16 * (1 - i / l)) + P, i < l * 0.3 ? '#fff' : '#ffc83d'); }, 0, true);

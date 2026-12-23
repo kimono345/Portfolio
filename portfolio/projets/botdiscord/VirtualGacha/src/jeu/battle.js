@@ -32,7 +32,9 @@ export const REGLES = {
  * Version des valeurs de combat, enregistrée avec chaque combat. À augmenter dès qu'une stat, une capacité ou une règle change :
  * un combat d'une autre version ne peut plus être rejoué à l'identique (voir rejouable).
  */
-export const EQUILIBRAGE = 31;
+export const EQUILIBRAGE = 32;
+/** Rangs de Style de Dorian, de D (0) à S (4). */
+export const RANGS = 'DCBAS';
 export const REGLES_COMMUNES = { equilibrage: EQUILIBRAGE };
 export const rejouable = (regles) => regles?.equilibrage === EQUILIBRAGE;
 /** Règles des combats joués à la main : plus courts (environ 23 actions du joueur au lieu de 41), avec autant de capacités. */
@@ -106,13 +108,13 @@ function creerUnite(entree, camp, pos) {
     mods: { atk: 0, def: 0, vit: 0, crit: 0, critDmg: 0 }, // bonus permanents (passifs)
     effets: [], boucliers: [],
     jauge: 0, vit: s.vit, rang: 0, n: 0, // jauge de tour (0 à 100), VIT du moment, départage, nombre de tours déjà joués
-    c: { valka: 0, survie: true, sylve: false, phenix: true, etourdi: 0, double: false, ombres: 0, grace: 0, melodie: 0, maree: 0, songe: 0, trame: 0, lame: false, venin: 0, nuee: 0, faute: 0, proces: 0, serment: false, appel: 0, givre: 0, gel: false, glace: 0, degel: 0, peau: false, queues: 0, flux: 0, sauvegarde: 0, foyer: false, tourment: 0, faucon: 0, fin: false, carapace: false, brises: 0, vagues: 0, brisees: 0, sceau: null, sceauDeg: 0, sceaux: 0, brulait: false, cendres: 0, riposte: null, pression: 0, fracture: 0, defracture: 0, figee: 0, brisure: null, analyse: 0, posture: 0, voies: 0, harmonie: false, objet: null, disc: null, grade: 0, rappel: true, conc: 0, ripJin: false, livraisons: 0, ameliore: false, dernier: null, disciple: 0, maitre: null, medite: false }, // compteurs des passifs
+    c: { valka: 0, survie: true, sylve: false, phenix: true, etourdi: 0, double: false, ombres: 0, grace: 0, melodie: 0, maree: 0, songe: 0, trame: 0, lame: false, venin: 0, nuee: 0, faute: 0, proces: 0, serment: false, appel: 0, givre: 0, gel: false, glace: 0, degel: 0, peau: false, queues: 0, flux: 0, sauvegarde: 0, foyer: false, tourment: 0, faucon: 0, fin: false, carapace: false, brises: 0, vagues: 0, brisees: 0, sceau: null, sceauDeg: 0, sceaux: 0, brulait: false, cendres: 0, riposte: null, pression: 0, fracture: 0, defracture: 0, figee: 0, brisure: null, analyse: 0, posture: 0, voies: 0, harmonie: false, objet: null, disc: null, grade: 0, rappel: true, conc: 0, ripJin: false, livraisons: 0, ameliore: false, dernier: null, disciple: 0, maitre: null, medite: false, style: 0 }, // compteurs des passifs
     stats: { degats: 0, soins: 0, ko: 0, recus: 0 },
   };
 }
 
 /** Capacités qui visent une seule cible (choisie par le joueur en combat manuel) ; les autres agissent seules. */
-const CIBLE_ENNEMI = new Set(['brannoc', 'pique', 'ombrelin', 'aurel', 'bruyere', 'lucan', 'nox', 'garrak', 'kael', 'mareon', 'kaira', 'malrik', 'dragan', 'rielle', 'jin', 'varr']);
+const CIBLE_ENNEMI = new Set(['brannoc', 'pique', 'ombrelin', 'aurel', 'bruyere', 'lucan', 'nox', 'garrak', 'kael', 'mareon', 'kaira', 'malrik', 'dragan', 'rielle', 'jin', 'varr', 'dorian']);
 const CIBLE_ALLIE = new Set(['aube', 'tilleul']);
 
 // Bramgar : objets donnés pour tout le combat (valeur normale, puis améliorée). Ce ne sont pas des bonus : on ne peut ni les voler ni les retirer.
@@ -363,6 +365,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     if (u.id === 'dragan' && u.pv > u.pvMax * 0.5) m += 0.3;
     m += 0.1 * u.c.grade; // grade (Aldric)
     if (u.id === 'kaelen' && posture(u, 1)) m += 0.25;
+    if (u.id === 'dorian') m += 0.05 * u.c.style; // rang de Style
     m += objetVal(u, 'arme') + discipleAtk(u);
     if (u.id === 'bruyere') m += p3(u, 0.05, 0.08) * koEnnemis(u);
     if (u.id === 'garrak') m += p3(u, 0.03, 0.04) * Math.floor((1 - u.pv / u.pvMax) * 10);
@@ -376,7 +379,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     return u.base.def * Math.max(0, m);
   };
   /** VIT : tous les bonus et malus sont en pourcentage et s'additionnent. maree : +4 % par niveau de la marée d'Ondine, tant qu'elle est debout. */
-  const vit = (u) => u.base.vit * Math.max(0.3, 1 + u.mods.vit + somme(u, 'vitPlus') - somme(u, 'lent') - 0.02 * u.c.venin - 0.05 * u.c.givre + 0.015 * u.c.flux + 0.04 * (u.pv > 0 && allieVivant(u, 'ondine')?.c.maree || 0) + (posture(u, 3) ? 0.15 : 0) + objetVal(u, 'jetpack') + discipleVit(u));
+  const vit = (u) => u.base.vit * Math.max(0.3, 1 + u.mods.vit + somme(u, 'vitPlus') - somme(u, 'lent') - 0.02 * u.c.venin - 0.05 * u.c.givre + 0.015 * u.c.flux + 0.04 * (u.pv > 0 && allieVivant(u, 'ondine')?.c.maree || 0) + (posture(u, 3) ? 0.15 : 0) + (u.id === 'dorian' ? 0.05 * u.c.style : 0) + objetVal(u, 'jetpack') + discipleVit(u));
   const majVit = () => { for (const u of unites) u.vit = vit(u); };
   /** Avance ou recule la jauge de tour. Celui qui joue vient de repartir de 0 : lui seul peut descendre plus bas (prochain tour retardé). */
   const avancer = (u, n) => { if (u.pv > 0 && !(n > 0 && u.c.faute >= 5)) u.jauge = Math.max(u === joueur ? -50 : 0, Math.min(REGLES.jauge, u.jauge + n)); };
@@ -593,6 +596,8 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     if (cible.id === 'roderic' && cible.pv > 0 && !cible.c.riposte && !contre) cible.c.riposte = rng() < Math.min(0.6, 0.35 + Math.floor(defense(cible) / 20) / 100) ? u.uid : 'non';
     // Riposte (Jin) : à 3 Concentration, une fois par tour, contre un coup sur lui seul (vérifié dans ripostes)
     if (cible.id === 'jin' && cible.pv > 0 && cible.c.conc >= 3 && !cible.c.ripJin && !cible.c.riposte && !contre && u.camp !== cible.camp) cible.c.riposte = u.uid;
+    // Style (Dorian) : chaque coup direct d'un ennemi lui fait perdre un rang
+    if (cible.id === 'dorian' && cible.pv > 0 && cible.c.style > 0 && u.camp !== cible.camp) { cible.c.style--; log(`🎭 ${nomC(cible)} redescend au rang ${RANGS[cible.c.style]}`); }
     const renvoi = actif(cible, 'renvoi');
     if (renvoi && u.pv > 0) { const r = blesser(cible, u, fait * renvoi.valeur); log(`↩️ ${nomC(u)} subit ${r} renvoyés`); }
     if (cible.sets4.includes('ronces') && u.pv > 0 && fait > 0 && !ombre) { const r = blesser(cible, u, fait * 0.12); log(`🌿 Ronces : ${nomC(u)} subit ${r} renvoyés`); } // set Ronces
@@ -697,6 +702,16 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     valka: (u, c) => { frapper(u, c, 0.55); if (u.pv > 0) frapper(u, c.pv > 0 ? c : cibleUnique(u), 0.55); },
     solenne: (u, c) => { frapper(u, c, 0.85); frapperAutre(u, c, 0.3); },
     kaira: (u, c) => frapper(u, c, 1.0, { perce: 0.2 }),
+    // Estoc : C avance sa jauge de 25 %, B frappe un 2e ennemi à 50 % ATK, A vole 20 % des dégâts. Au rang S, tout est doublé
+    dorian: (u, c) => {
+      const s = u.c.style, d = s >= 4 ? 2 : 1;
+      let fait = frapper(u, c, 1.0);
+      const autres = ennemis(u).filter((e) => e !== c);
+      if (s >= 2 && u.pv > 0 && autres.length) fait += frapper(u, hasard(autres), 0.5 * d);
+      if (s >= 3 && u.pv > 0 && fait > 0) soigner(u, u, fait * 0.2 * d, ' (Soif de lame)', true);
+      if (s >= 1) avancer(u, 25 * d);
+      styler(u);
+    },
     ashkar: (u, c) => { frapper(u, c, 0.8); petitEffet(c, 'brulure', 1, REGLES.brulure * atk(u), u); },
     mareon: (u, c) => { frapper(u, c, 1.0); petitEffet(c, 'defMoins', 2, 0.05, u); },
     ondine: (u, c) => { frapper(u, c, 0.9); },
@@ -765,6 +780,8 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
       .map(([id, n]) => [id, (u, c) => { frapper(u, c, 1.0); const a = plusBlesse(u); if (a) soigner(u, a, n(u, a), ` (${u.nom})`); }])),
   };
   /** Second coup d'une attaque de base, sur un autre ennemi au hasard (même si la cible provoque). */
+  /** Style (Dorian) : +1 rang après chacune de ses actions, de D à S. */
+  function styler(u) { if (u.pv > 0 && u.c.style < 4) { u.c.style++; log(`🎭 ${nomC(u)} passe au rang ${RANGS[u.c.style]}`); } }
   function frapperAutre(u, cible, mult) { const en = ennemis(u).filter((e) => e !== cible); if (en.length && u.pv > 0) frapper(u, hasard(en), mult); }
   /** Attaque de base de u. Renvoie sa cible. */
   function attaquer(u) {
@@ -981,6 +998,13 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
       frapper(u, c, (1.6 + 0.5 * k) * (c.pv < c.pvMax * 0.3 ? 1.4 : 1), { perce: a5(u, 0, 0.25) });
       if (c.pv <= 0 && u.pv > 0) u.c.conc = 1;
     },
+    dorian: (u) => {
+      const c = cibleUnique(u);
+      if (!c) return;
+      log(`🎭 ${nomC(u)} : Grand Final au rang ${RANGS[u.c.style]}`);
+      frapper(u, c, 1.2 + 0.4 * u.c.style, { perce: a5(u, 0, 0.3) });
+      styler(u);
+    },
     liora: (u) => {
       const m = Math.round(u.pvMax * p3(u, 0.15, 0.2));
       for (const a of allies(u)) { proteger(a, m, 2, u); ajouterEffet(a, 'atkPlus', 2, 0.2, u); }
@@ -1176,6 +1200,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     if (u.id === 'kaelen') u.c.posture = 3;
     if (u.id === 'bramgar') ACTIVES.bramgar(u); // Ouverture de boutique : l'Arme est livrée dès le début
     if (u.id === 'jin') { ajouterEffet(u, 'camouflage', 1, 0, u); u.c.conc = p3(u, 0, 1); }
+    if (u.id === 'dorian') u.c.style = p3(u, 0, 1);
     if (u.arme?.id === 'couronne') for (const a of allies(u)) avancer(a, u.arme.v);
     if (u.sets4.includes('basalte')) u.boucliers.push({ montant: Math.round(u.pvMax * 0.15), fin: REGLES.toursSecurite * 9 }); // set Basalte
     if (u.arme?.id === 'egide') u.boucliers.push({ montant: Math.round(((u.pvMax * u.arme.v) / 100) * (u.sets4.includes('abysses') ? 1.2 : 1)), fin: REGLES.toursSecurite * 9 });

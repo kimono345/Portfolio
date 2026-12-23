@@ -46,14 +46,29 @@ const TACHES = {
     return h.digest('hex').slice(0, 12);
   },
   /**
+   * Balayage commun : chaque équipe de 4 (ids) contre les mêmes adversaires, n combats. Sert de premier tri à toutes les recherches
+   * d'équipes du groupe (ssr : 4 SSR ; sans : 4 personnages qui ne sont pas SSR), au lieu d'un balayage par personnage.
+   * → note de chaque équipe (% de victoires), dans le même ordre.
+   */
+  balayage({ equipes, sans, g, n }) {
+    const pool = P.filter((p) => (p.rarete === 'SSR') === !sans), { pick } = tirage(g);
+    const A = Array.from({ length: n }, () => { for (;;) { const e = pick(pool), t = TYPE.map((c, i) => (i === place(e) ? e : pick(pool.filter((p) => c.includes(p.role))))); if (new Set(t).size === 4) return t; } });
+    return equipes.map((ids) => { const t = ids.map(perso).sort((a, b) => ORDRE.indexOf(a.role) - ORDRE.indexOf(b.role)); let w = 0;
+      for (let i = 0; i < n; i++) { const [lv, st] = i % 2 ? [30, 5] : [10, 1]; if (bat(monter(t, lv, st), monter(A[i], lv, st), g + i, RC, (i >> 1) % 2)) w++; }
+      return +(100 * w / n).toFixed(1); });
+  },
+  /**
    * Meilleures équipes avec des coéquipiers SSR (2 équipes) ou sans SSR (1 équipe).
+   * pre : trios de coéquipiers déjà triés par le balayage commun (on saute le premier tri) ;
+   * candidats : trios les plus prometteurs d'après le balayage, seuls essayés au premier tri.
    * avant + nouveaux : on n'essaie que les équipes qui contiennent un nouveau, face aux équipes déjà trouvées.
    * Adversaires : équipe type, un personnage de sa rareté + 3 du même groupe que ses coéquipiers.
    */
-  equipes({ id, sans, avant, nouveaux }) {
+  equipes({ id, sans, avant, nouveaux, pre, candidats }) {
     const x = perso(id), pool = P.filter((p) => p !== x && (p.rarete === 'SSR') === !sans), meme = P.filter((p) => p.rarete === x.rarete), T = [];
     const ajout = (c) => { const t = [x, ...c].sort((a, b) => ORDRE.indexOf(a.role) - ORDRE.indexOf(b.role)); return { t, c: c.map((p) => p.id) }; };
-    for (let i = 0; i < pool.length; i++) for (let j = i + 1; j < pool.length; j++) for (let k = j + 1; k < pool.length; k++) {
+    if (pre || candidats) for (const c of (pre ?? candidats).map((l) => l.map(perso))) { if ([x, ...c].some((p) => p.role === 'dps')) T.push(ajout(c)); }
+    else for (let i = 0; i < pool.length; i++) for (let j = i + 1; j < pool.length; j++) for (let k = j + 1; k < pool.length; k++) {
       const c = [pool[i], pool[j], pool[k]]; if ([x, ...c].some((p) => p.role === 'dps') && (!avant || c.some((p) => nouveaux.includes(p.id)))) T.push(ajout(c)); }
     const noter = (L, g, n) => { // mêmes adversaires pour toutes les équipes d'une étape
       const { pick } = tirage(g), A = Array.from({ length: n }, () => { for (;;) { const e = pick(meme), t = TYPE.map((c, i) => (i === place(e) ? e : pick(pool.filter((p) => c.includes(p.role))))); if (new Set(t).size === 4) return t; } });
@@ -62,7 +77,7 @@ const TACHES = {
     const commun = (a, b) => a.c.filter((q) => b.c.includes(q)).length, cle = (e) => [...e.c].sort().join();
     const vieux = (avant ?? []).map((e) => ajout(e.t.filter((q) => q !== id).map(perso)));
     // Tri en trois passes : peu de combats pour écarter les équipes faibles, de plus en plus pour départager les bonnes
-    let L = noter(noter(T, 1e5, !sans && x.rarete !== 'SSR' ? 12 : 4).slice(0, avant ? 80 : 240), 15e4, 16).slice(0, avant ? 20 : 45).concat(vieux);
+    let L = noter((pre ? T : noter(T, 1e5, !sans && x.rarete !== 'SSR' ? 12 : 4)).slice(0, avant ? 80 : pre ? 400 : 240), 15e4, 16).slice(0, avant ? 20 : 45).concat(vieux);
     noter(L, 2e5, 64);
     const [a, b] = avant ? [4, 3] : [8, 6];
     L = noter([...new Set([...L.slice(0, a), ...L.filter((e) => commun(e, L[0]) <= 1).slice(0, b), ...vieux])], 3e5, 200);
