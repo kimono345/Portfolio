@@ -32,7 +32,7 @@ export const REGLES = {
  * Version des valeurs de combat, enregistrée avec chaque combat. À augmenter dès qu'une stat, une capacité ou une règle change :
  * un combat d'une autre version ne peut plus être rejoué à l'identique (voir rejouable).
  */
-export const EQUILIBRAGE = 33;
+export const EQUILIBRAGE = 34;
 /** Rangs de Style de Dorian, de D (0) à S (4). */
 export const RANGS = 'DCBAS';
 export const REGLES_COMMUNES = { equilibrage: EQUILIBRAGE };
@@ -133,7 +133,7 @@ function creerChevalier(e, camp) {
   Object.assign(b, { def: BASTIEN, id: 'bastien', nom: BASTIEN.nom, element: 'lumiere', role: 'controller', arme: null, sets4: [] });
   b.base = { ...r, pv: Math.round(r.pv * 0.7), atk: Math.round(r.atk * 0.7), def: Math.round(r.def * 0.7) }; // 70 % des stats d'Aéline
   b.pvMax = b.base.pv; b.vit = b.base.vit;
-  b.c.invoque = true; b.c.galon = p3(b, 0, 1); b.c.lige = 0; // éveil +2 : il arrive directement Chevalier
+  b.c.invoque = true; b.c.galon = 0; b.c.lige = 0;
   b.pv = 0; b.c.absent = true;
   return b;
 }
@@ -689,11 +689,19 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     }
     log(`🎵 ${nomC(u)} : ${[`+${Math.round(10 * k)} % ATK aux alliés`, `+${Math.round(10 * k)} énergie aux alliés`, 'soigne l\'équipe'][n]}`);
   }
+  /** Bastien monte d'un grade (Appel aux armes, ou Promotion à 3 Serments) : +20 % de PV max ; Paladin, il perd ses malus et récupère 25 % de ses PV. */
+  function promouvoir(u, b) {
+    b.c.galon++;
+    const k = Math.round(b.pvBase * 0.2); b.pvMax += k; b.pv += k;
+    if (b.c.galon === 2) { purger(b); soigner(u, b, b.pvMax * 0.25, ' (Paladin)'); }
+    if (scene) scene.pour = b.uid;
+    log(`⚔️ ${nomC(b)} devient ${GRADES_CHEVALIER[b.c.galon]}`);
+  }
   /** Passifs qui suivent une action. cible : celle d'une attaque simple, null pour toute autre action ; capacite : elle vient d'être lancée. */
   function apresAction(u, cible = null, capacite = false) {
     if (u.pv <= 0) return;
-    // Serment du Lige : chaque fois qu'Aéline joue, Bastien fait une attaque de base et gagne 1 Serment (5 au maximum)
-    if (u.id === 'aeline') { const b = allies(u).find((x) => x.c.invoque && !x.c.absent); if (b && ennemis(u).length && !b.c.fracture) { if (b.c.lige < 3) b.c.lige++; log(`⚔️ ${nomC(b)} suit sa régente (Serment ${b.c.lige})`); attaquer(b); } }
+    // Serment du Lige : chaque fois qu'Aéline joue, Bastien fait une attaque de base et gagne 1 Serment (3 au maximum)
+    if (u.id === 'aeline') { const b = allies(u).find((x) => x.c.invoque && !x.c.absent); if (b && ennemis(u).length && !b.c.fracture) { if (b.c.lige < 3) b.c.lige++; log(`⚔️ ${nomC(b)} suit sa régente (Serment ${b.c.lige})`); if (b.c.lige === 3 && !b.c.promu && p3(u, false, true)) { b.c.promu = true; if (b.c.galon < 2) promouvoir(u, b); } attaquer(b); } }
     if (u.id === 'orphea' && !capacite) { melodie(u, u.c.melodie); u.c.melodie = (u.c.melodie + 1) % 3; }
     if (u.id === 'mirabelle') {
       const d = doubleDe(u);
@@ -1071,13 +1079,9 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
         b.pv = Math.round(b.pvMax * (retour ? 0.5 : 1)); b.c.absent = false; b.c.venu = true; b.effets = []; b.boucliers = []; b.energie = 0; b.jauge = 0; b.c.etourdi = 0;
         evts.push({ uid: b.uid, n: b.pv, soin: true }); if (scene) scene.pour = b.uid;
         log(`⚔️ ${nomC(b)} ${retour ? 'revient' : 'entre en jeu'} (${GRADES_CHEVALIER[b.c.galon]}, ${b.pv} PV)`);
-      } else if (b && b.c.galon < 2) {
-        b.c.galon++;
-        const k = Math.round(b.pvBase * 0.2); b.pvMax += k; b.pv += k;
-        if (b.c.galon === 2) { purger(b); soigner(u, b, b.pvMax * 0.25, ' (Paladin)'); }
-        if (scene) scene.pour = b.uid;
-        log(`⚔️ ${nomC(b)} devient ${GRADES_CHEVALIER[b.c.galon]}`);
-      } else if (b && ennemis(u).length && !b.c.fracture) attaquer(b);
+        if (ennemis(u).length) attaquer(b); // il frappe dès son arrivée
+      } else if (b && b.c.galon < 2) promouvoir(u, b);
+      else if (b && ennemis(u).length && !b.c.fracture) attaquer(b);
       if (b && b.pv > 0 && b.c.galon >= 1) ajouterEffet(b, 'provoc', 1);
       log(`👑 ${nomC(u)} rallie son camp`);
       for (const a of allies(u)) {
@@ -1253,6 +1257,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     if (u.id === 'kesh') for (const a of allies(u)) a.mods.vit += p3(u, 0.1, 0.15);
     if (u.id === 'varn') ajouterEffet(u, 'provoc', p3(u, 3, 4));
     if (u.id === 'neree') for (const a of allies(u)) if (a.element === 'eau') a.energie += p3(u, 15, 22);
+    if (u.id === 'aeline') u.energie += 30; // Appel rapide
     if (u.id === 'lucan') u.mods.def += p3(u, 0.1, 0.15);
     if (u.id === 'nox') u.mods.crit += p3(u, 10, 15);
     if (u.id === 'kael') u.mods.crit += p3(u, 0, 10);

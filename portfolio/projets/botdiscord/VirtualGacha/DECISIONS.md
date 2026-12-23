@@ -656,3 +656,11 @@ Inspirée de Plume (Etheria). Un premier thème (cire et cierges) a été refus�
 - Pour compenser, le réglage d'Aéline passe de 0.81 à 0.65 (52 % de victoires). Ses stats servant de base à Bastien, il baisse aussi un peu ; ses bonus font la différence.
 - À surveiller : éveil +4 niveau 30 à 71 % (61 % avant).
 - Bénédiction royale (attaque de base d'Aéline) : chaque allié récupère 10 % de ses PV max (au lieu de 5 %) ; réglage d'Aéline 0.76 → 0.71.
+
+## Aéline : Bastien arrive plus tôt (2026-12-23, EQUILIBRAGE 34)
+- Constat : Bastien arrivait au tour 2,5 et jamais dans 26 % des combats au niveau 10. Aéline était moyenne au début (48 %) et trop forte à la fin (58 %).
+- Appel rapide : elle commence avec +30 énergie. C'est le levier le plus fort (+13 points au niveau 10, +7 à l'éveil +4 niveau 30).
+- Entrée fracassante : Bastien fait une attaque de base dès qu'il entre ou revient.
+- Éveil +2 : Promotion (à 3 Serments, il gagne un grade, une fois par combat, `c.promu`) à la place de l'arrivée directe en Chevalier.
+- Compensation : réglage 0,71 → 0,625 (PV et ATK -12 %).
+- Mesuré sur 16 000 combats par phase : 53 % au niveau 10, 55 % à l'éveil +4 niveau 30. Bastien arrive au tour 1,7 et manque dans 13 % des combats au niveau 10.
