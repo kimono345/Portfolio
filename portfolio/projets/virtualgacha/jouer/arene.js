@@ -118,8 +118,8 @@ let p = null;       // combat en cours
 let vu = 0;         // scènes déjà montrées
 let mode = 'a';     // attaquer (a) ou capacité (c)
 const CLE_VITESSE = 'virtualgacha-vitesse';
-let vitesse = 1; // x1, x2 ou x3, gardée d'un combat à l'autre
-try { vitesse = [1, 2, 3].find((v) => String(v) === localStorage.getItem(CLE_VITESSE)) ?? 1; } catch { /* stockage bloqué */ }
+let vitesse = 1; // x1, x2, x3 ou x5, gardée d'un combat à l'autre
+try { vitesse = [1, 2, 3, 5].find((v) => String(v) === localStorage.getItem(CLE_VITESSE)) ?? 1; } catch { /* stockage bloqué */ }
 let auto = false, attend = false, gain = null;
 let jeton = 0;      // change dès qu'une animation en cours ne doit plus continuer
 let cartes = new Map();
@@ -542,7 +542,7 @@ const ACTIONS = {
   cible(b) { if (attend && faire(`${mode}:${b.dataset.u}`)) boucle(); },
   lancer() { if (attend && faire('c')) boucle(); },
   auto() { auto = !auto; if (attend) boucle(); else commandes(); },
-  vitesse() { vitesse = (vitesse % 3) + 1; try { localStorage.setItem(CLE_VITESSE, vitesse); } catch { /* stockage bloqué */ } fx.regler(vitesse); commandes(); },
+  vitesse() { vitesse = { 1: 2, 2: 3, 3: 5 }[vitesse] ?? 1; try { localStorage.setItem(CLE_VITESSE, vitesse); } catch { /* stockage bloqué */ } fx.regler(vitesse); commandes(); },
   fin() { jeton++; if (p.etat.done || faire('auto')) resultat(); },
   // Combat déjà gagné pendant la dernière animation : on montre le résultat
   abandon() { if (p.etat.done) return ACTIONS.fin(); const ou = retour(); abandonner(); toast('Combat abandonné.'); location.hash = ou; },
