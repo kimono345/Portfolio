@@ -664,3 +664,15 @@ Inspirée de Plume (Etheria). Un premier thème (cire et cierges) a été refus�
 - Éveil +2 : Promotion (à 3 Serments, il gagne un grade, une fois par combat, `c.promu`) à la place de l'arrivée directe en Chevalier.
 - Compensation : réglage 0,71 → 0,625 (PV et ATK -12 %).
 - Mesuré sur 16 000 combats par phase : 53 % au niveau 10, 55 % à l'éveil +4 niveau 30. Bastien arrive au tour 1,7 et manque dans 13 % des combats au niveau 10.
+
+## Aéline, éveil +4 : Bastien dès le début du combat (2026-12-23, EQUILIBRAGE 35)
+- Demandé par Killian : remplace « Ralliement plus fort » (70 % et 10 %). Le Ralliement reste à 60 % et 8 % à tous les éveils.
+- Bastien est posé Écuyer, avec 70 % de ses PV, après les bonus de début de combat. Le premier Appel aux armes le fait donc passer Chevalier.
+- Mesuré à l'éveil +4 niveau 30 (55 % avant) : 60 % avec tous ses PV, 56 % avec 70 % (choix de Killian), 52 % avec 50 %. Le niveau 10 ne change pas (53 %).
+- Bug corrigé : avec Sylvaris ou Cœur de Titan dans l'équipe, le bonus de PV max rendait ses PV à Bastien alors qu'il était encore absent. Il se battait sans être affiché.
+
+## Serments de Bastien : jamais perdus, consommés à 3 (2026-12-23, EQUILIBRAGE 35)
+- Demandé par Killian : on voyait trop peu le Paladin (27 % des combats en fin de jeu, 0 % au niveau 10).
+- Bastien garde ses Serments quand il tombe. À 3, il les consomme et monte d'un grade, à tous les éveils et sans limite par combat. Paladin, il les garde (3 au maximum).
+- Éveil +2 : la Promotion devient la règle de base, remplacée par l'Adoubement : à chaque nouveau grade, chaque allié gagne un bouclier de 5 % de ses PV max (2 tours). À 10 %, elle gagnait 2 points de plus.
+- Compensation : réglage 0,625 → 0,59 (PV et ATK -6 %). Mesuré sur 24 000 combats par phase : 50 % au niveau 10, 57 % à l'éveil +4 niveau 30. Paladin dans environ 45 % des combats en fin de jeu, 10 % au niveau 10.

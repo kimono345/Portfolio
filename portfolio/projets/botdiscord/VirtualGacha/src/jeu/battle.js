@@ -32,7 +32,7 @@ export const REGLES = {
  * Version des valeurs de combat, enregistrée avec chaque combat. À augmenter dès qu'une stat, une capacité ou une règle change :
  * un combat d'une autre version ne peut plus être rejoué à l'identique (voir rejouable).
  */
-export const EQUILIBRAGE = 34;
+export const EQUILIBRAGE = 35;
 /** Rangs de Style de Dorian, de D (0) à S (4). */
 export const RANGS = 'DCBAS';
 export const REGLES_COMMUNES = { equilibrage: EQUILIBRAGE };
@@ -125,9 +125,9 @@ export const BASTIEN = {
   id: 'bastien', nom: 'Sire Bastien, Chevalier-Lige', rarete: 'SSR', element: 'lumiere', role: 'controller', touches: [], ajust: {}, invoque: true,
   basique: 'Coup de taille : 100 % ATK à un ennemi. Paladin : touche aussi un 2e ennemi à 50 %',
   active: { nom: 'Lame du Serment', texte: '160 % ATK à un ennemi, bouclier de 15 % de ses PV max pour lui et Aéline pendant 2 tours, puis il provoque 1 tour' },
-  passive: { nom: 'Serment du Lige', texte: 'Prend à la place d\'Aéline les coups sur une seule cible qui la visent. Chaque fois qu\'Aéline joue, il fait une attaque de base et gagne 1 Serment : +10 % ATK et DEF, 3 au maximum, tous perdus s\'il tombe. Chevalier : +20 % ATK et DEF, provoque à chaque Ralliement. Paladin : +40 %, et son attaque de base touche 2 ennemis' },
+  passive: { nom: 'Serment du Lige', texte: 'Prend à la place d\'Aéline les coups sur une seule cible qui la visent. Chaque fois qu\'Aéline joue, il fait une attaque de base et gagne 1 Serment : +10 % ATK et DEF, gardé même s\'il tombe. À 3 Serments, il les consomme et monte d\'un grade (Paladin, il les garde). Chevalier : +20 % ATK et DEF, provoque à chaque Ralliement. Paladin : +40 %, et son attaque de base touche 2 ennemis' },
 };
-/** Chevalier d'Aéline, créé dès le début du combat, absent jusqu'à sa première capacité. */
+/** Chevalier d'Aéline, créé dès le début du combat, absent jusqu'à sa première capacité (éveil +4 : là dès le début). */
 function creerChevalier(e, camp) {
   const b = creerUnite(e, camp, 4), r = b.base;
   Object.assign(b, { def: BASTIEN, id: 'bastien', nom: BASTIEN.nom, element: 'lumiere', role: 'controller', arme: null, sets4: [] });
@@ -555,9 +555,8 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
       }
       if (l.length) log(`🚩 ${nomC(tombe)} tombe : ses soldats perdent la Discipline de fer et leurs grades`);
     }
-    if (tombe.c.invoque) tombe.c.lige = 0; // ses Serments sont perdus
     if (tombe.c.invoque) { const r = allieVivant(tombe, 'aeline'); if (r) { charger(r, 50); log(`👑 ${nomC(r)} gagne 50 énergie pour rappeler son chevalier`); } }
-    if (tombe.id === 'aeline') for (const b of unites) if (b.c.invoque && b.camp === tombe.camp && b.pv > 0) { b.pv = 0; b.c.absent = true; b.c.lige = 0; b.effets = []; b.boucliers = []; log(`👑 ${nomC(b)} quitte le combat avec sa régente`); }
+    if (tombe.id === 'aeline') for (const b of unites) if (b.c.invoque && b.camp === tombe.camp && b.pv > 0) { b.pv = 0; b.c.absent = true; b.effets = []; b.boucliers = []; log(`👑 ${nomC(b)} quitte le combat avec sa régente`); }
     if (tombe.id === 'tilleul') for (const d of allies(tombe)) if (d.c.disciple && d.c.maitre === tombe.uid) { d.c.disciple = 3; if (d !== cible) soigner(tombe, d, d.pvMax * 0.25, ' (Dernière leçon)'); log(`🍃 Dernière leçon : ${nomC(d)} devient Disciple niveau 3`); }
       const solenne = allieVivant(tombe, 'solenne');
       if (solenne) { const e = p3(solenne, 20, 30); for (const a of allies(tombe)) a.energie = Math.min(REGLES.energieMax, a.energie + e); log(`☀️ Halo de ${nomC(solenne)} : +${e} énergie aux alliés`); }
@@ -689,19 +688,20 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     }
     log(`🎵 ${nomC(u)} : ${[`+${Math.round(10 * k)} % ATK aux alliés`, `+${Math.round(10 * k)} énergie aux alliés`, 'soigne l\'équipe'][n]}`);
   }
-  /** Bastien monte d'un grade (Appel aux armes, ou Promotion à 3 Serments) : +20 % de PV max ; Paladin, il perd ses malus et récupère 25 % de ses PV. */
+  /** Bastien monte d'un grade (Appel aux armes, ou 3 Serments consommés) : +20 % de PV max ; Paladin, il perd ses malus et récupère 25 % de ses PV. */
   function promouvoir(u, b) {
     b.c.galon++;
     const k = Math.round(b.pvBase * 0.2); b.pvMax += k; b.pv += k;
     if (b.c.galon === 2) { purger(b); soigner(u, b, b.pvMax * 0.25, ' (Paladin)'); }
     if (scene) scene.pour = b.uid;
     log(`⚔️ ${nomC(b)} devient ${GRADES_CHEVALIER[b.c.galon]}`);
+    if (p3(u, false, true)) for (const a of allies(u)) proteger(a, a.pvMax * 0.05, 2, u); // Adoubement (éveil +2)
   }
   /** Passifs qui suivent une action. cible : celle d'une attaque simple, null pour toute autre action ; capacite : elle vient d'être lancée. */
   function apresAction(u, cible = null, capacite = false) {
     if (u.pv <= 0) return;
-    // Serment du Lige : chaque fois qu'Aéline joue, Bastien fait une attaque de base et gagne 1 Serment (3 au maximum)
-    if (u.id === 'aeline') { const b = allies(u).find((x) => x.c.invoque && !x.c.absent); if (b && ennemis(u).length && !b.c.fracture) { if (b.c.lige < 3) b.c.lige++; log(`⚔️ ${nomC(b)} suit sa régente (Serment ${b.c.lige})`); if (b.c.lige === 3 && !b.c.promu && p3(u, false, true)) { b.c.promu = true; if (b.c.galon < 2) promouvoir(u, b); } attaquer(b); } }
+    // Serment du Lige : chaque fois qu'Aéline joue, Bastien fait une attaque de base et gagne 1 Serment, jamais perdu. À 3, il les consomme et monte d'un grade (Paladin, il les garde)
+    if (u.id === 'aeline') { const b = allies(u).find((x) => x.c.invoque && !x.c.absent); if (b && ennemis(u).length && !b.c.fracture) { if (b.c.lige < 3) b.c.lige++; log(`⚔️ ${nomC(b)} suit sa régente (Serment ${b.c.lige})`); if (b.c.lige === 3 && b.c.galon < 2) { b.c.lige = 0; promouvoir(u, b); } attaquer(b); } }
     if (u.id === 'orphea' && !capacite) { melodie(u, u.c.melodie); u.c.melodie = (u.c.melodie + 1) % 3; }
     if (u.id === 'mirabelle') {
       const d = doubleDe(u);
@@ -1087,8 +1087,8 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
       for (const a of allies(u)) {
         if (a === u || a.c.invoque || a.c.fracture) continue;
         const role = a.role.split('+')[0];
-        if (role === 'dps' && ennemis(u).length && !a.c.gel) { a.c.mult = a5(u, 0.6, 0.7); attaquer(a); a.c.mult = 0; }
-        else if (role === 'healer') { const c = plusBlesse(a); if (c) soigner(a, c, a.pvMax * a5(u, 0.08, 0.1), ' (Ralliement)'); }
+        if (role === 'dps' && ennemis(u).length && !a.c.gel) { a.c.mult = 0.6; attaquer(a); a.c.mult = 0; }
+        else if (role === 'healer') { const c = plusBlesse(a); if (c) soigner(a, c, a.pvMax * 0.08, ' (Ralliement)'); }
         else if (role === 'support') { const c = allies(u).filter((x) => !x.c.invoque).reduce((x, y) => (y.energie < x.energie ? y : x)); charger(c, 10); }
         else if (role === 'controller') { ajouterEffet(a, 'provoc', 1); ajouterEffet(a, 'reduc', 1, 0.2, u); }
         else if (role === 'debuffer') { const l = ennemis(u), e = l.length && l.reduce((x, y) => (bonusDe(y).length > bonusDe(x).length ? y : x)); if (e) dissiper(e, '👑'); }
@@ -1276,8 +1276,10 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     if (aldric && soldat(u)) m += escouade(aldric, allies(u), u);
     for (const a of allies(u)) if (a.arme?.id === 'titan') m += a.arme.v / 100; // Cœur de Titan
     if (u.c.disc) u.c.disc.pv = u.c.disc.k / m; // part des PV max venue d'Aldric
-    if (m !== 1) { u.pvMax = Math.round(u.pvMax * m); u.pv = u.pvMax; }
+    if (m !== 1) { u.pvMax = Math.round(u.pvMax * m); if (!u.c.absent) u.pv = u.pvMax; } // Bastien absent reste à 0 PV
   }
+  // Aéline, éveil +4 : Bastien est là dès le début, Écuyer, avec 70 % de ses PV
+  for (const u of unites) if (u.id === 'aeline' && a5(u, false, true)) { const b = unites.find((x) => x.c.invoque && x.camp === u.camp); b.pv = Math.round(b.pvMax * 0.7); b.c.absent = false; b.c.venu = true; log(`⚔️ ${nomC(b)} entre en jeu (${GRADES_CHEVALIER[b.c.galon]}, ${b.pv} PV)`); }
   for (const u of unites) u.pvBase = u.pvMax; // PV max de départ (Vitalité d'Évanne)
 
   for (const u of unites) {
