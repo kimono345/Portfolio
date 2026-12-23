@@ -16,7 +16,7 @@
 "vaelor": {"apporte":"Provocation, Renvoi, Étourdit","conseil":"Lance sa capacité quand les ennemis ont beaucoup d'énergie : il prend les coups à la place de l'équipe et en renvoie une partie. Il survit une fois à un coup mortel, tu peux donc prendre des risques."},
 "cendrine": {"apporte":"Deux cibles, Brûlure","conseil":"Elle pose la brûlure sur deux ennemis, puis a plus de critiques contre eux. Va bien avec Ashkar ou Ignara."},
 "torrek": {"apporte":"Provocation, Brûlure, Jauge -","conseil":"Lance sa capacité quand les ennemis vont attaquer : tous ceux qui le frappent brûlent et rejouent plus tard."},
-"neree": {"apporte":"Zone, Vide l'énergie, VIT -","conseil":"Le meilleur R pour accompagner une grosse équipe. Elle vide l'énergie adverse et ralentit tout le monde. Son bonus de départ ne marche que pour les alliés Eau."},
+"neree": {"apporte":"Zone, Vide l'énergie, VIT -","conseil":"Le meilleur R pour accompagner une grosse équipe. Elle vide l'énergie adverse et ralentit tout le monde. Son Ressac rend de l'énergie aux alliés Eau après chaque capacité : elle est encore meilleure dans une équipe Eau."},
 "bruyere": {"apporte":"Cible unique, DEF -","conseil":"Baisse la défense d'une cible, puis fais frapper toute l'équipe dessus. Elle devient plus forte à chaque ennemi vaincu."},
 "lucan": {"apporte":"Cible unique, Soin","conseil":"Il soigne l'allié le plus blessé en attaquant : pratique quand tu n'as pas encore de bon healer."},
 "aube": {"apporte":"Soin, Purge","conseil":"Sa capacité rend presque tous les PV perdus à un allié : attends qu'il soit très bas, ou qu'il ait beaucoup de malus à retirer."},

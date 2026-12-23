@@ -76,7 +76,7 @@ export const PERSONNAGES = [
     { nom: 'Carrure', texte: '+10 % PV max' }),
   P('neree', 'Nérée', 'R', 'eau', 'controller+debuffer',
     { nom: 'Vague glacée', texte: '60 % ATK à tous les ennemis, -15 énergie et -15 % VIT pendant 2 tours' },
-    { nom: 'Ressac', texte: 'Début du combat : +15 énergie aux alliés Eau' }),
+    { nom: 'Ressac', texte: 'Chaque fois qu\'un allié Eau (elle comprise) lance sa capacité, il récupère 15 énergie' }),
   P('bruyere', 'Bruyère', 'R', 'nature', 'debuffer+dps',
     { nom: 'Taille', texte: '130 % ATK, -20 % DEF de la cible pendant 2 tours' },
     { nom: 'Élan', texte: '+5 % ATK par ennemi K.O.' }),
@@ -198,7 +198,7 @@ export const PERSONNAGES = [
     { nom: 'Grains de sable', texte: 'Quand un ennemi en Silence aurait dû lancer sa capacité, il attaque à la place et Célestia gagne 15 énergie' }),
   P('jin', 'Jin, Rōnin des Brumes', 'SSR', 'eau', 'dps',
     { nom: 'Iaï, Lame unique', texte: 'Dégaine et consomme toute sa Concentration : 160 % ATK sur un ennemi, +50 % par Concentration (310 % à 3). +40 % de dégâts si la cible a moins de 30 % de ses PV. S\'il la met K.O., il garde 1 Concentration' },
-    { nom: 'Lame au fourreau', texte: 'Gagne 1 Concentration au début de chacun de ses tours et à chaque attaque de base (3 au plus) ; +10 de taux de crit par Concentration. Commence caché dans la brume pendant 1 tour (Camouflage : les coups sur une seule cible ne peuvent pas le viser). Riposte : à 3 Concentration, s\'il est frappé seul par un ennemi, il contre-attaque à 60 % ATK (une fois par tour)' }),
+    { nom: 'Lame au fourreau', texte: 'Gagne 1 Concentration au début de chacun de ses tours et à chaque attaque de base (3 au plus) ; +10 de taux de crit par Concentration. Commence avec 1 Concentration, caché dans la brume pendant 1 tour (Camouflage : les coups sur une seule cible ne peuvent pas le viser). Riposte : à 3 Concentration, s\'il est frappé seul par un ennemi, il contre-attaque à 60 % ATK (une fois par tour)' }),
   P('evanne', 'Évanne, Cœur d\'Obsidienne', 'SSR', 'ombre', 'healer',
     { nom: 'Pacte d\'obsidienne', texte: 'Vole 8 % des PV max de chaque ennemi et les partage entre les alliés (PV max en plus, déjà remplis), puis soigne chaque allié de 10 % de ses PV max' },
     { nom: 'Cœur battant', texte: 'Vitalité : un allié peut gagner jusqu\'à +40 % de ses PV max de départ, un ennemi en perdre jusqu\'à 30 % (ce vol ne se retire pas). Un allié qui a au moins +20 % de PV max gagne +15 % ATK' }),
@@ -215,8 +215,8 @@ export const PERSONNAGES = [
     { nom: 'Les Trois Voies', texte: 'Il entre dans la posture suivante, puis lance sa Voie. Offense, Voie du Sabre : 250 % ATK à un ennemi en ignorant 25 % de sa DEF. Défense, Voie du Rempart : provoque pendant 1 tour, bouclier de 12 % de ses PV max à l\'équipe (2 tours). Soutien, Voie du Guide : +20 % ATK à l\'équipe pendant 2 tours et +20 énergie aux autres alliés' },
     { nom: 'Harmonie', texte: 'Commence en Soutien. Offense : +25 % ATK. Défense : -25 % de dégâts reçus des coups. Soutien : +15 % VIT. Chaque changement de posture avance sa jauge de tour de 20 %. Après les trois Voies, il entre en Harmonie : il a les trois bonus à la fois, et sa prochaine capacité est 60 % plus forte' }, { pv: 1050, atk: 105, def: 45 }),
   P('bramgar', 'Bramgar, le Fournisseur', 'SSR', 'feu', 'support+healer',
-    { nom: 'Livraison', texte: 'Donne l\'objet suivant pour tout le combat, à un allié qui n\'en a pas encore, avec 10 énergie. 1 : Arme (+25 % ATK) à l\'allié qui a le plus d\'ATK. 2 : Trousse de soin à l\'allié le plus blessé (soin de 25 % de ses PV max, puis +25 % de soins reçus). 3 : Bouclier (+30 % DEF) à l\'allié qui a le moins de PV max. Ensuite, il améliore tous ses objets (+35 % ATK, +35 % de soins reçus, +45 % DEF), une fois, puis donne +25 énergie aux autres alliés. Les objets ne sont pas des bonus : on ne peut ni les voler ni les retirer' },
-    { nom: 'Service après-vente', texte: 'Ouvre boutique dès le début du combat : l\'Arme est déjà livrée. Chaque allié qui porte un de ses objets récupère 5 % de ses PV max au début de son tour' }),
+    { nom: 'Livraison', texte: 'Donne l\'objet suivant pour tout le combat, à un allié qui n\'en a pas encore, avec 15 énergie. 1 : Arme (+25 % ATK) à l\'allié qui a le plus d\'ATK. 2 : Trousse de soin à l\'allié le plus blessé (soin de 25 % de ses PV max, puis +25 % de soins reçus). 3 : Bouclier (+30 % DEF) à l\'allié qui a le moins de PV max. Ensuite, il améliore tous ses objets (+35 % ATK, +35 % de soins reçus, +45 % DEF), une fois, puis donne +25 énergie aux autres alliés. Les objets ne sont pas des bonus : on ne peut ni les voler ni les retirer' },
+    { nom: 'Service après-vente', texte: 'Ouvre boutique dès le début du combat : l\'Arme est déjà livrée, et la jauge de tour de son porteur avance de 20 %. Chaque allié qui porte un de ses objets récupère 5 % de ses PV max au début de son tour' }),
   P('tilleul', 'Tilleul, le Vieux Sage', 'SSR', 'nature', 'healer+support',
     { nom: 'Enseignement', texte: 'Un allié devient son Disciple jusqu\'à la fin du combat : +25 % ATK, +15 % VIT et 6 % de ses PV max récupérés au début de son tour. Relancée sur le même Disciple, elle le fait progresser (3 niveaux : jusqu\'à +45 % ATK et +25 % VIT, puis sa jauge de tour avance de 30 %). Ce n\'est pas un bonus : on ne peut ni le voler ni le retirer' },
     { nom: 'Dernière leçon', texte: 'Si son Disciple devait tomber K.O., Tilleul se sacrifie à sa place : il tombe, et son Disciple survit avec 30 % de ses PV max. Quand Tilleul tombe, ses Disciples passent au niveau 3 (et récupèrent 25 % de leurs PV max s\'il ne vient pas de les sauver). Il n\'attaque jamais, sauf s\'il reste seul (bâton, 80 % ATK)' }),
@@ -225,10 +225,10 @@ export const PERSONNAGES = [
     { nom: 'Discipline de fer', texte: 'Si ses 3 alliés sont des soldats (R ou SR), il les hisse au niveau d\'un SSR : +165 % ATK, DEF et PV max pour un R, +106 % pour un SR, et +10 % VIT. Avec 1 ou 2 soldats seulement, la moitié. Grades : Caporal +10 % ATK et DEF, Sergent +20 % et ne peut plus être étourdi, Capitaine +30 % et joue son attaque de base à chaque attaque de base d\'Aldric. Une fois par combat, le premier soldat qui devrait tomber K.O. survit à 1 PV. Tant que toute son équipe est debout, Aldric ne peut pas être ciblé (les attaques de zone le touchent quand même). Si Aldric tombe, ses soldats perdent tous ces bonus et leurs grades' }),
   P('dorian', 'Dorian, Lame Virtuose', 'SSR', 'lumiere', 'dps',
     { nom: 'Grand Final', texte: '120 % ATK à un ennemi, +40 % par rang de Style (280 % au rang S). Ne lui fait pas perdre de rang' },
-    { nom: 'Style', texte: 'Commence au rang D. Chaque action le fait monter d\'un rang (D, C, B, A, S), chaque coup direct reçu le fait redescendre d\'un rang. +5 % ATK et +5 % VIT par rang. C : son attaque de base avance sa jauge de tour de 25 %. B : elle frappe aussi un 2e ennemi à 50 % ATK. A : elle lui rend 20 % des dégâts faits. S : tous ces bonus sont doublés' }),
+    { nom: 'Style', texte: 'Commence au rang C. Chaque action le fait monter d\'un rang (D, C, B, A, S), chaque coup direct reçu le fait redescendre d\'un rang. +5 % ATK et +5 % VIT par rang. C : son attaque de base avance sa jauge de tour de 25 %. B : elle frappe aussi un 2e ennemi à 50 % ATK. A : elle lui rend 20 % des dégâts faits. S : tous ces bonus sont doublés' }),
   P('aeline', 'Aéline, la Jeune Régente', 'SSR', 'lumiere', 'support+healer',
-    { nom: 'Appel aux armes', texte: 'Son chevalier, Sire Bastien, entre en jeu (ou revient avec 50 % de ses PV) et frappe aussitôt, sinon il prend du galon : Écuyer, Chevalier, Paladin (en devenant Paladin, il perd ses malus et récupère 25 % de ses PV). Déjà Paladin : il frappe aussitôt. Puis le Ralliement : les DPS jouent leur attaque de base à 60 % des dégâts, les healers soignent l\'allié le plus blessé (8 % de leurs PV max), les supports donnent 10 énergie à l\'allié qui en a le moins, les controllers provoquent 1 tour avec -20 % de dégâts reçus, les debuffers retirent 1 bonus à l\'ennemi qui en a le plus' },
-    { nom: 'Couronne', texte: 'Elle n\'attaque jamais et commence le combat avec 30 énergie de plus. Tant que Bastien est debout, il prend à sa place les coups sur une seule cible qui la visent. Chaque fois qu\'elle joue, il fait une attaque de base et gagne 1 Serment (+10 % ATK et DEF), gardé même s\'il tombe. À 3 Serments, il les consomme et monte d\'un grade. Bastien a 70 % de ses stats et sa propre capacité, la Lame du Serment. +20 % en Chevalier (il provoque à chaque Ralliement), +40 % en Paladin (son attaque touche 2 ennemis). Tant qu\'elle est debout, toute l\'équipe a +8 % ATK et DEF. Si Bastien tombe, elle gagne 50 énergie ; si elle tombe, il quitte le combat' }),
+    { nom: 'Appel aux armes', texte: 'Son chevalier, Sire Bastien, entre en jeu (ou revient avec 40 % de ses PV) et frappe aussitôt, sinon il prend du galon : Écuyer, Chevalier, Paladin (en devenant Paladin, il perd ses malus et récupère 25 % de ses PV). Déjà Paladin : il frappe aussitôt. Puis le Ralliement : les DPS jouent leur attaque de base à 60 % des dégâts, les healers soignent l\'allié le plus blessé (8 % de leurs PV max), les supports donnent 10 énergie à l\'allié qui en a le moins, les controllers provoquent 1 tour avec -20 % de dégâts reçus, les debuffers retirent 1 bonus à l\'ennemi qui en a le plus' },
+    { nom: 'Couronne', texte: 'Elle n\'attaque jamais. Au début du combat, sa jauge de tour avance de 30 %. Tant que Bastien est debout, il prend à sa place les coups sur une seule cible qui la visent. Chaque fois qu\'elle joue, il fait une attaque de base et gagne 1 Serment (+10 % ATK et DEF), gardé même s\'il tombe. À 3 Serments, il les consomme et monte d\'un grade. Bastien a 70 % de ses stats et sa propre capacité, la Lame du Serment. +20 % en Chevalier (il provoque à chaque Ralliement), +40 % en Paladin (son attaque touche 2 ennemis). Tant qu\'elle est debout, toute l\'équipe a +8 % ATK et DEF. Si Bastien tombe, elle gagne 50 énergie ; si elle tombe, il quitte le combat' }),
   P('themis', 'Thémis, Juge Implacable', 'SSR', 'lumiere', 'dps+debuffer',
     { nom: 'Grand Procès', texte: '3 coups de 4 % de ses PV max à tous les ennemis, 1 Faute par coup. 1 coup de plus à chaque utilisation (5 maximum)' },
     { nom: 'Serment', texte: 'L\'allié qui a le plus de PV prête serment. Quand il attaque, il perd 8 % de ses PV actuels, la jauge de tour de Thémis avance de 15 % et elle frappe la même cible (5 % de ses PV max, 1 Faute). S\'il tombe, elle lance Grand Procès gratuitement (une fois par combat) et un autre allié prête serment' }, { pv: 1150, atk: 70 }),
@@ -253,7 +253,7 @@ const ETOILES = {
   vaelor: ['Survit avec 15 % de ses PV au lieu de 1', 'Renvoie 65 % des dégâts, pendant 3 tours'],
   cendrine: ['+15 % de crit au lieu de +10 %', '3 ennemis au lieu de 2'],
   torrek: ['+15 % PV max au lieu de +10 %', 'Provoque pendant 3 tours'],
-  neree: ['+22 énergie au lieu de +15', '-22 % VIT au lieu de -15 %'],
+  neree: ['22 énergie récupérée au lieu de 15', '-22 % VIT au lieu de -15 %'],
   bruyere: ['+8 % ATK par ennemi K.O. au lieu de +5 %', '160 % ATK, -30 % DEF'],
   lucan: ['+15 % DEF au lieu de +10 %', '180 % ATK, soin de 40 %'],
   aube: ['Soins +22 % au lieu de +15 %', '90 % des PV manquants au lieu de 70 %'],
@@ -285,7 +285,7 @@ const ETOILES = {
   ysolde: ['6 % au lieu de 4 % (12 % pour ses propres effets)', '+35 % ATK au lieu de +25 %, 50 % de chances de Cauchemar par coup au lieu de 40 %'],
   zahra: ['Jauge des alliés +5 % au lieu de +3 %', '-35 % DEF au lieu de -20 %, -25 % ATK au lieu de -15 %'],
   evanne: ['Un allié peut gagner jusqu\'à +50 % de PV max au lieu de +40 %', 'Vole 12 % des PV max au lieu de 8 %, soigne de 15 % au lieu de 10 %'],
-  jin: ['Commence le combat avec 1 Concentration', 'Lame unique ignore 25 % de la DEF'],
+  jin: ['Commence le combat avec 2 Concentration au lieu de 1', 'Lame unique ignore 25 % de la DEF'],
   severine: ['L\'exécution est définitive : la survie de Vaëlor, le retour de Pyros, l\'immortalité de Naïa et les résurrections ne marchent plus', '190 % ATK au lieu de 150 %'],
   celestia: ['Recule la jauge de tour de 30 % au lieu de 20 %', 'Silence pendant 2 tours au lieu de 1 sur les 2 ennemis qui ont le plus d\'énergie'],
   liora: ['Bouclier de la capacité : 20 % de ses PV max au lieu de 15 %', 'Braises protectrices : +15 % de dégâts au lieu de +10 %'],
@@ -297,11 +297,11 @@ const ETOILES = {
   skadi: ['La glace brisée par Skadi rend 80 % des dégâts retenus au lieu de 60 %', 'Provoque pendant 2 tours au lieu de 1, bouclier de 15 % de ses PV max au lieu de 10 %'],
   varr: ['Commence le combat avec 2 Analyses', 'À la fin de sa Fracture, l\'ennemi a aussi -25 % DEF pendant 2 tours'],
   kaelen: ['Jauge de tour +30 % au lieu de +20 % à chaque changement de posture', 'Voie du Sabre : 280 % ATK ; Voie du Rempart : bouclier de 14 % ; Voie du Guide : +25 énergie'],
-  bramgar: ['Chaque allié qui reçoit un objet gagne 25 énergie au lieu de 10', 'Un 4e objet avant l\'amélioration : le Jetpack (+20 % VIT, +30 % amélioré) à l\'allié le plus lent'],
+  bramgar: ['Chaque allié qui reçoit un objet gagne 40 énergie au lieu de 15', 'Un 4e objet avant l\'amélioration : le Jetpack (+20 % VIT, +30 % amélioré) à l\'allié le plus lent'],
   aldric: ['Ses soldats commencent Caporal', 'Assaut général donne aussi un bouclier de 15 % de ses PV max à chaque soldat'],
-  dorian: ['Commence le combat au rang C', 'Grand Final ignore 30 % de la DEF'],
-  aeline: ['Adoubement : chaque fois que Bastien monte de grade, chaque allié gagne un bouclier de 5 % de ses PV max (2 tours)', 'Bastien est là dès le début du combat, avec 70 % de ses PV'],
-  tilleul: ['Son attaque de base retire aussi 1 malus à l\'allié soigné, et son Disciple y frappe à 70 % ATK au lieu de 45 %', 'Il peut avoir 2 Disciples à la fois'],
+  dorian: ['Commence le combat au rang B', 'Grand Final ignore 30 % de la DEF'],
+  aeline: ['Adoubement : chaque fois que Bastien monte de grade, chaque allié gagne un bouclier de 3 % de ses PV max (2 tours)', 'Bastien est là dès le début du combat, avec 70 % de ses PV'],
+  tilleul: ['Son attaque de base retire aussi 1 malus à l\'allié soigné, et son Disciple y frappe à 110 % ATK au lieu de 45 %', 'Il peut avoir 2 Disciples à la fois'],
   malrik: ['Commence avec 2 ombres au lieu de 1', 'Les ombres frappent à 70 % ATK au lieu de 50 %'],
 };
 
@@ -356,12 +356,12 @@ const BASIQUES = {
  */
 const REGLAGE = {
   // SSR
-  aeline: 0.59, dorian: 1.29, aldric: 1.35, bramgar: 1.01, tilleul: 0.88, kaelen: 1.19, varr: 0.86, maera: 1.35, roderic: 0.82, evanne: 1.35, jin: 1.30, severine: 0.99, celestia: 1.0, liora: 0.86, sybil: 0.98, rielle: 0.99, skadi: 0.89, themis: 1.14, zahra: 1.20, ysolde: 0.94, valka: 1.18, ondine: 1.11, vaelor: 1.34, pyros: 1.32, mareon: 1.36, sylvaris: 0.79, grondhal: 1.42, solenne: 1.41, kaira: 1.16, morvaine: 0.88, elwyn: 0.93, ashkar: 1.48, mirabelle: 0.92, isaure: 1.32, malrik: 1.30,
-  orphea: 0.93, naia: 0.65, hestia: 1.15, dragan: 1.37, belladone: 1.21,
+  aeline: 0.54, dorian: 1.36, aldric: 1.35, bramgar: 1.09, tilleul: 0.91, kaelen: 1.22, varr: 0.84, maera: 1.42, roderic: 0.82, evanne: 1.35, jin: 1.42, severine: 0.99, celestia: 1.0, liora: 0.86, sybil: 0.98, rielle: 0.99, skadi: 0.89, themis: 1.18, zahra: 1.20, ysolde: 0.86, valka: 1.18, ondine: 1.18, vaelor: 1.24, pyros: 1.5, mareon: 1.36, sylvaris: 0.81, grondhal: 1.42, solenne: 1.35, kaira: 1.16, morvaine: 0.88, elwyn: 0.93, ashkar: 1.48, mirabelle: 1.02, isaure: 1.32, malrik: 1.30,
+  orphea: 1.09, naia: 0.65, hestia: 1.15, dragan: 1.37, belladone: 1.29,
   // SR
-  ignara: 0.99, varn: 0.94, sylve: 0.72, kesh: 0.76, aurel: 0.97, pyra: 1.08, garrak: 1.11, maelis: 0.71, ronce: 1.19, seraphin: 1.20, vespera: 1.02, kael: 0.92,
+  ignara: 0.99, varn: 0.92, sylve: 0.78, kesh: 0.78, aurel: 0.97, pyra: 0.95, garrak: 1.12, maelis: 0.85, ronce: 0.97, seraphin: 1.35, vespera: 1.03, kael: 0.96,
   // R
-  brannoc: 1.02, pique: 0.80, gorm: 1.13, fenna: 1.09, lysa: 0.68, alba: 1.24, ombrelin: 0.89, cendrine: 1.05, torrek: 1.16, neree: 1.15, bruyere: 1.41, lucan: 1.03, aube: 1.01, nox: 0.91, morgue: 1.30,
+  brannoc: 1.08, pique: 1.00, gorm: 0.86, fenna: 1.06, lysa: 0.87, alba: 1.22, ombrelin: 1.01, cendrine: 1.09, torrek: 0.93, neree: 1.25, bruyere: 1.25, lucan: 1.09, aube: 0.92, nox: 1.04, morgue: 1.34,
 };
 
 /** Vitesse de chacun au niveau 1 : de 80 (joue 8 fois) à 130 (joue 13 fois pendant ce temps). Elle monte un peu avec le niveau et l'éveil (statsDe). */

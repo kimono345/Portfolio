@@ -676,3 +676,15 @@ Inspirée de Plume (Etheria). Un premier thème (cire et cierges) a été refus�
 - Bastien garde ses Serments quand il tombe. À 3, il les consomme et monte d'un grade, à tous les éveils et sans limite par combat. Paladin, il les garde (3 au maximum).
 - Éveil +2 : la Promotion devient la règle de base, remplacée par l'Adoubement : à chaque nouveau grade, chaque allié gagne un bouclier de 5 % de ses PV max (2 tours). À 10 %, elle gagnait 2 points de plus.
 - Compensation : réglage 0,625 → 0,59 (PV et ATK -6 %). Mesuré sur 24 000 combats par phase : 50 % au niveau 10, 57 % à l'éveil +4 niveau 30. Paladin dans environ 45 % des combats en fin de jeu, 10 % au niveau 10.
+
+## Énergie au maximum dès le début du combat (2026-12-23, EQUILIBRAGE 36)
+- Demandé par Killian : `energieDepart` passe de 50 à 100, pour tout le monde (héros, adversaires, boss), sur le web et le bot. Chaque personnage peut lancer sa capacité dès sa première action.
+- Bonus d'énergie de départ devenus inutiles, remplacés : Nérée (Ressac) rend 15 énergie (22 à l'éveil +2) à chaque allié Eau qui lance sa capacité, elle comprise ; Aéline avance sa jauge de tour de 30 % au début du combat, donc Bastien arrive presque toujours au tour 1 ; l'Arme livrée au départ par Bramgar avance la jauge de son porteur de 20 % (ses 15 énergie étaient perdues). Compensation : PV et ATK d'Aéline -8 %.
+- Difficulté mesurée avec les équipes de référence : paliers 46 à 53 % (48 à 52 % avant), Zone 66 à 93 % (60 à 92 % avant). Pas de réglage nécessaire.
+
+## Rééquilibrage après l'énergie au maximum (2026-12-23, EQUILIBRAGE 36)
+- Les héros qui montent en puissance lançaient leur première capacité à vide. Jin commence avec 1 Concentration (2 à l'éveil +2), Dorian au rang C (B à l'éveil +2).
+- Éveils : Bramgar donne 15 énergie par objet (40 à l'éveil +2) ; le Disciple de Tilleul frappe à 110 % à l'éveil +2 (70 % avant) ; Aéline : Adoubement 3 % (5 % avant), Bastien revient avec 40 % de ses PV (50 % avant), et à l'éveil +4 il commence sans énergie, comme à chaque appel.
+- Réglages PV et ATK : 17 SSR et tous les SR et R. Les R et SR allaient de 38 à 67 % juste après le changement (31 à 70 % avant), ils vont maintenant de 48 à 54 %.
+- SSR en fin de jeu, hors Aldric : 46,5 à 54,4 % (38 à 60 % juste après le changement). Escouades d'Aldric : 48 à 52 %, Discipline de fer inchangée.
+- Aéline : 50 % au début, 54,4 % en fin de jeu.

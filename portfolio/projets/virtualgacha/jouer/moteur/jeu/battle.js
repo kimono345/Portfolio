@@ -9,7 +9,7 @@ import { bonusModules } from './modules.js';
 
 export const REGLES = {
   energieMax: 100,
-  energieDepart: 50,       // tout le monde commence avec la moitié de sa jauge
+  energieDepart: 100,      // tout le monde commence avec sa capacité prête
   energieAction: 25,
   energieCoup: 10,
   avantage: 0.25,          // bonus / malus d'élément
@@ -33,7 +33,7 @@ export const REGLES = {
  * Version des valeurs de combat, enregistrée avec chaque combat. À augmenter dès qu'une stat, une capacité ou une règle change :
  * un combat d'une autre version ne peut plus être rejoué à l'identique (voir rejouable).
  */
-export const EQUILIBRAGE = 35;
+export const EQUILIBRAGE = 36;
 /** Rangs de Style de Dorian, de D (0) à S (4). */
 export const RANGS = 'DCBAS';
 export const REGLES_COMMUNES = { equilibrage: EQUILIBRAGE };
@@ -696,7 +696,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     if (b.c.galon === 2) { purger(b); soigner(u, b, b.pvMax * 0.25, ' (Paladin)'); }
     if (scene) scene.pour = b.uid;
     log(`⚔️ ${nomC(b)} devient ${GRADES_CHEVALIER[b.c.galon]}`);
-    if (p3(u, false, true)) for (const a of allies(u)) proteger(a, a.pvMax * 0.05, 2, u); // Adoubement (éveil +2)
+    if (p3(u, false, true)) for (const a of allies(u)) proteger(a, a.pvMax * 0.03, 2, u); // Adoubement (éveil +2)
   }
   /** Passifs qui suivent une action. cible : celle d'une attaque simple, null pour toute autre action ; capacite : elle vient d'être lancée. */
   function apresAction(u, cible = null, capacite = false) {
@@ -810,7 +810,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
       const d = allies(u).find((a) => a !== u && a.c.disciple && a.c.maitre === u.uid && !a.c.fracture && !a.c.gel);
       const a = d ?? plusBlesse(u); if (!a) return;
       if (d && scene) scene.pour = d.uid; // le jeu web montre le Disciple qui frappe
-      if (d) { log(`🍃 ${nomC(d)} reproduit le geste de ${nomC(u)}`); frapper(d, c, p3(u, 0.45, 0.7)); if (u.pv > 0) soigner(u, d, u.pvMax * 0.08, ' (Démonstration)'); }
+      if (d) { log(`🍃 ${nomC(d)} reproduit le geste de ${nomC(u)}`); frapper(d, c, p3(u, 0.45, 1.1)); if (u.pv > 0) soigner(u, d, u.pvMax * 0.08, ' (Démonstration)'); }
       else soigner(u, a, u.pvMax * 0.15, ' (Méditation)');
       if (u.pv > 0 && a.pv > 0 && p3(u, false, true) && affaibli(a)) { purgerUn(a); log(`🍃 ${nomC(a)} perd un malus`); }
     },
@@ -1077,7 +1077,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
       const b = unites.find((x) => x.c.invoque && x.camp === u.camp);
       if (b && b.pv <= 0) {
         const retour = !b.c.absent || b.c.venu;
-        b.pv = Math.round(b.pvMax * (retour ? 0.5 : 1)); b.c.absent = false; b.c.venu = true; b.effets = []; b.boucliers = []; b.energie = 0; b.jauge = 0; b.c.etourdi = 0;
+        b.pv = Math.round(b.pvMax * (retour ? 0.4 : 1)); b.c.absent = false; b.c.venu = true; b.effets = []; b.boucliers = []; b.energie = 0; b.jauge = 0; b.c.etourdi = 0;
         evts.push({ uid: b.uid, n: b.pv, soin: true }); if (scene) scene.pour = b.uid;
         log(`⚔️ ${nomC(b)} ${retour ? 'revient' : 'entre en jeu'} (${GRADES_CHEVALIER[b.c.galon]}, ${b.pv} PV)`);
         if (ennemis(u).length) attaquer(b); // il frappe dès son arrivée
@@ -1156,7 +1156,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
         a.c.objet = { type: t, src: u.uid, fort: false }; u.c.dernier = t; if (scene) scene.pour = a.uid;
         log(`🧰 ${nomC(u)} donne ${t === 'arme' || t === 'trousse' ? 'une' : 'un'} ${OBJETS[t][0]} à ${nomC(a)}`);
         if (t === 'trousse') soigner(u, a, a.pvMax * 0.25, ' (Trousse de soin)');
-        charger(a, p3(u, 10, 25));
+        charger(a, p3(u, 15, 40));
         majVit(); return;
       }
       if (!u.c.ameliore) {
@@ -1257,8 +1257,6 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     if (u.id === 'ignara') for (const a of allies(u)) if (a.element === 'feu') a.mods.atk += p3(u, 0.1, 0.15);
     if (u.id === 'kesh') for (const a of allies(u)) a.mods.vit += p3(u, 0.1, 0.15);
     if (u.id === 'varn') ajouterEffet(u, 'provoc', p3(u, 3, 4));
-    if (u.id === 'neree') for (const a of allies(u)) if (a.element === 'eau') a.energie += p3(u, 15, 22);
-    if (u.id === 'aeline') u.energie += 30; // Appel rapide
     if (u.id === 'lucan') u.mods.def += p3(u, 0.1, 0.15);
     if (u.id === 'nox') u.mods.crit += p3(u, 10, 15);
     if (u.id === 'kael') u.mods.crit += p3(u, 0, 10);
@@ -1280,7 +1278,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     if (m !== 1) { u.pvMax = Math.round(u.pvMax * m); if (!u.c.absent) u.pv = u.pvMax; } // Bastien absent reste à 0 PV
   }
   // Aéline, éveil +4 : Bastien est là dès le début, Écuyer, avec 70 % de ses PV
-  for (const u of unites) if (u.id === 'aeline' && a5(u, false, true)) { const b = unites.find((x) => x.c.invoque && x.camp === u.camp); b.pv = Math.round(b.pvMax * 0.7); b.c.absent = false; b.c.venu = true; log(`⚔️ ${nomC(b)} entre en jeu (${GRADES_CHEVALIER[b.c.galon]}, ${b.pv} PV)`); }
+  for (const u of unites) if (u.id === 'aeline' && a5(u, false, true)) { const b = unites.find((x) => x.c.invoque && x.camp === u.camp); b.pv = Math.round(b.pvMax * 0.7); b.energie = 0; b.c.absent = false; b.c.venu = true; log(`⚔️ ${nomC(b)} entre en jeu (${GRADES_CHEVALIER[b.c.galon]}, ${b.pv} PV)`); }
   for (const u of unites) u.pvBase = u.pvMax; // PV max de départ (Vitalité d'Évanne)
 
   for (const u of unites) {
@@ -1291,9 +1289,10 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     if (u.id === 'sybil') u.c.sauvegarde = p3(u, 0, 2);
     if (u.id === 'varr') u.c.analyse = p3(u, 0, 2);
     if (u.id === 'kaelen') u.c.posture = 3;
-    if (u.id === 'bramgar') ACTIVES.bramgar(u); // Ouverture de boutique : l'Arme est livrée dès le début
-    if (u.id === 'jin') { ajouterEffet(u, 'camouflage', 1, 0, u); u.c.conc = p3(u, 0, 1); }
-    if (u.id === 'dorian') u.c.style = p3(u, 0, 1);
+    if (u.id === 'bramgar') { ACTIVES.bramgar(u); for (const a of allies(u)) if (a.c.objet?.src === u.uid) avancer(a, 20); } // Ouverture de boutique : l'Arme est livrée dès le début, et son porteur avance
+    if (u.id === 'jin') { ajouterEffet(u, 'camouflage', 1, 0, u); u.c.conc = p3(u, 1, 2); }
+    if (u.id === 'dorian') u.c.style = p3(u, 1, 2);
+    if (u.id === 'aeline') avancer(u, 30); // Appel rapide
     if (u.arme?.id === 'couronne') for (const a of allies(u)) avancer(a, u.arme.v);
     if (u.sets4.includes('basalte')) u.boucliers.push({ montant: Math.round(u.pvMax * 0.15), fin: REGLES.toursSecurite * 9 }); // set Basalte
     if (u.arme?.id === 'egide') u.boucliers.push({ montant: Math.round(((u.pvMax * u.arme.v) / 100) * (u.sets4.includes('abysses') ? 1.2 : 1)), fin: REGLES.toursSecurite * 9 });
@@ -1373,6 +1372,8 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
         log(`⚡ ${nomC(u)} : ${capaciteDe(u).nom}`);
         u.energie = 0;
         lancer(u); apresAction(u, null, true); armeCapacite(u); setCapacite(u);
+        const neree = u.element === 'eau' && u.pv > 0 && allieVivant(u, 'neree'); // Ressac
+        if (neree) { charger(u, p3(neree, 15, 22)); log(`💧 Ressac de ${nomC(neree)} : +${p3(neree, 15, 22)} énergie pour ${nomC(u)}`); }
         for (const v of ennemis(u)) if (v.id === 'varr') v.c.analyse = Math.min(5, v.c.analyse + 1); // Étude de l'adversaire
       } else {
         const cible = attaquer(u);
