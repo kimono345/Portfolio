@@ -56,7 +56,7 @@ function verifierPartie(p) {
   const equipe = (e, i) => Array.isArray(e) && e.length >= 1 && e.length <= 4 && e.every((x) => x && (personnage(x.id) || (zone && i === 1 && boss(x.id))) && entier(x.stars, 1, ECO.etoilesMax) && entier(x.level, 1, niveauMax(ECO.etoilesMax)) && (!x.arme || (arme(x.arme.id) && entier(x.arme.stars ?? 1, 1, ARME_EVEIL_MAX) && entier(x.arme.niveau, 1, plafondArme(i === 1 ? ARME_EVEIL_MAX : x.arme.stars ?? 1)))) && modulesOk(x.modules)); // ennemis : armes plus montées que leur éveil (paliers Enfer)
   if (!p || !Array.isArray(p.equipes) || p.equipes.length !== 2 || !p.equipes.every(equipe) || !entier(p.seed, 0, 2 ** 32) || !entier(p.equilibrage, 1, 1e6)) return null;
   if (ANCIENS[p.niveau]) p.niveau = ANCIENS[p.niveau];
-  if ((!PALIERS.includes(p.niveau) && !zone) || !Array.isArray(p.choix) || p.choix.length > 2000 || !p.choix.every((c) => /^(ia|c|[ac]:[AB][0-3])$/.test(c))) return null;
+  if ((!PALIERS.includes(p.niveau) && !zone) || !Array.isArray(p.choix) || p.choix.length > 2000 || !p.choix.every((c) => /^(ia|c|[ac]:[AB][0-4])$/.test(c))) return null; // place 4 : Sire Bastien, le chevalier d'Aéline
   return { equipes: p.equipes.map((e) => e.map(({ id, level, stars, force, arme: a, modules: m }) => ({ id, level, stars, ...(m?.length && { modules: m.map(pourCombatModule) }), ...(typeof force === 'number' && force > 0.2 && force <= 3 && force !== 1 && { force }), ...(a && { arme: { id: a.id, niveau: a.niveau, stars: a.stars ?? 1 } }) }))), seed: p.seed, niveau: p.niveau, equilibrage: p.equilibrage, choix: [...p.choix] };
 }
 
