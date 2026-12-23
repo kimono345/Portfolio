@@ -688,3 +688,7 @@ Inspirée de Plume (Etheria). Un premier thème (cire et cierges) a été refus�
 - Réglages PV et ATK : 17 SSR et tous les SR et R. Les R et SR allaient de 38 à 67 % juste après le changement (31 à 70 % avant), ils vont maintenant de 48 à 54 %.
 - SSR en fin de jeu, hors Aldric : 46,5 à 54,4 % (38 à 60 % juste après le changement). Escouades d'Aldric : 48 à 52 %, Discipline de fer inchangée.
 - Aéline : 50 % au début, 54,4 % en fin de jeu.
+
+## Textes courts sur les boutons de combat du jeu web (2026-12-23)
+- Les capacités et attaques au texte trop long ont un résumé sur le bouton (COURT_CAPACITE et COURT_ATTAQUE, jouer/arene.js), sans valeurs qui changent avec l'éveil. Le texte complet reste sur la fiche et au survol.
+- Un nouveau personnage au texte long (plus de 90 caractères environ) doit y avoir son résumé.

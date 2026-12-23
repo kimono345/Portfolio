@@ -460,6 +460,48 @@ function faire(choix) {
 }
 
 /** Boutons sous l'arène, et cartes que l'on peut viser. */
+/**
+ * Textes courts des boutons de combat, pour les capacités et attaques dont le texte complet (gardé sur la fiche et au survol) ne tient pas.
+ * Sans valeurs qui changent avec l'éveil. Fonction : selon l'état du combat (u, unites).
+ */
+const COURT_CAPACITE = {
+  aeline: (u, l) => { const b = l.find((x) => x.c.invoque && x.camp === u.camp); return `${!b || b.c.absent || b.pv <= 0 ? `${b?.c.venu ? 'Rappelle' : 'Appelle'} Sire Bastien, qui frappe aussitôt` : b.c.galon < 2 ? 'Bastien monte de grade' : 'Bastien frappe aussitôt'}. Puis chaque allié agit selon son rôle`; },
+  bramgar: (u) => ({ 'Livraison : énergie': 'Donne de l’énergie aux autres alliés', Amélioration: 'Améliore tous les objets déjà livrés' })[capaciteDe(u).nom] ?? 'Donne cet objet à un allié pour tout le combat, avec de l’énergie',
+  tilleul: () => 'Un allié devient ton Disciple : ATK, VIT et soin à chaque tour. Le même allié : il progresse',
+  aldric: () => 'Chaque soldat (R ou SR) attaque aussitôt, puis le meilleur est promu',
+  varr: () => 'Frappe un ennemi et le sort du combat 2 tours (1 seul sur un boss)',
+  naia: () => 'Égalise les PV de l’équipe, retire les malus. 2 tours : aucun allié ne peut tomber',
+  jin: (u) => `Frappe un ennemi en consommant sa Concentration (${u.c.conc} sur 3)`,
+  sybil: () => 'Énergie et jauge de tour aux alliés les plus en retard',
+  maera: () => 'Retire les bonus d’un ennemi et le Noie, puis frappe tous les ennemis et baisse leur DEF',
+  celestia: () => 'Frappe tous les ennemis, recule leur jauge et les met en Silence',
+  liora: () => 'Bouclier et ATK + à l’équipe, puis ton allié à la plus grosse ATK joue',
+  evanne: () => 'Vole des PV max à chaque ennemi pour ton équipe, puis la soigne',
+  ysolde: () => 'ATK + et Songe à l’équipe, puis 3 coups à tous les ennemis (Cauchemar)',
+  severine: () => 'Frappe tous les ennemis et les rend Fragiles (dégâts reçus +)',
+  zahra: () => '3 vagues sur tous les ennemis : retire des bonus, DEF et ATK -',
+  roderic: () => 'Frappe tous les ennemis, retire 1 bonus, ATK -, puis provoque',
+  skadi: () => 'Frappe tous les ennemis, 2 Givres à chacun. Provoque avec un bouclier',
+  grondhal: () => 'Frappe tous les ennemis, recule leur jauge, peut les étourdir',
+  vaelor: () => 'Provoque et renvoie des dégâts, peut étourdir un ennemi',
+  ronce: () => 'Provoque et se régénère, peut étourdir chaque ennemi',
+  hestia: () => 'Provoque et protège l’équipe des malus et de l’étourdissement',
+  themis: () => 'Plusieurs coups à tous les ennemis, 1 Faute par coup',
+};
+const COURT_ATTAQUE = {
+  aeline: 'N’attaque pas : soigne toute l’équipe et retire 1 malus',
+  ysolde: '2 coups : 1 Songe à un allié, peut poser Cauchemar',
+  zahra: 'Frappe tous les ennemis, 1 Venin à chacun',
+  skadi: 'Frappe un ennemi, 1 Givre. Au 3e, il est gelé',
+  liora: 'Frappe un ennemi, puis bouclier à l’allié le plus faible',
+  severine: 'Frappe un ennemi, +10 Tourment. Exécute sous 15 % de PV',
+  evanne: 'Frappe un ennemi et vole des PV max pour un allié',
+  roderic: '2 coups sur un ennemi, peut baisser sa DEF',
+  tilleul: 'Ton Disciple frappe et Tilleul le soigne. Sans Disciple : soigne un allié',
+  aldric: 'Frappe un ennemi, puis son Capitaine attaque aussitôt',
+  themis: 'Frappe un ennemi, 1 Faute (dégâts reçus +)',
+};
+
 function commandes() {
   const e = p.etat.value, u = attend ? e.u : null, cmd = q('.cmd');
   const garde = cmd.contains(document.activeElement) || document.activeElement?.closest('.u'), cle = document.activeElement?.dataset?.c;
@@ -469,8 +511,8 @@ function commandes() {
     const a = capaciteDe(u), provoque = e.unites.some((x) => e.cibles.includes(x.uid) && e.actif(x, 'provoc')) && e.cibles.length < e.unites.filter((x) => x.camp === 'B' && x.pv > 0).length;
     const zoneC = e.prete && e.vise === 'zone';
     q('.annonce').textContent = `${court(u.nom)} : ${mode === 'c' && e.vise === 'allie' ? 'touche l’allié à aider' : provoque ? 'un ennemi provoque, tu ne peux viser que lui' : 'touche l’ennemi à viser'}${zoneC ? ', ou lance sa capacité' : ''}`;
-    haut = `<div class="deuxc"><button class="bt" data-c="mode" data-m="a" aria-pressed="${mode === 'a'}"><b>Attaquer</b><small>${basiqueDe(u)}</small></button>
-<button class="bt${zoneC ? ' fort' : ''}" ${zoneC ? 'data-c="lancer"' : `data-c="mode" data-m="c" aria-pressed="${mode === 'c'}"`}${e.prete ? '' : ' disabled'}><b>${zoneC ? 'Lancer ' : ''}${a.nom}</b><small>${e.prete ? a.texte : `Capacité à ${REGLES.energieMax} d’énergie (${Math.round(u.energie)})`}</small></button></div>`;
+    haut = `<div class="deuxc"><button class="bt" data-c="mode" data-m="a" aria-pressed="${mode === 'a'}" title="${basiqueDe(u)}"><b>Attaquer</b><small>${COURT_ATTAQUE[u.id] ?? basiqueDe(u)}</small></button>
+<button class="bt${zoneC ? ' fort' : ''}" ${zoneC ? 'data-c="lancer"' : `data-c="mode" data-m="c" aria-pressed="${mode === 'c'}"`}${e.prete ? '' : ' disabled'} title="${a.texte}"><b>${zoneC ? 'Lancer ' : ''}${a.nom}</b><small>${e.prete ? COURT_CAPACITE[u.id]?.(u, e.unites) ?? a.texte : `Capacité à ${REGLES.energieMax} d’énergie (${Math.round(u.energie)})`}</small></button></div>`;
   }
   for (const [uid, c] of cartes) {
     const vise = !!u && (mode === 'a' || e.vise === 'ennemi' ? e.cibles.includes(uid) : e.vise === 'allie' && e.allies.includes(uid));
