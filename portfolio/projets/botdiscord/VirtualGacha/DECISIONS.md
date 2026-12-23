@@ -640,3 +640,10 @@ Inspirée de Plume (Etheria). Un premier thème (cire et cierges) a été refus�
 - Grand Final : 120 % ATK + 40 % par rang, sans perte de rang. Éveils : +2 commence au rang C, +4 ignore 30 % de la DEF.
 - Réglage 1,29 : 49 % de victoires (niveau 10 53 %, éveil +4 niveau 30 54 %). EQUILIBRAGE 32.
 - Tier list : recherche des équipes accélérée (balayage commun des équipes, puis affinage par personnage) : environ 22 min au lieu de 45.
+
+## Aéline, la Jeune Régente, et Sire Bastien (2026-12-23)
+- SSR Lumière support+healer qui n'attaque jamais. Son chevalier, Sire Bastien, est une 5e unité de son camp (uid <camp>4, `c.invoque`), créée avec le combat mais absente (0 PV, `c.absent`) jusqu'à sa première capacité. Il n'est pas dans la collection (`BASTIEN` dans battle.js), il a sa carte en combat (img/bastien.jpg, cartes/bastien.png, source illustrations/invoques/bastien.png).
+- Les comptes de « toute l'équipe » l'ignorent : escouade d'Aldric, « À couvert », KO ennemis (Bruyère), résurrection de Pyros, Disciple de Tilleul.
+- Appel aux armes : Bastien entre (100 % PV), revient (50 %), ou prend du galon (Écuyer 70 % des stats d'Aéline, Chevalier +20 %, Paladin +40 % et insensible aux critiques) ; déjà Paladin, il frappe. Puis le Ralliement selon le rôle principal de chaque allié.
+- Couronne : Bastien prend les coups sur une seule cible qui visent Aéline (+10 % ATK par coup, 3 au plus). +8 % ATK et DEF à l'équipe tant qu'elle est debout. Bastien tombe : +50 énergie ; Aéline tombe : il quitte le combat.
+- Éveil +2 : il arrive directement Chevalier (au lieu d'être là dès le début : 62 % de victoires à l'éveil +4). Réglage 0,81 : 52 % de victoires (niveau 10 54 %, éveil +4 niveau 30 61 %, à surveiller).

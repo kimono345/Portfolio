@@ -634,10 +634,13 @@ ul.gains{list-style:none;margin:0;padding:0;display:grid;gap:7px}.gains li{displ
 @keyframes neon{0%,100%{opacity:1}91%{opacity:1}92%{opacity:.3}93%{opacity:1}95%{opacity:.4}96%{opacity:1}}
 #fond .filante{transform:translate(1700px,60px);animation:filante 11s linear infinite}
 @keyframes filante{0%,86%{transform:translate(1500px,40px) rotate(160deg);opacity:0}87%{opacity:1}94%{transform:translate(900px,250px) rotate(160deg);opacity:1}95%,100%{opacity:0;transform:translate(860px,262px) rotate(160deg)}}
-#fond .avance{animation:avance 8s cubic-bezier(.55,0,1,.7) infinite;opacity:0}
-@keyframes avance{0%{transform:translateY(0);opacity:0}15%{opacity:.25}100%{transform:translateY(340px);opacity:.6}}
+#fond .avance{animation:solAvance 8s cubic-bezier(.55,0,1,.7) infinite;opacity:0}
+@keyframes solAvance{0%{transform:translateY(0);opacity:0}15%{opacity:.25}100%{transform:translateY(340px);opacity:.6}}
 @media (prefers-reduced-motion:reduce){#fond *{animation:none!important}#fond .filante{display:none}#fond .avance{opacity:.3}}
 /* Combat manuel : ennemi qu'on ne peut pas viser */
 .u.horsvise .vit{filter:brightness(.6);opacity:.55;transition:filter .2s,opacity .2s}
 /* Rang de Style de Dorian : D gris, C vert, B bleu, A violet, S or */
 .et [data-k="style"]{font-size:15px;letter-spacing:.5px;border-width:2px}.et [data-r="0"]{background:#5b5f6b}.et [data-r="1"]{background:#1b6b3c}.et [data-r="2"]{background:#1f5fa8}.et [data-r="3"]{background:#6a2fa3}.et [data-r="4"]{background:linear-gradient(#ffe27a,#c98a1a);color:#3a2300;border-color:#fff3c0;box-shadow:0 0 10px #ffcc4a}
+/* Aéline : son chevalier est une 5e carte, sans place tant qu'il n'est pas appelé */
+.rang.cinq{grid-template-columns:repeat(5,minmax(0,min(150px,18vh)))}.rang li.absent{display:none}
+@media (max-width:700px){.rang.cinq{grid-template-columns:repeat(5,minmax(0,min(84px,13vh)))}}

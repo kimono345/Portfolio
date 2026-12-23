@@ -227,6 +227,9 @@ export const PERSONNAGES = [
   P('dorian', 'Dorian, Lame Virtuose', 'SSR', 'lumiere', 'dps',
     { nom: 'Grand Final', texte: '120 % ATK à un ennemi, +40 % par rang de Style (280 % au rang S). Ne lui fait pas perdre de rang' },
     { nom: 'Style', texte: 'Commence au rang D. Chaque action le fait monter d\'un rang (D, C, B, A, S), chaque coup direct reçu le fait redescendre d\'un rang. +5 % ATK et +5 % VIT par rang. C : son attaque de base avance sa jauge de tour de 25 %. B : elle frappe aussi un 2e ennemi à 50 % ATK. A : elle lui rend 20 % des dégâts faits. S : tous ces bonus sont doublés' }),
+  P('aeline', 'Aéline, la Jeune Régente', 'SSR', 'lumiere', 'support+healer',
+    { nom: 'Appel aux armes', texte: 'Son chevalier, Sire Bastien, entre en jeu (ou revient avec 50 % de ses PV), sinon il prend du galon : Écuyer, Chevalier, Paladin (en devenant Paladin, il perd ses malus et récupère 25 % de ses PV). Déjà Paladin : il frappe aussitôt. Puis le Ralliement : les DPS jouent leur attaque de base à 60 % des dégâts, les healers soignent l\'allié le plus blessé (8 % de leurs PV max), les supports donnent 10 énergie à l\'allié qui en a le moins, les controllers provoquent 1 tour avec -20 % de dégâts reçus, les debuffers retirent 1 bonus à l\'ennemi qui en a le plus' },
+    { nom: 'Couronne', texte: 'Elle n\'attaque jamais. Tant que Bastien est debout, il prend à sa place les coups sur une seule cible qui la visent (+10 % ATK par coup pris, +30 % au maximum). Bastien a 70 % de ses stats, +20 % en Chevalier (il provoque à chaque Ralliement), +40 % en Paladin (insensible aux critiques). Tant qu\'elle est debout, toute l\'équipe a +8 % ATK et DEF. Si Bastien tombe, elle gagne 50 énergie ; si elle tombe, il quitte le combat' }),
   P('themis', 'Thémis, Juge Implacable', 'SSR', 'lumiere', 'dps+debuffer',
     { nom: 'Grand Procès', texte: '3 coups de 4 % de ses PV max à tous les ennemis, 1 Faute par coup. 1 coup de plus à chaque utilisation (5 maximum)' },
     { nom: 'Serment', texte: 'L\'allié qui a le plus de PV prête serment. Quand il attaque, il perd 8 % de ses PV actuels, la jauge de tour de Thémis avance de 15 % et elle frappe la même cible (5 % de ses PV max, 1 Faute). S\'il tombe, elle lance Grand Procès gratuitement (une fois par combat) et un autre allié prête serment' }, { pv: 1150, atk: 70 }),
@@ -298,6 +301,7 @@ const ETOILES = {
   bramgar: ['Chaque allié qui reçoit un objet gagne 25 énergie au lieu de 10', 'Un 4e objet avant l\'amélioration : le Jetpack (+20 % VIT, +30 % amélioré) à l\'allié le plus lent'],
   aldric: ['Ses soldats commencent Caporal', 'Assaut général donne aussi un bouclier de 15 % de ses PV max à chaque soldat'],
   dorian: ['Commence le combat au rang C', 'Grand Final ignore 30 % de la DEF'],
+  aeline: ['Bastien entre en jeu directement en Chevalier', 'Ralliement plus fort : les DPS frappent à 70 %, les healers soignent 10 %'],
   tilleul: ['Son attaque de base retire aussi 1 malus à l\'allié soigné, et son Disciple y frappe à 70 % ATK au lieu de 45 %', 'Il peut avoir 2 Disciples à la fois'],
   malrik: ['Commence avec 2 ombres au lieu de 1', 'Les ombres frappent à 70 % ATK au lieu de 50 %'],
 };
@@ -322,6 +326,7 @@ const BASIQUES = {
   zahra: '45 % ATK à tous les ennemis et 1 Venin à chacun (8 doses maximum ; par dose : dégâts reçus +3 % et -2 % VIT ; une dose part à la fin de chaque tour de l\'ennemi)',
   skadi: '80 % ATK à un ennemi et 1 Givre (-5 % VIT). Au 3e Givre, il est gelé : il perd sa prochaine action, et la glace retient les dégâts qu\'il reçoit. Elle en rend 30 % en fondant à ce tour perdu. Si Skadi l\'attaque avant, elle la brise et en rend 60 %, mais il garde son action. Ensuite, il ne reçoit plus de Givre pendant 2 tours',
   jin: '110 % ATK à un ennemi, +1 Concentration',
+  aeline: 'Bénédiction royale : elle n\'attaque pas. L\'allié qui a le moins de PV perd 1 malus, et toute l\'équipe (Bastien compris) récupère 5 % de ses PV max',
   dorian: 'Estoc : 100 % ATK à un ennemi, puis +1 rang de Style (bonus selon son rang)',
   evanne: '100 % ATK à un ennemi et vole 4 % de ses PV max, donnés à l\'allié le plus blessé (PV max en plus, déjà remplis)',
   severine: '110 % ATK à un ennemi et +10 Tourment. Si la cible finit sous 15 % de ses PV, elle est exécutée (sa survie, son retour ou son immortalité la sauvent encore, sauf à l\'éveil +2)',
@@ -352,7 +357,7 @@ const BASIQUES = {
  */
 const REGLAGE = {
   // SSR
-  dorian: 1.29, aldric: 1.35, bramgar: 1.01, tilleul: 0.88, kaelen: 1.19, varr: 0.86, maera: 1.35, roderic: 0.82, evanne: 1.35, jin: 1.30, severine: 0.99, celestia: 1.0, liora: 0.86, sybil: 0.98, rielle: 0.99, skadi: 0.89, themis: 1.14, zahra: 1.20, ysolde: 0.94, valka: 1.18, ondine: 1.11, vaelor: 1.34, pyros: 1.32, mareon: 1.36, sylvaris: 0.79, grondhal: 1.42, solenne: 1.41, kaira: 1.16, morvaine: 0.88, elwyn: 0.93, ashkar: 1.48, mirabelle: 0.92, isaure: 1.32, malrik: 1.30,
+  aeline: 0.81, dorian: 1.29, aldric: 1.35, bramgar: 1.01, tilleul: 0.88, kaelen: 1.19, varr: 0.86, maera: 1.35, roderic: 0.82, evanne: 1.35, jin: 1.30, severine: 0.99, celestia: 1.0, liora: 0.86, sybil: 0.98, rielle: 0.99, skadi: 0.89, themis: 1.14, zahra: 1.20, ysolde: 0.94, valka: 1.18, ondine: 1.11, vaelor: 1.34, pyros: 1.32, mareon: 1.36, sylvaris: 0.79, grondhal: 1.42, solenne: 1.41, kaira: 1.16, morvaine: 0.88, elwyn: 0.93, ashkar: 1.48, mirabelle: 0.92, isaure: 1.32, malrik: 1.30,
   orphea: 0.93, naia: 0.65, hestia: 1.15, dragan: 1.37, belladone: 1.21,
   // SR
   ignara: 0.99, varn: 0.94, sylve: 0.72, kesh: 0.76, aurel: 0.97, pyra: 1.08, garrak: 1.11, maelis: 0.71, ronce: 1.19, seraphin: 1.20, vespera: 1.02, kael: 0.92,
@@ -364,7 +369,7 @@ const REGLAGE = {
 const VITESSE = {
   // SSR
   valka: 112, ondine: 116, vaelor: 94, pyros: 94, mareon: 98, sylvaris: 104, grondhal: 88, solenne: 90, kaira: 118, morvaine: 124, elwyn: 102, ashkar: 86, mirabelle: 128, isaure: 106, malrik: 104,
-  orphea: 116, naia: 108, hestia: 102, dragan: 100, belladone: 108, ysolde: 114, zahra: 106, themis: 102, skadi: 98, rielle: 122, liora: 108, sybil: 112, severine: 110, celestia: 100, jin: 116, evanne: 104, roderic: 92, maera: 112, varr: 108, kaelen: 106, bramgar: 100, tilleul: 96, aldric: 100, dorian: 112,
+  orphea: 116, naia: 108, hestia: 102, dragan: 100, belladone: 108, ysolde: 114, zahra: 106, themis: 102, skadi: 98, rielle: 122, liora: 108, sybil: 112, severine: 110, celestia: 100, jin: 116, evanne: 104, roderic: 92, maera: 112, varr: 108, kaelen: 106, bramgar: 100, tilleul: 96, aldric: 100, dorian: 112, aeline: 106,
   // SR
   ignara: 96, varn: 86, sylve: 104, kesh: 118, aurel: 106, pyra: 120, garrak: 88, maelis: 98, ronce: 80, seraphin: 100, vespera: 112, kael: 130,
   // R

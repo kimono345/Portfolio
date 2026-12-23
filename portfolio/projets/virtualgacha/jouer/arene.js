@@ -1,7 +1,7 @@
 // Arène : combat joué à la main ou en automatique. Le moteur du bot calcule tout, ici on ne fait que montrer et choisir.
 // Le moteur rend un « film » : une scène par action, avec les dégâts, les soins et l'état de tout le monde après l'action.
 import { reprendre, jouer, commencer, abandonner, NIVEAUX, PALIERS, palierOuvert, palierGagne, combatZone, nomCombat, commencerZone, DIFFICULTES, ZONE, nbEtoiles } from './moteur/web.js';
-import { multElement, mvp, prochains, capaciteDe, basiqueDe, REGLES, OBJETS, GRADES } from './moteur/jeu/battle.js';
+import { multElement, mvp, prochains, capaciteDe, basiqueDe, REGLES, OBJETS, GRADES, GRADES_CHEVALIER } from './moteur/jeu/battle.js';
 import { ROLES } from './moteur/jeu/regles.js';
 import { INFOS } from './moteur/jeu/infos.js';
 import { vitrail, eclater, VERRE } from './decor.js';
@@ -34,7 +34,9 @@ const COMPTEURS = [
   ['conc', 1, (u) => u.id === 'jin' && u.pv > 0 && `Concentration ${u.c.conc}`],
   ['style', 1, (u) => u.id === 'dorian' && u.pv > 0 && `Rang ${'DCBAS'[u.c.style]}`],
   ['grade', 1, (u) => u.c.grade && GRADES[u.c.grade]],
-  ['abri', 1, (u) => u.id === 'aldric' && u.pv > 0 && [...noms.values()].every((x) => x.camp !== u.camp || x.pv > 0) && 'À couvert'],
+  ['galon', 1, (u) => u.c.invoque && u.pv > 0 && GRADES_CHEVALIER[u.c.galon]],
+  ['garde', 1, (u) => u.id === 'aeline' && u.pv > 0 && [...noms.values()].some((x) => x.camp === u.camp && x.c.invoque && x.pv > 0) && 'Protégée'],
+  ['abri', 1, (u) => u.id === 'aldric' && u.pv > 0 && [...noms.values()].every((x) => x.camp !== u.camp || x.pv > 0 || x.c.invoque) && 'À couvert'],
   ['disciple', 1, (u) => u.c.disciple && `Disciple ${u.c.disciple}`],
   ['posture', 1, (u) => u.c.posture && (u.c.harmonie ? 'Harmonie' : POSTURES[u.c.posture])],
   ['ombres', 1, (u) => u.c.ombres && `${u.c.ombres} ombre${u.c.ombres > 1 ? 's' : ''}`],
@@ -80,6 +82,8 @@ const DETAILS = {
   defracture: () => 'Il sort d\'une Fracture : Varr ne peut pas le Fracturer à nouveau pour le moment.',
   objet: (o) => { const [nom, quoi, v, f] = OBJETS[o.type]; return `${nom} de Bramgar${o.fort ? ' (version améliorée)' : ''}, jusqu'à la fin du combat : +${Math.round((o.fort ? f : v) * 100)} % ${quoi}. Il récupère aussi 5 % de ses PV max au début de chacun de ses tours. Ce n'est pas un bonus : on ne peut ni le voler ni le retirer.`; },
   style: (n) => `Rang de Style de Dorian : ${'DCBAS'[n]}. +${5 * n} % ATK et +${5 * n} % VIT. Il monte d'un rang après chacune de ses actions et redescend d'un rang à chaque coup direct reçu.${n >= 1 ? ` Son attaque de base avance sa jauge de tour de ${n >= 4 ? 50 : 25} %` : ''}${n >= 2 ? `, frappe un 2e ennemi à ${n >= 4 ? 100 : 50} % ATK` : ''}${n >= 3 ? ` et lui rend ${n >= 4 ? 40 : 20} % des dégâts faits` : ''}${n >= 1 ? '.' : ''}${n >= 4 ? ' Au rang S, tous ces bonus sont doublés.' : ''} Grand Final : ${120 + 40 * n} % ATK.`,
+  galon: (n) => `Grade de Sire Bastien, le chevalier d'Aéline : ${GRADES_CHEVALIER[n]}. ${['Il a 70 % des stats d\'Aéline.', 'Ses stats sont 20 % plus fortes, et il provoque les ennemis à chaque Ralliement.', 'Ses stats sont 40 % plus fortes, il provoque à chaque Ralliement et il est insensible aux critiques.'][n]} Il prend à la place d'Aéline les coups sur une seule cible qui la visent : +10 % ATK par coup pris, +30 % au maximum.`,
+  garde: () => 'Sire Bastien protège Aéline : les coups sur une seule cible qui la visent frappent le chevalier à sa place. Les attaques de zone la touchent quand même.',
   conc: (n) => `Concentration de Jin (${n} sur 3) : +${10 * n} de taux de crit. Il en gagne une au début de chacun de ses tours et à chaque attaque de base. Iaï, Lame unique les consomme toutes : +50 % de dégâts par Concentration.${n >= 3 ? ' À 3, il riposte (60 % ATK) au premier ennemi qui le frappe seul, une fois par tour.' : ''}`,
   grade: (n) => `${GRADES[n]} d'Aldric, jusqu'à la fin du combat : +${10 * n} % ATK et DEF.${n >= 2 ? ' Il ne peut plus être étourdi.' : ''}${n === 3 ? ' À chaque attaque de base d\'Aldric, il joue aussitôt sa propre attaque de base.' : ' Chaque Assaut général promeut le soldat qui a fait le plus de dégâts.'}`,
   disciple: (n) => `Disciple de Tilleul (niveau ${n} sur 3), jusqu'à la fin du combat : +${15 + 10 * n} % ATK, +${10 + 5 * n} % VIT et 6 % de ses PV max récupérés au début de chacun de ses tours. Ce n'est pas un bonus : on ne peut ni le voler ni le retirer.`,
@@ -137,7 +141,7 @@ export function monterArene(el, apres) {
   const depart = film()[0], b = depart.etat.find((u) => u.camp === 'B' && u.def.boss && !u.def.sbire);
   chef = b?.uid ?? null;
   zone.innerHTML = `<section class="arene${b ? ' combat-boss' : ''}"><div class="ar-t"><a class="bt" href="#${retour()}">Quitter</a><h2 class="cache">${nomCombat(p.niveau)}</h2><ol class="file" aria-label="Prochains à jouer"></ol><span id="ar-n"></span></div>
-${b ? barreBoss(b) : ''}<div class="terrain"><ul class="rang fond">${depart.etat.filter((u) => u.camp === 'B').map(carte).join('')}</ul><p class="annonce" aria-live="polite"></p><ul class="rang">${depart.etat.filter((u) => u.camp === 'A').map(carte).join('')}</ul></div>
+${b ? barreBoss(b) : ''}<div class="terrain"><ul class="rang fond${depart.etat.filter((u) => u.camp === 'B').length > 4 ? ' cinq' : ''}">${depart.etat.filter((u) => u.camp === 'B').map(carte).join('')}</ul><p class="annonce" aria-live="polite"></p><ul class="rang${depart.etat.filter((u) => u.camp === 'A').length > 4 ? ' cinq' : ''}">${depart.etat.filter((u) => u.camp === 'A').map(carte).join('')}</ul></div>
 <div class="cmd"></div><div class="nombres" aria-hidden="true"></div></section>`;
   document.body.classList.add('combat');
   poserScene(b?.id);
@@ -171,6 +175,10 @@ function peindre(etat, tour, actif = null) {
     // Un vitrail tombe en éclats au moment du K.O. (pas quand on reprend un combat)
     if (ko && c.dataset.pret && !c.classList.contains('ko')) { son('bris'); if (!calme.matches) { eclater(c.querySelector('.vit'), { duree: 950 / vitesse }); fx.debris(geo(u.uid), u.element); trembler(9); } }
     c.dataset.pret = 1;
+    if (u.c.invoque) { // chevalier d'Aéline : sans place tant qu'il n'est pas appelé (ou parti avec elle), la rangée passe à 5 quand il entre
+      c.parentElement.classList.toggle('absent', !!u.c.absent);
+      c.closest('.rang').classList.toggle('cinq', !u.c.absent);
+    }
     c.classList.toggle('ko', ko);
     c.classList.toggle('actif', u.uid === actif);
     c.classList.toggle('fracture', !ko && u.c.fracture > 0);

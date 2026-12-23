@@ -268,6 +268,15 @@ const SIGNATURES = {
     return 0.56;
   },
   /** L'étendard se plante au-dessus de l'escouade, chaque soldat s'élance, puis l'insigne se pose sur le soldat promu. */
+  /** La bannière à l'étoile se dresse au-dessus de l'équipe, la lumière part vers chacun, puis éclat doré sur Bastien (entrée ou nouveau grade). */
+  aeline(c) {
+    const m = c.moi, e = im('aeline', 'rempart'), cx = c.equipe.reduce((a, g) => a + g.x, 0) / c.equipe.length, cy = Math.min(...c.equipe.map((g) => g.y)) - m.r * 1.3;
+    geant(e, cx, cy, m.r * 2.6, 0.75, 'lumiere', (k) => ({ y: k < 0.15 ? -m.r * (1 - k / 0.15) : 0, a: Math.sin(k * 8) * 0.05 }));
+    onde({ x: cx, y: cy + m.r, r: m.r }, LUM[2], 2.4, 0.12); flash(LUM[3], 0.3, 0.12);
+    for (const g of c.equipe) if (g !== m) { vol(m, g, LUM, 6, 0.18, 0.35); monte([g], LUM, 0.3); }
+    if (c.pour) { const p = c.pour; colonne(p, LUM.slice(1), 0.45, 0.5, 1.1); onde(p, '#ffd76a', 2.2, 0.5); miettes(p, ['#ffd76a', '#fff3c0', '#ffffff'], 18, 0.52); flash('#ffd76a', 0.35, 0.5); }
+    return 0.58;
+  },
   aldric(c) {
     const m = c.moi, e = im('aldric', 'rempart'), sol = c.equipe.filter((g) => g.x !== m.x || g.y !== m.y);
     const cx = sol.length ? sol.reduce((a, g) => a + g.x, 0) / sol.length : m.x, cy = Math.min(...(sol.length ? sol : [m]).map((g) => g.y)) - m.r * 1.2;
