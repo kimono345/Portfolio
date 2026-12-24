@@ -63,8 +63,8 @@ function tirerListe(n, rng, choisir = null) {
 }
 
 // ── Invocation de départ : une x10 gratuite, à relancer autant de fois qu'on veut ; elle n'est ajoutée qu'une fois gardée
-/** Contenu fixe, pour que relancer ne donne jamais un compte trop fort : 1 SSR DPS (ni Lumière ni Ombre), 2 SR et 7 R. */
-export const DEPART_SSR = PERSONNAGES.filter((p) => p.rarete === 'SSR' && p.role === 'dps' && p.element !== 'lumiere' && p.element !== 'ombre');
+/** Contenu fixe, pour que relancer ne donne jamais un compte trop fort : 1 SSR DPS pas trop fort au début (liste choisie avec Killian), 2 SR et 7 R. */
+export const DEPART_SSR = PERSONNAGES.filter((p) => ['ashkar', 'jin', 'mareon'].includes(p.id));
 /** Un tirage de départ : au moins un healer et un soutien ou contrôleur, le même héros 2 fois au plus, dans un ordre au hasard. */
 function tirageDepart(rng) {
   for (;;) {

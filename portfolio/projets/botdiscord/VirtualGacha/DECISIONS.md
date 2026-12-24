@@ -721,3 +721,12 @@ Inspirée de Plume (Etheria). Un premier thème (cire et cierges) a été refus�
 - Réglages rendus : Malrik 1.35, Valka 1.23, Sybil 1.06, Roderic 0.9, Vaëlor 1.34, Varr 0.86, Solenne 1.41.
 - Effets signature renforcés : Orphéa (mélodies +15 % ATK, soin 90 % ATK), Rielle (+5 % ATK par queue, commence avec 2 queues, 3 à l'éveil +2), Tilleul (Disciple à 25 / 40 / 55 % ATK, Démonstration 130 % à l'éveil +2), Ondine (marée +5 % VIT), Dragan (+40 % ATK), Évanne (attaque de base : 6 % des PV max), Mirabelle (Double 80 %, 110 % à l'éveil +2), Elwyn (bouclier de surplus 30 / 40 %), Thémis (+8 % par Faute), Séverine (exécution sous 20 %), Ashkar (+60 / +90 % sur les ennemis qui brûlent).
 - Méta attendue en fin de jeu : Kaïra, Célestia, Morvaine, Orphéa, Maréon, Aéline, Rielle.
+
+## Aldric renforcé après les héros méta (2026-12-24, EQUILIBRAGE 40)
+- Les SSR plus forts d'en face avaient fait reculer ses escouades. Discipline de fer, escouade complète : R +175 % au lieu de +165 %, SR +120 % au lieu de +106 % (la moitié avec 1 ou 2 soldats, comme avant).
+- Rien d'autre ne change : ni ses stats (REGLAGE 1.35, fixé à la main), ni les autres héros. Avec des SSR, il reste volontairement faible.
+
+## Thémis et Séverine méta en fin de jeu, DPS de départ (2026-12-24, EQUILIBRAGE 41)
+- Demande de Killian : les deux plus fortes en fin de jeu. Seul l'éveil +4 change, donc pas le début de jeu. Thémis : Grand Procès à 5 % de ses PV max par coup au lieu de 4 % (47 → 58 %). Séverine : Glas funèbre à 230 % ATK au lieu de 190 % (47 → 57 %).
+- Essayés et écartés, trop au-dessus des autres méta : en plus, +12 % de dégâts par Faute et exécution sous 30 % (65 et 61 %).
+- Jeu web, invocation de départ : le SSR DPS est Ashkar, Jin ou Maréon (DEPART_SSR). Rielle et Valka sont retirées : trop fortes au début, et le tirage se relance gratuitement.

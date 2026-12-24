@@ -32,7 +32,7 @@ export const REGLES = {
  * Version des valeurs de combat, enregistrée avec chaque combat. À augmenter dès qu'une stat, une capacité ou une règle change :
  * un combat d'une autre version ne peut plus être rejoué à l'identique (voir rejouable).
  */
-export const EQUILIBRAGE = 39;
+export const EQUILIBRAGE = 41;
 /** Rangs de Style de Dorian, de D (0) à S (4). */
 export const RANGS = 'DCBAS';
 export const REGLES_COMMUNES = { equilibrage: EQUILIBRAGE };
@@ -144,7 +144,7 @@ function creerChevalier(e, camp) {
 /** Grades des soldats d'Aldric (alliés R et SR) : bonus d'ATK et de DEF par grade. */
 export const GRADES = ['Soldat', 'Caporal', 'Sergent', 'Capitaine'];
 const soldat = (a) => a.def.rarete === 'R' || a.def.rarete === 'SR';
-export const DISCIPLINE = { R: 1.65, SR: 1.06 }; // Discipline de fer, escouade complète : les soldats approchent le niveau d'un SSR
+export const DISCIPLINE = { R: 1.75, SR: 1.2 }; // Discipline de fer, escouade complète : les soldats approchent le niveau d'un SSR
 /** Discipline de fer : bonus d'ATK, de DEF et de PV max d'un soldat, selon sa rareté ; moitié si l'escouade n'est pas complète (3 soldats). */
 const plein = (al, l) => { l = l.filter((a) => !a.c.invoque); return l.filter((a) => a !== al && soldat(a)).length === 3 && l.length === 4; };
 const escouade = (al, l, a) => (plein(al, l) ? 1 : 0.5) * DISCIPLINE[a.def.rarete];
@@ -1027,13 +1027,13 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     themis: (u) => {
       const n = Math.min(5, a5(u, 3, 4) + u.c.proces); u.c.proces++;
       log(`⚖️ ${nomC(u)} ouvre le Grand Procès (${n} coups)`);
-      for (let i = 0; i < n && u.pv > 0; i++) for (const e of ennemis(u)) { if (u.pv <= 0) break; frapper(u, e, 4 / 9); accuser(e); }
+      for (let i = 0; i < n && u.pv > 0; i++) for (const e of ennemis(u)) { if (u.pv <= 0) break; frapper(u, e, a5(u, 4, 5) / 9); accuser(e); }
     },
     // Glas funèbre : Fragile (+20 % de dégâts reçus) 2 tours ; sur un critique, vole 15 % de jauge de tour à la cible
     severine: (u) => {
       for (const e of ennemis(u)) {
         if (u.pv <= 0) return;
-        const i = evts.length; frapper(u, e, a5(u, 1.5, 1.9));
+        const i = evts.length; frapper(u, e, a5(u, 1.5, 2.3));
         if (e.pv <= 0) continue;
         ajouterEffet(e, 'fragile', 2, 0.2, u);
         if (evts.slice(i).some((x) => x.uid === e.uid && x.crit)) { avancer(e, -15); avancer(u, 15); }
