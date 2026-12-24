@@ -42,7 +42,8 @@ const infos = Object.fromEntries(PERSONNAGES.map(({ id }) => {
   return [id, { conseil: textes[id].conseil, cac: cac.has(id), v: hash(readFileSync(path.join(SITE, 'img', `${id}.jpg`)), readFileSync(path.join(SITE, 'cartes', `${id}.png`))).slice(0, 6) }];
 }));
 // Sire Bastien, le chevalier invoqué par Aéline : pas dans la collection, mais il a sa carte en combat (img/bastien.jpg et cartes/bastien.png)
-infos.bastien = { conseil: 'Le chevalier d\'Aéline : il la protège et monte en grade à chaque Appel aux armes.', cac: true, v: hash(readFileSync(path.join(SITE, 'img', 'bastien.jpg')), readFileSync(path.join(SITE, 'cartes', 'bastien.png'))).slice(0, 6) };
+// Une illustration par grade : Écuyer (bastien-ecuyer), Chevalier (bastien), Paladin (bastien-paladin)
+for (const id of ['bastien', 'bastien-ecuyer', 'bastien-paladin']) infos[id] = { conseil: 'Le chevalier d\'Aéline : il la protège et monte en grade à chaque Appel aux armes.', cac: true, v: hash(readFileSync(path.join(SITE, 'img', `${id}.jpg`)), readFileSync(path.join(SITE, 'cartes', `${id}.png`))).slice(0, 6) };
 // Boss de la Zone Exclusive : image dans jouer/boss/<id>.webp (ou .svg, dessin provisoire en attendant l'illustration)
 for (const b of BOSS) {
   const img = ['webp', 'svg'].find((x) => existsSync(path.join(JEU, 'boss', `${b.id}.${x}`)));

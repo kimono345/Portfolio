@@ -692,3 +692,18 @@ Inspirée de Plume (Etheria). Un premier thème (cire et cierges) a été refus�
 ## Textes courts sur les boutons de combat du jeu web (2026-12-23)
 - Les capacités et attaques au texte trop long ont un résumé sur le bouton (COURT_CAPACITE et COURT_ATTAQUE, jouer/arene.js), sans valeurs qui changent avec l'éveil. Le texte complet reste sur la fiche et au survol.
 - Un nouveau personnage au texte long (plus de 90 caractères environ) doit y avoir son résumé.
+
+## Sire Bastien : une illustration par grade (jeu web)
+- Écuyer : illustrations/invoques/bastien-ecuyer.png, Chevalier : bastien.png, Paladin : bastien-paladin.png. Images du site : img/ et cartes/ sous le même nom (page.mjs ne les supprime pas, INVOQUES).
+- En combat, la carte change d'illustration à chaque nouveau grade, avec un éclat doré (classe adoube). Le bot Discord ne change pas.
+
+## Aéline retouchée (EQUILIBRAGE 37)
+- Retirés : le Conseil royal (+8 % ATK et DEF à l'équipe) et l'ancien Adoubement (bouclier de 3 % à chaque allié).
+- Éveil +2, Adoubement : à chaque nouveau grade, Bastien seul reçoit un bouclier de 20 % de ses PV max (2 tours).
+- Si Bastien tombe, la jauge de tour d'Aéline se remplit (au lieu de +50 énergie).
+- Appel aux armes, Bastien déjà Paladin : il se soigne de 30 % de ses PV max et reçoit un bouclier de 30 % (au lieu de frapper).
+- Ralliement retiré, remplacé par la Proclamation royale : à chaque Appel aux armes, chaque allié régénère 8 % de ses PV max par tour et gagne +20 % DEF, pendant 2 tours.
+- Plus d'avance de 30 % de sa jauge au début du combat (Appel rapide retiré) : c'était le plus gros levier, Bastien arrivait au tour 1 et le combat était vite plié.
+- Stats de Bastien selon son grade (STATS_GRADE) : Écuyer 40 %, Chevalier 70 %, Paladin 120 % de celles d'Aéline (au lieu de 70 % fixe et +20 / +40 % de bonus). S'il tombe (ou part avec Aéline), il redevient Écuyer et perd ses Serments (retour sur la règle du 23/12).
+- Serments : chaque attaque de base de Bastien lui en donne 1 (avant : chaque action d'Aéline). Il fait toujours une attaque de base chaque fois qu'Aéline joue.
+- Réglage d'Aéline remonté à 0.76 (0.54 avant) : ses stats étaient ridiculement faibles, car toute sa force venait de son kit. Mesuré : 51 % (niveau 10 48 %, éveil +4 niveau 30 61 %).

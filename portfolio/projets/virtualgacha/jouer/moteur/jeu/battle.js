@@ -33,7 +33,7 @@ export const REGLES = {
  * Version des valeurs de combat, enregistrée avec chaque combat. À augmenter dès qu'une stat, une capacité ou une règle change :
  * un combat d'une autre version ne peut plus être rejoué à l'identique (voir rejouable).
  */
-export const EQUILIBRAGE = 36;
+export const EQUILIBRAGE = 37;
 /** Rangs de Style de Dorian, de D (0) à S (4). */
 export const RANGS = 'DCBAS';
 export const REGLES_COMMUNES = { equilibrage: EQUILIBRAGE };
@@ -122,17 +122,19 @@ const CIBLE_ALLIE = new Set(['aube', 'tilleul']);
 // pas de capacité, pas d'énergie utile. Absent (0 PV, c.absent) tant qu'elle ne l'a pas appelé, et quand elle tombe.
 // Il est créé avec le combat (sa carte est prête dans l'arène), mais n'entre en jeu qu'à la première capacité d'Aéline.
 export const GRADES_CHEVALIER = ['Écuyer', 'Chevalier', 'Paladin'];
+/** Stats de Bastien selon son grade, en part de celles d'Aéline : Écuyer, Chevalier, Paladin. */
+export const STATS_GRADE = [0.4, 0.7, 1.2];
 export const BASTIEN = {
   id: 'bastien', nom: 'Sire Bastien, Chevalier-Lige', rarete: 'SSR', element: 'lumiere', role: 'controller', touches: [], ajust: {}, invoque: true,
   basique: 'Coup de taille : 100 % ATK à un ennemi. Paladin : touche aussi un 2e ennemi à 50 %',
   active: { nom: 'Lame du Serment', texte: '160 % ATK à un ennemi, bouclier de 15 % de ses PV max pour lui et Aéline pendant 2 tours, puis il provoque 1 tour' },
-  passive: { nom: 'Serment du Lige', texte: 'Prend à la place d\'Aéline les coups sur une seule cible qui la visent. Chaque fois qu\'Aéline joue, il fait une attaque de base et gagne 1 Serment : +10 % ATK et DEF, gardé même s\'il tombe. À 3 Serments, il les consomme et monte d\'un grade (Paladin, il les garde). Chevalier : +20 % ATK et DEF, provoque à chaque Ralliement. Paladin : +40 %, et son attaque de base touche 2 ennemis' },
+  passive: { nom: 'Serment du Lige', texte: 'Prend à la place d\'Aéline les coups sur une seule cible qui la visent. Chaque fois qu\'Aéline joue, il fait une attaque de base. Chaque attaque de base lui donne 1 Serment : +10 % ATK et DEF. À 3 Serments, il les consomme et monte d\'un grade (Paladin, il les garde). Ses stats dépendent de son grade : Écuyer 40 % de celles d\'Aéline, Chevalier 70 % (il provoque à chaque Appel aux armes), Paladin 120 % (son attaque de base touche 2 ennemis). S\'il tombe, il redevient Écuyer et perd ses Serments' },
 };
 /** Chevalier d'Aéline, créé dès le début du combat, absent jusqu'à sa première capacité (éveil +4 : là dès le début). */
 function creerChevalier(e, camp) {
   const b = creerUnite(e, camp, 4), r = b.base;
   Object.assign(b, { def: BASTIEN, id: 'bastien', nom: BASTIEN.nom, element: 'lumiere', role: 'controller', arme: null, sets4: [] });
-  b.base = { ...r, pv: Math.round(r.pv * 0.7), atk: Math.round(r.atk * 0.7), def: Math.round(r.def * 0.7) }; // 70 % des stats d'Aéline
+  b.base = { ...r, pv: Math.round(r.pv * STATS_GRADE[0]), atk: Math.round(r.atk * STATS_GRADE[0]), def: Math.round(r.def * STATS_GRADE[0]) }; // Écuyer : 40 % des stats d'Aéline
   b.pvMax = b.base.pv; b.vit = b.base.vit;
   b.c.invoque = true; b.c.galon = 0; b.c.lige = 0;
   b.pv = 0; b.c.absent = true;
@@ -303,6 +305,14 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
    * Vitalité (Évanne) : elle prend pct % des PV max de départ de l'ennemi (qui ne descend pas sous 70 % de ses PV max de départ)
    * et renvoie la quantité prise. donnerVie : PV max en plus, déjà remplis, jusqu'à +40 % (+50 % à l'éveil +2) des PV max de départ.
    */
+  /** Bastien change de grade : ses stats passent à la part d'Aéline de ce grade. Renvoie le gain de PV max. */
+  const changerGrade = (b, g) => {
+    const q = STATS_GRADE[g] / STATS_GRADE[b.c.galon], avant = b.pvMax;
+    b.base = { ...b.base, atk: Math.round(b.base.atk * q), def: Math.round(b.base.def * q) };
+    b.pvMax = Math.round(b.pvMax * q); if (b.pvBase) b.pvBase = Math.round(b.pvBase * q);
+    b.c.galon = g;
+    return b.pvMax - avant;
+  };
   const prendreVie = (e, pct) => { if (e.pv <= 0) return 0; const n = Math.max(0, Math.min(Math.round(e.pvBase * pct), e.pvMax - Math.round(e.pvBase * 0.7))); e.pvMax -= n; e.pv = Math.min(e.pv, e.pvMax); return n; };
   const donnerVie = (ev, a, n) => { if (a.pv <= 0 || a.c.fracture) return; const k = Math.max(0, Math.min(Math.round(n), Math.round(a.pvBase * (1 + p3(ev, 0.4, 0.5))) - a.pvMax)); if (!k) return; a.pvMax += k; a.pv += k; evts.push({ uid: a.uid, n: k, soin: true }); log(`🖤 ${nomC(a)} : +${k} PV max`); };
   /** Flux (Sybil) : +2 % de dégâts et +1,5 % VIT par Flux, 8 au plus. Permanent : ne peut être ni retiré ni volé. */
@@ -389,8 +399,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     m += 0.1 * u.c.grade; // grade (Aldric)
     if (u.id === 'kaelen' && posture(u, 1)) m += 0.25;
     if (u.id === 'dorian') m += 0.05 * u.c.style; // rang de Style
-    if (allieVivant(u, 'aeline')) m += 0.08; // Conseil royal (Aéline)
-    if (u.c.invoque) m += 0.2 * u.c.galon + 0.1 * u.c.lige; // grade et Serments (Bastien)
+    if (u.c.invoque) m += 0.1 * u.c.lige; // Serments (Bastien)
     m += objetVal(u, 'arme') + discipleAtk(u);
     if (u.id === 'bruyere') m += p3(u, 0.05, 0.08) * koEnnemis(u);
     if (u.id === 'garrak') m += p3(u, 0.03, 0.04) * Math.floor((1 - u.pv / u.pvMax) * 10);
@@ -400,7 +409,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
   const defense = (u) => {
     let m = 1 + u.mods.def + somme(u, 'defPlus') - Math.min(REGLES.defMoinsMax, somme(u, 'defMoins'));
     if (u.id === 'ronce' && u.pv < u.pvMax / 2) m += p3(u, 0.15, 0.22);
-    m += objetVal(u, 'bouclier') + 0.1 * u.c.grade + (allieVivant(u, 'aeline') ? 0.08 : 0) + (u.c.invoque ? 0.2 * u.c.galon + 0.1 * u.c.lige : 0);
+    m += objetVal(u, 'bouclier') + 0.1 * u.c.grade + (u.c.invoque ? 0.1 * u.c.lige : 0);
     return u.base.def * Math.max(0, m);
   };
   /** VIT : tous les bonus et malus sont en pourcentage et s'additionnent. maree : +4 % par niveau de la marée d'Ondine, tant qu'elle est debout. */
@@ -556,8 +565,9 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
       }
       if (l.length) log(`🚩 ${nomC(tombe)} tombe : ses soldats perdent la Discipline de fer et leurs grades`);
     }
-    if (tombe.c.invoque) { const r = allieVivant(tombe, 'aeline'); if (r) { charger(r, 50); log(`👑 ${nomC(r)} gagne 50 énergie pour rappeler son chevalier`); } }
-    if (tombe.id === 'aeline') for (const b of unites) if (b.c.invoque && b.camp === tombe.camp && b.pv > 0) { b.pv = 0; b.c.absent = true; b.effets = []; b.boucliers = []; log(`👑 ${nomC(b)} quitte le combat avec sa régente`); }
+    if (tombe.c.invoque && (tombe.c.galon || tombe.c.lige)) { if (tombe.c.galon) changerGrade(tombe, 0); tombe.c.lige = 0; log(`⚔️ ${nomC(tombe)} redevient Écuyer et perd ses Serments`); }
+    if (tombe.c.invoque) { const r = allieVivant(tombe, 'aeline'); if (r) { avancer(r, REGLES.jauge); log(`👑 ${nomC(r)} se précipite pour rappeler son chevalier`); } }
+    if (tombe.id === 'aeline') for (const b of unites) if (b.c.invoque && b.camp === tombe.camp && b.pv > 0) { b.pv = 0; b.c.absent = true; b.c.lige = 0; if (b.c.galon) changerGrade(b, 0); b.effets = []; b.boucliers = []; log(`👑 ${nomC(b)} quitte le combat avec sa régente`); }
     if (tombe.id === 'tilleul') for (const d of allies(tombe)) if (d.c.disciple && d.c.maitre === tombe.uid) { d.c.disciple = 3; if (d !== cible) soigner(tombe, d, d.pvMax * 0.25, ' (Dernière leçon)'); log(`🍃 Dernière leçon : ${nomC(d)} devient Disciple niveau 3`); }
       const solenne = allieVivant(tombe, 'solenne');
       if (solenne) { const e = p3(solenne, 20, 30); for (const a of allies(tombe)) a.energie = Math.min(REGLES.energieMax, a.energie + e); log(`☀️ Halo de ${nomC(solenne)} : +${e} énergie aux alliés`); }
@@ -689,20 +699,19 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     }
     log(`🎵 ${nomC(u)} : ${[`+${Math.round(10 * k)} % ATK aux alliés`, `+${Math.round(10 * k)} énergie aux alliés`, 'soigne l\'équipe'][n]}`);
   }
-  /** Bastien monte d'un grade (Appel aux armes, ou 3 Serments consommés) : +20 % de PV max ; Paladin, il perd ses malus et récupère 25 % de ses PV. */
+  /** Bastien monte d'un grade (Appel aux armes, ou 3 Serments consommés) : ses stats passent à 70 % puis 120 % de celles d'Aéline (il gagne la différence de PV) ; Paladin, il perd ses malus et récupère 25 % de ses PV. */
   function promouvoir(u, b) {
-    b.c.galon++;
-    const k = Math.round(b.pvBase * 0.2); b.pvMax += k; b.pv += k;
+    b.pv += Math.max(0, changerGrade(b, b.c.galon + 1));
     if (b.c.galon === 2) { purger(b); soigner(u, b, b.pvMax * 0.25, ' (Paladin)'); }
     if (scene) scene.pour = b.uid;
     log(`⚔️ ${nomC(b)} devient ${GRADES_CHEVALIER[b.c.galon]}`);
-    if (p3(u, false, true)) for (const a of allies(u)) proteger(a, a.pvMax * 0.03, 2, u); // Adoubement (éveil +2)
+    if (p3(u, false, true)) proteger(b, b.pvMax * 0.2, 2, u); // Adoubement (éveil +2) : bouclier de 20 % de ses PV max pour Bastien
   }
   /** Passifs qui suivent une action. cible : celle d'une attaque simple, null pour toute autre action ; capacite : elle vient d'être lancée. */
   function apresAction(u, cible = null, capacite = false) {
     if (u.pv <= 0) return;
     // Serment du Lige : chaque fois qu'Aéline joue, Bastien fait une attaque de base et gagne 1 Serment, jamais perdu. À 3, il les consomme et monte d'un grade (Paladin, il les garde)
-    if (u.id === 'aeline') { const b = allies(u).find((x) => x.c.invoque && !x.c.absent); if (b && ennemis(u).length && !b.c.fracture) { if (b.c.lige < 3) b.c.lige++; log(`⚔️ ${nomC(b)} suit sa régente (Serment ${b.c.lige})`); if (b.c.lige === 3 && b.c.galon < 2) { b.c.lige = 0; promouvoir(u, b); } attaquer(b); } }
+    if (u.id === 'aeline') { const b = allies(u).find((x) => x.c.invoque && !x.c.absent); if (b && ennemis(u).length && !b.c.fracture) { log(`⚔️ ${nomC(b)} suit sa régente`); attaquer(b); } }
     if (u.id === 'orphea' && !capacite) { melodie(u, u.c.melodie); u.c.melodie = (u.c.melodie + 1) % 3; }
     if (u.id === 'mirabelle') {
       const d = doubleDe(u);
@@ -750,7 +759,15 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     solenne: (u, c) => { frapper(u, c, 0.85); frapperAutre(u, c, 0.3); },
     kaira: (u, c) => frapper(u, c, 1.0, { perce: 0.2 }),
     // Coup de taille : Paladin, il touche aussi un 2e ennemi à 50 %
-    bastien: (u, c) => { frapper(u, c, 1.0); if (u.c.galon >= 2 && u.pv > 0) { const d = visibles(ennemis(u)).filter((e) => e !== c && e.pv > 0); if (d.length) frapper(u, d.reduce((a, b) => (b.pv < a.pv ? b : a)), 0.5); } },
+    // Serment du Lige : chaque attaque de base lui donne 1 Serment ; à 3, il les consomme et monte d'un grade (Paladin, il les garde)
+    bastien: (u, c) => {
+      frapper(u, c, 1.0);
+      if (u.c.galon >= 2 && u.pv > 0) { const d = visibles(ennemis(u)).filter((e) => e !== c && e.pv > 0); if (d.length) frapper(u, d.reduce((a, b) => (b.pv < a.pv ? b : a)), 0.5); }
+      if (u.pv <= 0) return;
+      if (u.c.lige < 3) { u.c.lige++; log(`⚔️ ${nomC(u)} : Serment ${u.c.lige}`); }
+      const a = allieVivant(u, 'aeline');
+      if (u.c.lige === 3 && u.c.galon < 2 && a) { u.c.lige = 0; promouvoir(a, u); }
+    },
     // Bénédiction royale : elle n'attaque pas. L'allié le plus bas perd 1 malus, chaque allié (Bastien compris) récupère 10 % de ses PV max
     aeline: (u) => {
       u.c.medite = true;
@@ -1072,7 +1089,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
       frapper(u, c, 1.2 + 0.4 * u.c.style, { perce: a5(u, 0, 0.3) });
       styler(u);
     },
-    // Appel aux armes : Bastien entre (ou revient), sinon prend du galon (ou frappe, s'il est Paladin). Puis le Ralliement, selon le rôle de chacun
+    // Appel aux armes : Bastien entre (ou revient), sinon prend du galon (ou, déjà Paladin, se soigne et reçoit un bouclier de 30 %). Puis la Proclamation royale.
     aeline: (u) => {
       const b = unites.find((x) => x.c.invoque && x.camp === u.camp);
       if (b && b.pv <= 0) {
@@ -1082,18 +1099,11 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
         log(`⚔️ ${nomC(b)} ${retour ? 'revient' : 'entre en jeu'} (${GRADES_CHEVALIER[b.c.galon]}, ${b.pv} PV)`);
         if (ennemis(u).length) attaquer(b); // il frappe dès son arrivée
       } else if (b && b.c.galon < 2) promouvoir(u, b);
-      else if (b && ennemis(u).length && !b.c.fracture) attaquer(b);
+      else if (b && b.pv > 0) { soigner(u, b, b.pvMax * 0.3, ' (Paladin)'); proteger(b, b.pvMax * 0.3, 2, u); } // déjà Paladin : soin et bouclier de 30 % de ses PV max
       if (b && b.pv > 0 && b.c.galon >= 1) ajouterEffet(b, 'provoc', 1);
-      log(`👑 ${nomC(u)} rallie son camp`);
-      for (const a of allies(u)) {
-        if (a === u || a.c.invoque || a.c.fracture) continue;
-        const role = a.role.split('+')[0];
-        if (role === 'dps' && ennemis(u).length && !a.c.gel) { a.c.mult = 0.6; attaquer(a); a.c.mult = 0; }
-        else if (role === 'healer') { const c = plusBlesse(a); if (c) soigner(a, c, a.pvMax * 0.08, ' (Ralliement)'); }
-        else if (role === 'support') { const c = allies(u).filter((x) => !x.c.invoque).reduce((x, y) => (y.energie < x.energie ? y : x)); charger(c, 10); }
-        else if (role === 'controller') { ajouterEffet(a, 'provoc', 1); ajouterEffet(a, 'reduc', 1, 0.2, u); }
-        else if (role === 'debuffer') { const l = ennemis(u), e = l.length && l.reduce((x, y) => (bonusDe(y).length > bonusDe(x).length ? y : x)); if (e) dissiper(e, '👑'); }
-      }
+      // Proclamation royale : chaque allié régénère 8 % de ses PV max par tour et gagne +20 % DEF, pendant 2 tours
+      for (const a of allies(u)) { ajouterEffet(a, 'regen', 2, a.pvMax * 0.08, u); ajouterEffet(a, 'defPlus', 2, 0.2, u); }
+      log(`👑 ${nomC(u)} : Proclamation royale`);
     },
     liora: (u) => {
       const m = Math.round(u.pvMax * p3(u, 0.15, 0.2));
@@ -1292,7 +1302,6 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     if (u.id === 'bramgar') { ACTIVES.bramgar(u); for (const a of allies(u)) if (a.c.objet?.src === u.uid) avancer(a, 20); } // Ouverture de boutique : l'Arme est livrée dès le début, et son porteur avance
     if (u.id === 'jin') { ajouterEffet(u, 'camouflage', 1, 0, u); u.c.conc = p3(u, 1, 2); }
     if (u.id === 'dorian') u.c.style = p3(u, 1, 2);
-    if (u.id === 'aeline') avancer(u, 30); // Appel rapide
     if (u.arme?.id === 'couronne') for (const a of allies(u)) avancer(a, u.arme.v);
     if (u.sets4.includes('basalte')) u.boucliers.push({ montant: Math.round(u.pvMax * 0.15), fin: REGLES.toursSecurite * 9 }); // set Basalte
     if (u.arme?.id === 'egide') u.boucliers.push({ montant: Math.round(((u.pvMax * u.arme.v) / 100) * (u.sets4.includes('abysses') ? 1.2 : 1)), fin: REGLES.toursSecurite * 9 });

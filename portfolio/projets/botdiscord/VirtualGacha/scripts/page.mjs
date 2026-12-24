@@ -119,7 +119,7 @@ const ICONES = path.join(SITE, 'icones'); // éléments et rôles
 for (const d of [IMG, CARTES, ICONES]) mkdirSync(d, { recursive: true });
 for (const f of readdirSync(path.join(racine, 'icones'))) copyFileSync(path.join(racine, 'icones', f), path.join(ICONES, f));
 // Images en trop supprimées, sauf celles des unités invoquées en combat (Sire Bastien, le chevalier d'Aéline), qui ne sont pas dans la collection
-const INVOQUES = ['bastien'];
+const INVOQUES = ['bastien', 'bastien-ecuyer', 'bastien-paladin'];
 for (const [d, ext] of [[IMG, '.jpg'], [CARTES, '.png']]) for (const f of readdirSync(d)) if (!ids.includes(path.basename(f, ext)) && !INVOQUES.includes(path.basename(f, ext))) rmSync(path.join(d, f));
 for (const id of ids) copyFileSync(path.join(racine, 'images/cartes', `${id}.png`), path.join(CARTES, `${id}.png`));
 const aFaire = ids.map((id) => [path.join(racine, 'illustrations', `${id}.png`), path.join(IMG, `${id}.jpg`)]).filter(([a, b]) => !existsSync(b) || statSync(a).mtimeMs > statSync(b).mtimeMs);

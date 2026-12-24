@@ -83,8 +83,8 @@ const DETAILS = {
   defracture: () => 'Il sort d\'une Fracture : Varr ne peut pas le Fracturer à nouveau pour le moment.',
   objet: (o) => { const [nom, quoi, v, f] = OBJETS[o.type]; return `${nom} de Bramgar${o.fort ? ' (version améliorée)' : ''}, jusqu'à la fin du combat : +${Math.round((o.fort ? f : v) * 100)} % ${quoi}. Il récupère aussi 5 % de ses PV max au début de chacun de ses tours. Ce n'est pas un bonus : on ne peut ni le voler ni le retirer.`; },
   style: (n) => `Rang de Style de Dorian : ${'DCBAS'[n]}. +${5 * n} % ATK et +${5 * n} % VIT. Il monte d'un rang après chacune de ses actions et redescend d'un rang à chaque coup direct reçu.${n >= 1 ? ` Son attaque de base avance sa jauge de tour de ${n >= 4 ? 50 : 25} %` : ''}${n >= 2 ? `, frappe un 2e ennemi à ${n >= 4 ? 100 : 50} % ATK` : ''}${n >= 3 ? ` et lui rend ${n >= 4 ? 40 : 20} % des dégâts faits` : ''}${n >= 1 ? '.' : ''}${n >= 4 ? ' Au rang S, tous ces bonus sont doublés.' : ''} Grand Final : ${120 + 40 * n} % ATK.`,
-  galon: (n) => `Grade de Sire Bastien, le chevalier d'Aéline : ${GRADES_CHEVALIER[n]}. ${['Il a 70 % des stats d\'Aéline.', 'Ses stats sont 20 % plus fortes, et il provoque les ennemis à chaque Ralliement.', 'Ses stats sont 40 % plus fortes, il provoque à chaque Ralliement et son attaque de base touche 2 ennemis.'][n]} Il prend à la place d'Aéline les coups sur une seule cible qui la visent.`,
-  lige: (n) => `Serments de Sire Bastien : ${n} sur 3. +${10 * n} % ATK et DEF. Chaque fois qu'Aéline joue, il fait une attaque de base et gagne 1 Serment, qu'il garde même s'il tombe. À 3 Serments, il les consomme et monte d'un grade ; Paladin, il les garde.`,
+  galon: (n) => `Grade de Sire Bastien, le chevalier d'Aéline : ${GRADES_CHEVALIER[n]}. ${['Il a 40 % des stats d\'Aéline.', 'Il a 70 % des stats d\'Aéline, et il provoque les ennemis à chaque Appel aux armes.', 'Il a 120 % des stats d\'Aéline, il provoque à chaque Appel aux armes et son attaque de base touche 2 ennemis.'][n]} Il prend à la place d'Aéline les coups sur une seule cible qui la visent. S'il tombe, il redevient Écuyer.`,
+  lige: (n) => `Serments de Sire Bastien : ${n} sur 3. +${10 * n} % ATK et DEF. Chaque attaque de base lui donne 1 Serment, et il en fait une chaque fois qu'Aéline joue. Il les perd s'il tombe. À 3 Serments, il les consomme et monte d'un grade ; Paladin, il les garde.`,
   garde: () => 'Sire Bastien protège Aéline : les coups sur une seule cible qui la visent frappent le chevalier à sa place. Les attaques de zone la touchent quand même.',
   conc: (n) => `Concentration de Jin (${n} sur 3) : +${10 * n} de taux de crit. Il en gagne une au début de chacun de ses tours et à chaque attaque de base. Iaï, Lame unique les consomme toutes : +50 % de dégâts par Concentration.${n >= 3 ? ' À 3, il riposte (60 % ATK) au premier ennemi qui le frappe seul, une fois par tour.' : ''}`,
   grade: (n) => `${GRADES[n]} d'Aldric, jusqu'à la fin du combat : +${10 * n} % ATK et DEF.${n >= 2 ? ' Il ne peut plus être étourdi.' : ''}${n === 3 ? ' À chaque attaque de base d\'Aldric, il joue aussitôt sa propre attaque de base.' : ' Chaque Assaut général promeut le soldat qui a fait le plus de dégâts.'}`,
@@ -165,7 +165,9 @@ export function quitterArene() {
 
 /** Grande barre de PV du boss, en haut de l'arène. */
 const barreBoss = (u) => `<div class="bossbar"><div class="bb-t"><img src="../icones/el_${u.element}.png" alt=""><b>${u.nom}</b><small class="bb-n"></small></div><div class="bb-pv" role="meter" aria-label="PV de ${court(u.nom)}" aria-valuemin="0" aria-valuemax="${u.pvMax}"><i class="tr"></i><i class="vi"></i><i class="bo"></i></div></div>`;
-const carte = (u) => `<li${u.uid === chef ? ' class="chef"' : ''}><button class="u k${u.def.rarete}" data-c="cible" data-u="${u.uid}" disabled><span class="po">${vitrail(u.def, `src="${grande(u.id)}"`, { format: 'b' })}<img class="el" src="../icones/el_${u.element}.png" alt="">${u.arme ? imageArme(u.arme.id) : ''}<span class="fis"></span><span class="fl"></span><strong hidden>K.O.</strong></span><b>${court(u.nom)}</b><span class="pv"><i class="tr"></i><i class="vi"></i><i class="bo"></i></span><span class="en"><i></i></span><span class="ju"><i></i></span><small></small></button><span class="et"></span></li>`;
+/** Illustration d'une unité : Sire Bastien en a une par grade (Écuyer, Chevalier, Paladin). */
+const imageDe = (u) => (u.c?.invoque ? ['bastien-ecuyer', 'bastien', 'bastien-paladin'][u.c.galon] ?? 'bastien' : u.id);
+const carte = (u) => `<li${u.uid === chef ? ' class="chef"' : ''}><button class="u k${u.def.rarete}" data-c="cible" data-u="${u.uid}" disabled><span class="po">${vitrail(u.def, `src="${grande(imageDe(u))}" data-g="${imageDe(u)}"`, { format: 'b' })}<img class="el" src="../icones/el_${u.element}.png" alt="">${u.arme ? imageArme(u.arme.id) : ''}<span class="fis"></span><span class="fl"></span><strong hidden>K.O.</strong></span><b>${court(u.nom)}</b><span class="pv"><i class="tr"></i><i class="vi"></i><i class="bo"></i></span><span class="en"><i></i></span><span class="ju"><i></i></span><small></small></button><span class="et"></span></li>`;
 
 /** Met les cartes dans l'état donné. actif : uid de celui qui joue. */
 function peindre(etat, tour, actif = null) {
@@ -180,6 +182,12 @@ function peindre(etat, tour, actif = null) {
     if (u.c.invoque) { // chevalier d'Aéline : sans place tant qu'il n'est pas appelé (ou parti avec elle), la rangée passe à 5 quand il entre
       c.parentElement.classList.toggle('absent', !!u.c.absent);
       c.closest('.rang').classList.toggle('cinq', !u.c.absent);
+      // Nouveau grade : nouvelle illustration, avec un éclat doré
+      const im = c.querySelector('.vit img'), g = imageDe(u);
+      if (im && im.dataset.g !== g) {
+        im.src = grande(g); im.dataset.g = g;
+        if (!u.c.absent && !calme.matches) { c.classList.remove('adoube'); void c.offsetWidth; c.classList.add('adoube'); }
+      }
     }
     c.classList.toggle('ko', ko);
     c.classList.toggle('actif', u.uid === actif);
@@ -465,7 +473,7 @@ function faire(choix) {
  * Sans valeurs qui changent avec l'éveil. Fonction : selon l'état du combat (u, unites).
  */
 const COURT_CAPACITE = {
-  aeline: (u, l) => { const b = l.find((x) => x.c.invoque && x.camp === u.camp); return `${!b || b.c.absent || b.pv <= 0 ? `${b?.c.venu ? 'Rappelle' : 'Appelle'} Sire Bastien, qui frappe aussitôt` : b.c.galon < 2 ? 'Bastien monte de grade' : 'Bastien frappe aussitôt'}. Puis chaque allié agit selon son rôle`; },
+  aeline: (u, l) => { const b = l.find((x) => x.c.invoque && x.camp === u.camp); return `${!b || b.c.absent || b.pv <= 0 ? `${b?.c.venu ? 'Rappelle' : 'Appelle'} Sire Bastien, qui frappe aussitôt` : b.c.galon < 2 ? 'Bastien monte de grade' : 'Bastien se soigne et reçoit un bouclier'}, puis régénération et DEF + pour l’équipe`; },
   bramgar: (u) => ({ 'Livraison : énergie': 'Donne de l’énergie aux autres alliés', Amélioration: 'Améliore tous les objets déjà livrés' })[capaciteDe(u).nom] ?? 'Donne cet objet à un allié pour tout le combat, avec de l’énergie',
   tilleul: () => 'Un allié devient ton Disciple : ATK, VIT et soin à chaque tour. Le même allié : il progresse',
   aldric: () => 'Chaque soldat (R ou SR) attaque aussitôt, puis le meilleur est promu',
@@ -531,7 +539,7 @@ function commandes() {
 }
 
 function tableau(res, camp, titre) {
-  return `<table class="bilan"><tr><th>${titre}<th>Dégâts<th>Soins<th><abbr title="Dégâts subis">Subis</abbr><th>PV</tr>${res.unites.filter((u) => u.camp === camp).map((u) => `<tr class="k${u.def.rarete}"><td><img src="${petite(u.id)}" alt="" width="120" height="120">${court(u.nom)}<td>${nb(u.stats.degats)}<td>${u.stats.soins ? nb(u.stats.soins) : '0'}<td>${nb(u.stats.recus ?? 0)}<td>${u.pv > 0 ? `${Math.max(1, Math.round((u.pv / u.pvMax) * 100))} %` : 'K.O.'}</tr>`).join('')}</table>`;
+  return `<table class="bilan"><tr><th>${titre}<th>Dégâts<th>Soins<th><abbr title="Dégâts subis">Subis</abbr><th>PV</tr>${res.unites.filter((u) => u.camp === camp).map((u) => `<tr class="k${u.def.rarete}"><td><img src="${petite(imageDe(u))}" alt="" width="120" height="120">${court(u.nom)}<td>${nb(u.stats.degats)}<td>${u.stats.soins ? nb(u.stats.soins) : '0'}<td>${nb(u.stats.recus ?? 0)}<td>${u.pv > 0 ? `${Math.max(1, Math.round((u.pv / u.pvMax) * 100))} %` : 'K.O.'}</tr>`).join('')}</table>`;
 }
 
 /** Écran où revenir après le combat : la Zone Exclusive ou l'entraînement. */
