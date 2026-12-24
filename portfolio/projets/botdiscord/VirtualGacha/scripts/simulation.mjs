@@ -79,9 +79,10 @@ const TACHES = {
     // Tri en trois passes : peu de combats pour écarter les équipes faibles, de plus en plus pour départager les bonnes
     let L = noter((pre ? T : noter(T, 1e5, !sans && x.rarete !== 'SSR' ? 12 : 4)).slice(0, avant ? 80 : pre ? 400 : 240), 15e4, 16).slice(0, avant ? 20 : 45).concat(vieux);
     noter(L, 2e5, 64);
+    const large = [...L]; // si aucune finaliste n'est assez différente de la meilleure équipe, la 2e est cherchée ici, puis dans toutes les équipes
     const [a, b] = avant ? [4, 3] : [8, 6];
     L = noter([...new Set([...L.slice(0, a), ...L.filter((e) => commun(e, L[0]) <= 1).slice(0, b), ...vieux])], 3e5, 200);
-    const R = sans ? [L[0]] : [L[0], L.find((e) => commun(e, L[0]) <= 1)].filter(Boolean);
+    const R = sans ? [L[0]] : [L[0], [...L, ...large, ...T].find((e) => commun(e, L[0]) <= 1)].filter(Boolean);
     if (avant && R.map(cle).sort().join('|') === vieux.map(cle).sort().join('|')) return avant;
     return noter(R, 4e5, 1000).map((e) => ({ t: e.t.map((p) => p.id), w: +e.w.toFixed(1) }));
   },

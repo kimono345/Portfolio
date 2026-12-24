@@ -32,7 +32,7 @@ export const REGLES = {
  * Version des valeurs de combat, enregistrée avec chaque combat. À augmenter dès qu'une stat, une capacité ou une règle change :
  * un combat d'une autre version ne peut plus être rejoué à l'identique (voir rejouable).
  */
-export const EQUILIBRAGE = 38;
+export const EQUILIBRAGE = 39;
 /** Rangs de Style de Dorian, de D (0) à S (4). */
 export const RANGS = 'DCBAS';
 export const REGLES_COMMUNES = { equilibrage: EQUILIBRAGE };
@@ -127,7 +127,7 @@ export const BASTIEN = {
   id: 'bastien', nom: 'Sire Bastien, Chevalier-Lige', rarete: 'SSR', element: 'lumiere', role: 'controller', touches: [], ajust: {}, invoque: true,
   basique: 'Coup de taille : 100 % ATK à un ennemi. Paladin : touche aussi un 2e ennemi à 50 %',
   active: { nom: 'Lame du Serment', texte: '160 % ATK à un ennemi, bouclier de 15 % de ses PV max pour lui et Aéline pendant 2 tours, puis il provoque 1 tour' },
-  passive: { nom: 'Serment du Lige', texte: 'Prend à la place d\'Aéline les coups sur une seule cible qui la visent. Chaque fois qu\'Aéline joue, il fait une attaque de base. Chaque attaque de base lui donne 1 Serment : +10 % ATK et DEF. 3 Serments au maximum, gardés tant qu\'il est debout. Seul l\'Appel aux armes d\'Aéline le fait monter de grade. Ses stats dépendent de son grade : Écuyer 55 % de celles d\'Aéline, Chevalier 75 % (il provoque à chaque Appel aux armes), Paladin 100 % (son attaque de base touche 2 ennemis). S\'il tombe, il redevient Écuyer et perd ses Serments' },
+  passive: { nom: 'Serment du Lige', texte: 'Prend à la place d\'Aéline les coups sur une seule cible qui la visent. Chaque fois qu\'Aéline joue, il fait une attaque de base. Chaque attaque de base lui donne 1 Serment : +10 % ATK et DEF. 3 Serments au maximum, gardés tant qu\'il est debout. Seul l\'Appel aux armes d\'Aéline le fait monter de grade. Ses stats dépendent de son grade : Écuyer 55 % de celles d\'Aéline, Chevalier 75 % (il provoque à chaque Appel aux armes), Paladin 100 % (son attaque de base touche 2 ennemis). S\'il tombe, il garde son grade mais perd ses Serments' },
 };
 /** Chevalier d'Aéline, créé dès le début du combat, absent jusqu'à sa première capacité (éveil +4 : là dès le début). */
 function creerChevalier(e, camp) {
@@ -151,7 +151,7 @@ const escouade = (al, l, a) => (plein(al, l) ? 1 : 0.5) * DISCIPLINE[a.def.raret
 export const OBJETS = { arme: ['Arme', 'ATK', 0.25, 0.35], trousse: ['Trousse de soin', 'soins reçus', 0.25, 0.35], bouclier: ['Bouclier', 'DEF', 0.3, 0.45], jetpack: ['Jetpack', 'VIT', 0.2, 0.3] };
 const objetVal = (u, t) => (u.c.objet?.type === t ? OBJETS[t][u.c.objet.fort ? 3 : 2] : 0);
 // Tilleul : niveau de Disciple (1 à 3), jusqu'à la fin du combat. Ce n'est pas un bonus non plus.
-const discipleAtk = (u) => (u.c.disciple ? 0.15 + 0.1 * u.c.disciple : 0);
+const discipleAtk = (u) => (u.c.disciple ? 0.1 + 0.15 * u.c.disciple : 0);
 const discipleVit = (u) => (u.c.disciple ? 0.1 + 0.05 * u.c.disciple : 0);
 
 // Kaelen : sa capacité et son attaque de base changent avec sa posture (c.posture : 1 Offense, 2 Défense, 3 Soutien).
@@ -290,11 +290,11 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
   /** Tourment (Séverine) : +1 par tranche de 4 % des PV max perdus par n'importe qui, +30 par K.O. ; à 100, Glas funèbre gratuit à la fin de l'action. */
   const tourmenter = (n) => { for (const s of unites) if (s.id === 'severine' && s.pv > 0) s.c.tourment = Math.min(100, s.c.tourment + n); };
   /**
-   * Exécution (Séverine) : une cible sous 15 % de PV tombe. Les protections contre la mort (Vaëlor, Pyros, Naïa) marchent encore,
+   * Exécution (Séverine) : une cible sous 20 % de PV tombe. Les protections contre la mort (Vaëlor, Pyros, Naïa) marchent encore,
    * sauf à l'éveil +2 : la mort est alors définitive (c.fin), même pour une résurrection.
    */
   const executer = (u, c) => {
-    if (u.pv <= 0 || c.pv <= 0 || c.pv >= c.pvMax * 0.15 || c.def.boss) return;
+    if (u.pv <= 0 || c.pv <= 0 || c.pv >= c.pvMax * 0.2 || c.def.boss) return;
     if (p3(u, false, true)) c.c.fin = true;
     log(`🔔 ${nomC(u)} exécute ${nomC(c)}${c.c.fin ? ' (sans retour)' : ''}`);
     blesser(u, c, c.pv + c.boucliers.reduce((a, b) => a + b.montant, 0));
@@ -353,7 +353,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
   const resiste = (u) => {
     if (actif(u, 'immunite')) { log(`🕯️ ${nomC(u)} est immunisé`); return true; }
     const hestia = u.pv > 0 && allieVivant(u, 'hestia');
-    if (hestia && rng() < p3(hestia, 0.3, 0.4)) { u.energie = Math.min(REGLES.energieMax, u.energie + 10); log(`🕯️ ${nomC(u)} résiste (+10 énergie)`); return true; }
+    if (hestia && rng() < p3(hestia, 0.3, 0.45)) { u.energie = Math.min(REGLES.energieMax, u.energie + 10); log(`🕯️ ${nomC(u)} résiste (+10 énergie)`); return true; }
     if (u.pv <= 0 || !u.c.songe) return false;
     u.c.songe--; log(`🌙 Le Songe de ${nomC(u)} annule le malus`);
     return true;
@@ -392,9 +392,9 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     let m = 1 + u.mods.atk + somme(u, 'atkPlus') - Math.min(Math.max(REGLES.atkMoinsMax, ...u.effets.map((e) => (e.type === 'atkMoins' && e.fin > u.n ? e.valeur : 0))), somme(u, 'atkMoins'));
     if (u.id === 'brannoc' && u.pv > u.pvMax / 2) m += p3(u, 0.1, 0.15);
     if (u.id === 'valka') m += 0.05 * u.c.valka;
-    if (u.id === 'rielle') m += 0.04 * u.c.queues;
+    if (u.id === 'rielle') m += 0.05 * u.c.queues;
     if (u.pvMax >= u.pvBase * 1.2 && allieVivant(u, 'evanne')) m += 0.15; // Cœur battant (Évanne)
-    if (u.id === 'dragan' && u.pv > u.pvMax * 0.5) m += 0.3;
+    if (u.id === 'dragan' && u.pv > u.pvMax * 0.5) m += 0.4;
     m += 0.1 * u.c.grade; // grade (Aldric)
     if (u.id === 'kaelen' && posture(u, 1)) m += 0.25;
     if (u.id === 'dorian') m += 0.05 * u.c.style; // rang de Style
@@ -412,7 +412,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     return u.base.def * Math.max(0, m);
   };
   /** VIT : tous les bonus et malus sont en pourcentage et s'additionnent. maree : +4 % par niveau de la marée d'Ondine, tant qu'elle est debout. */
-  const vit = (u) => u.base.vit * Math.max(0.3, 1 + u.mods.vit + somme(u, 'vitPlus') - somme(u, 'lent') - 0.02 * u.c.venin - 0.05 * u.c.givre + 0.015 * u.c.flux + 0.04 * (u.pv > 0 && allieVivant(u, 'ondine')?.c.maree || 0) + (posture(u, 3) ? 0.15 : 0) + (u.id === 'dorian' ? 0.05 * u.c.style : 0) + objetVal(u, 'jetpack') + discipleVit(u));
+  const vit = (u) => u.base.vit * Math.max(0.3, 1 + u.mods.vit + somme(u, 'vitPlus') - somme(u, 'lent') - 0.02 * u.c.venin - 0.05 * u.c.givre + 0.015 * u.c.flux + 0.05 * (u.pv > 0 && allieVivant(u, 'ondine')?.c.maree || 0) + (posture(u, 3) ? 0.15 : 0) + (u.id === 'dorian' ? 0.05 * u.c.style : 0) + objetVal(u, 'jetpack') + discipleVit(u));
   const majVit = () => { for (const u of unites) u.vit = vit(u); };
   /** Avance ou recule la jauge de tour. Celui qui joue vient de repartir de 0 : lui seul peut descendre plus bas (prochain tour retardé). */
   const avancer = (u, n) => { if (u.pv > 0 && !(n > 0 && u.c.faute >= 5)) u.jauge = Math.max(u === joueur ? -50 : 0, Math.min(REGLES.jauge, u.jauge + n)); };
@@ -486,7 +486,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     if (s) evts.push({ uid: cible.uid, n: s, soin: true });
     // Passif d'Elwyn : le surplus de soin devient un bouclier (plafonné).
     if (src.id === 'elwyn' && n - s >= 1 && !noye(cible)) {
-      const plafond = Math.round(cible.pvMax * p3(src, 0.2, 0.28));
+      const plafond = Math.round(cible.pvMax * p3(src, 0.3, 0.4));
       let b = cible.boucliers.find((x) => x.elwyn);
       if (!b) { b = { montant: 0, fin: 0, elwyn: true }; cible.boucliers.push(b); }
       b.montant = Math.min(plafond, b.montant + Math.round(n - s)); b.fin = finDe(cible, 2);
@@ -564,7 +564,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
       }
       if (l.length) log(`🚩 ${nomC(tombe)} tombe : ses soldats perdent la Discipline de fer et leurs grades`);
     }
-    if (tombe.c.invoque && (tombe.c.galon || tombe.c.lige)) { if (tombe.c.galon) changerGrade(tombe, 0); tombe.c.lige = 0; log(`⚔️ ${nomC(tombe)} redevient Écuyer et perd ses Serments`); }
+    if (tombe.c.invoque && tombe.c.lige) { tombe.c.lige = 0; log(`⚔️ ${nomC(tombe)} perd ses Serments`); } // il garde son grade
     if (tombe.c.invoque) { const r = allieVivant(tombe, 'aeline'); if (r) { avancer(r, REGLES.jauge); log(`👑 ${nomC(r)} se précipite pour rappeler son chevalier`); } }
     if (tombe.id === 'aeline') for (const b of unites) if (b.c.invoque && b.camp === tombe.camp && b.pv > 0) { b.pv = 0; b.c.absent = true; b.c.lige = 0; if (b.c.galon) changerGrade(b, 0); b.effets = []; b.boucliers = []; log(`👑 ${nomC(b)} quitte le combat avec sa régente`); }
     if (tombe.id === 'tilleul') for (const d of allies(tombe)) if (d.c.disciple && d.c.maitre === tombe.uid) { d.c.disciple = 3; if (d !== cible) soigner(tombe, d, d.pvMax * 0.25, ' (Dernière leçon)'); log(`🍃 Dernière leçon : ${nomC(d)} devient Disciple niveau 3`); }
@@ -583,7 +583,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
   function partager(src, cible, n) {
     const naia = allieVivant(cible, 'naia'), autres = naia ? allies(cible).filter((a) => a !== cible) : [];
     if (!autres.length) return 0;
-    const part = n * p3(naia, 0.15, 0.17), chacun = Math.max(1, Math.round(part / autres.length));
+    const part = n * p3(naia, 0.15, 0.2), chacun = Math.max(1, Math.round(part / autres.length));
     for (const a of autres) {
       const reste = encaisser(a, chacun);
       a.pv = Math.max(1, a.pv - reste);
@@ -597,12 +597,12 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
   function frapper(u, cible, mult, { perce = 0, ombre = false, sur = false } = {}) {
     if (!cible || cible.pv <= 0) return 0;
     frappes.add(cible.uid);
-    let n = R.degats * (u.id === 'themis' ? u.pvMax * 0.09 * (1 + 0.06 * cible.c.faute) : u.id === 'roderic' ? defense(u) : atk(u)) * mult * multElement(u.element, cible.element) * (100 / (100 + defense(cible) * (1 - perce))) * (0.95 + 0.1 * rng());
+    let n = R.degats * (u.id === 'themis' ? u.pvMax * 0.09 * (1 + 0.08 * cible.c.faute) : u.id === 'roderic' ? defense(u) : atk(u)) * mult * multElement(u.element, cible.element) * (100 / (100 + defense(cible) * (1 - perce))) * (0.95 + 0.1 * rng());
     if (u.id === 'fenna' && actif(cible, 'lent')) n *= 1 + p3(u, 0.1, 0.15);
     if (u.id === 'ombrelin' && cible.pv < cible.pvMax / 2) n *= 1 + p3(u, 0.15, 0.22);
     if (u.id === 'vespera' && affaibli(cible)) n *= 1 + p3(u, 0.15, 0.22);
     if (u.arme?.id === 'arc' && cible.pv > cible.pvMax * 0.7) n *= 1 + u.arme.v / 100;
-    if (u.id === 'mareon' && actif(cible, 'defMoins')) n *= 1 + p3(u, 0.2, 0.25);
+    if (u.id === 'mareon' && actif(cible, 'defMoins')) n *= 1 + p3(u, 0.2, 0.3);
     if (u.c.flux) n *= 1 + 0.02 * u.c.flux;
     if (u.c.mult) n *= u.c.mult; // Ralliement : attaque de base réduite
     const varr = allieVivant(u, 'varr');
@@ -622,7 +622,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     let tauxCrit = u.base.crit + u.mods.crit + somme(u, 'critPlus') + (u.id === 'jin' ? 10 * u.c.conc : 0) + (u.arme?.id === 'faucon' ? u.arme.v * u.c.faucon : 0);
     if (u.id === 'cendrine' && actif(cible, 'brulure')) tauxCrit += p3(u, 10, 15);
     const crit = (rng() < tauxCrit / 100 || sur);
-    if (crit) { n *= (u.base.critDmg + u.mods.critDmg + (u.id === 'aurel' ? p3(u, 0, 10) : 0) + (u.id === 'kaira' && cible.pv > cible.pvMax * 0.7 ? p3(u, 25, 30) : 0)) / 100; if (u.id === 'valka') u.c.valka = Math.min(p3(u, 5, 8), u.c.valka + 1); if (u.arme?.id === 'faucon' && u.c.faucon < 5) u.c.faucon++; }
+    if (crit) { n *= (u.base.critDmg + u.mods.critDmg + (u.id === 'aurel' ? p3(u, 0, 10) : 0) + (u.id === 'kaira' && cible.pv > cible.pvMax * 0.7 ? p3(u, 25, 35) : 0)) / 100; if (u.id === 'valka') u.c.valka = Math.min(p3(u, 5, 8), u.c.valka + 1); if (u.arme?.id === 'faucon' && u.c.faucon < 5) u.c.faucon++; }
     const partages = partager(u, cible, n); n -= partages;
     const iEvt = evts.length, enForme = cible.pv > cible.pvMax * 0.7, cauchemar = actif(cible, 'cauchemar');
     const fait = blesser(u, cible, n);
@@ -692,13 +692,13 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
   function melodie(u, n, force = 1) {
     const k = force * p3(u, 1, 1.2);
     for (const a of allies(u)) {
-      if (n === 0) ajouterEffet(a, 'atkPlus', 2, 0.1 * k, u);
+      if (n === 0) ajouterEffet(a, 'atkPlus', 2, 0.15 * k, u);
       if (n === 1) charger(a, Math.round(10 * k));
-      if (n === 2) soigner(u, a, atk(u) * 0.7 * k);
+      if (n === 2) soigner(u, a, atk(u) * 0.9 * k);
     }
-    log(`🎵 ${nomC(u)} : ${[`+${Math.round(10 * k)} % ATK aux alliés`, `+${Math.round(10 * k)} énergie aux alliés`, 'soigne l\'équipe'][n]}`);
+    log(`🎵 ${nomC(u)} : ${[`+${Math.round(15 * k)} % ATK aux alliés`, `+${Math.round(10 * k)} énergie aux alliés`, 'soigne l\'équipe'][n]}`);
   }
-  /** Bastien monte d'un grade (Appel aux armes, ou 3 Serments consommés) : ses stats passent à 70 % puis 120 % de celles d'Aéline (il gagne la différence de PV) ; Paladin, il perd ses malus et récupère 25 % de ses PV. */
+  /** Bastien monte d'un grade (Appel aux armes, ou 3 Serments consommés) : ses stats passent à la part de STATS_GRADE (il gagne la différence de PV) ; Paladin, il perd ses malus et récupère 25 % de ses PV. */
   function promouvoir(u, b) {
     b.pv += Math.max(0, changerGrade(b, b.c.galon + 1));
     if (b.c.galon === 2) { purger(b); soigner(u, b, b.pvMax * 0.25, ' (Paladin)'); }
@@ -714,7 +714,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     if (u.id === 'orphea' && !capacite) { melodie(u, u.c.melodie); u.c.melodie = (u.c.melodie + 1) % 3; }
     if (u.id === 'mirabelle') {
       const d = doubleDe(u);
-      if (d && cible && !d.c.fracture) { const c = cible.pv > 0 ? cible : cibleUnique(d); if (c) { log(`🎩 ${nomC(d)} frappe avec ${u.nom}`); frapper(d, c, p3(u, 0.6, 0.9)); } }
+      if (d && cible && !d.c.fracture) { const c = cible.pv > 0 ? cible : cibleUnique(d); if (c) { log(`🎩 ${nomC(d)} frappe avec ${u.nom}`); frapper(d, c, p3(u, 0.8, 1.1)); } }
       if (d && d.pv > 0) charger(d, p3(u, 15, 22));
     }
     if (u.id === 'malrik' && cible) for (let i = 0; i < u.c.ombres && cible.pv > 0 && u.pv > 0; i++) frapper(u, cible, 0.2, { ombre: true });
@@ -729,7 +729,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     }
     // Attaques de base qui soignent : Elwyn l'allié le plus blessé (le surplus devient un bouclier), Naïa les deux alliés les plus bas en % de PV
     if (u.id === 'elwyn' && cible) { const a = plusBlesse(u); if (a) soigner(u, a, a.pvMax * p3(u, 0.08, 0.11), ' (Surabondance)'); }
-    if (u.id === 'naia' && cible) for (const a of allies(u).sort((x, y) => x.pv / x.pvMax - y.pv / y.pvMax).slice(0, 2)) soigner(u, a, u.pvMax * p3(u, 0.12, 0.13), ' (Ricochet)');
+    if (u.id === 'naia' && cible) for (const a of allies(u).sort((x, y) => x.pv / x.pvMax - y.pv / y.pvMax).slice(0, 2)) soigner(u, a, u.pvMax * p3(u, 0.12, 0.15), ' (Ricochet)');
     if (u.id === 'isaure' && u.c.grace >= 1) {
       const en = ennemis(u), n = u.c.grace; u.c.grace = 0;
       if (en.length) { const c = en.reduce((a, b) => (b.pv < a.pv ? b : a)); log(`✨ Grâce vengeresse : ${nomC(c)} -${Math.round(n)}`); blesser(u, c, n); }
@@ -824,7 +824,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
       const d = allies(u).find((a) => a !== u && a.c.disciple && a.c.maitre === u.uid && !a.c.fracture && !a.c.gel);
       const a = d ?? plusBlesse(u); if (!a) return;
       if (d && scene) scene.pour = d.uid; // le jeu web montre le Disciple qui frappe
-      if (d) { log(`🍃 ${nomC(d)} reproduit le geste de ${nomC(u)}`); frapper(d, c, p3(u, 0.45, 1.1)); if (u.pv > 0) soigner(u, d, u.pvMax * 0.08, ' (Démonstration)'); }
+      if (d) { log(`🍃 ${nomC(d)} reproduit le geste de ${nomC(u)}`); frapper(d, c, p3(u, 0.45, 1.3)); if (u.pv > 0) soigner(u, d, u.pvMax * 0.08, ' (Démonstration)'); }
       else soigner(u, a, u.pvMax * 0.15, ' (Méditation)');
       if (u.pv > 0 && a.pv > 0 && p3(u, false, true) && affaibli(a)) { purgerUn(a); log(`🍃 ${nomC(a)} perd un malus`); }
     },
@@ -839,11 +839,11 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     sylvaran: (u, c) => { frapper(u, c, 0.9); if (c.pv > 0 && u.pv > 0) petitEffet(c, 'lent', 1, 0.2, u); },
     aurea: (u, c) => { frapper(u, c, 1.0); },
     nyxara: (u, c) => { frapper(u, c, 0.8); if (c.pv > 0 && u.pv > 0) petitEffet(c, hasard(['atkMoins', 'defMoins', 'lent']), 2, 0.15, u); },
-    evanne: (u, c) => { frapper(u, c, 1.0); if (u.pv <= 0) return; const n = prendreVie(c, 0.04), a = plusBlesse(u); if (a && n) donnerVie(u, a, n); },
+    evanne: (u, c) => { frapper(u, c, 1.0); if (u.pv <= 0) return; const n = prendreVie(c, 0.06), a = plusBlesse(u); if (a && n) donnerVie(u, a, n); },
     liora: (u, c) => { frapper(u, c, 1.0); const a = u.pv > 0 && allies(u).reduce((x, y) => (y.pv / y.pvMax < x.pv / x.pvMax ? y : x)); if (a) proteger(a, Math.round(u.pvMax * 0.05), 2, u); },
     sybil: (u, c) => { frapper(u, c, 1.0); u.c.sauvegarde = Math.min(6, u.c.sauvegarde + 1); },
     rielle: (u, c) => { frapper(u, c, 1.0); if (u.pv > 0 && c.pv > 0 && rng() < 0.5) derober(u, c); },
-    pyros: (u, c) => { const f = frapper(u, c, p3(u, 1.0, 1.25)); soigner(u, plusBlesse(u), f * p3(u, 0.5, 0.65), ' (Flamme vitale)', true); },
+    pyros: (u, c) => { const f = frapper(u, c, p3(u, 1.0, 1.25)); soigner(u, plusBlesse(u), f * p3(u, 0.5, 0.8), ' (Flamme vitale)', true); },
     isaure: (u, c) => { const f = frapper(u, c, 0.9), al = allies(u); for (const a of al) soigner(u, a, (f * p3(u, 0.4, 0.6)) / al.length, ' (Grâce)', true); },
     // Soin de l'allié le plus blessé : PV max du healer, PV max de la cible ou PV manquants de la cible
     ...Object.fromEntries(Object.entries({ varn: (u) => u.pvMax * 0.05, maelis: (u) => u.pvMax * 0.04, sylve: (u, a) => a.pvMax * 0.03, lysa: (u, a) => (a.pvMax - a.pv) * 0.08, aube: (u, a) => (a.pvMax - a.pv) * 0.1 })
@@ -941,14 +941,14 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     pyros: (u) => {
       const morts = unites.filter((x) => x.camp === u.camp && x.pv <= 0 && !x.c.fin && !x.c.invoque);
       if (morts.length) {
-        const m = morts[0]; m.pv = Math.round(m.pvMax * a5(u, 0.3, 0.4)); m.effets = []; m.boucliers = []; m.energie = 0; m.jauge = 0; m.c.etourdi = 0; m.c.venin = 0; m.c.faute = 0; viderGlace(m);
+        const m = morts[0]; m.pv = Math.round(m.pvMax * a5(u, 0.3, 0.45)); m.effets = []; m.boucliers = []; m.energie = 0; m.jauge = 0; m.c.etourdi = 0; m.c.venin = 0; m.c.faute = 0; viderGlace(m);
         log(`🔥 ${nomC(u)} ressuscite ${nomC(m)} (${m.pv} PV)`);
-      } else { for (const a of allies(u)) soigner(u, a, atk(u) * a5(u, 1.75, 2.1)); log(`🔥 ${nomC(u)} soigne toute l'équipe`); }
+      } else { for (const a of allies(u)) soigner(u, a, atk(u) * a5(u, 1.75, 2.4)); log(`🔥 ${nomC(u)} soigne toute l'équipe`); }
     },
     mareon: (u) => {
       const c = cibleUnique(u);
       for (let i = 0; i < a5(u, 3, 4) && c?.pv > 0; i++) {
-        frapper(u, c, a5(u, 0.95, 0.8));
+        frapper(u, c, 0.95);
         const e = c.effets.find((x) => x.type === 'defMoins' && x.src === u && x.fin > c.n);
         if (e) { if (!resiste(c)) { e.valeur += 0.1; e.fin = finDe(c, 2); trame(c, false, u); nuee(c, u); } } else ajouterEffet(c, 'defMoins', 2, 0.1, u);
       }
@@ -962,11 +962,11 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
       }
     },
     solenne: (u) => { for (const e of ennemis(u)) frapper(u, e, a5(u, 1.4, 1.85) * (e.pv > e.pvMax * 0.7 ? 1.5 : 1)); },
-    kaira: (u) => { const c = cibleUnique(u); if (c) frapper(u, c, 2.7, { perce: a5(u, 0.4, 0.5), sur: c.pv > c.pvMax * 0.7 }); },
+    kaira: (u) => { const c = cibleUnique(u); if (c) frapper(u, c, 2.7, { perce: a5(u, 0.4, 0.6), sur: c.pv > c.pvMax * 0.7 }); },
     morvaine: (u) => {
-      const v = a5(u, 0.25, 0.3);
+      const v = a5(u, 0.25, 0.35);
       for (const e of ennemis(u)) ajouterEffet(e, 'atkMoins', 2, v, u);
-      const [pris, part] = voler(u, a5(u, 15, 20));
+      const [pris, part] = voler(u, a5(u, 15, 25));
       log(`🐦‍⬛ ${nomC(u)} : -${Math.round(v * 100)} % ATK aux ennemis, ${pris} énergie volée (+${part} par allié)`);
     },
     elwyn: (u) => {
@@ -979,7 +979,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     ashkar: (u) => {
       for (const e of ennemis(u)) {
         const brule = actif(e, 'brulure');
-        frapper(u, e, a5(u, 1.3, 1.5) * (brule ? 1 + a5(u, 0.4, 0.6) : 1));
+        frapper(u, e, a5(u, 1.3, 1.5) * (brule ? 1 + a5(u, 0.6, 0.9) : 1));
         if (e.pv > 0) ajouterEffet(e, 'brulure', 2, REGLES.brulure * atk(u), u);
       }
     },
@@ -1041,11 +1041,10 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     },
     // Arrêt du temps : Silence (pas de capacité, l'énergie est gardée) 1 tour, 2 à l'éveil +4
     celestia: (u) => {
-      const charges = [...ennemis(u)].sort((a, b) => b.energie - a.energie).slice(0, 2); // éveil +4 : 2 tours de Silence sur les 2 ennemis les plus chargés
       for (const e of ennemis(u)) {
         if (u.pv <= 0) return;
         frapper(u, e, 1.2);
-        if (e.pv > 0) { avancer(e, -p3(u, 20, 30)); ajouterEffet(e, 'silence', charges.includes(e) ? a5(u, 1, 2) : 1, 0, u); }
+        if (e.pv > 0) { avancer(e, -p3(u, 20, 30)); ajouterEffet(e, 'silence', a5(u, 1, 2), 0, u); }
       }
       log(`⏳ ${nomC(u)} arrête le temps`);
     },
@@ -1199,9 +1198,9 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     kaelen: (u) => {
       const h = u.c.harmonie ? 1.6 : 1;
       u.c.posture = voieSuivante(u);
-      if (u.c.posture === 1) frapper(u, cibleUnique(u), a5(u, 2.5, 2.8) * h, { perce: 0.25 });
-      if (u.c.posture === 2) { ajouterEffet(u, 'provoc', 1); for (const a of allies(u)) proteger(a, Math.round(u.pvMax * a5(u, 0.12, 0.14) * h), 2, u); }
-      if (u.c.posture === 3) for (const a of allies(u)) { ajouterEffet(a, 'atkPlus', 2, 0.2 * h, u); if (a !== u) charger(a, Math.round(a5(u, 20, 25) * h)); }
+      if (u.c.posture === 1) frapper(u, cibleUnique(u), a5(u, 2.5, 3.1) * h, { perce: 0.25 });
+      if (u.c.posture === 2) { ajouterEffet(u, 'provoc', 1); for (const a of allies(u)) proteger(a, Math.round(u.pvMax * a5(u, 0.12, 0.16) * h), 2, u); }
+      if (u.c.posture === 3) for (const a of allies(u)) { ajouterEffet(a, 'atkPlus', 2, 0.2 * h, u); if (a !== u) charger(a, Math.round(a5(u, 20, 30) * h)); }
       u.c.harmonie = false;
       if (++u.c.voies >= 3) { u.c.voies = 0; u.c.harmonie = true; }
       log(`🧭 ${nomC(u)} : posture ${POSTURES[u.c.posture]}${u.c.harmonie ? ', il entre en Harmonie' : ''}`);
@@ -1292,7 +1291,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     if (u.id === 'mirabelle') doubleDe(u);
     if (u.id === 'themis') faireJurer(u);
     if (u.id === 'malrik') u.c.ombres = p3(u, 1, 2);
-    if (u.id === 'rielle') u.c.queues = p3(u, 0, 2);
+    if (u.id === 'rielle') u.c.queues = p3(u, 2, 3);
     if (u.id === 'sybil') u.c.sauvegarde = p3(u, 0, 2);
     if (u.id === 'varr') u.c.analyse = p3(u, 0, 2);
     if (u.id === 'kaelen') u.c.posture = 3;
@@ -1373,7 +1372,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
       }
       filmer(capacite ? 'capacite' : 'attaque', u);
       u.jauge = 0;
-      if (u.id === 'ondine' && u.c.maree < p3(u, 5, 7)) { u.c.maree++; log(`🌊 ${nomC(u)} : la marée monte, +${u.c.maree * 4} % VIT aux alliés`); }
+      if (u.id === 'ondine' && u.c.maree < p3(u, 5, 7)) { u.c.maree++; log(`🌊 ${nomC(u)} : la marée monte, +${u.c.maree * 5} % VIT aux alliés`); }
       if (capacite) {
         log(`⚡ ${nomC(u)} : ${capaciteDe(u).nom}`);
         u.energie = 0;

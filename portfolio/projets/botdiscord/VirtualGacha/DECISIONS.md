@@ -713,3 +713,11 @@ Inspirée de Plume (Etheria). Un premier thème (cire et cierges) a été refus�
 - Les Serments ne font plus monter Bastien en grade : seul l'Appel aux armes le promeut. Il en garde 3 au maximum (+10 % ATK et DEF chacun) tant qu'il est debout, et les perd s'il tombe.
 - Essai écarté : 2 Serments pour devenir Chevalier. Il aidait surtout la fin de jeu, et le réglage serait tombé à 0.66.
 - Réglage d'Aéline fixé à la main à 0.85 (choix de Killian, au-dessus de l'objectif). Mesuré : niveau 10 54 %, éveil +4 niveau 30 63 %, moyenne 59 %.
+
+## Des héros méta, assumés (2026-12-24, EQUILIBRAGE 39)
+- Choix de Killian : certains héros peuvent être plus forts que les autres. Les passes d'équilibrage vers 50 % rabotaient leurs effets signature. Les simulations servent à informer, plus à tout ramener au même niveau.
+- Sire Bastien garde son grade quand il tombe (il perd toujours ses Serments). S'il quitte le combat avec Aéline, il redevient Écuyer. Paladin en fin de jeu : 14 → 20 % des combats. Réglage d'Aéline inchangé (0.85).
+- Bonus d'éveil rendus (retirés les 20 et 22/12) : Célestia (Silence 2 tours sur tous les ennemis), Kaïra (60 % de la DEF ignorée, +35 % de dégâts critiques), Morvaine (-35 % ATK, 25 énergie), Maréon (4 coups de 95 %, +30 %), Pyros (80 %, 45 % PV, 240 % ATK), Hestia (45 %), Naïa (15 % et 20 %), Kaelen (310 %, 16 %, +30 énergie).
+- Réglages rendus : Malrik 1.35, Valka 1.23, Sybil 1.06, Roderic 0.9, Vaëlor 1.34, Varr 0.86, Solenne 1.41.
+- Effets signature renforcés : Orphéa (mélodies +15 % ATK, soin 90 % ATK), Rielle (+5 % ATK par queue, commence avec 2 queues, 3 à l'éveil +2), Tilleul (Disciple à 25 / 40 / 55 % ATK, Démonstration 130 % à l'éveil +2), Ondine (marée +5 % VIT), Dragan (+40 % ATK), Évanne (attaque de base : 6 % des PV max), Mirabelle (Double 80 %, 110 % à l'éveil +2), Elwyn (bouclier de surplus 30 / 40 %), Thémis (+8 % par Faute), Séverine (exécution sous 20 %), Ashkar (+60 / +90 % sur les ennemis qui brûlent).
+- Méta attendue en fin de jeu : Kaïra, Célestia, Morvaine, Orphéa, Maréon, Aéline, Rielle.
