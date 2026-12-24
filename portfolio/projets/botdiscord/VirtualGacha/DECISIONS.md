@@ -707,3 +707,9 @@ Inspirée de Plume (Etheria). Un premier thème (cire et cierges) a été refus�
 - Stats de Bastien selon son grade (STATS_GRADE) : Écuyer 40 %, Chevalier 70 %, Paladin 120 % de celles d'Aéline (au lieu de 70 % fixe et +20 / +40 % de bonus). S'il tombe (ou part avec Aéline), il redevient Écuyer et perd ses Serments (retour sur la règle du 23/12).
 - Serments : chaque attaque de base de Bastien lui en donne 1 (avant : chaque action d'Aéline). Il fait toujours une attaque de base chaque fois qu'Aéline joue.
 - Réglage d'Aéline remonté à 0.76 (0.54 avant) : ses stats étaient ridiculement faibles, car toute sa force venait de son kit. Mesuré : 51 % (niveau 10 48 %, éveil +4 niveau 30 61 %).
+
+## Aéline plus forte en début de jeu (EQUILIBRAGE 38)
+- Grades de Bastien : Écuyer 55 %, Chevalier 75 %, Paladin 100 % des stats d'Aéline (au lieu de 40 / 70 / 120 %). Il est utile dès son arrivée et s'emballe moins en fin de jeu.
+- Les Serments ne font plus monter Bastien en grade : seul l'Appel aux armes le promeut. Il en garde 3 au maximum (+10 % ATK et DEF chacun) tant qu'il est debout, et les perd s'il tombe.
+- Essai écarté : 2 Serments pour devenir Chevalier. Il aidait surtout la fin de jeu, et le réglage serait tombé à 0.66.
+- Réglage d'Aéline fixé à la main à 0.85 (choix de Killian, au-dessus de l'objectif). Mesuré : niveau 10 54 %, éveil +4 niveau 30 63 %, moyenne 59 %.

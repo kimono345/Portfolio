@@ -32,7 +32,7 @@ export const REGLES = {
  * Version des valeurs de combat, enregistrée avec chaque combat. À augmenter dès qu'une stat, une capacité ou une règle change :
  * un combat d'une autre version ne peut plus être rejoué à l'identique (voir rejouable).
  */
-export const EQUILIBRAGE = 37;
+export const EQUILIBRAGE = 38;
 /** Rangs de Style de Dorian, de D (0) à S (4). */
 export const RANGS = 'DCBAS';
 export const REGLES_COMMUNES = { equilibrage: EQUILIBRAGE };
@@ -122,18 +122,18 @@ const CIBLE_ALLIE = new Set(['aube', 'tilleul']);
 // Il est créé avec le combat (sa carte est prête dans l'arène), mais n'entre en jeu qu'à la première capacité d'Aéline.
 export const GRADES_CHEVALIER = ['Écuyer', 'Chevalier', 'Paladin'];
 /** Stats de Bastien selon son grade, en part de celles d'Aéline : Écuyer, Chevalier, Paladin. */
-export const STATS_GRADE = [0.4, 0.7, 1.2];
+export const STATS_GRADE = [0.55, 0.75, 1.0];
 export const BASTIEN = {
   id: 'bastien', nom: 'Sire Bastien, Chevalier-Lige', rarete: 'SSR', element: 'lumiere', role: 'controller', touches: [], ajust: {}, invoque: true,
   basique: 'Coup de taille : 100 % ATK à un ennemi. Paladin : touche aussi un 2e ennemi à 50 %',
   active: { nom: 'Lame du Serment', texte: '160 % ATK à un ennemi, bouclier de 15 % de ses PV max pour lui et Aéline pendant 2 tours, puis il provoque 1 tour' },
-  passive: { nom: 'Serment du Lige', texte: 'Prend à la place d\'Aéline les coups sur une seule cible qui la visent. Chaque fois qu\'Aéline joue, il fait une attaque de base. Chaque attaque de base lui donne 1 Serment : +10 % ATK et DEF. À 3 Serments, il les consomme et monte d\'un grade (Paladin, il les garde). Ses stats dépendent de son grade : Écuyer 40 % de celles d\'Aéline, Chevalier 70 % (il provoque à chaque Appel aux armes), Paladin 120 % (son attaque de base touche 2 ennemis). S\'il tombe, il redevient Écuyer et perd ses Serments' },
+  passive: { nom: 'Serment du Lige', texte: 'Prend à la place d\'Aéline les coups sur une seule cible qui la visent. Chaque fois qu\'Aéline joue, il fait une attaque de base. Chaque attaque de base lui donne 1 Serment : +10 % ATK et DEF. 3 Serments au maximum, gardés tant qu\'il est debout. Seul l\'Appel aux armes d\'Aéline le fait monter de grade. Ses stats dépendent de son grade : Écuyer 55 % de celles d\'Aéline, Chevalier 75 % (il provoque à chaque Appel aux armes), Paladin 100 % (son attaque de base touche 2 ennemis). S\'il tombe, il redevient Écuyer et perd ses Serments' },
 };
 /** Chevalier d'Aéline, créé dès le début du combat, absent jusqu'à sa première capacité (éveil +4 : là dès le début). */
 function creerChevalier(e, camp) {
   const b = creerUnite(e, camp, 4), r = b.base;
   Object.assign(b, { def: BASTIEN, id: 'bastien', nom: BASTIEN.nom, element: 'lumiere', role: 'controller', arme: null, sets4: [] });
-  b.base = { ...r, pv: Math.round(r.pv * STATS_GRADE[0]), atk: Math.round(r.atk * STATS_GRADE[0]), def: Math.round(r.def * STATS_GRADE[0]) }; // Écuyer : 40 % des stats d'Aéline
+  b.base = { ...r, pv: Math.round(r.pv * STATS_GRADE[0]), atk: Math.round(r.atk * STATS_GRADE[0]), def: Math.round(r.def * STATS_GRADE[0]) }; // Écuyer : 55 % des stats d'Aéline
   b.pvMax = b.base.pv; b.vit = b.base.vit;
   b.c.invoque = true; b.c.galon = 0; b.c.lige = 0;
   b.pv = 0; b.c.absent = true;
@@ -758,14 +758,12 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     solenne: (u, c) => { frapper(u, c, 0.85); frapperAutre(u, c, 0.3); },
     kaira: (u, c) => frapper(u, c, 1.0, { perce: 0.2 }),
     // Coup de taille : Paladin, il touche aussi un 2e ennemi à 50 %
-    // Serment du Lige : chaque attaque de base lui donne 1 Serment ; à 3, il les consomme et monte d'un grade (Paladin, il les garde)
+    // Serment du Lige : chaque attaque de base lui donne 1 Serment (3 au maximum) ; seul l'Appel aux armes le fait monter de grade
     bastien: (u, c) => {
       frapper(u, c, 1.0);
       if (u.c.galon >= 2 && u.pv > 0) { const d = visibles(ennemis(u)).filter((e) => e !== c && e.pv > 0); if (d.length) frapper(u, d.reduce((a, b) => (b.pv < a.pv ? b : a)), 0.5); }
       if (u.pv <= 0) return;
       if (u.c.lige < 3) { u.c.lige++; log(`⚔️ ${nomC(u)} : Serment ${u.c.lige}`); }
-      const a = allieVivant(u, 'aeline');
-      if (u.c.lige === 3 && u.c.galon < 2 && a) { u.c.lige = 0; promouvoir(a, u); }
     },
     // Bénédiction royale : elle n'attaque pas. L'allié le plus bas perd 1 malus, chaque allié (Bastien compris) récupère 10 % de ses PV max
     aeline: (u) => {
