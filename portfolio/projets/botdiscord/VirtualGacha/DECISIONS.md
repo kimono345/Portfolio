@@ -742,3 +742,8 @@ Inspirée de Plume (Etheria). Un premier thème (cire et cierges) a été refus�
 - Seuils des boss plus larges (T0 dès 75, T1 dès 40), car un héros y change beaucoup plus le résultat. SR en T3 et R en T4 partout, sans mesure.
 - `npm run page` relit ZONE et DIFFICULTES dans jouer/moteur/web.js, et ne refait la liste d'un boss que si un héros ou ce boss a changé (environ 7 s par boss).
 - Même jour : « Début de jeu » et « Fin de jeu » n'étaient pas des modes, et la liste de début testait 4 SSR au niveau 10, ce qu'aucun débutant ne possède. Il reste 6 boutons : Entraînement (l'ancienne liste Fin de jeu, mêmes notes) et les 5 boss. La note de début est toujours calculée dans donnees.json, pour l'équilibrage, mais n'est plus affichée.
+
+## Renforts dans la spécialité de chacun (2026-12-25, EQUILIBRAGE 42)
+- Principe de Killian : un héros de zone est fort contre un groupe et faible contre un ennemi seul, c'est son identité. Pas de bonus de dégâts de zone contre une cible unique, et un T2 contre un boss n'est pas à corriger si c'est la faiblesse normale du héros. De même, les boss ignorent le gel et l'étourdissement : pas d'effet de remplacement pour Skadi, Grondhal ou Vaëlor.
+- Isaure : la capacité rend 80 % des dégâts (130 % à l'éveil +4) au lieu de 50 (80). Ashkar : 150 % ATK (175) au lieu de 130 (150). Dragan : 250 % ATK (310) au lieu de 220 (270). Sylvaris : bonus de 3 tours au lieu de 2. Maëra : la Noyade bloque aussi les soins, et un soin bloqué recule la jauge comme un bonus bloqué.
+- Orphéa, Zahra, Dorian et les autres héros méta ne sont pas touchés.

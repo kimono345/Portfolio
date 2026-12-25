@@ -32,7 +32,7 @@ export const REGLES = {
  * Version des valeurs de combat, enregistrée avec chaque combat. À augmenter dès qu'une stat, une capacité ou une règle change :
  * un combat d'une autre version ne peut plus être rejoué à l'identique (voir rejouable).
  */
-export const EQUILIBRAGE = 41;
+export const EQUILIBRAGE = 42;
 /** Rangs de Style de Dorian, de D (0) à S (4). */
 export const RANGS = 'DCBAS';
 export const REGLES_COMMUNES = { equilibrage: EQUILIBRAGE };
@@ -247,7 +247,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     u.c.nuee++;
     empoisonner(u);
   };
-  /** Pression (Maëra) : chaque bonus qu'elle retire, ou que la Noyade bloque, recule la jauge de tour de l'ennemi de 10 % (30 % au plus par action, c.pression). */
+  /** Pression (Maëra) : chaque bonus qu'elle retire, ou chaque bonus et soin que la Noyade bloque, recule la jauge de tour de l'ennemi de 10 % (30 % au plus par action, c.pression). */
   const presser = (e) => { if (e.pv > 0 && e.c.pression < 3 && ennemis(e).some((x) => x.id === 'maera')) { e.c.pression++; avancer(e, -10); } };
   /**
    * Fracture (Varr) : l'ennemi passe ses prochains tours (c.fracture) et ne reçoit ni soin, ni bonus, ni bouclier, ni énergie (c.figee : son énergie du moment,
@@ -259,8 +259,8 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     e.c.fracture = d; e.c.figee = e.energie; e.c.brisure = u.stars >= 5 ? u : null; log(`🔮 ${nomC(e)} est Fracturé pendant ${d} tour${d > 1 ? 's' : ''}`);
   };
   const figer = () => { for (const x of unites) if (x.c.fracture) x.c.figee = x.energie = Math.min(x.energie, x.c.figee); };
-  /** Noyade (Maëra) : u ne peut recevoir ni bonus ni bouclier. À appeler quand il devrait en recevoir un ; vrai s'il est bloqué. */
-  const noye = (u) => { if (u.c.fracture) return true; if (!actif(u, 'noyade')) return false; log(`🌊 ${nomC(u)} se noie : bonus bloqué`); presser(u); return true; };
+  /** Noyade (Maëra) : u ne peut recevoir ni bonus, ni bouclier, ni soin. À appeler quand il devrait en recevoir un ; vrai s'il est bloqué. */
+  const noye = (u) => { if (u.c.fracture) return true; if (!actif(u, 'noyade')) return false; log(`🌊 ${nomC(u)} se noie : effet bloqué`); presser(u); return true; };
   /** Bouclier offert à un allié. */
   /** Montant d'un bouclier donné par src : +20 % avec le set Abysses. */
   const donne = (src, m) => (src?.sets4.includes('abysses') ? Math.round(m * 1.2) : m);
@@ -468,6 +468,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
   /** vol : part de dégâts infligés, déjà à l'échelle du combat ; les autres soins suivent R.soins. */
   function soigner(src, cible, n, quoi = '', vol = false) {
     if (!cible || cible.pv <= 0 || cible.c.fracture) return 0;
+    if (actif(cible, 'noyade')) { noye(cible); return 0; } // Noyade (Maëra) : aucun soin non plus
     if (!vol) n *= R.soins;
     if (src.id === 'aube') n *= 1 + p3(src, 0.15, 0.22);
     const maelis = allieVivant(src, 'maelis');
@@ -953,7 +954,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
         if (e) { if (!resiste(c)) { e.valeur += 0.1; e.fin = finDe(c, 2); trame(c, false, u); nuee(c, u); } } else ajouterEffet(c, 'defMoins', 2, 0.1, u);
       }
     },
-    sylvaris: (u) => { const v = a5(u, 0.25, 0.35); for (const a of allies(u)) { ajouterEffet(a, 'atkPlus', 2, v, u); ajouterEffet(a, 'defPlus', 2, v, u); ajouterEffet(a, 'vitPlus', 2, 0.1, u); } log(`🌿 ${nomC(u)} : +${Math.round(v * 100)} % ATK et DEF, +10 % VIT aux alliés`); },
+    sylvaris: (u) => { const v = a5(u, 0.25, 0.35); for (const a of allies(u)) { ajouterEffet(a, 'atkPlus', 3, v, u); ajouterEffet(a, 'defPlus', 3, v, u); ajouterEffet(a, 'vitPlus', 3, 0.1, u); } log(`🌿 ${nomC(u)} : +${Math.round(v * 100)} % ATK et DEF, +10 % VIT aux alliés`); },
     grondhal: (u) => {
       for (const e of ennemis(u)) {
         frapper(u, e, a5(u, 1.2, 1.7));
@@ -979,7 +980,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     ashkar: (u) => {
       for (const e of ennemis(u)) {
         const brule = actif(e, 'brulure');
-        frapper(u, e, a5(u, 1.3, 1.5) * (brule ? 1 + a5(u, 0.6, 0.9) : 1));
+        frapper(u, e, a5(u, 1.5, 1.75) * (brule ? 1 + a5(u, 0.6, 0.9) : 1));
         if (e.pv > 0) ajouterEffet(e, 'brulure', 2, REGLES.brulure * atk(u), u);
       }
     },
@@ -992,7 +993,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
       let total = 0;
       for (const e of ennemis(u)) total += frapper(u, e, a5(u, 1.2, 1.8));
       const al = allies(u);
-      for (const a of al) soigner(u, a, (total * a5(u, 0.5, 0.8)) / al.length, ' (Moisson sacrée)', true);
+      for (const a of al) soigner(u, a, (total * a5(u, 0.8, 1.3)) / al.length, ' (Moisson sacrée)', true);
     },
     malrik: (u) => {
       invoquer(u);
@@ -1010,7 +1011,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     },
     hestia: (u) => { ajouterEffet(u, 'provoc', 2); for (const a of allies(u)) { if (u.stars >= 5) purger(a); ajouterEffet(a, 'immunite', 2, 0, u); } log(`🕯️ ${nomC(u)} provoque et protège l'équipe des malus`); },
     // Son passif rend déjà une partie des dégâts : le total de la capacité est de 60 %.
-    dragan: (u) => { const f = frapper(u, cibleUnique(u), a5(u, 2.2, 2.7)); soigner(u, u, f * (0.6 - p3(u, 0.25, 0.35)), ' (Festin de sang)', true); },
+    dragan: (u) => { const f = frapper(u, cibleUnique(u), a5(u, 2.5, 3.1)); soigner(u, u, f * (0.6 - p3(u, 0.25, 0.35)), ' (Festin de sang)', true); },
     belladone: (u) => { for (const e of ennemis(u)) { frapper(u, e, a5(u, 1.3, 1.8)); if (e.pv > 0) { ajouterEffet(e, 'defMoins', 2, a5(u, 0.3, 0.4), u); ajouterEffet(e, 'antisoin', 2, 0.3, u); } } },
     ysolde: (u) => {
       const v = a5(u, 0.25, 0.35);
