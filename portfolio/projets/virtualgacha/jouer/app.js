@@ -13,7 +13,7 @@ import { ic, MOI, $, nb, cristaux, or, grande, animee, petite, court, calme, toa
 import { preparer, poussiere, vitrail, cristal, VERRE } from './decor.js';
 import { son, sonActif, reglerSon } from './sons.js';
 import { reveler } from './revelation.js';
-import { ecranBanniere, ouverture, teinteDe, tagHeros } from './rituel.js';
+import { ecranBanniere, paquet, teinteDe, tagHeros } from './rituel.js';
 import { ecranEquipe, ecranEntrainement, ACTIONS_EQUIPE } from './equipe.js';
 import { ecranCombats } from './combats.js';
 import { logos } from './icones.js';
@@ -181,6 +181,14 @@ function banniere() {
 
 /** SSR du jour sur les affiches : ils changent chaque jour, toujours d'éléments différents. */
 const duJour = (elements) => { const n = Math.floor(Date.now() / 864e5); return elements.map((e, i) => { const l = PERSONNAGES.filter((p) => p.rarete === 'SSR' && p.element === e); return l[(n + i * 3) % l.length]; }); };
+/** Le paquet d'un tirage : les héros de l'affiche de sa bannière. Il ne dit rien de ce qu'il contient. */
+function paquetDe(sorte) {
+  const seul = (p) => ({ heros: [p], couleur: teinteDe(p), titre: court(p.nom) }), astres = duJour(['lumiere', 'ombre']);
+  if (sorte === 'rotation') return seul(rotation().perso);
+  if (sorte === 'banniere') return seul(personnage(db.joueur().vedette));
+  if (sorte === 'eclipse') return { heros: astres, couleur: teinteDe(astres[1]), titre: 'Éclipse' };
+  return sorte === 'depart' ? { heros: DEPART_SSR, couleur: teinteDe(), titre: 'Départ' } : { heros: duJour(['feu', 'eau', 'nature']), couleur: teinteDe(), titre: 'Permanente' };
+}
 /** Écran d'invocation du style Moderne : l'affiche de la bannière, ses onglets et sa jauge. */
 function invocationModerne() {
   const j = db.joueur(), lien = (a, t) => `<button class="lien" data-a="${a}">${t}</button>`;
@@ -292,32 +300,43 @@ async function jouerScene(res, sorte = 'normal') {
   const moi = ++jeton, fini = () => moi !== jeton, neuf = moderne();
   const meilleure = ORDRE_RARETES.find((r) => res.some((x) => x.perso.rarete === r));
   saut = calme.matches; avancer = null; demandes = []; tout = false;
-  scene.innerHTML = `<div class="haut-sc"><button class="bt" data-a="passer">Tout passer</button></div><div class="sc">${neuf ? '<canvas class="ouv"></canvas>' : `<div class="portail">${cristal(80)}</div>`}</div><div class="bas-sc"></div>`;
+  scene.innerHTML = `<div class="haut-sc"><button class="bt" data-a="passer">Tout passer</button></div><div class="sc">${neuf ? '' : `<div class="portail">${cristal(80)}</div>`}</div><div class="bas-sc"></div>`;
   scene.style.setProperty('--c', LUEURS.R); // toujours la même couleur : le cristal n'annonce rien
-  // Style Moderne : le cristal prend la couleur de la bannière, jamais celle de la rareté tirée
-  const accent = teinteDe(sorte === 'rotation' ? rotation().perso : sorte === 'banniere' ? personnage(db.joueur().vedette) : null);
-  scene.style.setProperty('--a', accent);
+  const lot = neuf ? paquetDe(sorte) : null; // style Moderne : la couleur de la bannière, jamais celle de la rareté tirée
+  if (lot) scene.style.setProperty('--a', lot.couleur);
   if (!scene.open) scene.showModal();
-  const ouvre = neuf && !saut ? ouverture(scene.querySelector('.ouv'), accent) : null;
   // Les SR et les SSR apparaissent avec leur portrait animé ; les R gardent leur image fixe (plus légère)
   const src = (p) => (p.rarete === 'R' ? grande(p.id) : animee(p.id));
   const images = Promise.all(res.map((r) => { const i = new Image(); i.src = src(r.perso); return i.decode().catch(() => {}); }));
 
-  // 1. Le cristal s'élève, ses éclats se resserrent et il éclate
-  if (!saut) son('portail');
-  ouvre?.jouer();
-  await attendre(250);
-  if (fini()) return ouvre?.arreter();
-  scene.querySelector('.portail')?.classList.add('vif');
-  await attendre(1750);
+  // 1. Rétro : le cristal s'élève, ses éclats se resserrent et il éclate. Moderne : le joueur déchire un paquet de cartes
+  if (neuf && !saut) {
+    const pq = paquet(scene.querySelector('.sc'), { ...lot, n: res.length, geste: () => avancer?.(), bruit: () => son('dechire') });
+    son('paquet');
+    scene.querySelector('.bas-sc').innerHTML = '<p class="invite">Glisse sur le paquet pour le déchirer<small>ou touche-le</small></p>';
+    scene.querySelector('.pq').focus({ preventScroll: true });
+    await attendre(Infinity);
+    if (fini()) return;
+    scene.querySelector('.bas-sc').innerHTML = '';
+    if (!saut) await pq.ouvrir(attendre);
+  } else if (!neuf) {
+    if (!saut) son('portail');
+    await attendre(250);
+    if (fini()) return;
+    scene.querySelector('.portail').classList.add('vif');
+    await attendre(1750);
+  }
   if (!saut) await Promise.race([images, attendre(4000)]); // connexion lente : on n'attend pas plus
-  ouvre?.arreter();
   if (fini()) return;
 
   // 2. Des cartes toutes pareilles, face cachée : le joueur les retourne dans l'ordre qu'il veut
   const zone = scene.querySelector('.sc');
   zone.innerHTML = `<ul class="cartes${res.length === 1 ? ' seul' : ''}">${res.map((r, i) => `<li class="k${r.perso.rarete}" style="--i:${i}"><div class="ca">${vitrail(r.perso, `src="${src(r.perso)}"`)}<button class="dos" data-i="${i}" aria-label="Retourner la carte ${i + 1}"><i><u></u></i></button></div><b>${court(r.perso.nom)}</b>${gain(r)}</li>`).join('')}</ul>`;
   const lis = [...zone.querySelectorAll('li')], liste = zone.firstElementChild;
+  if (neuf && !saut) { // les cartes partent de la pile laissée par le paquet
+    for (const li of lis) { const c = li.getBoundingClientRect(); li.style.setProperty('--dx', `${innerWidth / 2 - c.x - c.width / 2}px`); li.style.setProperty('--dy', `${innerHeight / 2 - c.y - c.height / 2}px`); }
+    if (res.length > 1) son('donne');
+  }
   if (!saut) {
     scene.querySelector('.bas-sc').innerHTML = res.length === 1 ? '<p class="invite">Touche la carte</p>' : '<div class="bts"><button class="bt" data-a="retourner">Tout retourner</button></div>';
     zone.querySelector('.dos').focus({ preventScroll: true });

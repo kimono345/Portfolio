@@ -13,7 +13,7 @@ const SONS = {
   coup: [vars('coup', 4), 0.06], crit: [vars('crit'), 0.05], lame: [vars('lame', 3), 0.05], tir: [vars('tir'), 0.05], soin: [['soin'], 0.03],
   feu: [vars('feu'), 0.05], eau: [vars('eau'), 0.05], nature: [vars('nature'), 0.06], lumiere: [['lumiere'], 0.03], ombre: [vars('ombre'), 0.05],
   charge: [['charge']], ultime: [['ultime']], tranche: [['tranche'], 0.03], pierre: [['pierre'], 0.05], bris: [['bris'], 0.05], glas: [['glas']],
-  portail: [['portail']], palierR: [['palierr']], palierSR: [['paliersr']], palierSSR: [['palierssr']], R: [['r'], 0.02], SR: [['sr']], SSR: [['ssr']],
+  portail: [['portail']], paquet: [['paquet'], 0.03], dechire: [['dechire'], 0.04], donne: [['donne']], palierR: [['palierr']], palierSR: [['paliersr']], palierSSR: [['palierssr']], R: [['r'], 0.02], SR: [['sr']], SSR: [['ssr']],
   etoile: [['etoile']], victoire: [['victoire']], defaite: [['defaite']],
 };
 const octets = new Map(), prets = new Map(), dernier = {}, quand = {};

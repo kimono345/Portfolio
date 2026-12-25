@@ -795,6 +795,7 @@ Inspirée de Plume (Etheria). Un premier thème (cire et cierges) a été refus�
 ## Jeu web : invocation du style Moderne
 
 - **Affiche à la place du cristal** : chaque bannière montre ses héros en grand (vedette ou héros choisi seul ; trois SSR du jour pour la permanente, un Lumière et un Ombre pour Éclipse, les trois DPS de départ pour l’invocation offerte). Les images ne sont pas retouchées, seulement cadrées et fondues au bord.
-- **Le cristal n’annonce jamais la rareté** : à l’ouverture il prend la couleur de la bannière, jamais celle du tirage.
+- **On ouvre un paquet de cartes**, pas un cristal (Killian n’aimait pas le cristal) : il est imprimé avec le héros de la bannière, et le joueur le déchire en glissant, ou le touche. Il n’annonce jamais la rareté.
+- **Sur les cartes, seulement « Nouveau ! »** : ni l’éveil gagné, ni les Cristaux.
 - **Une couleur vive par bannière**, l’or restant aux SSR (et aux héros Lumière). Le bouton x10 reprend l’angle coupé du bouton « Combattre ».
 - Le code est dans `jouer/rituel.js` et `jouer/moderne.css` ; le Rétro garde son écran et son animation (`app.js`).
