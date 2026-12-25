@@ -777,3 +777,10 @@ Inspirée de Plume (Etheria). Un premier thème (cire et cierges) a été refus�
 - Style : fond gris très sombre, police haute et serrée, traits fins, une seule couleur vive (celle du héros), doré réservé aux SSR. Pas de néon, de dégradé violet ni d'effet verre.
 - **Les images des héros, des boss, des armes, des modules et des attaques sont les mêmes dans les deux styles** : ni nouvelle illustration, ni lissage. Seuls les décors sont floutés.
 - Tout nouvel écran doit être vérifié dans les deux styles.
+
+## Site du guide : refait en style Moderne (25/12/2026)
+- Trois pages dans une barre toujours visible : Personnages, Tier list, Règles, et le bouton Jouer. Le bandeau animé et le thème clair sont supprimés.
+- Personnages : des cartes par défaut, l'ancien tableau reste disponible (« Tableau ») pour comparer les textes. Filtres communs aux personnages et à la tier list ; la recherche trouve aussi un effet (« brûlure »).
+- Tier list : les portraits et les noms seulement, pour voir un rang d'un coup d'œil ; ce que le héros apporte est dans la carte au survol. La méthode de calcul est repliée en bas.
+- Fiche : compétences avant les équipes, et boutons précédent / suivant dans l'ordre de la liste d'où l'on vient.
+- Même règle que le jeu : images des héros jamais retouchées. Les icônes viennent de `jouer/moderne/`. Les adresses (#tier-list, #kaira) n'ont pas changé.
