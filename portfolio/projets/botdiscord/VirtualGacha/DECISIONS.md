@@ -784,3 +784,10 @@ Inspirée de Plume (Etheria). Un premier thème (cire et cierges) a été refus�
 - Tier list : les portraits et les noms seulement, pour voir un rang d'un coup d'œil ; ce que le héros apporte est dans la carte au survol. La méthode de calcul est repliée en bas.
 - Fiche : compétences avant les équipes, et boutons précédent / suivant dans l'ordre de la liste d'où l'on vient.
 - Même règle que le jeu : images des héros jamais retouchées. Les icônes viennent de `jouer/moderne/`. Les adresses (#tier-list, #kaira) n'ont pas changé.
+
+## Site du guide : disposition à la Prydwen (25/12/2026)
+- Demande de Killian : s'inspirer beaucoup de la tier list de Prydwen (Etheria). On reprend la disposition, pas leurs images ni leurs textes, et sans publicité.
+- Menu à gauche (en bas sur téléphone) : Personnages, Comparer (l'ancien « Tableau »), Tier list, Règles, Jouer. Il remplace la barre du haut.
+- Tier list : « Vue par rang » (un mode, une colonne colorée par rôle, rangs en aplats de couleur) et « Vue tableau » (les SSR et leurs 6 rangs, triables par mode).
+- Les effets sont de retour sous les portraits, en couleur : vert aide l'équipe, rouge affaiblit l'ennemi, bleu dégâts et mécanique propre. Le tri se fait dans `sorte()`, dans page/modele.html : à compléter si un nouvel effet tombe dans la mauvaise couleur.
+- Aucune image de héros en décor assombri ou agrandi : seulement les boss et des icônes.

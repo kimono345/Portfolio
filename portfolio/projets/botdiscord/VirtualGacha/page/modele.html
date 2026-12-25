@@ -3,123 +3,139 @@
 <meta name="description" content="Les {T} personnages de VirtualGacha : tier list par mode de jeu, fiches détaillées et meilleures équipes.">
 <meta property="og:type" content="website"><meta property="og:title" content="Personnages de VirtualGacha"><meta property="og:description" content="Tier list, fiches et meilleures équipes des {T} personnages."><meta property="og:url" content="https://kimono345.github.io/Portfolio/projets/virtualgacha/"><meta property="og:image" content="https://kimono345.github.io/Portfolio/projets/virtualgacha/img/dragan.jpg"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" href="cartes/dragan.png">
-<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0d0f12">
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#19191c">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Extra+Condensed:wght@700;800&family=Sofia+Sans:wght@400;500;700&display=swap">
 <style>
-/* Même esprit que le style « Moderne » du jeu (jouer/moderne.css) : fond gris très sombre, police haute et serrée, traits fins, doré réservé aux SSR.
+/* Disposition inspirée des sites de guides de gacha : menu à gauche (en bas sur téléphone), gris neutres, une couleur d'accent bleue, doré réservé aux SSR.
    Les images des héros ne sont jamais retouchées. Icônes lisses reprises de jouer/moderne/. */
-:root{color-scheme:dark;--bg:#0f1114;--pan:#171a1f;--pan2:#1f2329;--ink:#f1f2f3;--mut:#a6abb2;--line:#ffffff1f;--up:#86d69a;--ti:"Sofia Sans Extra Condensed","Arial Narrow",sans-serif;--tx:"Sofia Sans",system-ui,sans-serif;--hb:58px}
+:root{color-scheme:dark;--bg:#212226;--pan:#2c2d32;--pan2:#36373e;--men:#19191c;--ink:#f3f4f6;--mut:#a9adb6;--line:#45474f;--ac:#1a9bf0;--up:#8ee59d;--ti:"Sofia Sans Extra Condensed","Arial Narrow",sans-serif;--tx:"Sofia Sans",system-ui,sans-serif;--me:236px;--hb:0px}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
-html{scroll-padding-top:calc(var(--hb) + 12px)}
-body{margin:0;min-height:100vh;background:linear-gradient(#171a1f,#0d0f12 620px) no-repeat #0d0f12;color:var(--ink);font:400 17px/1.5 var(--tx);overflow-x:clip}
-::selection{background:#f1f2f3;color:#0d0f12}:focus-visible{outline:2px solid #fff;outline-offset:2px}
-.in{max-width:1280px;margin:auto;padding-inline:max(16px,3vw)}
-h1,h2,h3{font-family:var(--ti);font-weight:800;line-height:1.05;margin:0}h1{font-size:46px}h2{font-size:32px;margin-bottom:14px}h3{font-size:24px;font-weight:700}
+html{scroll-padding-top:12px}
+body{margin:0;min-height:100vh;padding-left:var(--me);background:var(--bg);color:var(--ink);font:400 17px/1.5 var(--tx);overflow-x:clip}
+::selection{background:var(--ac);color:#fff}:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.in{max-width:1500px;margin:auto;padding-inline:clamp(14px,2.6vw,44px)}
+h1,h2,h3{font-family:var(--ti);font-weight:800;line-height:1.05;margin:0}h1{font-size:42px}h2{font-size:32px;margin-bottom:14px}h3{font-size:24px;font-weight:700}
 a{color:inherit}img{display:block}.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-.kSSR{--k:#e9bd5b}.kSR{--k:#b893e0}.kR{--k:#8fb0cc}
+.kSSR{--k:#e9b54a}.kSR{--k:#b57be0}.kR{--k:#5aa5dd}
 .ic{display:inline-block;width:20px;height:20px;flex:none;vertical-align:-4px}
+.ro{display:inline-block;width:19px;height:19px;flex:none;vertical-align:-3px;background:currentColor;mask:var(--i) center/contain no-repeat}
 .mut{color:var(--mut)}
-/* En-tête : toujours visible, avec les trois pages et l'accès au jeu */
-header{position:sticky;top:0;z-index:6;background:#0f1114;border-bottom:1px solid var(--line)}
-header .in{display:flex;align-items:stretch;gap:30px;height:var(--hb)}
-.logo{align-self:center;font:800 29px/1 var(--ti);letter-spacing:.055em;text-transform:uppercase;text-decoration:none}
-nav{display:flex;gap:4px;flex:1}nav a{display:flex;align-items:center;padding:3px 14px 0;font:700 21px/1 var(--ti);color:var(--mut);text-decoration:none;border-bottom:3px solid transparent;white-space:nowrap}
-nav a:hover{color:#fff}nav a[aria-current]{color:#fff;border-color:#fff}
-.bt{align-self:center;display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:2px 20px;border:0;border-radius:3px;background:#f1f2f3;color:#101215;font:700 20px/1 var(--ti);text-decoration:none;cursor:pointer;white-space:nowrap}.bt:hover{background:#fff}
-.tt{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px;padding:30px 0 16px}.tt p{margin:0;color:var(--mut)}
-/* Filtres, communs aux personnages et à la tier list */
-#f{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:20px}
-input,select,.sg,.b2{height:44px;border:1px solid var(--line);border-radius:3px;background:var(--pan);color:var(--ink);font:500 17px var(--tx)}
-input,select{padding:0 12px}input:hover,select:hover{border-color:#ffffff55}input::placeholder{color:#969ca4}
+/* Menu */
+header{position:fixed;inset:0 auto 0 0;z-index:6;width:var(--me);display:flex;flex-direction:column;background:var(--men);border-right:1px solid #34353b;overflow-y:auto}
+.logo{padding:22px 24px 18px;font:800 30px/1 var(--ti);letter-spacing:.05em;text-transform:uppercase;text-decoration:none}
+.jeu{display:flex;align-items:center;justify-content:space-between;min-height:46px;margin:0 16px;padding:0 16px;background:var(--ac);color:#06131d;font-weight:700;text-decoration:none}.jeu:hover{background:#4db3f6}.jeu svg{width:20px;height:20px}
+nav{display:flex;flex-direction:column;padding:10px 0 20px}nav b{padding:20px 24px 6px;font-size:13px;font-weight:500;letter-spacing:.05em;text-transform:uppercase;color:#8f939c}
+nav a{display:flex;align-items:center;gap:11px;min-height:44px;padding:0 24px;font-weight:500;color:#c9ccd3;text-decoration:none;border-left:3px solid transparent}nav svg{width:21px;height:21px;flex:none;fill:currentColor}
+nav a:hover{color:#fff;background:#ffffff0d}nav a[aria-current]{color:#fff;font-weight:700;background:#ffffff14;border-color:var(--ac)}nav .mob{display:none}
+.tt{padding:26px 0 18px}.tt p{margin:4px 0 0;color:var(--mut)}.tt.mi{text-align:center;padding:20px 0 16px}
+/* Filtres, communs aux listes */
+#f{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:18px}
+input,select,.sg,.b2{height:42px;border:1px solid var(--line);border-radius:2px;background:var(--pan2);color:var(--ink);font:500 16px var(--tx)}
+input,select{padding:0 14px}input:hover,select:hover{border-color:#6c6f7a}input::placeholder{color:#a9adb6}
 .ch{flex:1 1 230px}.ch input{width:100%}
-.sg{display:flex;overflow:hidden}.sg button{min-width:44px;padding:0 12px;border:0;background:none;color:var(--mut);font:700 19px/1 var(--ti);cursor:pointer}.sg button+button{border-inline-start:1px solid var(--line)}
-.sg button:hover{background:#ffffff14;color:#fff}.sg button[aria-pressed=true]{background:#f1f2f3;color:#101215}.sg button:focus-visible{outline-offset:-3px}
+.sg{display:flex;overflow:hidden}.sg button{min-width:56px;padding:0 13px;border:0;background:none;color:var(--ink);font:500 16px/1 var(--tx);cursor:pointer}.sg button+button{border-inline-start:1px solid var(--line)}
+.sg button:hover{background:#ffffff1a}.sg button[aria-pressed=true]{background:var(--ac);color:#06131d;font-weight:700}.sg button:focus-visible{outline-offset:-3px}.sg button[data-v=""]{font-weight:700}
 .sg button[aria-pressed=true] .ic{filter:brightness(0)}
-.b2{padding:0 14px;font:700 19px/1 var(--ti);cursor:pointer}.b2:hover{background:var(--pan2)}#bf{display:none}
+.b2{padding:0 16px;cursor:pointer}.b2:hover{background:#44464f}#bf{display:none}
 .li{display:flex;align-items:center;gap:8px;color:var(--mut)}
 #nb{margin-inline-start:auto;color:var(--mut)}
 .vide{padding:40px 0;color:var(--mut)}
+/* Portraits */
+.im{position:relative;display:block;overflow:hidden;border-bottom:4px solid var(--k);background:var(--pan)}
+.im img:not(.ic){width:100%;height:auto;aspect-ratio:1;object-fit:cover;transition:transform .2s}a:hover>.im img:not(.ic){transform:scale(1.06)}
+.im .ic{position:absolute;left:0;top:0;width:25px;height:25px;padding:3px;background:#19191ce0}
+.im i{position:absolute;right:0;bottom:0;padding:3px 8px 1px;background:#19191ce0;color:var(--k);font:800 19px/1.1 var(--ti)}
+/* Effets, en couleur : vert aide l'équipe, rouge affaiblit l'ennemi, bleu dégâts et mécanique propre */
+.ta{font-weight:700}.ta .g{color:#8ee59d}.ta .m{color:#ff8a80}.ta .d{color:#7fcbff}
 /* Cartes des personnages */
-#ga{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:22px 16px}
-.ca{text-decoration:none;display:block}.im{position:relative;display:block;overflow:hidden;border-radius:3px;border-bottom:3px solid var(--k);background:var(--pan)}
-.im img:not(.ic){width:100%;height:auto;aspect-ratio:1;object-fit:cover;transition:transform .2s}a:hover>.im img:not(.ic){transform:scale(1.05)}
-.im .ic{position:absolute;right:5px;top:5px;width:26px;height:26px;padding:3px;border-radius:3px;background:#0d0f12d9}
-.im i{position:absolute;left:0;bottom:0;padding:3px 9px 1px;background:#0d0f12d9;color:var(--k);font:800 19px/1.1 var(--ti)}
-.ca b{display:block;margin-top:8px;font:700 23px/1.05 var(--ti)}.ca:hover b{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
-.ca .cl{display:flex;align-items:center;gap:6px;margin-top:3px;font-size:15px;line-height:1.3}.ca .cl .ic{width:16px;height:16px}.ca .cl strong{margin-inline-start:auto;font:700 19px/1 var(--ti)}
-.ca small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin-top:3px;font-size:14px;line-height:1.3;color:var(--mut)}
+#ga{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
+.ca{text-decoration:none;display:block;background:var(--pan);padding-bottom:12px}.ca:hover{background:var(--pan2)}.ca>:not(.im){margin-inline:10px}
+.ca b{display:block;margin-top:9px;font:700 23px/1.05 var(--ti)}
+.ca .cl{display:flex;align-items:center;gap:6px;margin-top:3px;font-size:15px;line-height:1.3;color:var(--rc)}.ca .cl .ro{width:16px;height:16px}.ca .cl strong{margin-inline-start:auto;font:700 19px/1 var(--ti);color:#fff}
+.ca .ta{display:block;margin-top:5px;font-size:13px;line-height:1.35}
 /* Comparer : le tableau complet */
-table{width:100%;border-collapse:collapse}th{text-align:start;font:700 19px/1 var(--ti);color:var(--mut);padding:10px 12px 10px 0;border-bottom:1px solid #ffffff55}
-td{vertical-align:top;padding:18px 24px 18px 0;border-bottom:1px solid var(--line)}
-#ta col:nth-child(1){width:25%}#ta col:nth-child(2){width:15%}#ta tbody tr{cursor:pointer}#ta tbody tr:hover{background:#ffffff09}
-.qui{display:grid;grid-template-columns:92px 1fr;gap:14px;align-items:start}.qui .im .ic{display:none}.qui b{display:block;font:700 23px/1.05 var(--ti)}.qui a{text-decoration:none}.qui span:not(.im){display:block;font-size:15px;line-height:1.55}.qui .ic{width:17px;height:17px;margin-inline-end:5px}
+table{width:100%;border-collapse:collapse}th{text-align:start;font-weight:700;color:var(--mut);padding:11px 14px;background:var(--pan)}
+td{vertical-align:top;padding:16px 14px;border-bottom:1px solid #3a3b42}
+#ta col:nth-child(1){width:24%}#ta col:nth-child(2){width:15%}#ta tbody tr{cursor:pointer}#ta tbody tr:hover{background:#ffffff0a}
+.qui{display:grid;grid-template-columns:92px 1fr;gap:14px;align-items:start}.qui b{display:block;font:700 23px/1.05 var(--ti)}.qui a{text-decoration:none}.qui>div>span{display:block;font-size:15px;line-height:1.55}.qui>div .ic,.qui .ro{width:17px;height:17px;margin-inline-end:5px}
 dl{display:grid;grid-template-columns:auto auto;gap:0 12px;margin:0;font-size:15px;max-width:170px}dt{color:var(--mut)}dd{margin:0;text-align:end;font-weight:700;font-variant-numeric:tabular-nums}
 .tx{font-size:15.5px;line-height:1.45}.tx>b{display:block;font:700 21px/1.1 var(--ti)}.tx p{margin:4px 0 0}.ev{color:var(--up)}
-/* Tier list */
-#ph{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-bottom:12px}
-#ph button{position:relative;isolation:isolate;overflow:hidden;min-height:88px;display:flex;flex-direction:column;justify-content:flex-end;padding:8px 12px;border:0;border-radius:3px;background:var(--pan);color:#fff;font:700 24px/1 var(--ti);text-align:start;cursor:pointer;box-shadow:inset 0 0 0 1px var(--line)}
-#ph img{position:absolute;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover;object-position:50% 25%;opacity:.55;transition:opacity .15s}#ph button::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(#0d0f1200,#0d0f12e6)}
-#ph small{margin-top:3px;font:500 14px/1.2 var(--tx);color:#d3d6da}#ph button:hover img{opacity:.8}#ph button[aria-pressed=true]::after{content:"";position:absolute;inset:0;border:2px solid #fff;border-bottom-width:5px;border-radius:3px}#ph button[aria-pressed=true] img{opacity:.95}
-#ph button:focus-visible{outline-offset:-4px}
-.rg{display:grid;grid-template-columns:64px repeat(var(--n),1fr);border-bottom:1px solid var(--line)}
-.rg.h{position:sticky;top:var(--hb);z-index:3;background:#0f1114;border-color:#ffffff55}.rg.h>*{display:flex;align-items:center;justify-content:center;gap:7px;padding:11px 4px;font:700 21px/1 var(--ti)}
-.rg h2{margin:0;display:grid;place-content:center;background:color-mix(in srgb,var(--c) 13%,#0f1114);border-inline-start:4px solid var(--c);color:var(--c);font-size:34px}
-.ce{display:flex;flex-wrap:wrap;gap:14px 8px;justify-content:center;align-content:flex-start;padding:16px 6px;border-inline-start:1px solid #ffffff12}
-.pe{width:84px;text-align:center;text-decoration:none}.pe b{display:block;margin-top:5px;font:700 19px/1.05 var(--ti)}.pe:hover b{text-decoration:underline;text-decoration-thickness:1px}
-.pe .im .ic{width:22px;height:22px;right:3px;top:3px}
+/* Tier list : grands boutons illustrés (vue, puis mode de jeu) */
+.gb{display:grid;gap:10px;margin-bottom:12px}#vt{grid-template-columns:1fr 1fr;padding-top:24px;margin:0}#ph{grid-template-columns:repeat(6,1fr)}
+.gb button{position:relative;isolation:isolate;overflow:hidden;min-height:92px;padding:8px;border:2px solid #3a3b42;background:var(--men);color:#b4b7bf;font:700 20px/1.2 var(--tx);text-align:center;text-shadow:0 1px 4px #000,0 0 10px #000;cursor:pointer}#vt button{display:flex;align-items:center;justify-content:center;gap:10px;min-height:56px;text-shadow:none}#vt button[aria-pressed=true]{background:var(--pan2)}#vt svg{width:22px;height:22px}.gb .gr{position:absolute;right:-6px;bottom:-14px;z-index:-1;width:92px;height:92px;opacity:.14}
+.gb img{position:absolute;inset:0;z-index:-1;width:100%;height:100%;object-fit:cover;object-position:50% 25%;opacity:.25;transition:opacity .15s}.ab{display:none}
+.gb small{display:block;margin-top:2px;font-size:14px;font-weight:500}.gb button:hover{color:#fff}.gb button:hover img{opacity:.45}.gb button[aria-pressed=true]{border-color:var(--ac);color:#fff}.gb button[aria-pressed=true] img{opacity:.6}
+.rg{display:grid;grid-template-columns:62px repeat(var(--n),1fr);margin-bottom:10px}
+.rg.h{position:sticky;top:0;z-index:3;background:var(--bg);padding-top:4px}.rg.h>div{display:flex;align-items:center;justify-content:center;gap:7px;padding:9px 4px;background:var(--pan);color:var(--rc);font-weight:700;text-transform:uppercase}.rg.h>div:first-child{background:none}
+.rg>div:nth-child(odd){background:var(--pan2)}
+.rg h2{margin:0;display:grid;justify-content:center;align-content:start;padding:46px 0 14px;background:var(--c);color:#17181c;font:800 26px/1 var(--tx)}.rg h2 span{position:sticky;top:70px}
+.ce{display:flex;flex-wrap:wrap;gap:14px 5px;justify-content:center;align-content:flex-start;padding:14px 3px;background:var(--pan)}
+.pe{width:82px;text-align:center;text-decoration:none}.pe b{display:block;margin-top:5px;font:700 19px/1.05 var(--ti)}.pe:hover b{text-decoration:underline;text-decoration-thickness:1px}.pe .ta{display:block;margin-top:3px;font-size:12.5px;line-height:1.25}
 .leg{margin:14px 0 0;color:var(--mut);font-size:15px}.leg b{color:var(--k)}
-details{margin-top:18px;border:1px solid var(--line);border-radius:3px;background:var(--pan)}summary{padding:12px 16px;font:700 21px/1.1 var(--ti);cursor:pointer}summary:hover{background:var(--pan2)}details p{max-width:80ch;margin:0;padding:0 16px 14px}
+/* Tier list en tableau : un héros par ligne, un mode par colonne */
+#tm{table-layout:fixed}#tm td,#tm th{padding:5px 6px;text-align:center;vertical-align:middle}#tm th:first-child,#tm td:first-child{width:250px;text-align:start}#tm thead{position:sticky;top:0;z-index:3}
+#tm th button{width:100%;min-height:34px;padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer}#tm th button:hover,#tm th button[aria-pressed=true]{color:#fff}#tm th button[aria-pressed=true]{box-shadow:inset 0 -3px var(--ac)}
+#tm tbody tr:hover{background:#ffffff0a}#tm td>span{display:block;padding:8px 0;background:var(--c);color:#17181c;font-weight:800}
+#tm td a{display:grid;grid-template-columns:52px 1fr;gap:12px;align-items:center;text-decoration:none}#tm td a b{display:block;font:700 22px/1.05 var(--ti)}#tm td a em{font-style:normal;font-size:14px;color:var(--rc)}#tm .im{border-width:3px}#tm .im .ic{width:18px;height:18px;padding:2px}
+details{margin-top:18px;border:1px solid var(--line);background:var(--pan)}summary{padding:12px 16px;font-weight:700;cursor:pointer}summary:hover{background:var(--pan2)}details p{max-width:80ch;margin:0;padding:0 16px 14px}
 /* Rangs d'un héros dans les six modes */
-.mo{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.mo li{padding:7px 4px 5px;border-radius:3px;background:color-mix(in srgb,var(--c) 14%,#171a1f);border-top:2px solid var(--c);text-align:center;font-size:14px;line-height:1.2;color:#d3d6da}.mo b{display:block;color:var(--c);font:800 26px/1 var(--ti);margin-bottom:2px}
-#bu{position:fixed;z-index:9;left:0;top:0;width:min(400px,calc(100vw - 24px));padding:14px;background:var(--pan);border:1px solid #ffffff3d;border-radius:4px;box-shadow:0 14px 40px #000c;pointer-events:none}
-#bu::after{content:"";position:absolute;left:var(--x);bottom:-7px;width:12px;height:12px;margin-left:-6px;background:var(--pan);border:solid #ffffff3d;border-width:0 1px 1px 0;transform:rotate(45deg)}#bu.bas::after{bottom:auto;top:-7px;border-width:1px 0 0 1px}
-.bh{display:grid;grid-template-columns:88px 1fr;gap:14px;align-items:center;margin-bottom:12px}.bh strong{display:block;font:800 30px/1 var(--ti);margin-bottom:8px}#bu .im .ic{display:none}#bu>p{margin:10px 0 0;font-size:15px;line-height:1.35;color:var(--mut)}
-.pu{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}.pu>*{display:flex;align-items:center;gap:6px;padding:4px 10px;border-radius:3px;background:#ffffff14;font:700 18px/1.2 var(--ti)}.pu .r{color:var(--k)}
+.mo{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.mo li{text-align:center;font-size:14px;line-height:1.2;color:#d6d9df}.mo b{display:block;margin-bottom:4px;padding:5px 0 4px;background:var(--c);color:#17181c;font-size:18px;font-weight:800;line-height:1.2}
+#bu{position:fixed;z-index:9;left:0;top:0;width:min(410px,calc(100vw - 24px));padding:14px;background:var(--men);border:1px solid #5a5d68;border-radius:4px;box-shadow:0 14px 40px #000c;pointer-events:none}
+#bu::after{content:"";position:absolute;left:var(--x);bottom:-7px;width:12px;height:12px;margin-left:-6px;background:var(--men);border:solid #5a5d68;border-width:0 1px 1px 0;transform:rotate(45deg)}#bu.bas::after{bottom:auto;top:-7px;border-width:1px 0 0 1px}
+.bh{display:grid;grid-template-columns:88px 1fr;gap:14px;align-items:center;margin-bottom:14px}.bh strong{display:block;font:800 30px/1 var(--ti);margin-bottom:8px}#bu .im .ic{display:none}#bu>p{margin:12px 0 0;font-size:14.5px;line-height:1.35}
+.pu{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}.pu>*{display:flex;align-items:center;gap:6px;padding:4px 10px;background:var(--pan2);border-bottom:3px solid var(--p,var(--k));font-size:15px;font-weight:700}
 /* Fiche */
-.hero{background:radial-gradient(70% 130% at 18% 30%,color-mix(in srgb,var(--el) 26%,transparent),transparent 72%);border-bottom:1px solid var(--line)}.hero .in{padding-block:14px 32px}
-.fn{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}.fn a{display:inline-flex;align-items:center;min-height:44px;font:700 20px/1 var(--ti);text-underline-offset:4px;text-decoration-thickness:1px}.fn div{display:flex;gap:8px}.fn div a{padding:0 14px;border:1px solid var(--line);border-radius:3px;background:#0f111499;text-decoration:none}.fn div a:hover{background:var(--pan2)}
-.duo{display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:40px;align-items:center}.duo>img{width:100%;height:auto;aspect-ratio:1;border-radius:3px;border-bottom:4px solid var(--k);background-size:cover}
-.duo h1{font-size:clamp(50px,6.4vw,84px);line-height:.92}.duo .su{margin:4px 0 16px;font-size:21px;color:var(--mut)}.duo .mo{max-width:560px;margin:20px 0}
-.co{max-width:62ch;margin:0 0 12px}.co b{display:block;font:700 22px/1.2 var(--ti);color:color-mix(in srgb,var(--el) 75%,#fff)}.duo .fi{margin:0 0 4px;font-size:16px;color:var(--mut)}
-.bl{padding-top:40px}.cp{display:grid;grid-template-columns:1fr 1.35fr 1.35fr;gap:16px}.cp>div,.tm,.ru li{border:1px solid var(--line);border-radius:3px;background:var(--pan)}
-.cp>div{display:flex;flex-direction:column;padding:16px 18px}.cp span{color:var(--mut);font-size:15px}.cp h3{margin-bottom:8px}.cp p{margin:0 0 10px}.cp .pl{font-size:15px;color:var(--mut)}.cp .ev{margin:auto 0 0;padding:8px 12px;border-inline-start:3px solid var(--up);background:#ffffff0a;font-size:16px}
+.hero{background:linear-gradient(100deg,color-mix(in srgb,var(--el) 30%,var(--bg)),var(--bg) 70%);border-bottom:1px solid #34353b}.hero .in{padding-block:14px 32px}
+.fn{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}.fn a{display:inline-flex;align-items:center;min-height:42px;font-weight:700;text-underline-offset:4px;text-decoration-thickness:1px}.fn div{display:flex;gap:8px}.fn div a{padding:0 14px;border:1px solid var(--line);background:var(--pan2);text-decoration:none}.fn div a:hover{background:#44464f}
+.duo{display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:40px;align-items:center}.duo>img{width:100%;height:auto;aspect-ratio:1;border-bottom:5px solid var(--k);background-size:cover}
+.duo h1{font-size:clamp(50px,6vw,80px);line-height:.92}.duo .su{margin:4px 0 16px;font-size:21px;color:#c9ccd3}.duo .mo{max-width:560px;margin:22px 0}
+.co{max-width:62ch;margin:0 0 12px}.co b{display:block;font:700 23px/1.2 var(--ti);color:color-mix(in srgb,var(--el) 70%,#fff)}.duo .fi{margin:0 0 4px;font-size:16px;color:#c9ccd3}
+.bl{padding-top:36px}.cp{display:grid;grid-template-columns:1fr 1.35fr 1.35fr;gap:14px}.cp>div,.tm,.ru li{background:var(--pan)}
+.cp>div{display:flex;flex-direction:column;padding:16px 18px;border-top:3px solid var(--el)}.cp span{color:var(--mut);font-size:15px}.cp h3{margin-bottom:8px}.cp p{margin:0 0 10px}.cp .pl{font-size:15px;color:var(--mut)}.cp .ev{margin:auto 0 0;padding:8px 12px;border-inline-start:3px solid var(--up);background:#ffffff0d;font-size:16px}
 .nx{color:#fff;font-weight:700}.ev .nx{color:inherit}
-.tm{padding:16px 18px 18px;margin-bottom:14px}.th{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:12px}.th span{color:var(--mut);font-size:15px;text-align:end}.th span b{color:var(--ink);font:800 26px/1 var(--ti)}
-.eq{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}.eq a{display:grid;grid-template-columns:88px 1fr;align-items:start;gap:12px;text-decoration:none;font-size:15px;line-height:1.35;color:var(--mut)}.eq a b{display:block;color:var(--ink);font:700 23px/1.05 var(--ti)}.eq a:hover b{text-decoration:underline;text-decoration-thickness:1px}.eq a[aria-current] b{color:var(--k)}.eq em{display:block;color:#d3d6da;font-style:normal}
-.st{max-width:720px}.st td,.st th{padding:9px 0}.st :is(td,th):nth-child(n+2){text-align:end;font-variant-numeric:tabular-nums}.st td:nth-child(n+2){font-weight:700}
+.tm{padding:16px 18px 18px;margin-bottom:12px}.th{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:12px}.th span{color:var(--mut);font-size:15px;text-align:end}.th span b{color:var(--ink);font:800 26px/1 var(--ti)}
+.eq{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}.eq a{display:grid;grid-template-columns:88px 1fr;align-items:start;gap:12px;text-decoration:none;font-size:14px;line-height:1.35}.eq a b{display:block;font:700 23px/1.05 var(--ti)}.eq a:hover b{text-decoration:underline;text-decoration-thickness:1px}.eq a[aria-current] b{color:var(--k)}.eq em{display:block;color:var(--rc);font-style:normal;font-size:15px}
+.st{max-width:720px}.st td{padding:9px 14px}.st :is(td,th):nth-child(n+2){text-align:end;font-variant-numeric:tabular-nums}.st td:nth-child(n+2){font-weight:700}
 /* Règles */
-.ru{columns:2;column-gap:16px;margin:0 0 30px;padding:0;list-style:none}.ru li{break-inside:avoid;margin-bottom:14px;padding:14px 18px 16px}.ru b{display:block;font:700 23px/1.1 var(--ti);margin-bottom:4px}
+.ru{columns:2;column-gap:14px;margin:0 0 30px;padding:0;list-style:none}.ru li{break-inside:avoid;margin-bottom:12px;padding:14px 18px 16px;border-left:3px solid var(--ac)}.ru b{display:block;font:700 23px/1.1 var(--ti);margin-bottom:4px}
 main{padding-bottom:64px}
-@media(max-width:1000px){#ph{grid-template-columns:repeat(3,1fr)}#ph button{min-height:72px}.eq{grid-template-columns:1fr 1fr}.cp{grid-template-columns:1fr}}
+@media(min-width:821px){#f.t #fo{display:none}}
+@media(max-width:1200px){.eq{grid-template-columns:1fr 1fr}.cp{grid-template-columns:1fr}#tm th:first-child,#tm td:first-child{width:180px}}
+/* Sous 1000 px : le menu passe en bas, comme dans le jeu */
+@media(max-width:1000px){:root{--me:0px}body{padding-bottom:66px}
+header{inset:auto 0 0;width:auto;border:0;border-top:1px solid #45474f;overflow:visible}.logo,.jeu,nav b{display:none}nav{flex-direction:row;padding:0}nav a,nav .mob{display:flex;flex:1;flex-direction:column;justify-content:center;gap:3px;min-height:62px;padding:0;border:0;border-top:3px solid transparent;font:700 17px/1 var(--ti)}nav a[aria-current]{border-color:var(--ac)}
+#ph{grid-template-columns:repeat(3,1fr)}.gb button{min-height:70px}.ru{columns:1}}
 @media(max-width:820px){
-/* Tier list : les rôles se suivent dans chaque rang */
-.rg.h{display:none}.rg{grid-template-columns:46px 1fr}.rg h2{grid-row:1/span 5;font-size:28px;align-content:start;padding-top:14px}.rg h2 span{position:sticky;top:calc(var(--hb) + 12px)}.ce{grid-column:2;justify-content:flex-start;padding:10px 0 12px 12px;border:0;gap:10px}.ce+.ce{border-top:1px solid #ffffff12}.ce:empty{display:none}.ce::before{content:attr(data-l);flex-basis:100%;margin-bottom:-4px;color:var(--mut);font:700 18px/1 var(--ti)}.pe{width:68px}.pe b{font-size:17px}
-#ta colgroup,#ta thead{display:none}#ta,#ta tbody{display:block}#ta tr{display:grid;grid-template-columns:1fr auto;gap:12px;padding:18px 0;border-bottom:1px solid var(--line)}#ta td{padding:0;border:0}#ta .tx{grid-column:1/-1}
-.duo{grid-template-columns:1fr;gap:18px}.duo>img{max-width:440px;margin:auto}.ru{columns:1}}
+.rg.h{display:none}.rg{grid-template-columns:44px 1fr}.rg h2{grid-row:1/span 5;font-size:21px;align-content:start;padding-top:12px}.rg h2 span{position:sticky;top:12px}.ce{grid-column:2;justify-content:flex-start;padding:10px;gap:10px 8px}.ce:empty{display:none}.ce::before{content:attr(data-l);flex-basis:100%;margin-bottom:-3px;color:var(--rc);font-size:15px;font-weight:700;line-height:1;text-transform:uppercase}.pe{width:78px}
+#ta colgroup,#ta thead{display:none}#ta,#ta tbody{display:block}#ta tr{display:grid;grid-template-columns:1fr auto;gap:12px;padding:16px 0;border-bottom:1px solid #3a3b42}#ta td{padding:0;border:0}#ta .tx{grid-column:1/-1}
+.duo{grid-template-columns:1fr;gap:18px}.duo>img{max-width:440px;margin:auto}}
 @media(max-width:700px){
-:root{--hb:54px}header .in{gap:10px;padding-inline:14px}.logo{font-size:0;letter-spacing:0}.logo::before{content:"VG";font-size:28px;letter-spacing:.04em}nav{gap:0}nav a{padding-inline:9px;font-size:20px}.bt{padding-inline:13px;font-size:19px}
-h1{font-size:38px}.tt{padding:20px 0 12px}
-#bf{display:block}.ch{flex-basis:calc(100% - 120px)}#fo button{flex:1 1 auto!important;font-size:17px}#f:not(.ou) .sg:not(#vu),#f:not(.ou) #rz{display:none}#f .sg:not(#vu){flex:1 0 100%}.sg:not(#vu) button{flex:1;min-width:0;padding:0 4px}.li span{display:none}.li{flex:1}.li select{width:100%}#nb{flex-basis:100%;margin:0;font-size:15px}
-#ga{grid-template-columns:repeat(3,1fr);gap:16px 10px}.ca b{font-size:20px}.ca small{display:none}.ca .cl{font-size:14px}.ca .cl span{overflow:hidden;text-overflow:ellipsis}.im i{font-size:17px;padding-inline:6px}
-#ph{gap:6px}#ph button{min-height:62px;padding:6px 8px;font-size:21px}#ph small{font-size:13px}
-.fn a{font-size:19px}.fn div a{padding:0 11px}.tm,.cp>div{padding:14px}.eq{grid-template-columns:1fr;gap:12px}.eq a{grid-template-columns:68px 1fr}.pe{width:63px}}
+h1{font-size:36px}.tt{padding:18px 0 12px}.tt.mi{padding:14px 0 12px}
+#bf{display:block}.ch{flex-basis:calc(100% - 120px)}#f:not(.ou) .sg,#f:not(.ou) #rz,#f:not(.ou) .li{display:none}#f .sg{flex:1 0 100%}.sg button{flex:1;min-width:0;padding:0 4px}#fo button{flex:1 1 auto;font-size:14.5px;padding:0 5px}.li span{display:none}.li{flex:1}.li select{width:100%}#nb{flex-basis:100%;margin:0;font-size:15px}
+#ga{grid-template-columns:repeat(3,1fr);gap:8px}.ca>:not(.im){margin-inline:7px}.ca b{font-size:20px}.ca .ta{display:none}.ca .cl{font-size:14px;gap:4px}.ca .cl span{overflow:hidden;text-overflow:ellipsis}.im i{font-size:17px;padding-inline:6px}
+.gb{gap:6px}#vt{padding-top:14px}#vt button{min-height:48px;font-size:17px}.gb button{min-height:60px;padding:4px;font-size:16px}.gb small{font-size:13px}
+#tm{font-size:14px}#tm td,#tm th{padding:3px 2px}#tm th:first-child,#tm td:first-child{width:86px}#tm th button{font:700 15px/1.1 var(--ti)}.lg{display:none}.ab{display:inline}#tm td a{grid-template-columns:1fr;gap:2px;padding:4px 0}#tm td a .im{width:48px}#tm td a b{font-size:17px}#tm td a em{display:none}
+.fn a{font-size:16px}.fn div a{padding:0 10px}.tm,.cp>div{padding:14px}.eq{grid-template-columns:1fr;gap:12px}.eq a{grid-template-columns:68px 1fr}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body>
-<header><div class="in"><a class="logo" href="#personnages" aria-label="VirtualGacha, accueil du guide">VirtualGacha</a><nav aria-label="Pages du guide"><a href="#personnages">Personnages</a><a href="#tier-list">Tier list</a><a href="#regles">Règles</a></nav><a class="bt" href="jouer/">Jouer</a></div></header>
+<header><a class="logo" href="#personnages" aria-label="VirtualGacha, accueil du guide">VirtualGacha</a><a class="jeu" href="jouer/">Jouer au jeu<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 4l13 8-13 8z"/></svg></a>
+<nav aria-label="Pages du guide"><b>Base de données</b><a href="#personnages"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 12a4.500 4.500 0 1 0 0-9 4.500 4.500 0 0 0 0 9zm0 2c-4.700 0-8.500 2.300-8.500 5.200V21h17v-1.800C20.500 16.300 16.700 14 12 14z"/></svg>Personnages</a><a href="#comparer"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 4h18v4H3zm0 6h5v10H3zm7 0h11v4H10zm0 6h11v4H10z"/></svg>Comparer</a><b>Classement</b><a href="#tier-list"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M9 8h6v13H9zM2 13h6v8H2zm14-2h6v10h-6zM12 1l1.300 2.600 2.700.4-2 2 .5 2.800L12 7.500 9.500 8.800 10 6 8 4l2.700-.4z"/></svg>Tier list</a><b>Guides</b><a href="#regles"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M11 5.500C9.500 4.300 7 3.800 3 4v15c4-.2 6.500.3 8 1.500zm2 0v15c1.500-1.200 4-1.700 8-1.500V4c-4-.2-6.500.3-8 1.500z"/></svg>Règles</a><a class="mob" href="jouer/"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 4l13 8-13 8z"/></svg>Jouer</a></nav></header>
 <div id="fiche" hidden></div>
 <main class="in" id="mn">
 <div class="tt" data-p="personnages"><h1>Personnages</h1><p>{SSR} SSR, {SR} SR et {R} R. Touche un héros pour ouvrir sa fiche.</p></div>
-<div class="tt" data-p="tier-list"><h1>Tier list</h1><p>Un classement par mode de jeu : un héros peut briller contre un boss et peiner contre un autre.</p></div>
-<div id="ph" data-p="tier-list" role="group" aria-label="Mode de jeu"></div>
-<form id="f" data-p="personnages tier-list" role="search"><label class="ch"><span class="vh">Rechercher un personnage ou un effet</span><input id="q" type="search" placeholder="Nom, brûlure, bouclier…"></label><button type="button" class="b2" id="bf" aria-expanded="false">Filtres</button>
-<div class="sg" id="fr" role="group" aria-label="Rareté"></div><div class="sg" id="fe" role="group" aria-label="Élément"></div><div class="sg" id="fo" role="group" aria-label="Classe"></div><button type="reset" class="b2" id="rz" hidden>Effacer</button>
-<label class="li" data-p="personnages"><span>Trier par</span><select id="t" aria-label="Trier par"><option value="">Rareté<option value="nom">Nom<option value="pv">PV<option value="atk">ATK<option value="def">DEF<option value="vit">Vitesse<option value="crit">Taux critique</select></label>
-<div class="sg" id="vu" data-p="personnages" role="group" aria-label="Affichage"><button type="button" aria-pressed="true">Cartes</button><button type="button" aria-pressed="false">Tableau</button></div><span id="nb" aria-live="polite"></span></form>
-<section data-p="personnages" aria-label="Liste des personnages"><div id="ga"></div><table id="ta" hidden><colgroup><col><col><col><col></colgroup><thead><tr><th>Personnage<th>Niveau 1<th>Capacité<th>Passif</thead><tbody id="tb"></tbody></table></section>
+<div class="tt" data-p="comparer"><h1>Comparer</h1><p>Statistiques au niveau 1, capacité et passif de chaque héros, côte à côte.</p></div>
+<div class="gb" id="vt" data-p="tier-list" role="group" aria-label="Affichage"><button type="button" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 4h4v4H3zm6 0h12v4H9zM3 10h4v4H3zm6 0h12v4H9zM3 16h4v4H3zm6 0h12v4H9z"/></svg>Vue par rang</button><button type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 4h18v4H3zm0 6h5v4H3zm6.500 0h5v4h-5zm6.500 0h5v4h-5zM3 16h5v4H3zm6.500 0h5v4h-5zm6.500 0h5v4h-5z"/></svg>Vue tableau</button></div>
+<div class="tt mi" data-p="tier-list"><h1 id="tn">Tier list</h1><p id="ts"></p></div>
+<div class="gb" id="ph" data-p="tier-list" role="group" aria-label="Mode de jeu"></div>
+<form id="f" data-p="personnages comparer tier-list" role="search"><label class="ch"><span class="vh">Rechercher un personnage ou un effet</span><input id="q" type="search" placeholder="Nom, brûlure, bouclier…"></label><button type="button" class="b2" id="bf" aria-expanded="false">Filtres</button>
+<div class="sg" id="fr" role="group" aria-label="Rareté"></div><div class="sg" id="fe" role="group" aria-label="Élément"></div><div class="sg" id="fo" role="group" aria-label="Classe"></div><button type="reset" class="b2" id="rz">Réinitialiser</button>
+<label class="li" data-p="personnages comparer"><span>Trier par</span><select id="t" aria-label="Trier par"><option value="">Rareté<option value="nom">Nom<option value="pv">PV<option value="atk">ATK<option value="def">DEF<option value="vit">Vitesse<option value="crit">Taux critique</select></label>
+<span id="nb" aria-live="polite"></span></form>
+<section data-p="personnages" aria-label="Liste des personnages"><div id="ga"></div></section><section data-p="comparer" aria-label="Tableau des personnages"><table id="ta"><colgroup><col><col><col><col></colgroup><thead><tr><th>Personnage<th>Niveau 1<th>Capacité<th>Passif</thead><tbody id="tb"></tbody></table></section>
 <section data-p="tier-list" aria-label="Tier list"><div id="tl"></div>
-<p class="leg">Trait sous le portrait : <b class="kSSR">SSR</b>, <b class="kSR">SR</b>, <b class="kR">R</b>. Les héros les mieux notés sont en premier dans chaque case.</p>
+<p class="leg ta">Effets : <span class="g">aide l’équipe</span>, <span class="m">affaiblit l’ennemi</span>, <span class="d">dégâts et mécanique propre</span>. Trait sous le portrait : <b class="kSSR">SSR</b>, <b class="kSR">SR</b>, <b class="kR">R</b>.</p>
 <details><summary>Comment les rangs sont calculés</summary><p>Chaque SSR est comparé au SSR médian de son rôle : sa note est le pourcentage de victoires de son équipe s’il le remplace.</p><p><b>Entraînement :</b> 60 000 combats automatiques entre équipes complètes tirées au hasard, au niveau 30 et à l’éveil +4. T0 dès 51 %, T1 dès 48 %, T2 en dessous.</p><p><b>Boss :</b> 20 000 combats chacun en Pandémonium, avec armes et modules SSR. Le boss y est 30 % plus fort que dans le jeu, sinon presque toutes les équipes gagneraient. T0 dès 75 %, T1 dès 40 %, T2 en dessous.</p><p>Les SR sont toujours en T3 et les R en T4, sans être mesurés. En combat manuel, un personnage bien joué peut valoir mieux que son rang.</p></details></section>
 <p class="vide" id="vide" hidden>Aucun personnage ne correspond. Enlève un filtre.</p>
 <section data-p="regles"><div class="tt"><h1>Règles du jeu</h1><p>Ce qu’il faut savoir pour lire les fiches.</p></div>
@@ -142,11 +158,14 @@ h1{font-size:38px}.tt{padding:20px 0 12px}
 </main><div id="bu" role="tooltip" hidden></div>
 <script>{/*D*/
 const $=(i)=>document.getElementById(i),E={feu:'Feu',eau:'Eau',nature:'Nature',lumiere:'Lumière',ombre:'Ombre'},O={dps:'DPS',debuffer:'Debuffer',controller:'Controller',support:'Support',healer:'Healer'},K={SSR:0,SR:1,R:2};
-const EC={feu:'#f0664a',eau:'#56a8ea',nature:'#5fc27e',lumiere:'#f0c659',ombre:'#a583e0'},RG=[['T0','#f27a72'],['T1','#f2a765'],['T2','#e8cb6b'],['T3','#a9cf7c'],['T4','#8fb0cc']];
+const EC={feu:'#f0664a',eau:'#56a8ea',nature:'#5fc27e',lumiere:'#f0c659',ombre:'#a583e0'},RG=[['T0','#f2605c'],['T1','#f7a35c'],['T2','#f9c86e'],['T3','#f3e07c'],['T4','#bfe683']],RC={dps:'#ff6b66',debuffer:'#b98af5',controller:'#ff6fc0',support:'#f2cf4e',healer:'#5fd98a'};
 const pl=(s)=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/’/g,"'").toLowerCase(),fr=(x)=>Math.round(x).toLocaleString('fr-FR');
 const ic=(k,v,t='')=>`<img class="ic" src="jouer/moderne/${k}_${v}.svg" width="20" height="20" alt="${t}">`;
+const ro=(o)=>`<i class="ro" style="--i:url(jouer/moderne/ro_${o}.svg)"></i>`;
 const N=(d)=>d.n.split(/,| l'/)[0],titre=(d)=>{const s=d.n.slice(N(d).length).replace(/^,?\s*/,'');return s&&s[0].toUpperCase()+s.slice(1)};
-const G=(d)=>d.g.replace(/ ([+-])/g,'\u00a0$1'); // ce qu'il apporte à l'équipe
+// Ce qu'il apporte, une couleur par sorte d'effet : g (aide l'équipe), m (affaiblit l'ennemi), d (dégâts et mécanique propre)
+const sorte=(x)=>/ \+|^(Soin|Régén|Bouclier|Purge|Énergie|Immunité|Protection|Provocation|Résurrection|Immortalité|Partage|Sacrifice|Promotion|Escouade|Capitaine|Invocation|Retrait de malus|Anti-malus|Bonus|Tour en plus|Jauge$)/.test(x)?'g':/ -|^(Anti-|Étourdit|Silence|Gel|Brûlure|Venin|Fragile|Cauchemar|Vide|Vol d'énergie|Vol de bonus|Retrait de bonus)/.test(x)?'m':'d';
+const G=(d)=>'<span class="ta">'+d.g.split(', ').map(x=>`<span class="${sorte(x)}">${x.replace(/ ([+-])/g,'\u00a0$1')}</span>`).join(', ')+'</span>';
 const nx=(s)=>s.replace(/[+-]?\d+(?:[.,]\d+)?\s?%|\b\d+ tours?\b/g,(m)=>`<b class="nx">${m.replace(/\s/,'\u00a0')}</b>`); // chiffres bien visibles dans les textes
 // Portrait : la petite image (120 px) suffit sous 100 px, la grande au-dessus
 const po=(d,grand)=>`<span class="im"><img src="${grand?`img/${d.id}.jpg`:`cartes/${d.id}.png`}?v=${d.v}" width="120" height="120" loading="lazy" alt="">${ic('el',d.e,E[d.e])}${grand?`<i>${d.r}</i>`:''}</span>`;
@@ -154,7 +173,7 @@ const po=(d,grand)=>`<span class="im"><img src="${grand?`img/${d.id}.jpg`:`carte
 const MO=[['f','Entraînement','Équipe contre équipe'],...BO.map(b=>[b.id,b.n,'Boss '+E[b.e]])];
 let ph='f';const rang=(d,p=ph)=>RG[d.r==='SSR'?d.m[p].t:K[d.r]+2],note=(d,p=ph)=>d.r==='SSR'?d.m[p].w:0;
 const rangs=(d)=>`<ul class="mo">${MO.map(([p,n])=>{const [t,c]=rang(d,p);return `<li style="--c:${c}"><b>${t}</b>${n}`}).join('')}</ul>`;
-const pastilles=(d)=>`<li class="r">${d.r}<li>${ic('el',d.e)}${E[d.e]}<li>${ic('ro',d.o)}${[d.o,...d.k].map(k=>O[k]).join(' + ')}`;
+const pastilles=(d)=>`<li style="color:var(--k)">${d.r}<li style="--p:${EC[d.e]}">${ic('el',d.e)}${E[d.e]}<li style="--p:${RC[d.o]}">${ro(d.o)}${[d.o,...d.k].map(k=>O[k]).join(' + ')}`;
 
 // Filtres communs
 const F={r:'',e:'',o:''},IX=new Map(D.map(d=>[d,pl([d.n,d.r,E[d.e],O[d.o],...d.k.map(k=>O[k]),d.g,d.b,...d.a,...d.p].join(' '))]));
@@ -163,32 +182,36 @@ const presser=(b)=>b.parentNode.querySelectorAll('button').forEach(x=>x.setAttri
 const seg=(k,tous,l)=>{const g=$('f'+k);g.innerHTML=`<button type="button" data-v="" aria-pressed="true">${tous}</button>`+l.map(([v,h,t])=>`<button type="button" data-v="${v}" aria-pressed="false"${t?` aria-label="${t}" title="${t}"`:''}>${h}</button>`).join('');g.onclick=(e)=>{const b=e.target.closest('button');if(b){F[k]=b.dataset.v;presser(b);rendre()}}};
 seg('r','Toutes',['SSR','SR','R'].map(r=>[r,r]));seg('e','Tous',Object.keys(E).map(e=>[e,ic('el',e),E[e]]));seg('o','Tous',Object.keys(O).map(o=>[o,O[o]]));
 
-let vue='personnages',tableau=false,ordre=D;
+let vue='personnages',grille=true,tri='',ordre=D;
 const ST={pv:'PV',atk:'ATK',def:'DEF',vit:'VIT',crit:'% crit'};
-const carte=(d,t)=>`<a class="ca k${d.r}" href="#${d.id}">${po(d,1)}<b>${N(d)}</b><span class="cl mut">${ic('ro',d.o)}<span>${O[d.o]}</span>${ST[t]?`<strong style="color:#fff">${fr(d.s[t])} ${ST[t]}</strong>`:''}</span><small>${G(d)}</small></a>`;
+const carte=(d,t)=>`<a class="ca k${d.r}" href="#${d.id}">${po(d,1)}<b>${N(d)}</b><span class="cl" style="--rc:${RC[d.o]}">${ro(d.o)}<span>${O[d.o]}</span>${ST[t]?`<strong>${fr(d.s[t])} ${ST[t]}</strong>`:''}</span>${G(d)}</a>`;
 const tx=(x,v,b)=>`<td class="tx">${b&&b!=='100 % ATK à un ennemi'?`<p class="mut">Attaque de base : ${b}</p>`:''}<b>${x[0]}</b><p>${x[1]}</p>${x[2]?`<p class="mut">${x[2]}</p>`:''}<p class="ev">Éveil +${v} : ${x[3]}</p></td>`;
-const ligne=(d)=>`<tr data-id="${d.id}"><td><div class="qui k${d.r}">${po(d)}<div><b><a href="#${d.id}">${N(d)}</a></b><span class="mut">${titre(d)}</span><span style="color:var(--k)">${d.r}</span><span>${ic('el',d.e)}${E[d.e]}</span><span>${ic('ro',d.o)}${[d.o,...d.k].map(k=>O[k]).join(' + ')}</span></div></div></td><td><dl><dt>PV<dd>${fr(d.s.pv)}<dt>ATK<dd>${d.s.atk}<dt>DEF<dd>${d.s.def}<dt>Vitesse<dd>${d.s.vit}<dt>Crit<dd>${d.s.crit} %<dt>Dégâts crit<dd>${d.s.critDmg} %</dl></td>${tx(d.a,4,d.b)}${tx(d.p,2)}</tr>`;
+const ligne=(d)=>`<tr data-id="${d.id}"><td><div class="qui k${d.r}">${po(d)}<div><b><a href="#${d.id}">${N(d)}</a></b><span class="mut">${titre(d)}</span><span style="color:var(--k)">${d.r}</span><span>${ic('el',d.e)}${E[d.e]}</span><span style="color:${RC[d.o]}">${ro(d.o)}${[d.o,...d.k].map(k=>O[k]).join(' + ')}</span></div></div></td><td><dl><dt>PV<dd>${fr(d.s.pv)}<dt>ATK<dd>${d.s.atk}<dt>DEF<dd>${d.s.def}<dt>Vitesse<dd>${d.s.vit}<dt>Crit<dd>${d.s.crit} %<dt>Dégâts crit<dd>${d.s.critDmg} %</dl></td>${tx(d.a,4,d.b)}${tx(d.p,2)}</tr>`;
 const persos=(l)=>{const t=$('t').value;ordre=l.sort((x,y)=>(t==='nom'?0:t?y.s[t]-x.s[t]:K[x.r]-K[y.r])||x.n.localeCompare(y.n,'fr'));
-$('ga').hidden=tableau;$('ta').hidden=!tableau||!l.length;$(tableau?'tb':'ga').innerHTML=ordre.map(d=>tableau?ligne(d):carte(d,t)).join('')};
+if(vue==='comparer'){$('ta').hidden=!l.length;$('tb').innerHTML=ordre.map(ligne).join('')}else $('ga').innerHTML=ordre.map(d=>carte(d,t)).join('')};
 const tier=(l)=>{const R=Object.keys(O).filter(o=>!F.o||o===F.o);ordre=[];$('tl').style.setProperty('--n',R.length);
-$('tl').innerHTML=!l.length?'':`<div class="rg h"><div class="mut">Rang</div>${R.map(o=>`<div>${ic('ro',o)}${O[o]}</div>`).join('')}</div>`+RG.map(r=>{const m=l.filter(d=>rang(d)===r).sort((a,b)=>note(b)-note(a)||a.n.localeCompare(b.n,'fr'));
-return !m.length?'':`<div class="rg" style="--c:${r[1]}"><h2><span>${r[0]}</span></h2>${R.map(o=>`<div class="ce" data-l="${O[o]}">${m.filter(d=>d.o===o).map(d=>{ordre.push(d);return `<a class="pe k${d.r}" href="#${d.id}" data-id="${d.id}">${po(d)}<b>${N(d)}</b></a>`}).join('')}</div>`).join('')}</div>`}).join('')};
-const rendre=()=>{cache();if(vue==='regles'){$('vide').hidden=true;return}const l=garde(),n=l.length,a=Object.values(F).filter(Boolean).length;(vue==='tier-list'?tier:persos)(l);
-$('vide').hidden=!!n;$('nb').textContent=n===D.length?'':`${n} personnage${n>1?'s':''} sur ${D.length}`;$('rz').hidden=!a&&!$('q').value;$('bf').textContent=a?`Filtres (${a})`:'Filtres'};
+$('tl').innerHTML=!l.length?'':`<div class="rg h"><div></div>${R.map(o=>`<div style="--rc:${RC[o]}">${ro(o)}${O[o]}</div>`).join('')}</div>`+RG.map(r=>{const m=l.filter(d=>rang(d)===r).sort((a,b)=>note(b)-note(a)||a.n.localeCompare(b.n,'fr'));
+return !m.length?'':`<div class="rg" style="--c:${r[1]}"><h2><span>${r[0]}</span></h2>${R.map(o=>`<div class="ce" data-l="${O[o]}" style="--rc:${RC[o]}">${m.filter(d=>d.o===o).map(d=>{ordre.push(d);return `<a class="pe k${d.r}" href="#${d.id}" data-id="${d.id}">${po(d)}<b>${N(d)}</b>${G(d)}</a>`}).join('')}</div>`).join('')}</div>`}).join('')};
+// Vue tableau : les SSR et leur rang dans chaque mode, triés par rang moyen, ou par un mode en touchant son nom
+const matrice=(l)=>{const tot=(d)=>MO.reduce((s,[p])=>s+d.m[p].t,0),moy=(d)=>MO.reduce((s,[p])=>s+d.m[p].w,0);ordre=l.sort((a,b)=>tri?note(b,tri)-note(a,tri):tot(a)-tot(b)||moy(b)-moy(a));
+$('tl').innerHTML=!l.length?'':`<table id="tm"><thead><tr><th><button type="button" data-t="" aria-pressed="${!tri}" style="text-align:start">Meilleurs partout</button></th>${MO.map(([p,n])=>`<th><button type="button" data-t="${p}" aria-pressed="${tri===p}" aria-label="Trier par ${n}">${p==='f'?'<span class="lg">Entraînement</span><span class="ab">Entr.</span>':n}</button></th>`).join('')}</tr></thead><tbody>${ordre.map(d=>`<tr><td><a class="k${d.r}" href="#${d.id}" style="--rc:${RC[d.o]}">${po(d)}<span><b>${N(d)}</b><em>${O[d.o]}</em></span></a></td>${MO.map(([p])=>`<td><span style="--c:${rang(d,p)[1]}">${rang(d,p)[0]}</span></td>`).join('')}</tr>`).join('')}</tbody></table>`};
+const rendre=()=>{cache();if(vue==='regles'){$('vide').hidden=true;return}const tab=vue==='tier-list'&&!grille,l=garde().filter(d=>!tab||d.r==='SSR'),mo=MO.find(([p])=>p===ph);
+$('f').classList.toggle('t',vue==='tier-list'&&grille);$('fr').hidden=tab;$('ph').hidden=vue!=='tier-list'||tab;$('tn').textContent=tab?'Tier list : tous les modes':`Tier list : ${mo[1]}`;$('ts').textContent=tab?'Les SSR et leur rang dans chaque mode. Touche un mode pour trier.':ph==='f'?'Équipe contre équipe. Choisis un mode pour voir son classement.':`${mo[2]} de la Zone Exclusive.`;const n=l.length,a=Object.values(F).filter(Boolean).length;(tab?matrice:vue==='tier-list'?tier:persos)(l);
+$('vide').hidden=!!n;$('nb').textContent=!a&&!$('q').value?'':`${n} personnage${n>1?'s':''}`;$('bf').textContent=a?`Filtres (${a})`:'Filtres'};
 $('q').oninput=$('t').onchange=()=>rendre();$('f').onsubmit=(e)=>e.preventDefault();
 $('f').onreset=()=>{for(const k in F){F[k]='';presser($('f'+k).firstChild)}setTimeout(rendre)};
 $('bf').onclick=()=>$('bf').setAttribute('aria-expanded',$('f').classList.toggle('ou'));
-$('vu').onclick=(e)=>{const b=e.target.closest('button');if(b){presser(b);tableau=b===$('vu').lastElementChild;rendre()}};
+$('vt').onclick=(e)=>{const b=e.target.closest('button');if(b){presser(b);grille=b===$('vt').firstElementChild;rendre()}};
+$('tl').onclick=(e)=>{const b=e.target.closest('[data-t]');if(b){tri=b.dataset.t;rendre()}};
 $('tb').onclick=(e)=>{const r=e.target.closest('tr');if(r&&!e.target.closest('a')&&!String(getSelection()))location.hash=r.dataset.id};
 
 // Image d'un mode : le boss, ou le héros le mieux noté
-const premier=(p)=>{const d=D.filter(x=>x.r==='SSR').sort((a,b)=>note(b,p)-note(a,p))[0];return `img/${d.id}.jpg?v=${d.v}`};
-$('ph').innerHTML=MO.map(([p,n,s],i)=>`<button type="button" data-v="${p}" aria-pressed="${p===ph}"><img src="${i<1?premier(p):`jouer/boss/${p}.webp`}" alt="" loading="lazy">${n}<small>${s}</small></button>`).join('');
+$('ph').innerHTML=MO.map(([p,n,s],i)=>`<button type="button" data-v="${p}" aria-pressed="${p===ph}">${i<1?`<i class="ro gr" style="--i:url(jouer/moderne/ro_dps.svg)"></i>`:`<img src="jouer/boss/${p}.webp" alt="" loading="lazy">`}${n}<small>${s}</small></button>`).join('');
 $('ph').onclick=(e)=>{const b=e.target.closest('button');if(b){ph=b.dataset.v;presser(b);rendre()}};
 // Carte au survol (ou au clavier) : portrait, rareté, élément, rôle, rang dans chaque mode et ce qu'il apporte
 const cache=()=>{$('bu').hidden=true},montre=(a)=>{const d=D.find(x=>x.id===a.dataset.id),b=$('bu');b.className='k'+d.r;
 b.innerHTML=`<div class="bh">${po(d)}<div><strong>${N(d)}</strong><ul class="pu">${pastilles(d)}</ul></div></div>${rangs(d)}<p>${G(d)}</p>`;
-b.hidden=false;const r=a.querySelector('.im').getBoundingClientRect(),c=r.left+r.width/2,w=b.offsetWidth,h=b.offsetHeight,x=Math.max(12,Math.min(c-w/2,document.documentElement.clientWidth-w-12)),bas=r.top-h-12<62;
+b.hidden=false;const r=a.querySelector('.im').getBoundingClientRect(),c=r.left+r.width/2,w=b.offsetWidth,h=b.offsetHeight,x=Math.max(12,Math.min(c-w/2,document.documentElement.clientWidth-w-12)),bas=r.top-h-12<8;
 b.classList.toggle('bas',bas);b.style.transform=`translate(${x}px,${bas?r.bottom+12:r.top-h-12}px)`;b.style.setProperty('--x',c-x+'px')};
 if(matchMedia('(hover:hover)').matches){$('tl').addEventListener('mouseover',e=>{const a=e.target.closest('.pe');a?montre(a):cache()});$('tl').addEventListener('mouseleave',cache)}
 $('tl').addEventListener('focusin',e=>{if(e.target.matches('.pe:focus-visible'))montre(e.target)});$('tl').addEventListener('focusout',cache);addEventListener('scroll',cache,{passive:true});addEventListener('keydown',e=>{if(e.key==='Escape')cache()});
@@ -198,15 +221,15 @@ const fiche=(d)=>{const m=2.02*1.5,s=d.s,o=ordre.includes(d)?ordre:D,i=o.indexOf
 const ca=(l,x,v)=>`<div><span>${l}</span><h3>${x[0]}</h3><p>${nx(x[1].replace(/\.$/,''))}.</p>${x[2]?`<p class="pl">${x[2]}.</p>`:''}<p class="ev">Éveil +${v} : ${nx(x[3])}</p></div>`;
 const li=(n,k,g)=>`<tr><td>${n}<td>${k==='crit'||k==='critDmg'?s[k]+'\u00a0%':fr(s[k])}<td>${g?fr(s[k]*m):k==='vit'?fr(s[k]*1.17*1.1):s[k]+'\u00a0%'}</tr>`;
 const T=['Équipe la plus forte','Une autre bonne équipe','Sans coéquipier SSR'],R=rang(d,'f');
-return `<div class="hero k${d.r}" style="--el:${EC[d.e]}"><div class="in"><div class="fn"><a href="#${vue}">${vue==='tier-list'?'Retour à la tier list':'Tous les personnages'}</a>${o.length>1?`<div><a href="#${av.id}" aria-label="Précédent : ${N(av)}">‹&nbsp; ${N(av)}</a><a href="#${ap.id}" aria-label="Suivant : ${N(ap)}">${N(ap)} &nbsp;›</a></div>`:''}</div>
+return `<div class="hero k${d.r}" style="--el:${EC[d.e]}"><div class="in"><div class="fn"><a href="#${vue}">${vue==='tier-list'?'Retour à la tier list':vue==='comparer'?'Retour au tableau':'Tous les personnages'}</a>${o.length>1?`<div><a href="#${av.id}" aria-label="Précédent : ${N(av)}">‹&nbsp; ${N(av)}</a><a href="#${ap.id}" aria-label="Suivant : ${N(ap)}">${N(ap)} &nbsp;›</a></div>`:''}</div>
 <div class="duo"><img src="img/${d.id}.jpg?v=${d.v}" width="720" height="720" alt="Portrait de ${N(d)}" style="background-image:url(cartes/${d.id}.png?v=${d.v})"><div><h1>${N(d)}</h1><p class="su">${titre(d)}</p><ul class="pu">${pastilles(d)}${d.r==='SSR'?'':`<li style="color:${R[1]}">Rang ${R[0]}`}</ul>${d.r==='SSR'?rangs(d):'<br>'}<p class="co"><b>Comment le jouer</b>${d.j}</p><p class="fi">Apporte : ${G(d)}</p><p class="fi">${EL[d.e]}</p></div></div></div></div>
-<div class="in k${d.r}"><section class="bl"><h2>Compétences</h2><div class="cp"><div><span>À chaque tour</span><h3>Attaque de base</h3><p>${nx(d.b)}.</p></div>${ca('Capacité',d.a,4)}${ca('Passif',d.p,2)}</div></section>
-<section class="bl"><h2>Meilleures équipes</h2>${d.q.map(([t,w],i)=>`<div class="tm"><div class="th"><h3>${T[i]}</h3><span><b>${w}\u00a0%</b> de victoires</span></div><div class="eq">${t.map(id=>D.find(x=>x.id===id)).map(x=>`<a class="k${x.r}" href="#${x.id}"${x===d?' aria-current="page"':''}>${po(x)}<span><b>${N(x)}</b><em>${O[x.o]}, ${x.r}</em>${G(x)}</span></a>`).join('')}</div></div>`).join('')}
+<div class="in k${d.r}" style="--el:${EC[d.e]}"><section class="bl"><h2>Compétences</h2><div class="cp"><div><span>À chaque tour</span><h3>Attaque de base</h3><p>${nx(d.b)}.</p></div>${ca('Capacité',d.a,4)}${ca('Passif',d.p,2)}</div></section>
+<section class="bl"><h2>Meilleures équipes</h2>${d.q.map(([t,w],i)=>`<div class="tm"><div class="th"><h3>${T[i]}</h3><span><b>${w}\u00a0%</b> de victoires</span></div><div class="eq">${t.map(id=>D.find(x=>x.id===id)).map(x=>`<a class="k${x.r}" style="--rc:${RC[x.o]}" href="#${x.id}"${x===d?' aria-current="page"':''}>${po(x)}<span><b>${N(x)}</b><em>${O[x.o]}, ${x.r}</em>${G(x)}</span></a>`).join('')}</div></div>`).join('')}
 <p class="mut">Équipes trouvées en simulant toutes les combinaisons en combat automatique. Les victoires sont mesurées contre des équipes équilibrées du même genre, tirées au hasard, au même niveau et au même éveil.</p></section>
 <section class="bl"><h2>Statistiques</h2><table class="st"><thead><tr><th>Stat<th>Niveau 1<th>Niveau 35, éveil +5</thead><tbody>${li('PV','pv',1)}${li('ATK','atk',1)}${li('DEF','def',1)}${li('Vitesse','vit')}${li('Taux critique','crit')}${li('Dégâts critiques','critDmg')}</tbody></table></section><br><br></div>`};
 
-// Navigation par l'adresse : #personnages, #tier-list, #regles ou l'identifiant d'un personnage
-const NOMS={personnages:'Personnages','tier-list':'Tier list',regles:'Règles'};let pos=0,ouv=false;
+// Navigation par l'adresse : #personnages, #comparer, #tier-list, #regles ou l'identifiant d'un personnage
+const NOMS={personnages:'Personnages',comparer:'Comparer','tier-list':'Tier list',regles:'Règles'};let pos=0,ouv=false;
 const va=()=>{const h=location.hash.slice(1),d=D.find(x=>x.id===h);cache();$('mn').hidden=!!d;$('fiche').hidden=!d;
 if(!d){const v=NOMS[h]?h:'personnages',meme=v===vue;vue=v;for(const x of document.querySelectorAll('[data-p]'))x.hidden=!x.dataset.p.split(' ').includes(v);rendre();$('fiche').innerHTML='';scrollTo(0,ouv&&meme?pos:0);ouv=false}
 else{if(vue==='regles')vue='personnages';$('fiche').innerHTML=fiche(d);ouv=true;scrollTo(0,0)}
