@@ -770,3 +770,10 @@ Inspirée de Plume (Etheria). Un premier thème (cire et cierges) a été refus�
 - La fiche montre les vraies stats du héros avant et après, le bonus de set perdu et à qui la pièce est prise.
 - « Améliorer » concerne la pièce affichée : niveau avant et après, stat avant et après, coût, puis un seul bouton.
 - Le menu reste ouvert après une action. Son message s'affiche dans la fiche : le bandeau du jeu passe derrière une boîte ouverte.
+
+## Jeu web : deux styles, Rétro et Moderne (25/12/2026)
+- Le joueur choisit dans le menu, sous le son. Le Rétro reste le style par défaut et ne change pas ; le choix est gardé dans le navigateur.
+- Le Moderne est une feuille à part (`jouer/moderne.css`, icônes dans `jouer/moderne/`), posée par-dessus `style.css` seulement quand il est choisi. `jouer/style.js` gère le choix et donne `moderne()` aux dessins faits en code (cristal, effets, révélation).
+- Style : fond gris très sombre, police haute et serrée, traits fins, une seule couleur vive (celle du héros), doré réservé aux SSR. Pas de néon, de dégradé violet ni d'effet verre.
+- **Les images des héros, des boss, des armes, des modules et des attaques sont les mêmes dans les deux styles** : ni nouvelle illustration, ni lissage. Seuls les décors sont floutés.
+- Tout nouvel écran doit être vérifié dans les deux styles.

@@ -1,18 +1,21 @@
 // Dessins en pixels des attaques des SSR, faits à la main dans le code : chaque forme est remplie pixel par pixel, sans flou, puis cernée de noir.
 import { IMAGES_ATTAQUES } from './moteur/jeu/infos.js';
+import { moderne } from './style.js';
 const NOIR = '#0a0714';
 /** Petite toile : on y remplit des formes, une couleur par pixel. */
-function toile(l, h) {
+function toile(l0, h0) {
+  // Style Moderne : la même forme, calculée 4 fois plus finement, sans contour noir
+  const Z = moderne() ? 4 : 1, l = l0 * Z, h = h0 * Z;
   const g = Array(l * h).fill(null), met = (i, j, c) => { if (i >= 0 && j >= 0 && i < l && j < h) g[j * l + i] = c; };
   const p = {
-    poly(c, ...s) { for (let j = 0; j < h; j++) for (let i = 0; i < l; i++) { let d = false; const X = i + 0.5, Y = j + 0.5; for (let a = 0, b = s.length - 1; a < s.length; b = a++) { const [x1, y1] = s[a], [x2, y2] = s[b]; if (y1 > Y !== y2 > Y && X < ((x2 - x1) * (Y - y1)) / (y2 - y1) + x1) d = !d; } if (d) met(i, j, c); } return p; },
+    poly(c, ...s) { if (Z > 1) s = s.map(([a, b]) => [a * Z, b * Z]); for (let j = 0; j < h; j++) for (let i = 0; i < l; i++) { let d = false; const X = i + 0.5, Y = j + 0.5; for (let a = 0, b = s.length - 1; a < s.length; b = a++) { const [x1, y1] = s[a], [x2, y2] = s[b]; if (y1 > Y !== y2 > Y && X < ((x2 - x1) * (Y - y1)) / (y2 - y1) + x1) d = !d; } if (d) met(i, j, c); } return p; },
     /** La même forme et son reflet gauche-droite. */
-    deux(c, ...s) { p.poly(c, ...s); return p.poly(c, ...s.map(([a, b]) => [l - a, b])); },
-    rond(c, cx, cy, rx, ry = rx, trou = 0) { for (let j = 0; j < h; j++) for (let i = 0; i < l; i++) { const d = ((i + 0.5 - cx) / rx) ** 2 + ((j + 0.5 - cy) / ry) ** 2; if (d <= 1 && d >= trou * trou) met(i, j, c); } return p; },
-    trait(c, e, ...s) { for (let a = 1; a < s.length; a++) { const [x1, y1] = s[a - 1], [x2, y2] = s[a], n = Math.ceil(Math.hypot(x2 - x1, y2 - y1) * 2) || 1; for (let k = 0; k <= n; k++) { const u = x1 + ((x2 - x1) * k) / n, v = y1 + ((y2 - y1) * k) / n; for (let j = 0; j < e; j++) for (let i = 0; i < e; i++) met(Math.floor(u - e / 2 + i + 0.5), Math.floor(v - e / 2 + j + 0.5), c); } } return p; },
-    rect(c, i, j, a, b) { for (let y = 0; y < b; y++) for (let k = 0; k < a; k++) met(i + k, j + y, c); return p; },
+    deux(c, ...s) { p.poly(c, ...s); return p.poly(c, ...s.map(([a, b]) => [l0 - a, b])); },
+    rond(c, cx, cy, rx, ry = rx, trou = 0) { cx *= Z; cy *= Z; rx *= Z; ry *= Z; for (let j = 0; j < h; j++) for (let i = 0; i < l; i++) { const d = ((i + 0.5 - cx) / rx) ** 2 + ((j + 0.5 - cy) / ry) ** 2; if (d <= 1 && d >= trou * trou) met(i, j, c); } return p; },
+    trait(c, e, ...s) { if (Z > 1) { s = s.map(([a, b]) => [a * Z, b * Z]); e *= Z; } for (let a = 1; a < s.length; a++) { const [x1, y1] = s[a - 1], [x2, y2] = s[a], n = Math.ceil(Math.hypot(x2 - x1, y2 - y1) * 2) || 1; for (let k = 0; k <= n; k++) { const u = x1 + ((x2 - x1) * k) / n, v = y1 + ((y2 - y1) * k) / n; for (let j = 0; j < e; j++) for (let i = 0; i < e; i++) met(Math.floor(u - e / 2 + i + 0.5), Math.floor(v - e / 2 + j + 0.5), c); } } return p; },
+    rect(c, i, j, a, b) { i *= Z; j *= Z; a *= Z; b *= Z; for (let y = 0; y < b; y++) for (let k = 0; k < a; k++) met(i + k, j + y, c); return p; },
     vide(...s) { return p.poly(null, ...s); },
-    fin() { const o = g.slice(); for (let j = 0; j < h; j++) for (let i = 0; i < l; i++) if (!g[j * l + i] && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => i + a >= 0 && i + a < l && j + b >= 0 && j + b < h && g[(j + b) * l + i + a])) o[j * l + i] = NOIR; return { l, h, g: o }; },
+    fin() { if (Z > 1) return { l, h, g }; const o = g.slice(); for (let j = 0; j < h; j++) for (let i = 0; i < l; i++) if (!g[j * l + i] && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => i + a >= 0 && i + a < l && j + b >= 0 && j + b < h && g[(j + b) * l + i + a])) o[j * l + i] = NOIR; return { l, h, g: o }; },
   };
   return p;
 }
@@ -88,10 +91,10 @@ export function lutin(nom, blanc = false) {
     return faits.get(cle);
   }
   if (!D[nom]) nom = SECOURS[nom];
-  const cle = nom + blanc;
+  const cle = nom + blanc + moderne();
   if (!faits.has(cle)) {
     const { l, h, g } = grille(nom), t = document.createElement('canvas'), y = t.getContext('2d');
-    t.width = l; t.height = h;
+    t.width = l; t.height = h; t.image = moderne();
     g.forEach((c, i) => { if (c) { y.fillStyle = blanc ? '#fff' : c; y.fillRect(i % l, Math.floor(i / l), 1, 1); } });
     faits.set(cle, t);
   }

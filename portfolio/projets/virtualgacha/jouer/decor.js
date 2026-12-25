@@ -1,6 +1,8 @@
 // Décor du Nexus : cadres en coins coupés, portail de données, ville de nuit, particules et désagrégation en pixels.
 // Tout est dessiné ici, sans image.
 
+import { moderne, cristalLisse } from './style.js';
+
 /** Couleurs de chaque élément (vive, claire, sombre). Utilisées par les effets de combat. */
 export const VERRE = { feu: ['#ff5a3c', '#ffb347', '#a3202e'], eau: ['#2f8cff', '#5ff0ff', '#1b3fa8'], nature: ['#2fd27a', '#b6f25a', '#0f7a52'], lumiere: ['#ffc83d', '#fff3b8', '#d6862a'], ombre: ['#9a52ff', '#ff5ad8', '#3a1f8f'] };
 // Couleur du cadre : elle dit la rareté. R : acier bleu, SR : violet, SSR : or.
@@ -167,6 +169,7 @@ const eclat = (cx, cy, h) => (point, forme) => {
 };
 let calques = null;
 export function cristal(allumes = 0) {
+  if (moderne()) return cristalLisse(allumes);
   calques ??= {
     gemme: calque(gemme), socle: calque(socle),
     arriere: calque((...o) => { anneau(38, 46, 7, false, '#46e6ff', '#2f7fc8')(...o); anneau(66, 34, 5, false, '#ff4fa3', '#8a3a86')(...o); }),
@@ -264,6 +267,13 @@ function carres(col, lig) {
 }
 /** Fait partir un cadre en pixels, ou (sens = 1) le reforme à partir de pixels. Renvoie une promesse. */
 export async function eclater(vit, { sens = -1, duree = 750, col = 4, lig = 5 } = {}) {
+  if (moderne()) { // style Moderne : l'image s'efface ou revient en lumière, sans carrés
+    const parti = { opacity: 0, filter: 'brightness(2.2) saturate(.2)', transform: 'scale(1.05)' }, la = { opacity: 1, filter: 'none', transform: 'none' };
+    const a = vit.querySelector('img').animate(sens > 0 ? [parti, la] : [la, parti], { duration: duree * 0.8, easing: 'ease-out', fill: 'both' });
+    await a.finished.catch(() => {});
+    a.cancel();
+    return;
+  }
   const zone = document.createElement('span');
   zone.className = 'eclats';
   const saut = (v) => Math.round(v / 6) * 6; // les pixels bougent par sauts de 6 px
@@ -300,7 +310,7 @@ export function poussiere(calme) {
       g.y -= g.v * dt; g.x += Math.sin(t / 1800 + g.p) * 7 * dt;
       if (g.y < -4) { g.y = h + 4; g.x = Math.random() * w; }
       x.globalAlpha = 0.25 + 0.45 * Math.abs(Math.sin(t / 1300 + g.p));
-      x.fillRect(Math.round(g.x / 2) * 2, Math.round(g.y / 2) * 2, g.r, g.r);
+      if (moderne()) { x.globalAlpha *= 0.5; x.beginPath(); x.arc(g.x, g.y, g.r / 2.4, 0, 6.3); x.fill(); } else x.fillRect(Math.round(g.x / 2) * 2, Math.round(g.y / 2) * 2, g.r, g.r);
     }
   };
   taille();

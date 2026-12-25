@@ -2,6 +2,7 @@
 import { vitrail } from './decor.js';
 import { nb, ic, grande, court, calme } from './outils.js';
 import { son } from './sons.js';
+import { moderne } from './style.js';
 
 const PIXEL = 4;
 const COURONNE = '<svg class="fe-co" viewBox="0 0 15 10" shape-rendering="crispEdges" aria-hidden="true"><path fill="#05070f" d="M0 1h3v2h1v1h1v-1h1v-2h1v-1h1v1h1v2h1v1h1v-1h1v-2h3v9h-1v1h-13v-1h-1z"/><path fill="#ffd34d" d="M1 2h1v2h1v1h2v-1h1v-2h1v-1h1v1h1v2h1v1h2v-1h1v-2h1v5h-13z"/><path fill="#c9720e" d="M1 7h13v2h-13z"/><path fill="#fff6cf" d="M1 2h1v2h-1zM7 1h1v2h-1z"/><path fill="#ff4fa3" d="M7 7h1v1h-1z"/><path fill="#46e6ff" d="M3 7h1v1h-1zM11 7h1v1h-1z"/></svg>';
@@ -49,7 +50,7 @@ export function feter(section, couleurs) {
   const l = [...section.querySelectorAll('[data-t]')], minuteurs = [];
   const montrer = (e) => { if (e.classList.contains('venu')) return; e.classList.add('venu'); for (const n of e.querySelectorAll('[data-n]')) compter(n); };
   if (calme.matches) return l.forEach((e) => e.classList.add('venu'));
-  confettis(section, couleurs);
+  if (!moderne()) confettis(section, couleurs);
   for (const e of l) minuteurs.push(setTimeout(() => { if (!e.isConnected || e.classList.contains('venu')) return; montrer(e); if (e.dataset.son) son(e.dataset.son); }, Number(e.dataset.t)));
   section.addEventListener('click', () => { minuteurs.forEach(clearTimeout); section.classList.add('vite'); l.forEach(montrer); for (const n of section.querySelectorAll('[data-n]')) { n.dataset.fini = 1; n.textContent = nb(Number(n.dataset.n)); } }, { once: true });
 }

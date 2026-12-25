@@ -2,10 +2,12 @@
 // signature() lance l'attaque et rend le temps (en ms) avant le premier choc. salve() montre chaque coup de ceux qui frappent plusieurs fois.
 import { lutin, aImage } from './lutins.js';
 import { VERRE } from './decor.js';
+import { moderne } from './style.js';
 import { x, tracer, grain, halo, alea, un, borne, sortie, TAU } from './effets.js';
 
 const P = 4; // côté d'un gros pixel
-const cran = (v) => Math.round(v / P) * P, pas = (k, n) => Math.floor(k * n) / n;
+// Style Moderne : mêmes attaques, sans la grille de gros pixels ni les mouvements par crans.
+const cran = (v) => (moderne() ? v : Math.round(v / P) * P), pas = (k, n) => (moderne() ? k : Math.floor(k * n) / n);
 const moy = (l, c) => l.reduce((s, g) => s + g[c], 0) / l.length;
 /** Centre, largeur et bas d'un groupe de cartes. */
 const groupe = (l) => ({ x: moy(l, 'x'), y: moy(l, 'y'), r: moy(l, 'r'), g: Math.min(...l.map((c) => c.x - c.r)), d: Math.max(...l.map((c) => c.x + c.r)), bas: Math.max(...l.map((c) => c.bas)) });
@@ -23,9 +25,9 @@ function pose(nom, px, py, taille, o = {}) {
   x.translate(Math.round(px), Math.round(py)); if (o.a) x.rotate(o.a); x.scale(e * (o.sx ?? 1), e * (o.sy ?? 1));
   x.globalAlpha = borne(o.al ?? 1); x.drawImage(i, -i.width / 2, -i.height / 2); x.restore();
 }
-const carre = (px, py, n, c) => { x.fillStyle = c; x.fillRect(cran(px - n / 2), cran(py - n / 2), n, n); };
+const carre = (px, py, n, c) => { x.fillStyle = c; if (moderne()) { x.beginPath(); x.arc(px, py, Math.max(2.4, n * 0.42), 0, TAU); x.fill(); return; } x.fillRect(cran(px - n / 2), cran(py - n / 2), n, n); };
 /** Anneau fait de carrés. */
-function anneau(px, py, rx, ry, c, n = P * 2) { const q = Math.max(12, Math.round((TAU * Math.max(rx, ry)) / (n * 1.5))); for (let i = 0; i < q; i++) carre(px + Math.cos((i / q) * TAU) * rx, py + Math.sin((i / q) * TAU) * ry, n, c); }
+function anneau(px, py, rx, ry, c, n = P * 2) { if (moderne()) { x.strokeStyle = c; x.lineWidth = n * 0.6; x.beginPath(); x.ellipse(px, py, Math.max(0, rx), Math.max(0, ry), 0, 0, TAU); x.stroke(); return; } const q = Math.max(12, Math.round((TAU * Math.max(rx, ry)) / (n * 1.5))); for (let i = 0; i < q; i++) carre(px + Math.cos((i / q) * TAU) * rx, py + Math.sin((i / q) * TAU) * ry, n, c); }
 const onde = (g, c, n = 3, t = 0, d = 0.5) => tracer(d, (k) => { x.globalAlpha = 1 - k; const R = g.r * n * sortie(k); anneau(g.x, g.y, R, R * 0.6, c, k < 0.4 ? P * 3 : P * 2); }, t, true);
 /** Éclats carrés projetés au moment t. */
 const miettes = (g, cs, n, t = 0, poids = 500) => { for (let i = 0; i < n; i++) grain('pixel', g.x + alea(-g.r, g.r) * 0.5, g.y + alea(-g.r, g.r) * 0.5, un(cs), { v: alea(g.r * 2, g.r * 7), n: un([4, 8, 8, 12]), d: alea(0.35, 0.7), poids, attente: t }); };

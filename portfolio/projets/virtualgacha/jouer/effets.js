@@ -1,6 +1,7 @@
 // Effets du combat, dessinés sur un calque au-dessus de l'arène. Chaque élément a sa matière : flammes, glace, feuilles, lumière, ombre.
 // Deux familles : les grains (étincelles, éclats, feuilles…) et les tracés (entailles, rayons, ronces…) qui durent un temps donné.
 import { VERRE } from './decor.js';
+import { moderne } from './style.js';
 
 const alea = (a, b) => a + Math.random() * (b - a);
 const un = (l) => l[Math.floor(Math.random() * l.length)];
@@ -76,7 +77,7 @@ function image(t) {
 // ── Grains
 const poser = (g, dessin) => { x.save(); x.translate(g.x, g.y); x.rotate(g.a); dessin(); x.restore(); };
 const MATIERE = {
-  pixel(g, k) { const n = Math.max(4, Math.round((g.n * (1 - k * 0.7)) / 4) * 4); x.globalAlpha = k > 0.8 ? 0.5 : 1; x.fillStyle = g.c; x.fillRect(Math.round((g.x - n / 2) / 4) * 4, Math.round((g.y - n / 2) / 4) * 4, n, n); },
+  pixel(g, k) { if (moderne()) { x.globalAlpha = 1 - k ** 2; x.fillStyle = g.c; x.beginPath(); x.arc(g.x, g.y, Math.max(1, g.n * (1 - k * 0.7) * 0.4), 0, TAU); x.fill(); return; } const n = Math.max(4, Math.round((g.n * (1 - k * 0.7)) / 4) * 4); x.globalAlpha = k > 0.8 ? 0.5 : 1; x.fillStyle = g.c; x.fillRect(Math.round((g.x - n / 2) / 4) * 4, Math.round((g.y - n / 2) / 4) * 4, n, n); },
   fumee(g, k) { const t = g.n * (1 + k * 1.6); x.globalAlpha = 0.6 * (1 - k); x.drawImage(lueur(g.c), g.x - t, g.y - t, t * 2, t * 2); },
   eclat(g, k) { x.globalAlpha = 1 - k ** 3; poser(g, () => { const n = g.n; x.scale(1, 0.35 + 0.65 * Math.abs(Math.cos(g.a * 1.7))); x.beginPath(); x.moveTo(-n, n * 0.7); x.lineTo(n * 0.2, -n); x.lineTo(n, n * 0.5); x.closePath(); x.fillStyle = g.c; x.fill(); x.lineWidth = 1.2; x.strokeStyle = '#ffffffaa'; x.stroke(); }); },
   feuille(g, k) { x.globalAlpha = 1 - k ** 4; poser(g, () => { const n = g.n; x.scale(1, 0.4 + 0.6 * Math.abs(Math.sin(g.t * 7 + g.n))); x.beginPath(); x.moveTo(-n, 0); x.quadraticCurveTo(0, -n * 0.9, n, 0); x.quadraticCurveTo(0, n * 0.9, -n, 0); x.fillStyle = g.c; x.fill(); x.beginPath(); x.moveTo(-n, 0); x.lineTo(n * 0.7, 0); x.lineWidth = 1; x.strokeStyle = '#06301c'; x.stroke(); }); },

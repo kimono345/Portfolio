@@ -2,6 +2,7 @@
 import { ELEMENTS, ROLES } from './moteur/jeu/regles.js';
 import { VERRE } from './decor.js';
 import { son } from './sons.js';
+import { moderne } from './style.js';
 
 /** Début de chaque temps (ms). */
 const TEMPS = { symbole: 750, regard: 1300, image: 2150, fin: 3300 };
@@ -14,7 +15,8 @@ const YEUX = { ashkar: 44, morvaine: 45, roderic: 28, varr: 31, kaelen: 44, aldr
 function particules(toile, element) {
   const x = toile.getContext('2d'), [c1, c2] = VERRE[element], couleurs = [c1, c2, '#ffffff', '#ffd36a'], h = Math.random;
   let L = 0, H = 0, grains = [], mode = 'charge', avant = 0, id = 0, debut = 0;
-  const taille = () => { L = toile.width = Math.ceil(toile.clientWidth / PIXEL); H = toile.height = Math.ceil(toile.clientHeight / PIXEL); };
+  const lisse = moderne(), fin = lisse ? 3 : 1; // style Moderne : même mouvement, sur une toile plus fine et avec des grains ronds
+  const taille = () => { L = Math.ceil(toile.clientWidth / PIXEL); H = Math.ceil(toile.clientHeight / PIXEL); toile.width = L * fin; toile.height = H * fin; if (lisse) x.setTransform(fin, 0, 0, fin, 0, 0); };
   const couleur = () => couleurs[Math.floor(h() ** 1.4 * couleurs.length)];
   const naitre = {
     charge() { const a = h() * 6.283, d = Math.max(L, H) * (0.45 + h() * 0.25); return { x: L / 2 + Math.cos(a) * d, y: H / 2 + Math.sin(a) * d, vers: 1.6 + h() * 1.6, t: 1 + (h() < 0.3), c: couleur(), vie: 2 }; },
@@ -42,6 +44,7 @@ function particules(toile, element) {
       if (g.vie <= 0 || g.y < -4 || g.y > H + 4) return false;
       const px = Math.round(g.x), py = Math.round(g.y);
       x.fillStyle = g.c; x.globalAlpha = Math.min(1, g.vie * 2);
+      if (lisse) { x.globalAlpha *= 0.8; x.beginPath(); x.arc(g.x, g.y, g.t * 0.36, 0, 6.3); x.fill(); return true; }
       if (g.etoile) { const k = g.vie > 0.45 && g.vie < 1 ? 2 : 1; x.fillRect(px - k, py, 2 * k + 1, 1); x.fillRect(px, py - k, 1, 2 * k + 1); } else if (g.creux && g.t > 1) { x.fillRect(px, py - 1, g.t, 1); x.fillRect(px, py + g.t, g.t, 1); x.fillRect(px - 1, py, 1, g.t); x.fillRect(px + g.t, py, 1, g.t); } else x.fillRect(px, py, g.t, g.t);
       return true;
     });
@@ -85,7 +88,7 @@ export async function reveler(zone, perso, { src, gain, attendre, arretee }) {
     montre = true;
     fx.mode('ambiance'); fx.gerbe(70, 0.36); son('SSR');
     el.classList.add('t3');
-    [10, 18, 32, 60, 110].forEach((n, i) => (i ? plus(i * 95, () => mosaique(grille, img, n)) : mosaique(grille, img, n)));
+    if (moderne()) grille.remove(); else [10, 18, 32, 60, 110].forEach((n, i) => (i ? plus(i * 95, () => mosaique(grille, img, n)) : mosaique(grille, img, n)));
     plus(5 * 95, () => grille.remove());
   };
   /** Attend jusqu'à un temps de la scène. Renvoie vrai si le joueur a touché l'écran avant. */
