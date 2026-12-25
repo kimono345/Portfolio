@@ -730,3 +730,8 @@ Inspirée de Plume (Etheria). Un premier thème (cire et cierges) a été refus�
 - Demande de Killian : les deux plus fortes en fin de jeu. Seul l'éveil +4 change, donc pas le début de jeu. Thémis : Grand Procès à 5 % de ses PV max par coup au lieu de 4 % (47 → 58 %). Séverine : Glas funèbre à 230 % ATK au lieu de 190 % (47 → 57 %).
 - Essayés et écartés, trop au-dessus des autres méta : en plus, +12 % de dégâts par Faute et exécution sous 30 % (65 et 61 %).
 - Jeu web, invocation de départ : le SSR DPS est Ashkar, Jin ou Maréon (DEPART_SSR). Rielle et Valka sont retirées : trop fortes au début, et le tirage se relance gratuitement.
+
+## Bannière débutant : un bon héros par rôle (2026-12-25, jeu web)
+- 8 choix (VEDETTES dans jouer/moteur/web.js) au lieu des 21 SSR Feu, Eau et Nature, très inégaux pour un débutant : Kaïra (DPS monocible), Séverine (DPS de zone), Rielle (DPS voleur), Roderic (debuffer), Naïa (healer), Vaëlor (tank), Orphéa (support), Célestia (contrôleur). Lumière et Ombre sont permises, à la demande de Killian. Aucun n'est un DPS de départ, donc pas de doublon.
+- Valka est écartée (vedette de l'autre bannière), Aldric aussi (inutile avec des SSR).
+- Un joueur qui avait choisi un autre héros le garde tant qu'il ne change pas.

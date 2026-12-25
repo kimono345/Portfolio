@@ -107,15 +107,25 @@ export function garderDepart() {
   });
 }
 
-// ── Bannière débutant : 20 invocations à moitié prix, un SSR vedette (ni Lumière ni Ombre) garanti au plus tard à la 20e
+// ── Bannière débutant : 20 invocations à moitié prix, un SSR vedette au choix (un bon héros par rôle) garanti au plus tard à la 20e
 export const BANNIERE = { n: 20, prix: ECO.prixInvocation / 2 };
-export const VEDETTES = PERSONNAGES.filter((p) => p.rarete === 'SSR' && p.element !== 'lumiere' && p.element !== 'ombre');
+/** Les choix de la bannière : { perso, role, texte, quand (facultatif) }. Un ancien choix hors de la liste reste valable tant qu'on n'en change pas. */
+export const VEDETTES = [
+  ['kaira', 'DPS monocible', 'Un énorme coup sur un seul ennemi, toujours critique s’il a encore beaucoup de PV.'],
+  ['severine', 'DPS de zone', 'Frappe tous les ennemis et leur fait subir plus de dégâts.'],
+  ['rielle', 'DPS voleur', 'Vole les bonus des ennemis et devient plus forte à chaque vol.'],
+  ['roderic', 'Debuffer', 'Affaiblit tous les ennemis, retire leurs bonus et contre-attaque.'],
+  ['naia', 'Healer', 'Soigne toute l’équipe et l’empêche de tomber pendant 2 tours.'],
+  ['vaelor', 'Tank', 'Attire les coups, en renvoie la moitié et survit à un coup fatal.', 'Fort dès le début'],
+  ['orphea', 'Support', 'Donne de l’ATK, de l’énergie et des soins à toute l’équipe.', 'Très forte plus tard'],
+  ['celestia', 'Contrôleur', 'Retarde tous les ennemis et bloque leurs capacités.', 'Très forte plus tard'],
+].map(([id, role, texte, quand]) => ({ perso: personnage(id), role, texte, quand }));
 /** Invocations qui restent sur la bannière (0 : finie). */
 export const banniereReste = () => BANNIERE.n - db.joueur().banniere;
 /** Choisit le SSR vedette ; possible tant qu'on ne l'a pas obtenu. */
 export function choisirVedette(id) {
   return db.transaction(() => {
-    if (!VEDETTES.some((p) => p.id === id) || db.joueur().vedette_eue || !banniereReste()) return false;
+    if (!VEDETTES.some((v) => v.perso.id === id) || db.joueur().vedette_eue || !banniereReste()) return false;
     db.majJoueur(MOI, { vedette: id });
     return true;
   });

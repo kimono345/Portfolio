@@ -464,7 +464,8 @@ const ACTIONS = {
   },
   vedette() {
     const j = db.joueur();
-    ouvrirBoite('Choisis ton SSR vedette', `<p>Il sera garanti au plus tard à la ${BANNIERE.n}e invocation de la bannière débutant. Tant que tu ne l’as pas obtenu, tu peux changer.</p><ul class="vedettes">${VEDETTES.map((p) => `<li><button class="vit-b${p.id === j.vedette ? ' choisi' : ''}" data-a="prendre-vedette" data-n="${p.id}" aria-pressed="${p.id === j.vedette}"><img src="${petite(p.id)}" alt="" width="120" height="120"><b>${court(p.nom)}</b><small>${ELEMENTS[p.element].nom} · ${ROLES[p.role].nom}</small></button></li>`).join('')}</ul>`, '<button class="bt" data-a="annuler">Fermer</button>');
+    const autre = j.vedette && !VEDETTES.some((v) => v.perso.id === j.vedette) && court(personnage(j.vedette).nom);
+    ouvrirBoite('Choisis ton SSR vedette', `<p>Un bon héros pour chaque rôle. Celui que tu choisis est garanti au plus tard à la ${BANNIERE.n}e invocation de la bannière débutant. Tant que tu ne l’as pas obtenu, tu peux changer.${autre ? ` Ton choix actuel, ${autre}, n’est plus dans la liste : si tu changes, tu ne pourras pas le reprendre.` : ''}</p><ul class="vedettes">${VEDETTES.map(({ perso: p, role, texte, quand }) => `<li><button class="vit-b${p.id === j.vedette ? ' choisi' : ''}" style="--vc:${VERRE[p.element][0]}" data-a="prendre-vedette" data-n="${p.id}" aria-pressed="${p.id === j.vedette}"><img src="${grande(p.id)}" alt="" width="230" height="230"><em>${role}</em><b>${court(p.nom)}</b><small>${ELEMENTS[p.element].nom}${quand ? ` · ${quand}` : ''}</small><span>${texte}</span></button></li>`).join('')}</ul>`, '<button class="bt" data-a="annuler">Fermer</button>');
   },
   'prendre-vedette'(b) { if (choisirVedette(b.dataset.n)) { boite.close(); son('SR'); toast(`${court(personnage(b.dataset.n).nom)} est ton SSR vedette.`); } },
   passer, retourner, suite: () => avancer?.(), fermer: () => scene.close(),
