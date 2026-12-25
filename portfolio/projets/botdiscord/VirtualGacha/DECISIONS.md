@@ -791,3 +791,10 @@ Inspirée de Plume (Etheria). Un premier thème (cire et cierges) a été refus�
 - Tier list : « Vue par rang » (un mode, une colonne colorée par rôle, rangs en aplats de couleur) et « Vue tableau » (les SSR et leurs 6 rangs, triables par mode).
 - Les effets sont de retour sous les portraits, en couleur : vert aide l'équipe, rouge affaiblit l'ennemi, bleu dégâts et mécanique propre. Le tri se fait dans `sorte()`, dans page/modele.html : à compléter si un nouvel effet tombe dans la mauvaise couleur.
 - Aucune image de héros en décor assombri ou agrandi : seulement les boss et des icônes.
+
+## Jeu web : invocation du style Moderne
+
+- **Affiche à la place du cristal** : chaque bannière montre ses héros en grand (vedette ou héros choisi seul ; trois SSR du jour pour la permanente, un Lumière et un Ombre pour Éclipse, les trois DPS de départ pour l’invocation offerte). Les images ne sont pas retouchées, seulement cadrées et fondues au bord.
+- **Le cristal n’annonce jamais la rareté** : à l’ouverture il prend la couleur de la bannière, jamais celle du tirage.
+- **Une couleur vive par bannière**, l’or restant aux SSR (et aux héros Lumière). Le bouton x10 reprend l’angle coupé du bouton « Combattre ».
+- Le code est dans `jouer/rituel.js` et `jouer/moderne.css` ; le Rétro garde son écran et son animation (`app.js`).

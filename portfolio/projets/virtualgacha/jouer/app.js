@@ -2,7 +2,7 @@
 import { attaquesSSR, reglerAttaquesSSR } from './signatures.js';
 import { moderne, reglerStyle } from './style.js';
 import * as db from './moteur/db.js';
-import { demarrer, acheter, tirerDepart, garderDepart, departEnCours, BANNIERE, VEDETTES, banniereReste, choisirVedette, acheterBanniere, acheterEclipse, ECLIPSE, rotation, acheterVedette, PITIES, attenteCoffre, ouvrirCoffre, COFFRE, NIVEAUX, groupesPrets, CALENDRIER, parcours, casePrete, aPrendre, debutsFinis, choixArme, energie, prendreObjectif, prendreCase, nomCombat } from './moteur/web.js';
+import { demarrer, acheter, tirerDepart, garderDepart, departEnCours, BANNIERE, VEDETTES, DEPART_SSR, banniereReste, choisirVedette, acheterBanniere, acheterEclipse, ECLIPSE, rotation, acheterVedette, PITIES, attenteCoffre, ouvrirCoffre, COFFRE, NIVEAUX, groupesPrets, CALENDRIER, parcours, casePrete, aPrendre, debutsFinis, choixArme, energie, prendreObjectif, prendreCase, nomCombat } from './moteur/web.js';
 import { PERSONNAGES, personnage } from './moteur/jeu/personnages.js';
 import { RARETES, ELEMENTS, ROLES, ECO, ORDRE_RARETES, eveil } from './moteur/jeu/regles.js';
 import { chanceSSR, seuilsSSR, sansSSR } from './moteur/jeu/invocation.js';
@@ -13,6 +13,7 @@ import { ic, MOI, $, nb, cristaux, or, grande, animee, petite, court, calme, toa
 import { preparer, poussiere, vitrail, cristal, VERRE } from './decor.js';
 import { son, sonActif, reglerSon } from './sons.js';
 import { reveler } from './revelation.js';
+import { ecranBanniere, ouverture, teinteDe, tagHeros } from './rituel.js';
 import { ecranEquipe, ecranEntrainement, ACTIONS_EQUIPE } from './equipe.js';
 import { ecranCombats } from './combats.js';
 import { logos } from './icones.js';
@@ -178,7 +179,39 @@ function banniere() {
 <div class="bts">${v ? boutonsBanniere() : '<button class="bt fort" data-a="vedette">Choisir mon SSR</button>'}</div></div>`;
 }
 
+/** SSR du jour sur les affiches : ils changent chaque jour, toujours d'éléments différents. */
+const duJour = (elements) => { const n = Math.floor(Date.now() / 864e5); return elements.map((e, i) => { const l = PERSONNAGES.filter((p) => p.rarete === 'SSR' && p.element === e); return l[(n + i * 3) % l.length]; }); };
+/** Écran d'invocation du style Moderne : l'affiche de la bannière, ses onglets et sa jauge. */
+function invocationModerne() {
+  const j = db.joueur(), lien = (a, t) => `<button class="lien" data-a="${a}">${t}</button>`;
+  if (j.offerte) {
+    return ecranBanniere({ onglets: [], heros: DEPART_SSR, couleur: teinteDe(), tag: 'Invocation de départ', titre: '10 héros offerts', texte: 'Toujours 1 SSR DPS, 2 SR et 7 R, avec au moins un healer et un soutien ou contrôleur. Relance-la autant de fois que tu veux, puis garde le tirage qui te plaît.', liens: '',
+      boutons: j.depart ? '<button class="bt" data-a="depart">Relancer</button><button class="bt fort" data-a="revoir">Revoir mon tirage</button>' : '<button class="bt fort" data-a="depart">Invoquer x10<small>Offerte</small></button>' });
+  }
+  if (typeInv === 'debutant' && banniereReste() <= 0) typeInv = 'perm';
+  const { perso: v, fin } = rotation(), bv = j.vedette && personnage(j.vedette), jour = ['feu', 'eau', 'nature'], astres = ['lumiere', 'ombre'], reste = banniereReste();
+  rotationVue = v.id;
+  const premier = sansSSR(MOI), { dure } = seuilsSSR(premier), pc = pityDe(typeInv), encore = dure - pc;
+  const jauge = { n: pc, max: dure, texte: `${premier ? 'Premier SSR' : 'SSR'} garanti ${encore > 1 ? `dans ${encore} invocations au plus` : 'à la prochaine invocation'}` };
+  const onglets = [
+    { id: 'perm', titre: 'Permanente', sous: 'Tous les héros', perso: duJour(jour)[0] },
+    { id: 'vedette', titre: court(v.nom), sous: `Vedette ${ELEMENTS[v.element].nom}`, perso: v },
+    { id: 'eclipse', titre: 'Éclipse', sous: 'Lumière et Ombre', perso: duJour(astres)[0] },
+    ...(reste > 0 ? [{ id: 'debutant', titre: 'Débutant', sous: 'À moitié prix', perso: bv || VEDETTES[0].perso }] : []),
+  ].map((t) => ({ ...t, actif: t.id === typeInv }));
+  const o = {
+    perm: () => ({ heros: duJour(jour), couleur: teinteDe(), tag: 'Tous les personnages', titre: 'Invocation permanente', texte: `${pct(RARETES.SSR.taux)} de chances d’avoir un SSR à chaque invocation.`, jauge, boutons: boutonsInvoquer('Invoquer ') }),
+    vedette: () => ({ heros: [v], couleur: teinteDe(v), tag: tagHeros(v), fin: enJours(fin - Date.now()), titre: court(v.nom), texte: j.vedette_perdu ? `Ton dernier SSR n’était pas ${court(v.nom)} : le prochain le sera.` : `Chaque SSR a 50 % de chances d’être ${court(v.nom)}. Sinon, le suivant l’est forcément.`, jauge, boutons: boutonsVedette('Invoquer ') }),
+    eclipse: () => ({ heros: duJour(astres), couleur: teinteDe(duJour(astres)[1]), tag: 'Lumière et Ombre', titre: 'Éclipse', texte: 'Chaque SR et SSR est de Lumière ou d’Ombre. Prix double.', jauge, boutons: boutonsEclipse('Invoquer ') }),
+    debutant: () => ({ heros: bv ? [bv] : VEDETTES.slice(0, 3).map((x) => x.perso), couleur: teinteDe(bv), tag: 'Bannière débutant', titre: bv ? court(bv.nom) : 'Choisis ton SSR', texte: `${reste} invocation${reste > 1 ? 's' : ''} à moitié prix. ${bv ? (j.vedette_eue ? `${court(bv.nom)} a rejoint ta collection.` : `Ton premier SSR sera ${court(bv.nom)}.`) : 'Le héros que tu choisis est garanti.'}`,
+      jauge: bv && !j.vedette_eue ? { n: j.banniere, max: BANNIERE.n, texte: `Garanti dans ${reste} invocation${reste > 1 ? 's' : ''} au plus` } : null, boutons: bv ? boutonsBanniere('Invoquer ') : '<button class="bt fort" data-a="vedette">Voir les 8 héros</button>' }),
+  }[typeInv]();
+  const pauvre = j.crystals < (typeInv === 'debutant' ? BANNIERE.prix : ECO.prixInvocation * (typeInv === 'eclipse' ? ECLIPSE.prix : 1));
+  return ecranBanniere({ ...o, onglets, liens: `<p class="im-l">${typeInv === 'debutant' && bv && !j.vedette_eue ? lien('vedette', 'Changer de héros') : ''}${lien('regles', 'Chances et règles')}</p>${pauvre ? '<p class="im-p">Plus assez de Cristaux ? <a href="#accueil">Le signal du jour et le coffre</a> en donnent.</p>' : ''}` });
+}
+
 function invocation() {
+  if (moderne()) return invocationModerne();
   if (db.joueur().offerte) {
     const enCours = !!db.joueur().depart;
     return `<section class="rite"><h2 class="vh">Invocation</h2><div class="portail">${cristal(80)}</div>
@@ -256,23 +289,29 @@ async function suspense(li, rarete) {
 const gain = (r) => (r.nouveau ? '<span class="neuf">Nouveau !</span>' : r.cristaux ? `<span>+${cristaux(r.cristaux)}</span>` : `<span>Éveil +${eveil(r.etoiles)}</span>`);
 
 async function jouerScene(res, sorte = 'normal') {
-  const moi = ++jeton, fini = () => moi !== jeton;
+  const moi = ++jeton, fini = () => moi !== jeton, neuf = moderne();
   const meilleure = ORDRE_RARETES.find((r) => res.some((x) => x.perso.rarete === r));
   saut = calme.matches; avancer = null; demandes = []; tout = false;
-  scene.innerHTML = `<div class="haut-sc"><button class="bt" data-a="passer">Tout passer</button></div><div class="sc"><div class="portail">${cristal(80)}</div></div><div class="bas-sc"></div>`;
+  scene.innerHTML = `<div class="haut-sc"><button class="bt" data-a="passer">Tout passer</button></div><div class="sc">${neuf ? '<canvas class="ouv"></canvas>' : `<div class="portail">${cristal(80)}</div>`}</div><div class="bas-sc"></div>`;
   scene.style.setProperty('--c', LUEURS.R); // toujours la même couleur : le cristal n'annonce rien
+  // Style Moderne : le cristal prend la couleur de la bannière, jamais celle de la rareté tirée
+  const accent = teinteDe(sorte === 'rotation' ? rotation().perso : sorte === 'banniere' ? personnage(db.joueur().vedette) : null);
+  scene.style.setProperty('--a', accent);
   if (!scene.open) scene.showModal();
+  const ouvre = neuf && !saut ? ouverture(scene.querySelector('.ouv'), accent) : null;
   // Les SR et les SSR apparaissent avec leur portrait animé ; les R gardent leur image fixe (plus légère)
   const src = (p) => (p.rarete === 'R' ? grande(p.id) : animee(p.id));
   const images = Promise.all(res.map((r) => { const i = new Image(); i.src = src(r.perso); return i.decode().catch(() => {}); }));
 
   // 1. Le cristal s'élève, ses éclats se resserrent et il éclate
   if (!saut) son('portail');
+  ouvre?.jouer();
   await attendre(250);
-  if (fini()) return;
-  scene.querySelector('.portail').classList.add('vif');
+  if (fini()) return ouvre?.arreter();
+  scene.querySelector('.portail')?.classList.add('vif');
   await attendre(1750);
   if (!saut) await Promise.race([images, attendre(4000)]); // connexion lente : on n'attend pas plus
+  ouvre?.arreter();
   if (fini()) return;
 
   // 2. Des cartes toutes pareilles, face cachée : le joueur les retourne dans l'ordre qu'il veut

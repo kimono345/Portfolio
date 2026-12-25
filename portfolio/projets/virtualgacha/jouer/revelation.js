@@ -13,9 +13,9 @@ const YEUX = { ashkar: 44, morvaine: 45, roderic: 28, varr: 31, kaelen: 44, aldr
 
 /** Particules pixel sur une petite toile agrandie. mode : 'charge' (vers le centre) puis 'ambiance' (selon l'élément). */
 function particules(toile, element) {
-  const x = toile.getContext('2d'), [c1, c2] = VERRE[element], couleurs = [c1, c2, '#ffffff', '#ffd36a'], h = Math.random;
+  const x = toile.getContext('2d'), [c1, c2] = VERRE[element], couleurs = moderne() ? [c1, c2, '#ffffff'] : [c1, c2, '#ffffff', '#ffd36a'], h = Math.random;
   let L = 0, H = 0, grains = [], mode = 'charge', avant = 0, id = 0, debut = 0;
-  const lisse = moderne(), fin = lisse ? 3 : 1; // style Moderne : même mouvement, sur une toile plus fine et avec des grains ronds
+  const lisse = moderne(), fin = lisse ? 3 : 1; // style Moderne : même mouvement, sur une toile plus fine, en fins traits de lumière
   const taille = () => { L = Math.ceil(toile.clientWidth / PIXEL); H = Math.ceil(toile.clientHeight / PIXEL); toile.width = L * fin; toile.height = H * fin; if (lisse) x.setTransform(fin, 0, 0, fin, 0, 0); };
   const couleur = () => couleurs[Math.floor(h() ** 1.4 * couleurs.length)];
   const naitre = {
@@ -44,7 +44,8 @@ function particules(toile, element) {
       if (g.vie <= 0 || g.y < -4 || g.y > H + 4) return false;
       const px = Math.round(g.x), py = Math.round(g.y);
       x.fillStyle = g.c; x.globalAlpha = Math.min(1, g.vie * 2);
-      if (lisse) { x.globalAlpha *= 0.8; x.beginPath(); x.arc(g.x, g.y, g.t * 0.36, 0, 6.3); x.fill(); return true; }
+      if (lisse) { const [vx, vy] = g.vers ? [(L / 2 - g.x) * g.vers, (H / 2 - g.y) * g.vers] : [g.vx, g.vy], n = Math.min(9, Math.hypot(vx, vy) * 0.1) / (Math.hypot(vx, vy) || 1); // un trait dans le sens du mouvement
+        x.globalAlpha *= 0.75; x.strokeStyle = g.c; x.lineWidth = g.t * 0.22; x.lineCap = 'round'; x.beginPath(); x.moveTo(g.x, g.y); x.lineTo(g.x - vx * n - 0.01, g.y - vy * n); x.stroke(); return true; }
       if (g.etoile) { const k = g.vie > 0.45 && g.vie < 1 ? 2 : 1; x.fillRect(px - k, py, 2 * k + 1, 1); x.fillRect(px, py - k, 1, 2 * k + 1); } else if (g.creux && g.t > 1) { x.fillRect(px, py - 1, g.t, 1); x.fillRect(px, py + g.t, g.t, 1); x.fillRect(px - 1, py, 1, g.t); x.fillRect(px + g.t, py, 1, g.t); } else x.fillRect(px, py, g.t, g.t);
       return true;
     });
