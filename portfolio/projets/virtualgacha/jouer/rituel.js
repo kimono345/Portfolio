@@ -4,7 +4,7 @@ import { ELEMENTS } from './moteur/jeu/regles.js';
 import { grande } from './outils.js';
 import { VERRE } from './decor.js';
 
-const GLACE = '#8cc4f2';
+const GLACE = '#8cc4f2', BLEU_R = '#8fb0cc'; // BLEU_R : la rareté R (--k de .kR, moderne.css)
 /** Couleur d'une bannière : celle de son héros, sinon un bleu glace. */
 export const teinteDe = (p) => (p ? VERRE[p.element][0] : GLACE);
 
@@ -51,9 +51,9 @@ ${eclats.map(([x, y, r]) => face(blanc(0.3), `M${x} ${y - r}L${x + r * 0.7} ${y}
 }
 /** Pose sur la scène les trois dos d'un tirage (celui de la bannière, et ceux du suspense) et le cadre du devant de chaque rareté. */
 export function poserDos(scene, couleur) {
-  scene.style.setProperty('--dos', dosCarte(couleur === GLACE ? '#3fb4ff' : couleur)); // bleu plus franc que celui des boutons
+  scene.style.setProperty('--dos', dosCarte(couleur === GLACE ? BLEU_R : couleur));
   scene.style.setProperty('--dos-sr', dosCarte('#b45cff', 1.7)); scene.style.setProperty('--dos-ssr', dosCarte('#ffb52e', 1.5));
-  for (const [r, c] of [['r', '#8fa3b5'], ['sr', '#b45cff'], ['ssr', '#ffb52e']]) scene.style.setProperty(`--cad-${r}`, cadreCarte(c));
+  for (const [r, c] of [['r', BLEU_R], ['sr', '#b45cff'], ['ssr', '#ffb52e']]) scene.style.setProperty(`--cad-${r}`, cadreCarte(c));
 }
 
 // ── Ouverture : un paquet scellé, imprimé aux couleurs de la bannière, que le joueur déchire d'un geste
