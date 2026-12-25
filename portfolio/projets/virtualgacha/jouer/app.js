@@ -96,7 +96,7 @@ function accueil() {
 <ul class="vigs" aria-label="Ton équipe">${vignettes}</ul></div>${jours}${boutonDebuts()}</div>`;
 }
 
-const MENU = `<h3>Son</h3><p><button class="bt" data-a="son" id="ts"></button></p><h3>Animations</h3><p><label class="case"><input type="checkbox" id="asr"> Une attaque animée pour chaque SSR <span class="beta">Bêta</span></label></p><p class="mut">Décoche pour revenir aux effets d’attaque communs à tous les héros.</p><h3>Ta sauvegarde</h3><p>Ta partie s’enregistre toute seule dans ce navigateur. Elle est séparée du bot Discord. Pour changer d’appareil, ou pour ne pas la perdre si tu vides ton navigateur, copie ton code.</p>
+const MENU = `<h3>Son</h3><p><button class="bt" data-a="son" id="ts"></button></p><p class="mut">Sons : Helton Yan, ViRiX, cynicmusic et Kenney. <a href="sons/CREDITS.txt" target="_blank" rel="noopener">Crédits</a></p><h3>Animations</h3><p><label class="case"><input type="checkbox" id="asr"> Une attaque animée pour chaque SSR <span class="beta">Bêta</span></label></p><p class="mut">Décoche pour revenir aux effets d’attaque communs à tous les héros.</p><h3>Ta sauvegarde</h3><p>Ta partie s’enregistre toute seule dans ce navigateur. Elle est séparée du bot Discord. Pour changer d’appareil, ou pour ne pas la perdre si tu vides ton navigateur, copie ton code.</p>
 <div class="bts gauche"><button class="bt" data-a="code">Copier mon code</button><button class="bt" data-a="coller">J’ai un code</button><button class="bt" data-a="effacer">Recommencer à zéro</button></div>
 <h3>Guide</h3><p>Tous les personnages en détail, la tier list et les meilleures équipes.</p><div class="bts gauche"><a class="bt" href="../">Ouvrir le guide</a></div>`;
 

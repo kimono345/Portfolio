@@ -756,3 +756,9 @@ Inspirée de Plume (Etheria). Un premier thème (cire et cierges) a été refus�
 - Monter et baisser (demande de Killian) : ne pas seulement renforcer les faibles, baisser aussi les héros forts sans raison. En deux jours, les dégâts par tour avaient pris 10 % et les victoires contre les boss renforcés étaient passées de 51 à 66 %. À mesurer à chaque série de changements.
 - Baissés : Zahra (Venin à 5 doses au lieu de 8 : héroïne de zone, elle était T0 contre les 5 boss), Orphéa (mélodie à +12 % ATK au lieu de 15 : seule T0 dans les 6 modes), Sylvaris (+20 % et +30 % ATK et DEF au lieu de 25 et 35, toujours 3 tours), Maëra (un soin bloqué par la Noyade ne recule plus la jauge ; un bonus ou un bouclier bloqué, si).
 - Varr, Dorian et Séverine : renforts essayés puis retirés, ils étaient déjà T0 dans leur spécialité. Célestia et Morvaine restent méta, c'est voulu.
+
+## De vrais sons (2026-12-25)
+- Killian ne veut plus des sons fabriqués par le navigateur : jouer/sons.js joue les fichiers de jouer/sons/. Premier essai avec des bruitages CC0 mélangés, refusé. Les sons viennent maintenant surtout de Pixel Combat (Helton Yan, CC BY 4.0), fait pour les combats de JRPG en pixel art, presque sans retouche.
+- Les auteurs doivent rester cités : ligne dans le menu du jeu et jouer/sons/CREDITS.txt. La mettre à jour si un son change d'origine.
+- Format WAV mono 44,1 kHz : lu par tous les navigateurs, iPhone compris. Augmenter V dans sons.js quand un fichier change.
+- Les sons répétés (coups, critiques, lames, éléments, gains) ont 2 à 4 versions et une hauteur un peu variable. Chargés au premier geste du joueur ; un son arrivé plus de 0,4 s trop tard n'est pas joué.
