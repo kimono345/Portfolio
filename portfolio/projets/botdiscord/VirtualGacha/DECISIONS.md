@@ -796,6 +796,7 @@ Inspirée de Plume (Etheria). Un premier thème (cire et cierges) a été refus�
 
 - **Affiche à la place du cristal** : chaque bannière montre ses héros en grand (vedette ou héros choisi seul ; trois SSR du jour pour la permanente, un Lumière et un Ombre pour Éclipse, les trois DPS de départ pour l’invocation offerte). Les images ne sont pas retouchées, seulement cadrées et fondues au bord.
 - **On ouvre un paquet de cartes**, pas un cristal (Killian n’aimait pas le cristal) : il est imprimé avec le héros de la bannière, et le joueur le déchire en glissant, ou le touche. Il n’annonce jamais la rareté.
+- **Dos des cartes : celui du Rétro sans les pixels** (demandé par Killian, après un essai avec « VG » puis une rosace) : cristal, hexagones et coins coupés, à la couleur de la bannière. Il ne change de couleur que pendant le suspense, violet puis doré. Dessin : `dosCarte`, `rituel.js`.
 - **Sur les cartes, seulement « Nouveau ! »** : ni l’éveil gagné, ni les Cristaux.
 - **Une couleur vive par bannière**, l’or restant aux SSR (et aux héros Lumière). Le bouton x10 reprend l’angle coupé du bouton « Combattre ».
 - Le code est dans `jouer/rituel.js` et `jouer/moderne.css` ; le Rétro garde son écran et son animation (`app.js`).

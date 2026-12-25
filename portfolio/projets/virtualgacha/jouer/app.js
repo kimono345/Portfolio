@@ -13,7 +13,7 @@ import { ic, MOI, $, nb, cristaux, or, grande, animee, petite, court, calme, toa
 import { preparer, poussiere, vitrail, cristal, VERRE } from './decor.js';
 import { son, sonActif, reglerSon } from './sons.js';
 import { reveler } from './revelation.js';
-import { ecranBanniere, paquet, teinteDe, tagHeros } from './rituel.js';
+import { ecranBanniere, paquet, poserDos, teinteDe, tagHeros } from './rituel.js';
 import { ecranEquipe, ecranEntrainement, ACTIONS_EQUIPE } from './equipe.js';
 import { ecranCombats } from './combats.js';
 import { logos } from './icones.js';
@@ -303,7 +303,7 @@ async function jouerScene(res, sorte = 'normal') {
   scene.innerHTML = `<div class="haut-sc"><button class="bt" data-a="passer">Tout passer</button></div><div class="sc">${neuf ? '' : `<div class="portail">${cristal(80)}</div>`}</div><div class="bas-sc"></div>`;
   scene.style.setProperty('--c', LUEURS.R); // toujours la même couleur : le cristal n'annonce rien
   const lot = neuf ? paquetDe(sorte) : null; // style Moderne : la couleur de la bannière, jamais celle de la rareté tirée
-  if (lot) scene.style.setProperty('--a', lot.couleur);
+  if (lot) { scene.style.setProperty('--a', lot.couleur); poserDos(scene, lot.couleur); }
   if (!scene.open) scene.showModal();
   // Les SR et les SSR apparaissent avec leur portrait animé ; les R gardent leur image fixe (plus légère)
   const src = (p) => (p.rarete === 'R' ? grande(p.id) : animee(p.id));
