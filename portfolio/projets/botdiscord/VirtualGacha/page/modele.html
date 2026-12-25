@@ -48,7 +48,7 @@ nav button{font:800 17px "Nunito Sans",system-ui,sans-serif;color:var(--mut);bac
 nav button:hover{color:var(--ink)}nav button[aria-selected=true]{color:var(--ink);border-color:#e2741b}
 #tier .note{max-width:75ch;margin:20px 0}
 /* Tier list : un bouton par mode de jeu, filtres, puis carte au survol */
-#ph{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin:0 0 10px}
+#ph{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:0 0 10px}
 #ph button{position:relative;isolation:isolate;overflow:hidden;min-height:104px;padding:10px 8px;border:2px solid #3a3e48;background:#1b1d22;color:#fff;font:800 17px/1.15 "Nunito Sans",system-ui,sans-serif;text-align:center;text-shadow:0 1px 3px #000,0 0 8px #000;cursor:pointer}
 #ph img{position:absolute;inset:0;z-index:-1;width:100%;height:100%;object-fit:cover;object-position:50% 25%;image-rendering:auto;filter:brightness(.5) saturate(.75);transition:filter .15s}
 #ph small{display:block;margin-top:3px;font-weight:600;font-size:13px}
@@ -56,10 +56,10 @@ nav button:hover{color:var(--ink)}nav button[aria-selected=true]{color:var(--ink
 #tf{grid-template-columns:minmax(180px,1fr) auto auto auto;gap:8px;padding:0 0 10px}#tf input{margin:0;height:46px}
 .sg{display:flex;border:2px solid var(--line);border-radius:8px;overflow:hidden;background:var(--soft)}.sg button,#rz{font:800 15px "Nunito Sans",system-ui,sans-serif;color:var(--ink);background:none;border:0;min-width:46px;min-height:42px;padding:4px 12px;cursor:pointer}.sg button+button{border-inline-start:1px solid var(--line)}.sg .ic{margin:0;vertical-align:middle}
 .sg button:hover,#rz:hover{background:light-dark(#dfe9e6,#25403d)}.sg button[aria-pressed=true]{background:#b4530a;color:#fff}.sg button:focus-visible{outline-offset:-3px}#rz{border:2px solid var(--line);border-radius:8px;background:var(--soft)}
-@media(max-width:1000px){#ph{grid-template-columns:repeat(6,1fr)}#ph button{grid-column:span 2;min-height:84px}#ph button:nth-child(-n+2),#ph button:nth-child(n+6){grid-column:span 3}#tf{grid-template-columns:1fr auto}#tf input{grid-column:1/-1}#tf label{grid-column:1/-1}}
-@media(max-width:560px){#ph button{font-size:15px;padding:8px 4px}#tf .sg{grid-column:1/-1}.sg button{flex:1;min-width:0;padding:4px 2px}#rz{grid-column:1/-1}}
+@media(max-width:1000px){#ph{grid-template-columns:repeat(3,1fr)}#ph button{min-height:84px}#tf{grid-template-columns:1fr auto}#tf input{grid-column:1/-1}#tf label{grid-column:1/-1}}
+@media(max-width:560px){#ph{grid-template-columns:1fr 1fr}#ph button{font-size:15px;padding:8px 4px}#tf .sg{grid-column:1/-1}.sg button{flex:1;min-width:0;padding:4px 2px}#rz{grid-column:1/-1}}
 .pe .po{position:relative;display:block;width:78px;margin:0 auto 4px;color:inherit}.pe .po .ic{position:absolute;top:3px;left:3px;width:24px;height:24px;margin:0;padding:2px;border:0;border-radius:7px;background:#14161bd9;transform:none!important}.pe .po>img:not(.ic){margin:0}
-.mo{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(10,1fr);gap:10px 8px;text-align:center}.mo li{grid-column:span 2;font-size:13px;line-height:1.2;color:#c3c7d1}.mo li:nth-child(-n+2){grid-column:span 5}.mo b{display:block;margin-bottom:4px;padding:3px 0;background:var(--c);color:#17181c;font-size:18px;line-height:1.25}
+.mo{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:10px 12px;text-align:center}.mo li{font-size:13px;line-height:1.2;color:#c3c7d1}.mo b{display:block;margin-bottom:4px;padding:3px 0;background:var(--c);color:#17181c;font-size:18px;line-height:1.25}
 #bu{position:fixed;z-index:9;left:0;top:0;width:min(430px,calc(100vw - 24px));padding:14px 16px 16px;background:#1b1d22;color:#f0f1f4;border:1px solid #4a4f5c;border-radius:8px;box-shadow:0 12px 34px #000a;pointer-events:none}
 #bu::after{content:"";position:absolute;left:var(--x);bottom:-8px;width:14px;height:14px;margin-left:-7px;background:#1b1d22;border:solid #4a4f5c;border-width:0 1px 1px 0;transform:rotate(45deg)}#bu.bas::after{bottom:auto;top:-8px;border-width:1px 0 0 1px}
 #bu .bh{display:grid;grid-template-columns:86px 1fr;gap:14px;align-items:center;margin-bottom:14px}#bu .bh>img{width:86px;height:86px;border:3px solid var(--k);border-radius:10px;image-rendering:auto}#bu strong{display:block;font-size:21px;line-height:1.15;text-align:center;margin-bottom:10px}
@@ -129,7 +129,7 @@ footer li b{color:var(--up)}
 <form id="tf"><label><span class="vh">Rechercher un personnage</span><input id="tq" type="search" placeholder="Rechercher un personnage…"></label><div class="sg" id="tr" role="group" aria-label="Rareté"></div><div class="sg" id="te" role="group" aria-label="Élément"></div><button type="reset" id="rz">Réinitialiser</button></form>
 <div id="tl"></div><p id="tv" hidden>Aucun personnage ne correspond. Enlève un filtre.</p><div id="bu" role="tooltip" hidden></div>
 <ul class="leg"><li><i class="kSSR"></i>SSR<li><i class="kSR"></i>SR<li><i class="kR"></i>R</ul>
-<p class="note">Début et fin de jeu : 60 000 combats automatiques chacun, entre équipes complètes tirées au hasard. Boss : 20 000 combats chacun en Pandémonium, avec armes et modules SSR ; le boss y est 30 % plus fort que dans le jeu, sinon presque toutes les équipes gagneraient. La note d’un SSR est le pourcentage de victoires de son équipe s’il remplace le SSR médian de son rôle. Début de jeu : T0 dès 53 %, T1 dès 47 %. Fin de jeu : T0 dès 51 %, T1 dès 48 %. Boss : T0 dès 75 %, T1 dès 40 %. T2 en dessous. Les SR sont toujours en T3 et les R en T4, sans être mesurés. En combat manuel, un personnage bien joué peut valoir mieux que son rang.</p></section>
+<p class="note">Entraînement : 60 000 combats automatiques entre équipes complètes tirées au hasard, au niveau 30 et à l’éveil +4. Boss : 20 000 combats chacun en Pandémonium, avec armes et modules SSR ; le boss y est 30 % plus fort que dans le jeu, sinon presque toutes les équipes gagneraient. La note d’un SSR est le pourcentage de victoires de son équipe s’il remplace le SSR médian de son rôle. Entraînement : T0 dès 51 %, T1 dès 48 %. Boss : T0 dès 75 %, T1 dès 40 %. T2 en dessous. Les SR sont toujours en T3 et les R en T4, sans être mesurés. En combat manuel, un personnage bien joué peut valoir mieux que son rang.</p></section>
 <div id="perso" role="tabpanel" aria-labelledby="o1"><form id="f">
 <label>Rechercher<input id="q" type="search" placeholder="Nom, brûlure, bouclier…"></label>
 <label>Rareté<select id="r"><option value="">Toutes<option>SSR<option>SR<option>R</select></label>
@@ -165,9 +165,9 @@ const l=L.filter(({d,c})=>c.includes(q)&&['r','e','o'].every(k=>!$(k).value||d[k
 $('b').innerHTML=l.map(x=>x.h).join('');$('vide').hidden=!!l.length};
 $('f').addEventListener('input',go);$('f').addEventListener('submit',e=>e.preventDefault());go();
 const CO={dps:'#ef5b5b',debuffer:'#b57be0',controller:'#4fa3e0',support:'#f2c14e',healer:'#5ccf86'},RG=[['T0','#f0605d'],['T1','#f7a35c'],['T2','#f9c070'],['T3','#f7dc83'],['T4','#c9ec7f']];
-// Modes : d (début), f (fin de jeu), puis les boss. Rang d'un SSR selon sa note ({ w, t }, calculés par scripts/page.mjs) ; SR en T3, R en T4
-const MO=[['d','Début de jeu','Niveau 10, éveil +0'],['f','Fin de jeu','Niveau 30, éveil +4'],...BO.map(b=>[b.id,b.n,'Boss '+E[b.e]])];
-let ph='d',tr='',te='';const rang=(d,p=ph)=>RG[d.r==='SSR'?d.m[p].t:K[d.r]+2],note=(d,p=ph)=>d.r==='SSR'?d.m[p].w:0;
+// Modes : f (Entraînement), puis les boss. Rang d'un SSR selon sa note ({ w, t }, calculés par scripts/page.mjs) ; SR en T3, R en T4
+const MO=[['f','Entraînement','Équipe contre équipe'],...BO.map(b=>[b.id,b.n,'Boss '+E[b.e]])];
+let ph='f',tr='',te='';const rang=(d,p=ph)=>RG[d.r==='SSR'?d.m[p].t:K[d.r]+2],note=(d,p=ph)=>d.r==='SSR'?d.m[p].w:0;
 const rangs=(d)=>`<ul class="mo">${MO.map(([p,n])=>{const [t,c]=rang(d,p);return `<li><b style="--c:${c}">${t}</b>${n}`}).join('')}</ul>`;
 const tl=()=>{const q=pl($('tq').value.trim());cache();$('tl').innerHTML='<div class="rg h"><div>Rang</div>'+Object.keys(O).map(o=>`<div style="--ro:${CO[o]}">${ic('ro',o)}${O[o]}</div>`).join('')+'</div>'+RG.map((r)=>{const [n,c]=r,l=D.filter(d=>rang(d)===r&&(!tr||d.r===tr)&&(!te||d.e===te)&&pl(d.n).includes(q)).sort((a,b)=>note(b)-note(a)||a.n.localeCompare(b.n,'fr'));
 return !l.length?'':`<div class="rg" style="--c:${c}"><h3>${n}</h3>${Object.keys(O).map(o=>`<div class="ce" data-l="${O[o]}">${l.filter(d=>d.o===o).map(d=>`<a class="pe k${d.r}" href="#${d.id}" data-id="${d.id}"><span class="po">${im(d,'')}${ic('el',d.e)}</span><b>${d.n.split(/,| l'/)[0]}</b><span>${d.g.replace(/ ([+-])/g,'\u00a0$1')}</span></a>`).join('')}</div>`).join('')}</div>`}).join('');$('tv').hidden=!!$('tl').querySelector('.pe')};
@@ -182,7 +182,7 @@ $('tl').addEventListener('focusin',e=>{if(e.target.matches('.pe:focus-visible'))
 // Image d'un mode : le boss, ou le héros le mieux noté
 const top=(p)=>{const d=D.filter(x=>x.r==='SSR').sort((a,b)=>note(b,p)-note(a,p))[0];return `img/${d.id}.jpg?v=${d.v}`};
 const presser=(b)=>b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));
-$('ph').innerHTML=MO.map(([p,n,s],i)=>`<button type="button" data-p="${p}" aria-pressed="${p===ph}"><img src="${i<2?top(p):`jouer/boss/${p}.webp`}" alt="" loading="lazy">${n}<small>${s}</small></button>`).join('');
+$('ph').innerHTML=MO.map(([p,n,s],i)=>`<button type="button" data-p="${p}" aria-pressed="${p===ph}"><img src="${i<1?top(p):`jouer/boss/${p}.webp`}" alt="" loading="lazy">${n}<small>${s}</small></button>`).join('');
 $('tr').innerHTML=['','SSR','SR','R'].map(r=>`<button type="button" data-v="${r}" aria-pressed="${!r}">${r||'Toutes'}</button>`).join('');
 $('te').innerHTML=['',...Object.keys(E)].map(e=>`<button type="button" data-v="${e}" aria-pressed="${!e}"${e?` aria-label="${E[e]}" title="${E[e]}"`:''}>${e?ic('el',e):'Tous'}</button>`).join('');
 $('ph').onclick=(e)=>{const b=e.target.closest('button');if(b){ph=b.dataset.p;presser(b);tl()}};
@@ -191,7 +191,7 @@ $('tq').oninput=tl;$('tf').onsubmit=(e)=>e.preventDefault();$('tf').onreset=()=>
 const on=(t)=>{$('tier').hidden=!t;$('perso').hidden=t;$('o1').setAttribute('aria-selected',!t);$('o2').setAttribute('aria-selected',t);$('o1').tabIndex=t?-1:0;$('o2').tabIndex=t?0:-1};
 const N=(d)=>d.n.split(/,| l'/)[0],FB={feu:'#8c2a16',eau:'#12507a',nature:'#1f5b34',lumiere:'#855407',ombre:'#43266b'};
 const EL={feu:'Avantage contre la Nature, désavantage contre l’Eau.',eau:'Avantage contre le Feu, désavantage contre la Nature.',nature:'Avantage contre l’Eau, désavantage contre le Feu.',lumiere:'Lumière et Ombre se font plus de dégâts l’une à l’autre.',ombre:'Ombre et Lumière se font plus de dégâts l’une à l’autre.'};
-const fiche=(d)=>{const rg=rang(d,'d'),f=(x)=>Math.round(x).toLocaleString('fr-FR'),m=2.02*1.5,s=d.s;
+const fiche=(d)=>{const rg=rang(d,'f'),f=(x)=>Math.round(x).toLocaleString('fr-FR'),m=2.02*1.5,s=d.s;
 const ca=(l,x,v)=>`<div><h3>${l} : ${x[0]}</h3><p>${x[1].replace(/\.$/,'')}.</p>${x[2]?`<p class="t">${x[2]}.</p>`:''}<p class="ev">Éveil +${v} : ${x[3]}.</p></div>`;
 const li=(n,k,g)=>`<tr><td>${n}<td>${k==='crit'||k==='critDmg'?s[k]+'\u00a0%':f(s[k])}<td>${g?f(s[k]*m):k==='vit'?f(s[k]*1.17*1.1):s[k]+'\u00a0%'}</tr>`;
 const T=['Équipe la plus forte','Une autre bonne équipe','Sans coéquipier SSR'];

@@ -152,9 +152,9 @@ const PLUS = { // précisions du moteur (battle.js) absentes des textes du jeu :
   pyros: [null, 'Retire aussi ses malus en revenant'],
   aurel: [null, 'Déjà compté dans ses 170 % de dégâts critiques'],
 };
-// m : tier lists des SSR par mode (d : début, f : fin de jeu, puis un boss par nom), { w : note, t : rang } (voir noter et modele.html)
+// m : tier lists des SSR par mode (f : Entraînement, mesuré en fin de jeu, puis un boss par nom ; la note de début reste dans donnees.json, pour l'équilibrage), { w : note, t : rang } (voir noter et modele.html)
 const court = ({ w, t }) => ({ w, t });
-const L = PERSONNAGES.map((p) => ({ g: textes[p.id].apporte, ...(p.rarete === 'SSR' && { m: { d: court(D[p.id].debut), f: court(D[p.id].fin), ...Object.fromEntries(BOSS.map(({ id }) => [id, court(D[p.id].zone[id])])) } }), j: textes[p.id].conseil, q: [...D[p.id].ssr].sort((a, b) => b.w - a.w).concat(D[p.id].sans).map((e) => [e.t, Math.round(e.w)]), id: p.id, n: p.nom, r: p.rarete, e: p.element, o: p.role, k: p.touches, s: p.stats, b: p.basique, a: [p.active.nom, p.active.texte, PLUS[p.id]?.[0], p.active.texte5], p: [p.passive.nom, p.passive.texte, PLUS[p.id]?.[1], p.passive.texte3] }));
+const L = PERSONNAGES.map((p) => ({ g: textes[p.id].apporte, ...(p.rarete === 'SSR' && { m: { f: court(D[p.id].fin), ...Object.fromEntries(BOSS.map(({ id }) => [id, court(D[p.id].zone[id])])) } }), j: textes[p.id].conseil, q: [...D[p.id].ssr].sort((a, b) => b.w - a.w).concat(D[p.id].sans).map((e) => [e.t, Math.round(e.w)]), id: p.id, n: p.nom, r: p.rarete, e: p.element, o: p.role, k: p.touches, s: p.stats, b: p.basique, a: [p.active.nom, p.active.texte, PLUS[p.id]?.[0], p.active.texte5], p: [p.passive.nom, p.passive.texte, PLUS[p.id]?.[1], p.passive.texte3] }));
 for (const d of L) if (!d.a[3] || !d.p[3] || (d.r === 'SSR' && !Object.values(d.m).every((x) => Number.isFinite(x?.w) && Number.isInteger(x?.t))) || d.q.length !== 3) throw new Error(`Données incomplètes : ${d.id}`);
 // Numéro de version des images : une image modifiée n'est pas reprise du cache du navigateur
 for (const d of L) d.v = createHash('sha1').update(readFileSync(path.join(CARTES, `${d.id}.png`))).update(readFileSync(path.join(IMG, `${d.id}.jpg`))).digest('hex').slice(0, 6);
