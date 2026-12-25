@@ -76,7 +76,7 @@ writeFileSync(path.join(MOTEUR, 'infos.js'), `// Généré par « npm run web »
 
 // Numéros de version dans index.html, pour que le navigateur prenne toujours les derniers fichiers
 const version = (f) => `./${f}?v=${hash(lire(path.join(JEU, f)))}`;
-const modules = ['outils.js', 'style.js', 'decor.js', 'sons.js', 'effets.js', 'lutins.js', 'signatures.js', 'revelation.js', 'rituel.js', 'atelier.js', 'armes.js', 'modules.js', 'embleme.js', 'icones.js', 'fiche.js', 'combats.js', 'equipe.js', 'zone.js', 'scenes.js', 'victoire.js', 'arene.js', 'missions.js', 'moteur/missions.js', 'moteur/db.js', 'moteur/web.js', ...['battle', 'personnages', 'regles', 'invocation', 'progression', 'compte', 'equipe', 'armes', 'boss', 'modules', 'infos'].map((m) => `moteur/jeu/${m}.js`)];
+const modules = ['outils.js', 'style.js', 'decor.js', 'sons.js', 'effets.js', 'lutins.js', 'signatures.js', 'revelation.js', 'rituel.js', 'atelier.js', 'armes.js', 'modules.js', 'embleme.js', 'icones.js', 'fiche.js', 'combats.js', 'equipe.js', 'zone.js', 'scenes.js', 'victoire.js', 'arene.js', 'missions.js', 'moteur/missions.js', 'tuto.js', 'moteur/tuto.js', 'moteur/db.js', 'moteur/web.js', ...['battle', 'personnages', 'regles', 'invocation', 'progression', 'compte', 'equipe', 'armes', 'boss', 'modules', 'infos'].map((m) => `moteur/jeu/${m}.js`)];
 let html = lire(path.join(JEU, 'index.html'));
 for (const [motif, par] of [
   [/(<script type="importmap">)[^<]*(<\/script>)/, (_, a, b) => `${a}${JSON.stringify({ imports: Object.fromEntries(modules.map((f) => [`./${f}`, version(f)])) })}${b}`],

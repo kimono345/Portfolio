@@ -34,6 +34,8 @@ const JOUEUR = {
   recyclage: null, sans_module_ssr: 0,
   // Missions du jour et de la semaine : dates, compteurs et récompenses prises (voir missions.js), ou null avant la première fois
   missions: null,
+  // Tuto : quêtes déjà prises (0 à 9). libre : 1 si la partie date d'avant le tuto (rien n'est fermé)
+  tuto: 0, libre: 0,
 };
 const JOURS = ['calendrier_jour', 'last_daily', 'gain_facile', 'gain_normal', 'gain_difficile', 'gain_enfer', 'gain_ultime'];
 /** Anciens entraînements (avant les paliers) → palier équivalent. */
@@ -106,6 +108,9 @@ export function verifier(s) {
     if (s.joueur.gain_extreme) j.gain_enfer = s.joueur.gain_extreme;
   }
   j.missions = verifierMissions(j.missions);
+  if (!Object.hasOwn(s.joueur, 'tuto')) j.libre = 1;
+  if (!entier(j.tuto, 0, 9)) j.tuto = 0;
+  if (!entier(j.libre, 0, 1)) j.libre = 1;
   if (!Array.isArray(j.parcours) || !entier(j.calendrier, 0, 7)) return null;
   j.parcours = [...new Set(j.parcours.filter((x) => typeof x === 'string' && /^[a-z0-9]{1,20}$/.test(x)))].slice(0, 50);
   for (const k of ['crystals', 'gold', 'daily_streak', 'total_summons']) if (!entier(j[k], 0, MAX)) return null;

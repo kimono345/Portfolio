@@ -3,6 +3,7 @@
 import * as db from './db.js';
 import { jourDe } from './jeu/compte.js';
 import { SETS, tirerModule } from './jeu/modules.js';
+import { ouvert } from './tuto.js';
 
 const MOI = 'moi';
 const GAIN_JOUR = { cristaux: 30, or: 1000 }, GAIN_SEMAINE = { cristaux: 150, or: 5000 };
@@ -79,6 +80,7 @@ export const actualiser = () => { changer(); };
 
 /** Compte ce que le joueur vient de faire : { combats, boss (identifiant), heros (identifiants), ameliorations, energie, invocations }. */
 export function noter({ combats = 0, boss = null, heros = [], ameliorations = 0, energie = 0, invocations = 0 }) {
+  if (!ouvert()) return; // les missions commencent après le tuto
   changer(({ jour, semaine }) => {
     jour.combats += combats; jour.ameliorations += ameliorations; jour.energie += energie; if (boss) jour.boss++;
     semaine.combats += combats; semaine.invocations += invocations;

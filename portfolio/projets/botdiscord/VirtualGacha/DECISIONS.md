@@ -809,3 +809,14 @@ Inspirée de Plume (Etheria). Un premier thème (cire et cierges) a été refus�
 - La série et le balayage comptent comme des combats gagnés. Une amélioration = un niveau gagné. L'énergie achetée ne compte pas, seulement celle dépensée.
 - Rien n'est perdu : une récompense terminée mais pas prise est versée d'office à la remise à zéro, et le module à choisir reste en attente.
 - Règles dans `jouer/moteur/missions.js`, fenêtre dans `jouer/missions.js`. Le bot garde ses propres quêtes.
+
+## Tuto de départ et cadeau de 400 invocations (jeu web, 25 décembre 2026)
+
+- Un nouveau joueur commence avec 0 Cristal (3 000 avant), 1 500 Or et l'invocation de départ offerte.
+- 9 quêtes, une à la fois sur l'accueil, 500 Or chacune : tirage de départ, Facile 1, équiper une arme, héros niveau 3, Facile 2, Facile 3, Normal 1, Golgoth en Normal, équiper un module. Aucune ne dépend de la chance ou d'un doublon.
+- La dernière donne 40 000 Cristaux (400 invocations, environ 9 SSR et 36 héros différents) et 30 000 Or.
+- Invocations, Signal du jour, coffre, missions et cadeaux de début s'ouvrent à la fin du tuto. Les Cristaux gagnés en combat avant (environ 800) sont gardés.
+- Simulé sur 60 comptes sans Cristaux, en automatique : tout se gagne en 2 essais au plus.
+- Une partie commencée avant le tuto (`libre: 1`) garde tout ouvert ; ses quêtes déjà remplies se prennent d'un coup dans « Débuts ».
+- Objectifs de début réduits à 6 : héros niveau 10, équiper 4 armes, arme niveau 5 (10 avant), Normal 3, les 5 boss en Normal, Difficile 1. Retirés : 15 et 25 héros (finis d'office avec 400 invocations), éveiller un héros ou une arme (chance), et ceux repris par le tuto.
+- Règles dans `jouer/moteur/tuto.js`, affichage dans `jouer/tuto.js`.

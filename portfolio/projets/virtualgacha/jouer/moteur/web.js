@@ -1,4 +1,4 @@
-// Règles propres au jeu web : départ, x10 offerte, coffre, achat d'une invocation et entraînement. Le reste vient du bot (dossier jeu/).
+// Règles propres au jeu web : départ (sans Cristaux, voir tuto.js), x10 offerte, coffre, achat d'une invocation et entraînement. Le reste vient du bot (dossier jeu/).
 import * as db from './db.js';
 import { ECO, RARETES, parClasse } from './jeu/regles.js';
 import { PERSONNAGES, personnage } from './jeu/personnages.js';
@@ -10,9 +10,10 @@ import { ARMES, arme, coutArme, plafondArme, ARME_EVEIL_MAX, DOUBLON_ARME } from
 import { boss } from './jeu/boss.js';
 import { ameliorer } from './jeu/progression.js';
 import { actualiser, noter } from './missions.js';
+import { ouvert, tutoFini, quete } from './tuto.js';
 import { tirerModule, monterModule, coutModule, valeurRecyclage, setsDuBoss, choisirModules, roleModules, modulesAttendus, texteAttendus, NIVEAU_MODULE_MAX } from './jeu/modules.js';
 
-export const DEPART = { crystals: 3000, gold: 1500 };
+export const DEPART = { crystals: 0, gold: 1500 };
 export const COFFRE = { cristaux: 250, or: 2000, delai: 4 * 3600 * 1000 };
 const MOI = 'moi';
 
@@ -40,7 +41,7 @@ export const attenteCoffre = (t = Date.now()) => Math.max(0, db.joueur().coffre 
 export function ouvrirCoffre(t = Date.now()) {
   return db.transaction(() => {
     const j = db.joueur();
-    if (attenteCoffre(t) > 0) return false;
+    if (!ouvert() || attenteCoffre(t) > 0) return false;
     db.majJoueur(MOI, { crystals: j.crystals + COFFRE.cristaux, gold: j.gold + COFFRE.or, coffre: t + COFFRE.delai });
     return true;
   });
@@ -49,7 +50,7 @@ export function ouvrirCoffre(t = Date.now()) {
 /** Paye et tire n personnages (1 ou 10), d'un seul coup : impossible de payer sans recevoir. Renvoie null s'il manque des Cristaux, ou tant que l'invocation de départ n'est pas gardée. */
 export function acheter(n, rng = Math.random) {
   return db.transaction(() => {
-    if (db.joueur().offerte || !payer(MOI, n === 10 ? ECO.prixX10 : ECO.prixInvocation)) return null;
+    if (!ouvert() || db.joueur().offerte || !payer(MOI, n === 10 ? ECO.prixX10 : ECO.prixInvocation)) return null;
     return invoquerCompte(n, rng);
   });
 }
@@ -144,7 +145,7 @@ export function choisirVedette(id) {
 export function acheterBanniere(n, rng = Math.random) {
   return db.transaction(() => avecPity('debutant', () => {
     const j = db.joueur();
-    if (j.offerte || !j.vedette || !Number.isInteger(n) || n < 1 || n > banniereReste() || !payer(MOI, n * BANNIERE.prix)) return null;
+    if (!ouvert() || j.offerte || !j.vedette || !Number.isInteger(n) || n < 1 || n > banniereReste() || !payer(MOI, n * BANNIERE.prix)) return null;
     let eue = j.vedette_eue;
     const imposes = tirerListe(n, rng, (i, rarete) => {
       if (eue || (rarete !== 'SSR' && j.banniere + i + 1 < BANNIERE.n)) return null;
@@ -174,7 +175,7 @@ const lumiereOmbre = (r) => PERSONNAGES.filter((p) => p.rarete === r && (p.eleme
 /** n invocations (1 ou 10) sur la bannière Éclipse, avec la même pity. Renvoie null si c'est impossible. */
 export function acheterEclipse(n, rng = Math.random) {
   return db.transaction(() => avecPity('eclipse', () => {
-    if (db.joueur().offerte || (n !== 1 && n !== 10) || !payer(MOI, (n === 10 ? ECO.prixX10 : ECO.prixInvocation) * ECLIPSE.prix)) return null;
+    if (!ouvert() || db.joueur().offerte || (n !== 1 && n !== 10) || !payer(MOI, (n === 10 ? ECO.prixX10 : ECO.prixInvocation) * ECLIPSE.prix)) return null;
     const imposes = tirerListe(n, rng, (i, rarete) => {
       if (rarete === 'R') return null;
       const l = lumiereOmbre(rarete);
@@ -197,7 +198,7 @@ export function rotation(t = Date.now()) {
 export function acheterVedette(n, rng = Math.random) {
   return db.transaction(() => avecPity('vedette', () => {
     const j = db.joueur(), v = rotation().perso;
-    if (j.offerte || (n !== 1 && n !== 10) || !payer(MOI, n === 10 ? ECO.prixX10 : ECO.prixInvocation)) return null;
+    if (!ouvert() || j.offerte || (n !== 1 && n !== 10) || !payer(MOI, n === 10 ? ECO.prixX10 : ECO.prixInvocation)) return null;
     let perdu = j.vedette_perdu;
     const imposes = tirerListe(n, rng, (i, rarete) => {
       if (rarete !== 'SSR') return null;
@@ -218,20 +219,12 @@ const niveauHaut = () => Math.max(0, ...db.persos(MOI).map((p) => p.level));
 const gagne = (k) => Number(palierGagne(k));
 /** etat() → avancement ; cible : valeur à atteindre. Tout se lit dans la sauvegarde, une ancienne partie est donc payée aussi. */
 export const PARCOURS = [
-  { id: 'invoquer10', nom: 'Faire 10 invocations', cible: 10, cristaux: 200, or: 0, ou: 'invocation', etat: () => db.joueur().total_summons },
-  { id: 'equipe4', nom: 'Remplir les 4 places de ton équipe', cible: 4, cristaux: 200, or: 0, ou: 'equipe', etat: () => slotsDe(MOI).filter(Boolean).length },
-  { id: 'facile', nom: 'Gagner l’entraînement Facile 1', cible: 1, cristaux: 400, or: 500, ou: 'equipe', etat: () => gagne('f1') },
-  { id: 'arme', nom: 'Équiper une arme', cible: 1, cristaux: 200, or: 1000, ou: 'armes', etat: () => Number(db.armes().some((a) => a.perso)) },
-  { id: 'niveau5', nom: 'Monter un héros au niveau 5', cible: 5, cristaux: 300, or: 500, ou: 'collection', etat: niveauHaut },
-  { id: 'eveil1', nom: 'Éveiller un héros grâce à un doublon', cible: 1, cristaux: 200, or: 0, ou: 'invocation', etat: () => Number(db.persos(MOI).some((p) => p.stars > 1)) },
-  { id: 'normal', nom: 'Gagner l’entraînement Normal 1', cible: 1, cristaux: 600, or: 1000, ou: 'equipe', etat: () => gagne('n1') },
   { id: 'niveau10', nom: 'Monter un héros au niveau 10', cible: 10, cristaux: 500, or: 1000, ou: 'collection', etat: niveauHaut },
-  { id: 'heros15', nom: 'Avoir 15 héros différents', cible: 15, cristaux: 600, or: 0, ou: 'invocation', etat: () => db.persos(MOI).length },
   { id: 'armes4', nom: 'Équiper 4 armes', cible: 4, cristaux: 200, or: 500, ou: 'armes', etat: () => db.armes().filter((a) => a.perso).length },
-  { id: 'eveilarme', nom: 'Éveiller une arme en la regagnant', cible: 1, cristaux: 200, or: 0, ou: 'equipe', etat: () => Number(db.armes().some((a) => a.stars > 1)) },
-  { id: 'armeniv10', nom: 'Monter une arme au niveau 10', cible: 10, cristaux: 300, or: 500, ou: 'armes', etat: () => Math.max(0, ...db.armes().map((a) => a.niveau)) },
-  { id: 'heros25', nom: 'Avoir 25 héros différents', cible: 25, cristaux: 600, or: 0, ou: 'invocation', etat: () => db.persos(MOI).length },
-  { id: 'difficile', nom: 'Gagner l’entraînement Difficile 1', cible: 1, cristaux: 1000, or: 2000, ou: 'equipe', etat: () => gagne('d1') },
+  { id: 'armeniv10', nom: 'Monter une arme au niveau 5', cible: 5, cristaux: 300, or: 500, ou: 'armes', etat: () => Math.max(0, ...db.armes().map((a) => a.niveau)) },
+  { id: 'normal3', nom: 'Gagner l’entraînement Normal 3', cible: 1, cristaux: 600, or: 1500, ou: 'entrainement', etat: () => gagne('n3') },
+  { id: 'boss5', nom: 'Battre les 5 boss en Normal', cible: 5, cristaux: 800, or: 2000, ou: 'zone', etat: () => Object.keys(ZONE).filter((id) => etoilesZone(id, 0) > 0).length },
+  { id: 'difficile', nom: 'Gagner l’entraînement Difficile 1', cible: 1, cristaux: 1000, or: 2000, ou: 'entrainement', etat: () => gagne('d1') },
 ];
 /** Une case par jour de jeu : un jour manqué ne fait rien perdre. La dernière donne aussi une arme SSR au choix (choixArme). */
 export const CALENDRIER = [{ cristaux: 200 }, { or: 2000 }, { cristaux: 300 }, { or: 3000 }, { cristaux: 300 }, { or: 5000 }, { cristaux: 1000 }];
@@ -245,16 +238,16 @@ export const casePrete = () => { const j = db.joueur(); return j.calendrier < CA
 /** Vrai si l'arme SSR du 7e jour reste à choisir. */
 export const choixArme = () => { const j = db.joueur(); return j.calendrier >= CALENDRIER.length && !j.arme_choisie; };
 /** Récompenses de début à prendre tout de suite. */
-export const aPrendre = () => parcours().filter((o) => o.fait && !o.pris).length + Number(casePrete()) + Number(choixArme());
-export const debutsFinis = () => db.joueur().calendrier >= CALENDRIER.length && !choixArme() && parcours().every((o) => o.pris);
+export const aPrendre = () => Number(!!quete()?.pret) + parcours().filter((o) => o.fait && !o.pris).length + Number(casePrete()) + Number(choixArme());
+export const debutsFinis = () => tutoFini() && db.joueur().calendrier >= CALENDRIER.length && !choixArme() && parcours().every((o) => o.pris);
 
 const verser = ({ cristaux = 0, or = 0 }, champs) => { const j = db.joueur(); db.majJoueur(MOI, { ...champs, crystals: j.crystals + cristaux, gold: j.gold + or }); return { cristaux, or }; };
 /** Verse un objectif atteint. Renvoie { cristaux, or }, ou null s'il n'est pas atteint ou déjà payé. */
 export function prendreObjectif(id) {
-  return db.transaction(() => { const o = parcours().find((x) => x.id === id); return o?.fait && !o.pris ? verser(o, { parcours: [...db.joueur().parcours, id] }) : null; });
+  return db.transaction(() => { const o = parcours().find((x) => x.id === id); return ouvert() && o?.fait && !o.pris ? verser(o, { parcours: [...db.joueur().parcours, id] }) : null; });
 }
 export function prendreCase() {
-  return db.transaction(() => { if (!casePrete()) return null; const n = db.joueur().calendrier; return verser(CALENDRIER[n], { calendrier: n + 1, calendrier_jour: jourDe() }); });
+  return db.transaction(() => { if (!ouvert() || !casePrete()) return null; const n = db.joueur().calendrier; return verser(CALENDRIER[n], { calendrier: n + 1, calendrier_jour: jourDe() }); });
 }
 
 // ── Entraînement

@@ -21,6 +21,8 @@ import { ecranZone, ACTIONS_ZONE } from './zone.js';
 import { ecranArmes, onglets, ACTIONS_ARMES } from './armes.js';
 import { ecranModules, ACTIONS_MODULES } from './modules.js';
 import { ACTIONS_ATELIER } from './atelier.js';
+import { ouvert, prendreQuete, quete } from './moteur/tuto.js';
+import { carteQuete, ligneQuete, feterTuto } from './tuto.js';
 import { boutonMissions, annoncerVersement, ACTIONS_MISSIONS } from './missions.js';
 import { monterArene, quitterArene } from './arene.js';
 
@@ -58,7 +60,7 @@ function montrerDebuts() {
     return `<li class="${pris ? 'pris' : jour ? 'jour-j' : ''}">${jour ? `<button data-a="case" aria-label="Prendre le cadeau du jour ${i + 1}">` : '<div>'}<b>Jour ${i + 1}</b><span>${pris ? 'Reçu' : gains(g)}</span>${i === CALENDRIER.length - 1 && !pris ? '<span>+ 1 arme SSR</span>' : ''}${jour ? '<em>Prendre</em></button>' : '</div>'}</li>`;
   }).join('');
   const objectifs = l.sort((a, b) => rang(a) - rang(b)).map((o) => `<li class="${o.pris ? 'pris' : ''}"><div><b>${o.nom}</b><span class="av"><i style="width:${(o.n / o.cible) * 100}%"></i></span><span>${o.pris ? 'Terminé' : `${o.n} sur ${o.cible} · ${gains(o)}`}</span></div>${o.pris ? '' : o.fait ? `<button class="bt fort" data-a="objectif" data-n="${o.id}">Prendre</button>` : `<a class="bt" href="#${o.ou}">Y aller</a>`}</li>`).join('');
-  ouvrirBoite('Tes débuts', `${j.calendrier < CALENDRIER.length ? `<h3>Sept jours de cadeaux</h3><p>Un cadeau par jour où tu joues. Un jour manqué ne te fait rien perdre.</p><ol class="cal">${cases}</ol>` : choixArme() ? '<div class="lig"><div><h3>Ton arme du 7e jour</h3><p>Une arme SSR, au choix parmi les huit.</p></div><button class="bt fort" data-a="choix-arme">Choisir mon arme</button></div>' : ''}<h3>Parcours du débutant</h3><ul class="obj">${objectifs}</ul>`, '<button class="bt" data-a="annuler">Fermer</button>');
+  ouvrirBoite('Tes débuts', `${ligneQuete(heros() && heros().character_id)}${j.calendrier < CALENDRIER.length ? `<h3>Sept jours de cadeaux</h3><p>Un cadeau par jour où tu joues. Un jour manqué ne te fait rien perdre.</p><ol class="cal">${cases}</ol>` : choixArme() ? '<div class="lig"><div><h3>Ton arme du 7e jour</h3><p>Une arme SSR, au choix parmi les huit.</p></div><button class="bt fort" data-a="choix-arme">Choisir mon arme</button></div>' : ''}<h3>Parcours du débutant</h3><ul class="obj">${objectifs}</ul>`, '<button class="bt" data-a="annuler">Fermer</button>');
 }
 function recevoir(g) {
   if (!g) return toast('Cette récompense est déjà prise.');
@@ -67,12 +69,14 @@ function recevoir(g) {
   const haut = boite.scrollTop;
   montrerDebuts();
   boite.scrollTop = haut;
-  (boite.querySelector('[data-a=case],[data-a=objectif]') ?? boite.querySelector('[data-a=annuler]')).focus({ preventScroll: true });
+  (boite.querySelector('[data-a=quete],[data-a=case],[data-a=objectif]') ?? boite.querySelector('[data-a=annuler]')).focus({ preventScroll: true });
 }
 
 let montre = null, dernier = null; // héros choisi dans les vignettes, et dernier héros affiché
 /** Héros en grand sur l'accueil : celui qu'on vient de toucher, sinon le favori. */
 const heros = () => (montre && db.persoParId(montre)) || vedette();
+
+const cadeaux = () => `<div class="cadeaux">${boutonMissions()}${boutonDebuts()}</div>`;
 
 function accueil() {
   const j = db.joueur(), v = heros(), p = v && personnage(v.character_id), gains = groupesPrets().length;
@@ -81,7 +85,7 @@ function accueil() {
   const jours = `<div class="jours">${jour('cierge', 'Signal du jour', `${nb(ECO.daily * (ancienneteJours(j) < ECO.joursBonus ? 2 : 1))} Cristaux ou plus, ${nb(ECO.dailyOr)} Or`, 'data-a="daily" id="bd"')}${jour('coffre', 'Coffre', `${nb(COFFRE.cristaux)} Cristaux, ${nb(COFFRE.or)} Or`, 'data-a="coffre" id="bc"')}</div>`;
   if (!p) {
     dernier = null;
-    return `<div class="acc vide"><div class="decor" aria-hidden="true"><div class="scn">${cristal(0)}</div>${lames}</div><div class="qui"><h2>Le Nexus est en veille</h2><p class="epi">Aucun héros n’est encore réveillé.</p>${offre || '<a class="bt fort grand" href="#invocation">Aller invoquer</a>'}</div>${jours}<div class="cadeaux">${boutonMissions()}${boutonDebuts()}</div></div>`;
+    return `<div class="acc vide"><div class="decor" aria-hidden="true"><div class="scn">${cristal(0)}</div>${lames}</div><div class="qui"><h2>Le Nexus est en veille</h2><p class="epi">Aucun héros n’est encore réveillé.</p>${offre || '<a class="bt fort grand" href="#invocation">Aller invoquer</a>'}</div>${ouvert() ? `${jours}${cadeaux()}` : carteQuete(null, true)}</div>`;
   }
   // L'illustration remplit l'écran. Son entrée n'est jouée que si le héros change.
   const nom = court(p.nom), suite = p.nom.slice(nom.length).replace(/^,?\s*/, ''), entre = dernier !== v.id;
@@ -96,7 +100,7 @@ function accueil() {
 <div class="qui k${p.rarete}"><ul class="bad"><li class="${p.rarete}">${p.rarete}</li><li><img class="ic" src="../icones/el_${p.element}.png" alt="">${ELEMENTS[p.element].nom}</li><li><img class="ic" src="../icones/ro_${p.role}.png" alt="">${ROLES[p.role].nom}</li></ul>
 <h2>${nom}</h2>${suite ? `<p class="epi">${suite[0].toUpperCase()}${suite.slice(1)}</p>` : ''}<p class="etat"><span>Niveau <b>${v.level}</b></span><span>Éveil <b>+${eveil(v.stars)}</b></span><a href="#${p.id}">Voir sa fiche</a></p>
 <div class="agir">${offre}${combat ? `<a class="bt${offre ? '' : ' fort'} grand go" href="#combat">Reprendre le combat<small>${nomCombat(combat.niveau)}</small></a>` : `<a class="bt${offre ? '' : ' fort'} grand go" href="#combats">Combattre<small>${gains ? `${gains} récompense${gains > 1 ? 's' : ''} à gagner` : `${energie().n} d’énergie`}</small></a>`}</div>
-<ul class="vigs" aria-label="Ton équipe">${vignettes}</ul></div>${jours}<div class="cadeaux">${boutonMissions()}${boutonDebuts()}</div></div>`;
+<ul class="vigs" aria-label="Ton équipe">${vignettes}</ul></div>${ouvert() ? `${jours}${cadeaux()}` : carteQuete(p.id)}</div>`;
 }
 
 const MENU = `<h3>Son</h3><p><button class="bt" data-a="son" id="ts"></button></p><p class="mut">Sons : Helton Yan, ViRiX, cynicmusic et Kenney. <a href="sons/CREDITS.txt" target="_blank" rel="noopener">Crédits</a></p><h3>Style du jeu</h3><div class="diffs styles" role="group" aria-label="Style du jeu"><button class="diff" data-a="style" data-n="retro">Rétro</button><button class="diff" data-a="style" data-n="moderne">Moderne</button></div><h3>Animations</h3><p><label class="case"><input type="checkbox" id="asr"> Une attaque animée pour chaque SSR <span class="beta">Bêta</span></label></p><p class="mut">Décoche pour revenir aux effets d’attaque communs à tous les héros.</p><h3>Ta sauvegarde</h3><p>Ta partie s’enregistre toute seule dans ce navigateur. Elle est séparée du bot Discord. Pour changer d’appareil, ou pour ne pas la perdre si tu vides ton navigateur, copie ton code.</p>
@@ -218,7 +222,11 @@ function invocationModerne() {
   return ecranBanniere({ ...o, onglets, liens: `<p class="im-l">${typeInv === 'debutant' && bv && !j.vedette_eue ? lien('vedette', 'Changer de héros') : ''}${lien('regles', 'Chances et règles')}</p>${pauvre ? '<p class="im-p">Plus assez de Cristaux ? <a href="#accueil">Le signal du jour et le coffre</a> en donnent.</p>' : ''}` });
 }
 
+/** Avant la fin du tuto : ce qui ouvrira les invocations. */
+const invocationFermee = () => `<div class="in ferme"><h2>Invocation</h2><p class="mut">Les invocations s’ouvrent à la fin du tuto, avec de quoi en faire 400 d’un coup.</p>${carteQuete(heros() && heros().character_id)}</div>`;
+
 function invocation() {
+  if (!ouvert() && !db.joueur().offerte) return invocationFermee();
   if (moderne()) return invocationModerne();
   if (db.joueur().offerte) {
     const enCours = !!db.joueur().depart;
@@ -436,6 +444,15 @@ function grille() {
 const montant = (n, f) => (innerWidth > 480 || n < 1e5 ? f(n) : f(0).replace('0 ', n < 1e6 ? `${Math.floor(n / 1e3)}k ` : `${Math.floor(n / 1e5) / 10}M `.replace('.', ',')));
 function bourse() { const j = db.joueur(); $('bourse').innerHTML = `<button data-a="energie" aria-label="Énergie : ${energie().n} sur ${db.ENERGIE_MAX}. Recharger">${ic('i-energie')}<b id="en-h">${energie().n}</b><small>/${db.ENERGIE_MAX}</small></button><span>${montant(j.crystals, cristaux)}</span><span>${montant(j.gold, or)}</span>`; }
 let ecran = null, defilement = 0, jourAffiche = jourDe();
+let queteDite = 0;
+/** Tuto : une quête vient d'être remplie ailleurs que sur l'accueil. Un mot une fois, et un point sur l'onglet Accueil. */
+function signalerQuete(ou) {
+  const q = ouvert() ? null : quete(), pret = !!q?.pret && ou !== 'accueil';
+  document.querySelector('#dock a[href="#accueil"]').classList.toggle('point', pret);
+  if (pret && ou !== 'invocation' && queteDite !== q.n) toast(`Quête terminée : ${q.nom}. Ta récompense t’attend sur l’accueil.`);
+  if (q?.pret) queteDite = q.n;
+}
+
 function afficher() {
   const h = location.hash.slice(1), p = personnage(h);
   let nouveau = p ? p.id : ['invocation', 'collection', 'armes', 'modules', 'equipe', 'combats', 'entrainement', 'zone', 'combat'].includes(h) ? h : 'accueil';
@@ -456,6 +473,7 @@ function afficher() {
   } else if (change || nouveau !== 'collection') $('mn').innerHTML = p ? fiche(p, navHeros(p)) : { accueil, invocation, collection, armes: ecranArmes, modules: ecranModules, equipe: ecranEquipe, combats: ecranCombats, entrainement: ecranEntrainement, zone: ecranZone }[nouveau]();
   if (nouveau === 'collection') { if (change) $('mn').querySelector('[name=q]').value = filtres.q; grille(); }
   if (nouveau === 'accueil') annoncerVersement();
+  signalerQuete(nouveau);
   minuteries();
   const onglet = p || nouveau === 'armes' || nouveau === 'modules' ? 'collection' : ['combat', 'zone', 'entrainement'].includes(nouveau) ? 'combats' : nouveau;
   for (const a of document.querySelectorAll('#dock a')) if (a.hash === `#${onglet}`) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
@@ -487,11 +505,19 @@ const ACTIONS = {
   regles() { ouvrirBoite('Chances et règles', regles(), '<button class="bt" data-a="annuler">Fermer</button>'); },
   ...ACTIONS_EQUIPE, ...ACTIONS_ARMES, ...ACTIONS_MODULES, ...ACTIONS_ATELIER, ...ACTIONS_ZONE, ...ACTIONS_MISSIONS,
   daily() {
+    if (!ouvert()) return;
     const r = daily(MOI);
     if (!r.erreur) son('gain');
     toast(r.erreur ? 'Tu as déjà reçu la récompense du jour.' : `+${nb(r.cristaux)} Cristaux et +${nb(r.or)} Or. Série : ${r.serie} jour${r.serie > 1 ? 's' : ''}.`);
   },
   debuts: montrerDebuts,
+  quete() {
+    const ancien = ouvert(), g = prendreQuete();
+    if (g?.fini) { son('SSR'); if (banniereReste()) typeInv = 'debutant'; return feterTuto(g, ancien); }
+    if (boite.open) return recevoir(g);
+    if (g) son('gain');
+    toast(g ? `+${nb(g.or)} Or.` : 'Cette récompense est déjà prise.');
+  },
   objectif(b) { recevoir(prendreObjectif(b.dataset.n)); },
   case() { recevoir(prendreCase()); },
   montrer(b) { montre = Number(b.dataset.n); son('SR'); },
