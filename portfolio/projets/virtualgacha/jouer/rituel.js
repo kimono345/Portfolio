@@ -28,27 +28,32 @@ export const tagHeros = (p) => `SSR ${ELEMENTS[p.element].nom}`;
 
 // ── Dos des cartes : celui du Rétro (dosCarte, decor.js), le cristal dans ses hexagones, redessiné sans pixels
 const melange = (a, b, k) => `#${[1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * k + parseInt(b.slice(i, i + 2), 16) * (1 - k)).toString(16).padStart(2, '0')).join('')}`;
+/** Contour d'une carte (200 x 290) à m du bord : coins haut gauche et bas droit coupés de c. Même découpe pour le devant (moderne.css, .cartes .vit). */
+const contour = (m, c) => `M${m + c} ${m}H${200 - m}V${290 - m - c}L${200 - m - c} ${290 - m}H${m}V${m + c}z`;
+const bords = (cote, coin) => `<path stroke="${cote}" stroke-width="3" d="${contour(1.5, 19.4)}"/><path stroke="${coin}" stroke-width="4" d="M164 2h34v34M36 288H2v-34"/>`;
+const image = (svg) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 290" preserveAspectRatio="none">${svg}</svg>`)}")`;
+/** Image CSS du cadre posé sur le devant d'une carte, de la couleur de sa rareté. */
+const cadreCarte = (a) => image(`<g fill="none">${bords(a, melange(a, '#ffffff', 0.55))}</g>`);
 /** Image CSS du dos, de la couleur a (#rrggbb). eclat : 1, ou plus pendant le suspense d'un SR ou d'un SSR (fond plus clair). */
 function dosCarte(a, eclat = 1) {
   const nuit = (k) => melange(a, '#070a12', k * eclat), blanc = (k) => melange(a, '#ffffff', k), vif = blanc(0.85), moyen = melange(a, '#070a12', 0.72), sourd = melange(a, '#070a12', 0.42);
   const hexa = (d) => [[0, -1.1547], [1, -0.57735], [1, 0.57735], [0, 1.1547], [-1, 0.57735], [-1, -0.57735]].map(([x, y]) => `${(100 + x * d).toFixed(1)} ${(145 + y * d).toFixed(1)}`).join('L');
   const fond = (d, k) => `<path fill="${nuit(k)}" d="M${hexa(d)}z"/>`, trait = (d, c, l) => `<path stroke="${c}" stroke-width="${l}" d="M${hexa(d)}z"/>`;
-  const cadre = (m, c) => `M${m + c} ${m}H${200 - m}V${290 - m - c}L${200 - m - c} ${290 - m}H${m}V${m + c}z`;
   const face = (c, d) => `<path fill="${c}" d="${d}"/>`, eclats = [[52, 110, 7], [147, 105, 7], [50, 170, 5], [149, 176, 7], [67, 201, 4], [133, 206, 4]];
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 290" preserveAspectRatio="none"><clipPath id="c"><path d="${cadre(0, 20)}"/></clipPath><g clip-path="url(#c)"><path fill="${nuit(0.05)}" d="M0 0h200v290H0z"/>
+  return image(`<clipPath id="c"><path d="${contour(0, 20)}"/></clipPath><g clip-path="url(#c)"><path fill="${nuit(0.05)}" d="M0 0h200v290H0z"/>
 ${fond(109, 0.08)}${fond(89, 0.13)}${fond(75, 0.18)}${fond(59, 0.26)}${fond(44, 0.36)}${fond(30, 0.48)}<g fill="none">${trait(109, nuit(0.2), 2)}${trait(89, sourd, 2)}${trait(75, vif, 4.5)}${trait(68, sourd, 2.5)}${trait(59, sourd, 1.5)}
 <path stroke="${moyen}" stroke-width="3" d="M100 24v32M100 234v32"/><path stroke="${vif}" stroke-width="4" d="M91 24h18M91 266h18"/>
 <path stroke="${sourd}" stroke-width="2" d="M24 58l16-16M24 72l30-30M176 58l-16-16M176 72l-30-30M24 232l16 16M24 218l30 30M176 232l-16 16M176 218l-30 30"/>
-<path stroke="${moyen}" stroke-width="3" d="${cadre(1.5, 19.4)}"/><path stroke="${sourd}" stroke-width="1.5" d="${cadre(9, 16)}"/><path stroke="${vif}" stroke-width="4" d="M164 2h34v34M36 288H2v-34"/></g></g>
+${bords(moyen, vif)}<path stroke="${sourd}" stroke-width="1.5" d="${contour(9, 16)}"/></g></g>
 <path fill="${nuit(0.03)}" d="M100 78 139 136 100 212 61 136z"/>${face(blanc(0.45), 'M100 84 66 135H86z')}${face('#ffffff', 'M100 84 86 135H100z')}${face(blanc(0.8), 'M100 84 114 135H100z')}${face(a, 'M100 84 134 135H114z')}
 ${face(melange(a, '#070a12', 0.82), 'M66 138 100 205 86 138z')}${face(blanc(0.85), 'M86 138H100V205z')}${face(melange(a, '#070a12', 0.7), 'M100 138H114L100 205z')}${face(melange(a, '#070a12', 0.5), 'M114 138H134L100 205z')}${face('#ffffff', 'M66 135H118V138H66z')}${face(blanc(0.7), 'M118 135H134V138H118z')}
-${eclats.map(([x, y, r]) => face(blanc(0.3), `M${x} ${y - r}L${x + r * 0.7} ${y} ${x} ${y + r} ${x - r * 0.7} ${y}z`)).join('')}</svg>`;
-  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+${eclats.map(([x, y, r]) => face(blanc(0.3), `M${x} ${y - r}L${x + r * 0.7} ${y} ${x} ${y + r} ${x - r * 0.7} ${y}z`)).join('')}`);
 }
-/** Pose sur la scène les trois dos d'un tirage : celui de la bannière, et ceux du suspense. */
+/** Pose sur la scène les trois dos d'un tirage (celui de la bannière, et ceux du suspense) et le cadre du devant de chaque rareté. */
 export function poserDos(scene, couleur) {
   scene.style.setProperty('--dos', dosCarte(couleur === GLACE ? '#3fb4ff' : couleur)); // bleu plus franc que celui des boutons
   scene.style.setProperty('--dos-sr', dosCarte('#b45cff', 1.7)); scene.style.setProperty('--dos-ssr', dosCarte('#ffb52e', 1.5));
+  for (const [r, c] of [['r', '#8fa3b5'], ['sr', '#b45cff'], ['ssr', '#ffb52e']]) scene.style.setProperty(`--cad-${r}`, cadreCarte(c));
 }
 
 // ── Ouverture : un paquet scellé, imprimé aux couleurs de la bannière, que le joueur déchire d'un geste
