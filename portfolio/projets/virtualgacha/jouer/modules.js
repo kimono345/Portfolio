@@ -8,6 +8,7 @@ import { ORDRE_RARETES, ROLES } from './moteur/jeu/regles.js';
 import { onglets } from './armes.js';
 import { IMAGES_MODULES } from './moteur/jeu/infos.js';
 import { son } from './sons.js';
+import { COURT, valeur as pourcent, declarer, ouvrirAtelier, vueAtelier, rafraichir } from './atelier.js';
 import { MOI, nb, or, court, toast, boite, ouvrirBoite, ANNULER } from './outils.js';
 
 // Dessin de chaque emplacement : I (PV) un cœur-bouclier, II (ATK) une lame, III un prisme, IV un anneau. c : couleur du set.
@@ -26,13 +27,10 @@ export const ligneStat = (stat, v) => `+${virgule(v)} % ${STATS_MODULE[stat].nom
 const nomModule = (m) => `${SETS[m.set].nom} ${PLACES[m.place].nom}`;
 const rang = (m) => `${m.rarete} · +${m.niveau}`;
 const porteur = (m) => { const r = m.perso && db.persoParId(m.perso); return r ? personnage(r.character_id) : null; };
-/** Nom court d'une stat (pastilles) et sa valeur : « +2,4 % ». */
-const COURT = { pv: 'PV', atk: 'ATK', def: 'DEF', vit: 'VIT', crit: 'Taux crit.', critDmg: 'Dégâts crit.' };
-const valeur = (stat, v) => `+${virgule(v)} %`;
 /** Stat principale, en grand. */
-const principale = (m) => `<span class="mo-main s-${m.principale}"><i>${COURT[m.principale]}</i><b>${valeur(m.principale, valeurPrincipale(m))}</b></span>`;
+const principale = (m) => `<span class="mo-main s-${m.principale}"><i>${COURT[m.principale]}</i><b>${pourcent(valeurPrincipale(m))}</b></span>`;
 /** Stats secondaires, en pastilles colorées. */
-const secondaires = (m) => `<span class="mo-subs">${m.secondaires.map((x) => `<span class="st-p s-${x.stat}"><i>${COURT[x.stat]}</i><b>${valeur(x.stat, x.v)}</b></span>`).join('')}</span>`;
+const secondaires = (m) => `<span class="mo-subs">${m.secondaires.map((x) => `<span class="st-p s-${x.stat}"><i>${COURT[x.stat]}</i><b>${pourcent(x.v)}</b></span>`).join('')}</span>`;
 /** Image avec le niveau en pastille. */
 const vignette = (m) => `<span class="mo-img">${imageModule(m)}<span class="mo-niv">+${m.niveau}</span></span>`;
 const tete = (m, nom = nomModule(m)) => `<span class="mo-l1"><b>${nom}</b><span class="mo-rar">${m.rarete}</span></span>`;
@@ -81,31 +79,57 @@ export function puceModules(r) {
   return `<div class="mo-mini" role="group" aria-label="Modules de ${court(personnage(r.character_id).nom)}">${PLACES.map((p, i) => { const m = ms.find((x) => x.place === i); return `<button data-a="mod-place" data-n="${r.id}:${i}" aria-label="Emplacement ${p.nom} : ${m ? `${nomModule(m)}, ${rang(m)}` : 'vide'}" title="${m ? `${nomModule(m)} · ${rang(m)}` : `Emplacement ${p.nom} : vide`}">${m ? imageModule(m) : `<span class="ar-i vide">${p.nom}</span>`}</button>`; }).join('')}</div>`;
 }
 
-// ── Boîtes de dialogue
-function montrerModule(id) {
-  const m = db.moduleParId(id);
-  if (!m) return boite.close();
-  const p = porteur(m), gold = db.joueur().gold, max = m.niveau >= NIVEAU_MODULE_MAX, prochain = Math.min(NIVEAU_MODULE_MAX, (Math.floor(m.niveau / 5) + 1) * 5);
-  const cout = (jusqua) => { let t = 0; for (let n = m.niveau; n < jusqua; n++) t += coutModule({ ...m, niveau: n }); return t; };
-  const monter = max ? '' : [[m.niveau + 1, '+1 niveau'], [prochain, `Jusqu’à +${prochain}`], [NIVEAU_MODULE_MAX, `+${NIVEAU_MODULE_MAX}`]].filter(([n], i, l) => l.findIndex((x) => x[0] === n) === i)
-    .map(([n, nom]) => `<button class="bt haut" data-a="mod-monter" data-n="${id}" data-q="${n}"${gold >= coutModule(m) ? '' : ' disabled'}>${nom}<small>${or(cout(n))}</small></button>`).join('');
-  const paliers = [5, 10, 15].map((n) => `<i class="${m.niveau >= n ? 'on' : ''}">+${n}</i>`).join('');
-  ouvrirBoite(`Module ${nomModule(m)}`, `<div class="ar-f mo-f2 k${m.rarete}">${vignette(m)}<div><p>${tete(m, `Niveau +${m.niveau} sur ${NIVEAU_MODULE_MAX}`)}${p ? `<span class="mut">Porté par <b>${court(p.nom)}</b></span>` : '<span class="mut">Porté par personne</span>'}</p>
-<p class="mo-k">Stat principale</p>${principale(m)}${max ? '' : `<p class="mut">${valeur(m.principale, valeurPrincipale({ ...m, niveau: NIVEAU_MODULE_MAX }))} à +${NIVEAU_MODULE_MAX}</p>`}
-<p class="mo-k">Stats secondaires <span class="mo-pal" title="Une stat secondaire grimpe à +5, +10 et +15">${paliers}</span></p>${secondaires(m)}
-<p class="mut mo-set">${texteSet(m.set)}</p><p class="mut">Recyclé : +${or(valeurRecyclage(m))}</p></div></div>
-${monter ? `<div class="bts gauche">${monter}</div>` : ''}`,
-  `${p ? `<button class="bt" data-a="mod-retirer" data-n="${id}">Retirer</button>` : ''}<button class="bt fort" data-a="mod-donner" data-n="${id}">${p ? 'Donner à un autre' : 'Équiper'}</button><button class="bt" data-a="mod-recycler" data-n="${id}">Recycler</button><button class="bt" data-a="annuler">Fermer</button>`);
-}
-const focus = (s) => (boite.querySelector(`${s}:not(:disabled)`) ?? boite.querySelector('[data-a=annuler]'))?.focus({ preventScroll: true });
-
-/** Liste des modules d'un emplacement pour un héros, les meilleurs pour son rôle d'abord. */
-function choisirPour(rowId, place) {
-  const r = db.persoParId(rowId), p = personnage(r.character_id), actuel = db.modules().find((m) => m.perso === rowId && m.place === place);
-  const l = db.modules().filter((m) => m.place === place).sort((a, b) => (b.id === actuel?.id) - (a.id === actuel?.id) || (a.perso !== null && a.perso !== rowId) - (b.perso !== null && b.perso !== rowId) || scoreModule(b, roleModules(p)) - scoreModule(a, roleModules(p)));
-  ouvrirBoite(`${court(p.nom)} : emplacement ${PLACES[place].nom}`, l.length ? `<p class="mut">Les meilleurs pour sa classe (${ROLES[p.role].nom}) d’abord.</p><ul class="arms">${l.map((m) => { const q = porteur(m); return `<li>${carte(m, `data-a="mod-porter" data-n="${m.id}" data-p="${rowId}"${m.id === actuel?.id ? ' aria-pressed="true"' : ''}`, q ? `<em>${m.perso === rowId ? 'Porté' : `Porté par ${court(q.nom)}`}</em>` : '')}</li>`; }).join('')}</ul>` : `<p>Aucun module pour l’emplacement ${PLACES[place].nom}. La Zone Exclusive en donne à chaque victoire récompensée.</p>`,
-  `${actuel ? `<button class="bt" data-a="mod-voir" data-n="${actuel.id}">Améliorer</button><button class="bt" data-a="mod-enlever" data-n="${actuel.id}">Retirer</button>` : ''}<button class="bt" data-a="annuler">Fermer</button>`);
-}
+// ── Atelier : fiche d'un module, choix pour un héros, amélioration (atelier.js)
+/** Le héros r avec le module m à la place du sien. */
+const avecModule = (r, m) => ({ ...r, modules: [...(r.modules ?? []).filter((x) => x.place !== m.place), m] });
+const setsActifs = (l) => Object.entries(piecesDe(l)).flatMap(([s, n]) => [...(n >= 2 ? [`${SETS[s].nom} 2 pièces`] : []), ...(n >= 4 ? [`${SETS[s].nom} 4 pièces`] : [])]);
+declarer('module', {
+  e: '', donner: 'mod-donner',
+  lire: (id) => db.moduleParId(id),
+  rarete: (m) => m.rarete,
+  /** Les modules libres et ceux du héros d'abord, les meilleurs pour sa classe en tête. */
+  liste(v) {
+    const role = roleModules(personnage(db.persoParId(v.perso).character_id)), sien = (m) => m.perso === v.perso, autre = (m) => m.perso !== null && !sien(m);
+    return db.modules().filter((m) => m.place === v.place && (!v.set || m.set === v.set)).sort((a, b) => sien(b) - sien(a) || autre(a) - autre(b) || scoreModule(b, role) - scoreModule(a, role));
+  },
+  portee: (v) => db.modules().find((m) => m.perso === v.perso && m.place === v.place) ?? null,
+  avec: avecModule,
+  perdu(r, m, ancien) {
+    const apres = setsActifs(avecModule(r, m).modules), perte = setsActifs(r.modules).filter((s) => !apres.includes(s));
+    return `À la place de ${nomModule(ancien)} +${ancien.niveau}.${perte.length ? ` <b class="at-perte">Tu perds le bonus ${perte.join(' et ')}.</b>` : ''}`;
+  },
+  titre: (v, p, m) => (p ? `Modules de ${court(p.nom)}` : `Module ${nomModule(m)}`),
+  places(v) {
+    const ms = db.modules().filter((m) => m.perso === v.perso);
+    return `<div class="at-ps" role="group" aria-label="Emplacements">${PLACES.map((p, i) => { const m = ms.find((x) => x.place === i); return `<button data-a="at-place" data-n="${i}" aria-pressed="${v.place === i}" aria-label="Emplacement ${p.nom} : ${m ? `${nomModule(m)}, ${rang(m)}` : 'vide'}">${m ? imageModule(m) : '<span class="ar-i vide">+</span>'}<span>${p.nom}<small>${m ? `+${m.niveau}` : 'vide'}</small></span></button>`; }).join('')}</div>`;
+  },
+  entete: (v) => `<div class="at-t1"><p>Emplacement ${PLACES[v.place].nom} <small>les meilleurs pour un ${ROLES[personnage(db.persoParId(v.perso).character_id).role].nom} d’abord</small></p><select name="at-set" aria-label="Set"><option value="">Tous les sets</option>${Object.keys(SETS).map((s) => `<option value="${s}"${v.set === s ? ' selected' : ''}>${SETS[s].nom}</option>`).join('')}</select><button class="lien" data-a="mod-auto-heros" data-n="${v.perso}">Tout équiper automatiquement</button></div>`,
+  vide: (v) => (v.set ? `Aucun module ${SETS[v.set].nom} pour cet emplacement.` : `Aucun module pour l’emplacement ${PLACES[v.place].nom}. La Zone Exclusive en donne à chaque victoire récompensée.`),
+  tuile: (m) => `${vignette(m)}<span class="at-x1"><b class="at-s s-${m.principale}">${COURT[m.principale]} ${pourcent(valeurPrincipale(m))}</b>${m.secondaires.map((x) => `<span class="at-s2 s-${x.stat}">${COURT[x.stat]} ${pourcent(x.v)}</span>`).join('')}</span>`,
+  fiche: (m, etat) => `<div class="at-h">${vignette(m)}<div>${tete(m)}${etat}</div></div>${principale(m)}${secondaires(m)}`,
+  suite(m, r) {
+    const n = r ? piecesDe(avecModule(r, m).modules)[m.set] : 0, S = SETS[m.set];
+    return `<h4 style="color:${S.couleur}">Set ${S.nom}${r ? ` <small>${n} sur 4</small>` : ''}</h4><p class="at-set${n >= 2 ? ' on' : ''}"><b>2 pièces</b> ${S.texte2}</p><p class="at-set${n >= 4 ? ' on' : ''}"><b>4 pièces</b> ${S.texte4}</p>`;
+  },
+  rang: (n) => `+${n}`,
+  plafond: () => NIVEAU_MODULE_MAX,
+  etape: (m) => Math.min(NIVEAU_MODULE_MAX, (Math.floor(m.niveau / 5) + 1) * 5),
+  cout: (m, n) => { let t = 0; for (let i = m.niveau; i < n; i++) t += coutModule({ ...m, niveau: i }); return t; },
+  gains: (m, n) => [{ stat: m.principale, avant: valeurPrincipale(m), apres: valeurPrincipale({ ...m, niveau: n }) }],
+  note(m, n) {
+    if (m.niveau >= NIVEAU_MODULE_MAX) return `Ce module est au maximum, +${NIVEAU_MODULE_MAX}.`;
+    const hausses = Math.floor(n / 5) - Math.floor(m.niveau / 5);
+    return hausses ? `En plus, une stat secondaire au hasard grimpe${hausses > 1 ? `, ${hausses} fois` : ''}.` : `À +${(Math.floor(m.niveau / 5) + 1) * 5}, une stat secondaire au hasard grimpera aussi.`;
+  },
+  monter(id, jusqua) {
+    const hausses = [];
+    let fait = 0;
+    while (db.moduleParId(id).niveau < jusqua) { const r = ameliorerModule(id); if (!r) break; fait++; if (r.stat) hausses.push(STATS_MODULE[r.stat].nom); }
+    return fait ? `+${db.moduleParId(id).niveau} atteint !${hausses.length ? ` ${hausses.join(', ')} ${hausses.length > 1 ? 'grimpent' : 'grimpe'} aussi.` : ''}` : null;
+  },
+  equiper: (id, perso) => equiperModule(id, perso),
+  plus: (m) => `<button class="bt" data-a="mod-recycler" data-n="${m.id}">Recycler<small>+${or(valeurRecyclage(m))}</small></button>`,
+});
 
 export const ACTIONS_MODULES = {
   'mod-filtre'(b) { const [cle, v] = b.dataset.n.split(':'); filtres[cle] = v; },
@@ -115,21 +139,12 @@ export const ACTIONS_MODULES = {
     ouvrirBoite('Recycler les modules R libres ?', `<p>${l.length} module${l.length > 1 ? 's' : ''} R au niveau +0, portés par personne, contre ${or(l.reduce((t, m) => t + valeurRecyclage(m), 0))}.</p>`, `${ANNULER}<button class="bt fort" data-a="mod-recycler-r-ok">Recycler</button>`);
   },
   'mod-recycler-r-ok'() { const or_ = recyclerModules(db.modules().filter((m) => !m.perso && m.rarete === 'R' && !m.niveau).map((m) => m.id)); boite.close(); son('gain'); toast(`+${nb(or_)} Or.`); },
-  'mod-voir': (b) => montrerModule(Number(b.dataset.n)),
-  'mod-monter'(b) {
-    const id = Number(b.dataset.n), jusqua = Number(b.dataset.q), hausses = [];
-    let fait = 0;
-    while (db.moduleParId(id).niveau < jusqua) { const r = ameliorerModule(id); if (!r) break; fait++; if (r.stat) hausses.push(STATS_MODULE[r.stat].nom); }
-    if (fait) { son('niveau'); if (hausses.length) toast(`${hausses.join(', ')} ${hausses.length > 1 ? 'grimpent' : 'grimpe'} !`); } else toast('Pas assez d’Or pour l’instant.');
-    montrerModule(id); focus(`[data-q="${b.dataset.q}"]`);
-  },
+  'mod-voir': (b) => ouvrirAtelier({ genre: 'module', choix: Number(b.dataset.n) }),
   'mod-recycler'(b) {
     const m = db.moduleParId(Number(b.dataset.n)), p = porteur(m);
     ouvrirBoite('Recycler ce module ?', `<p>${nomModule(m)} ${rang(m)}${p ? `, porté par ${court(p.nom)},` : ''} sera détruit contre ${or(valeurRecyclage(m))}.</p>`, `<button class="bt" data-a="mod-voir" data-n="${m.id}">Annuler</button><button class="bt fort" data-a="mod-recycler-ok" data-n="${m.id}">Recycler</button>`);
   },
   'mod-recycler-ok'(b) { const n = recyclerModules([Number(b.dataset.n)]); boite.close(); son('gain'); toast(`Module recyclé : +${nb(n)} Or.`); },
-  'mod-retirer'(b) { equiperModule(Number(b.dataset.n), null); montrerModule(Number(b.dataset.n)); focus('[data-a=mod-donner]'); },
-  'mod-enlever'(b) { equiperModule(Number(b.dataset.n), null); boite.close(); toast('Module retiré.'); },
   /** Depuis un module : choisir qui le porte. */
   'mod-donner'(b) {
     const m = db.moduleParId(Number(b.dataset.n));
@@ -141,9 +156,11 @@ export const ACTIONS_MODULES = {
     if (!equiperModule(m.id, Number(b.dataset.p))) return;
     boite.close(); son('lame'); toast(`${court(p.nom)} porte maintenant ${nomModule(m)}.`);
   },
-  'mod-place'(b) { const [r, place] = b.dataset.n.split(':').map(Number); choisirPour(r, place); },
+  'mod-place'(b) { const [r, place] = b.dataset.n.split(':').map(Number); ouvrirAtelier({ genre: 'module', perso: r, place }); },
   'mod-auto-heros'(b) {
     const r = db.persoParId(Number(b.dataset.n)), n = equiperAuto(r.id);
-    son('lame'); toast(n ? `${court(personnage(r.character_id).nom)} porte ${n} module${n > 1 ? 's' : ''} choisi${n > 1 ? 's' : ''} pour sa classe.` : 'Aucun module libre pour lui.');
+    const texte = n ? `${court(personnage(r.character_id).nom)} porte ${n} module${n > 1 ? 's' : ''} choisi${n > 1 ? 's' : ''} pour sa classe.` : 'Aucun module libre pour lui.';
+    son('lame');
+    if (boite.open && vueAtelier()) rafraichir(texte); else toast(texte);
   },
 };

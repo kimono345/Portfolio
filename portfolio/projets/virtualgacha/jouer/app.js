@@ -19,6 +19,7 @@ import { fiche } from './fiche.js';
 import { ecranZone, ACTIONS_ZONE } from './zone.js';
 import { ecranArmes, onglets, ACTIONS_ARMES } from './armes.js';
 import { ecranModules, ACTIONS_MODULES } from './modules.js';
+import { ACTIONS_ATELIER } from './atelier.js';
 import { monterArene, quitterArene } from './arene.js';
 
 const pct = (x) => `${(x * 100).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} %`;
@@ -423,7 +424,7 @@ const ACTIONS = {
   son() { reglerSon(!sonActif()); montrerSon(); son('SR'); },
   menu() { ouvrirBoite('Menu', MENU, '<button class="bt" data-a="annuler">Fermer</button>'); montrerSon(); const c = $('asr'); c.checked = attaquesSSR(); c.onchange = () => reglerAttaquesSSR(c.checked); },
   regles() { ouvrirBoite('Chances et règles', regles(), '<button class="bt" data-a="annuler">Fermer</button>'); },
-  ...ACTIONS_EQUIPE, ...ACTIONS_ARMES, ...ACTIONS_MODULES, ...ACTIONS_ZONE,
+  ...ACTIONS_EQUIPE, ...ACTIONS_ARMES, ...ACTIONS_MODULES, ...ACTIONS_ATELIER, ...ACTIONS_ZONE,
   daily() {
     const r = daily(MOI);
     if (!r.erreur) son('gain');

@@ -762,3 +762,11 @@ Inspirée de Plume (Etheria). Un premier thème (cire et cierges) a été refus�
 - Les auteurs doivent rester cités : ligne dans le menu du jeu et jouer/sons/CREDITS.txt. La mettre à jour si un son change d'origine.
 - Format WAV mono 44,1 kHz : lu par tous les navigateurs, iPhone compris. Augmenter V dans sons.js quand un fichier change.
 - Les sons répétés (coups, critiques, lames, éléments, gains) ont 2 à 4 versions et une hauteur un peu variable. Chargés au premier geste du joueur ; un son arrivé plus de 0,4 s trop tard n'est pas joué.
+
+## Menu commun des armes et des modules (2026-12-25)
+
+- Avant, toucher une carte l'équipait aussitôt, et « Améliorer », en bas, ne disait pas sur quelle pièce il agissait. Jugé difficile à comprendre.
+- Maintenant (`jouer/atelier.js`, inspiré d'Etheria) : la pièce choisie à gauche, la liste à droite. Toucher une pièce la montre ; seul « Équiper » ou « Remplacer » l'équipe.
+- La fiche montre les vraies stats du héros avant et après, le bonus de set perdu et à qui la pièce est prise.
+- « Améliorer » concerne la pièce affichée : niveau avant et après, stat avant et après, coût, puis un seul bouton.
+- Le menu reste ouvert après une action. Son message s'affiche dans la fiche : le bandeau du jeu passe derrière une boîte ouverte.
