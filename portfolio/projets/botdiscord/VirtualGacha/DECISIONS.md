@@ -800,3 +800,12 @@ Inspirée de Plume (Etheria). Un premier thème (cire et cierges) a été refus�
 - **Sur les cartes, seulement « Nouveau ! »** : ni l’éveil gagné, ni les Cristaux.
 - **Une couleur vive par bannière**, l’or restant aux SSR (et aux héros Lumière). Le bouton x10 reprend l’angle coupé du bouton « Combattre ».
 - Le code est dans `jouer/rituel.js` et `jouer/moderne.css` ; le Rétro garde son écran et son animation (`app.js`).
+
+## Missions du jour et de la semaine (jeu web, 25 décembre 2026)
+
+- 5 missions du jour (30 Cristaux et 1 000 Or chacune) et un bonus à 4 sur 5 (100 Cristaux et 3 000 Or), pour qu'un débutant qui ne bat pas encore les boss puisse l'avoir. Remise à zéro à minuit, heure de Paris.
+- 5 missions de la semaine (150 Cristaux et 5 000 Or chacune) et un bonus quand les 5 sont faites : 1 module SSR, set au choix. Remise à zéro le lundi.
+- Au plus 2 500 Cristaux par semaine, soit environ 25 % de plus pour un joueur en Normal et 12 % pour un joueur avancé.
+- La série et le balayage comptent comme des combats gagnés. Une amélioration = un niveau gagné. L'énergie achetée ne compte pas, seulement celle dépensée.
+- Rien n'est perdu : une récompense terminée mais pas prise est versée d'office à la remise à zéro, et le module à choisir reste en attente.
+- Règles dans `jouer/moteur/missions.js`, fenêtre dans `jouer/missions.js`. Le bot garde ses propres quêtes.

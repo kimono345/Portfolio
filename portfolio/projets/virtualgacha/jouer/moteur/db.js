@@ -32,6 +32,8 @@ const JOUEUR = {
   zone: {},
   // Modules : recyclage automatique des nouveaux modules de cette rareté ou en dessous (null : aucun), et victoires de suite sans module SSR
   recyclage: null, sans_module_ssr: 0,
+  // Missions du jour et de la semaine : dates, compteurs et récompenses prises (voir missions.js), ou null avant la première fois
+  missions: null,
 };
 const JOURS = ['calendrier_jour', 'last_daily', 'gain_facile', 'gain_normal', 'gain_difficile', 'gain_enfer', 'gain_ultime'];
 /** Anciens entraînements (avant les paliers) → palier équivalent. */
@@ -78,6 +80,20 @@ function fusionner(armes, j) {
   return r;
 }
 
+/** Missions remises au propre, ou null si elles ne sont pas valables : elles repartent alors de zéro, sans toucher au reste de la partie. */
+function verifierMissions(m) {
+  const n = (v) => entier(v, 0, 1e9), date = (v) => typeof v === 'string' && /^\d{4}-\d\d-\d\d$/.test(v) && !Number.isNaN(Date.parse(v));
+  const ids = (l) => Array.isArray(l) && l.length <= 200 && l.every((x) => typeof x === 'string' && /^[a-z0-9-]{1,30}$/.test(x));
+  const { jour: j, semaine: s, verse: v } = m ?? {};
+  if (!j || !s || !date(m.date) || !date(m.lundi) || !entier(m.modules, 0, 99) || !ids(j.pris) || !ids(s.pris) || !ids(s.boss) || !ids(s.heros)) return null;
+  if (!['signal', 'combats', 'boss', 'ameliorations', 'energie', 'bonus'].every((k) => n(j[k])) || !['jours', 'combats', 'invocations', 'bonus'].every((k) => n(s[k]))) return null;
+  return {
+    date: m.date, lundi: m.lundi, modules: m.modules, verse: v && n(v.cristaux) && n(v.or) ? { cristaux: v.cristaux, or: v.or } : null,
+    jour: { signal: j.signal, combats: j.combats, boss: j.boss, ameliorations: j.ameliorations, energie: j.energie, bonus: j.bonus, pris: [...j.pris] },
+    semaine: { jours: s.jours, combats: s.combats, boss: [...s.boss], heros: [...s.heros], invocations: s.invocations, bonus: s.bonus, pris: [...s.pris] },
+  };
+}
+
 /** Vérifie une sauvegarde (navigateur ou code collé) et la remet au propre. Renvoie null si elle n'est pas valable. */
 export function verifier(s) {
   if (!s || typeof s !== 'object' || s.v !== 1 || !s.joueur || typeof s.joueur !== 'object' || !Array.isArray(s.persos)) return null;
@@ -89,6 +105,7 @@ export function verifier(s) {
     j.palier_max = [['gain_extreme', 9], ['gain_difficile', 6], ['gain_normal', 3], ['gain_facile', 0]].find(([k]) => s.joueur[k])?.[1] ?? -1;
     if (s.joueur.gain_extreme) j.gain_enfer = s.joueur.gain_extreme;
   }
+  j.missions = verifierMissions(j.missions);
   if (!Array.isArray(j.parcours) || !entier(j.calendrier, 0, 7)) return null;
   j.parcours = [...new Set(j.parcours.filter((x) => typeof x === 'string' && /^[a-z0-9]{1,20}$/.test(x)))].slice(0, 50);
   for (const k of ['crystals', 'gold', 'daily_streak', 'total_summons']) if (!entier(j[k], 0, MAX)) return null;

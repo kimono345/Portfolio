@@ -195,3 +195,4 @@ progress{height:4px;border:0;outline:0;background:#ffffff24}progress::-webkit-pr
 #titre p.logo,.logo{text-shadow:none!important}#titre .logo{font-size:clamp(62px,13vw,150px)!important;letter-spacing:.03em!important}#titre .logo::after{content:none}
 .cal li:not(.pris,.jour-j)>*{background:#ffffff12!important}.cal li:last-child:not(.pris,.jour-j)>*{background:#efc5662e!important;box-shadow:inset 0 0 0 1px #efc56680}
 .vit-b em{position:relative;z-index:1}
+/* Missions */.mi-o .diff{font-family:var(--px);font-weight:700;font-size:21px}.mi-o i{background:#dc3d42;font-family:var(--px);font-weight:700}.obj .bonus{background:#efc5661f!important;box-shadow:inset 3px 0 0 #efc566!important}.obj .bonus .av i{background:#efc566}

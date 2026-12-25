@@ -8,6 +8,8 @@ import { derouler, combat, choixValide, EQUILIBRAGE, REGLES_RAPIDES } from './je
 import { invoquer, payer, tirerRarete, tirerPerso, sansSSR } from './jeu/invocation.js';
 import { ARMES, arme, coutArme, plafondArme, ARME_EVEIL_MAX, DOUBLON_ARME } from './jeu/armes.js';
 import { boss } from './jeu/boss.js';
+import { ameliorer } from './jeu/progression.js';
+import { actualiser, noter } from './missions.js';
 import { tirerModule, monterModule, coutModule, valeurRecyclage, setsDuBoss, choisirModules, roleModules, modulesAttendus, texteAttendus, NIVEAU_MODULE_MAX } from './jeu/modules.js';
 
 export const DEPART = { crystals: 3000, gold: 1500 };
@@ -21,6 +23,14 @@ export function demarrer() {
   // Horloge de l'appareil reculée : le coffre ne doit jamais attendre plus de 4 h
   if (db.joueur().coffre > Date.now() + COFFRE.delai) db.majJoueur(MOI, { coffre: Date.now() + COFFRE.delai });
   if (db.joueur().energie_t > Date.now()) db.majJoueur(MOI, { energie_t: Date.now() });
+  actualiser();
+}
+
+/** Invocation payée ou offerte, comptée dans les missions. */
+function invoquerCompte(n, rng, options) { const res = invoquer(MOI, n, rng, options); noter({ invocations: n }); return res; }
+/** Monte un héros (même règle que le bot) et compte les niveaux gagnés dans les missions. */
+export function ameliorerHeros(rowId, n) {
+  return db.transaction(() => { const r = ameliorer(MOI, rowId, n); if (r.ok) noter({ ameliorations: r.apres - r.avant }); return r; });
 }
 
 /** Temps (ms) avant le prochain coffre, 0 s'il est prêt. */
@@ -40,7 +50,7 @@ export function ouvrirCoffre(t = Date.now()) {
 export function acheter(n, rng = Math.random) {
   return db.transaction(() => {
     if (db.joueur().offerte || !payer(MOI, n === 10 ? ECO.prixX10 : ECO.prixInvocation)) return null;
-    return invoquer(MOI, n, rng);
+    return invoquerCompte(n, rng);
   });
 }
 
@@ -101,7 +111,7 @@ export function garderDepart() {
   return db.transaction(() => {
     const j = db.joueur();
     if (!j.offerte || !j.depart) return null;
-    const res = invoquer(MOI, 10, Math.random, { imposes: j.depart.map((id) => ({ rarete: personnage(id).rarete, perso: personnage(id) })) });
+    const res = invoquerCompte(10, Math.random, { imposes: j.depart.map((id) => ({ rarete: personnage(id).rarete, perso: personnage(id) })) });
     db.majJoueur(MOI, { offerte: 0, depart: null });
     return res;
   });
@@ -141,7 +151,7 @@ export function acheterBanniere(n, rng = Math.random) {
       eue = 1;
       return { rarete: 'SSR', perso: personnage(j.vedette) };
     });
-    const res = invoquer(MOI, n, rng, { imposes });
+    const res = invoquerCompte(n, rng, { imposes });
     db.majJoueur(MOI, { banniere: j.banniere + n, vedette_eue: eue });
     return res;
   }));
@@ -170,7 +180,7 @@ export function acheterEclipse(n, rng = Math.random) {
       const l = lumiereOmbre(rarete);
       return { rarete, perso: l[Math.floor(rng() * l.length)] };
     });
-    return invoquer(MOI, n, rng, { imposes });
+    return invoquerCompte(n, rng, { imposes });
   }));
 }
 
@@ -197,7 +207,7 @@ export function acheterVedette(n, rng = Math.random) {
       perdu = 1;
       return { rarete, perso: p };
     });
-    const res = invoquer(MOI, n, rng, { imposes });
+    const res = invoquerCompte(n, rng, { imposes });
     db.majJoueur(MOI, { vedette_perdu: perdu });
     return res;
   }));
@@ -311,6 +321,7 @@ function changerEnergie(points, t = Date.now()) {
   const { n, attente } = energie(t);
   // Plein : le temps commence maintenant ; sinon, on garde l'avance prise sur le point suivant
   db.majJoueur(MOI, { energie: n + points, energie_t: attente ? t - (DELAI_ENERGIE - attente) : t });
+  if (points < 0) noter({ energie: -points });
 }
 /** Achète de l'énergie avec des Cristaux, sans dépasser le maximum. → true si c'est fait. */
 export function acheterEnergie(points) {
@@ -369,6 +380,7 @@ export function ameliorerArme(id, n) {
     if (!a || c.niveau === a.niveau) return null;
     db.majJoueur(MOI, { gold: j.gold - c.cout });
     db.majArme(id, { niveau: c.niveau });
+    noter({ ameliorations: c.niveau - a.niveau });
     return c;
   });
 }
@@ -459,6 +471,7 @@ export function ameliorerModule(id, rng = Math.random) {
     db.majJoueur(MOI, { gold: j.gold - coutModule(m) });
     const stat = monterModule(m, rng);
     db.majModule(id, { niveau: m.niveau, secondaires: m.secondaires });
+    noter({ ameliorations: 1 });
     return { stat };
   });
 }
@@ -518,8 +531,11 @@ export function commencerZone(id, k, rng = Math.random) {
 }
 /** Balayage : une difficulté déjà faite avec 3 étoiles se refait sans combat. → { or, arme, module } ou null. */
 export function balayer(id, k, rng = Math.random) {
-  return db.transaction(() => (ZONE[id] && DIFFICULTES[k] && etoilesZone(id, k) === 7 && !db.partie() ? gainZone(id, k, rng) : null));
+  return db.transaction(() => (ZONE[id] && DIFFICULTES[k] && etoilesZone(id, k) === 7 && !db.partie() ? victoire(gainZone(id, k, rng), pourCombat(MOI), id) : null));
 }
+
+/** Victoire sans combat affiché (série, balayage), comptée dans les missions. gain : null si elle n'a pas eu lieu. */
+function victoire(gain, equipe, idBoss = null) { if (gain) noter({ combats: 1, boss: idBoss, heros: equipe.map((x) => x.id) }); return gain; }
 
 // ── Combats en série
 export const SERIE = 5;
@@ -532,7 +548,7 @@ export function enchainer(niveau, rng = Math.random) {
     if (!moi.length || !n || db.partie()) return null;
     return Array.from({ length: n }, () => {
       const r = combat(versMoteur(moi), versMoteur(equipeAdverse(NIVEAUX[niveau], rng)), Math.floor(rng() * 2 ** 31), null, REGLES_RAPIDES), gagne = r.gagnant === 'A';
-      return { gagne, tours: r.tours, gain: gagne ? recompenser(niveau, rng) : null };
+      return { gagne, tours: r.tours, gain: gagne ? victoire(recompenser(niveau, rng), moi) : null };
     });
   });
 }
@@ -573,6 +589,9 @@ export function jouer(p, choix, rng = Math.random) {
     p.choix.push(choix);
     if (!p.etat.done) { db.majPartie(MOI, { ...s, choix: p.choix }); return { gain: null }; }
     db.supprimerPartie();
-    return { gain: combatZone(p.niveau) ? recompenserZone(p.niveau, p.etat.value, rng) : p.etat.value.gagnant === 'A' ? recompenser(p.niveau, rng) : null };
+    if (p.etat.value.gagnant !== 'A') return { gain: null };
+    const z = combatZone(p.niveau);
+    noter({ combats: 1, boss: z?.id, heros: s.equipes[0].map((x) => x.id) });
+    return { gain: z ? recompenserZone(p.niveau, p.etat.value, rng) : recompenser(p.niveau, rng) };
   });
 }

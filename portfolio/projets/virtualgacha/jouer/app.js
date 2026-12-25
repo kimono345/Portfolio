@@ -2,11 +2,10 @@
 import { attaquesSSR, reglerAttaquesSSR } from './signatures.js';
 import { moderne, reglerStyle } from './style.js';
 import * as db from './moteur/db.js';
-import { demarrer, acheter, tirerDepart, garderDepart, departEnCours, BANNIERE, VEDETTES, DEPART_SSR, banniereReste, choisirVedette, acheterBanniere, acheterEclipse, ECLIPSE, rotation, acheterVedette, PITIES, attenteCoffre, ouvrirCoffre, COFFRE, NIVEAUX, groupesPrets, CALENDRIER, parcours, casePrete, aPrendre, debutsFinis, choixArme, energie, prendreObjectif, prendreCase, nomCombat } from './moteur/web.js';
+import { demarrer, acheter, tirerDepart, garderDepart, departEnCours, BANNIERE, VEDETTES, DEPART_SSR, banniereReste, choisirVedette, acheterBanniere, acheterEclipse, ECLIPSE, rotation, acheterVedette, PITIES, attenteCoffre, ouvrirCoffre, COFFRE, NIVEAUX, groupesPrets, CALENDRIER, parcours, casePrete, aPrendre, debutsFinis, choixArme, energie, prendreObjectif, prendreCase, nomCombat, ameliorerHeros } from './moteur/web.js';
 import { PERSONNAGES, personnage } from './moteur/jeu/personnages.js';
 import { RARETES, ELEMENTS, ROLES, ECO, ORDRE_RARETES, eveil } from './moteur/jeu/regles.js';
 import { chanceSSR, seuilsSSR, sansSSR } from './moteur/jeu/invocation.js';
-import { ameliorer } from './moteur/jeu/progression.js';
 import { daily, jourDe, prochainMinuit, ancienneteJours } from './moteur/jeu/compte.js';
 import { puissance, slotsDe } from './moteur/jeu/equipe.js';
 import { ic, MOI, $, nb, cristaux, or, grande, animee, petite, court, calme, toast, boite, ouvrirBoite, ANNULER } from './outils.js';
@@ -22,6 +21,7 @@ import { ecranZone, ACTIONS_ZONE } from './zone.js';
 import { ecranArmes, onglets, ACTIONS_ARMES } from './armes.js';
 import { ecranModules, ACTIONS_MODULES } from './modules.js';
 import { ACTIONS_ATELIER } from './atelier.js';
+import { boutonMissions, annoncerVersement, ACTIONS_MISSIONS } from './missions.js';
 import { monterArene, quitterArene } from './arene.js';
 
 const pct = (x) => `${(x * 100).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} %`;
@@ -81,7 +81,7 @@ function accueil() {
   const jours = `<div class="jours">${jour('cierge', 'Signal du jour', `${nb(ECO.daily * (ancienneteJours(j) < ECO.joursBonus ? 2 : 1))} Cristaux ou plus, ${nb(ECO.dailyOr)} Or`, 'data-a="daily" id="bd"')}${jour('coffre', 'Coffre', `${nb(COFFRE.cristaux)} Cristaux, ${nb(COFFRE.or)} Or`, 'data-a="coffre" id="bc"')}</div>`;
   if (!p) {
     dernier = null;
-    return `<div class="acc vide"><div class="decor" aria-hidden="true"><div class="scn">${cristal(0)}</div>${lames}</div><div class="qui"><h2>Le Nexus est en veille</h2><p class="epi">Aucun héros n’est encore réveillé.</p>${offre || '<a class="bt fort grand" href="#invocation">Aller invoquer</a>'}</div>${jours}${boutonDebuts()}</div>`;
+    return `<div class="acc vide"><div class="decor" aria-hidden="true"><div class="scn">${cristal(0)}</div>${lames}</div><div class="qui"><h2>Le Nexus est en veille</h2><p class="epi">Aucun héros n’est encore réveillé.</p>${offre || '<a class="bt fort grand" href="#invocation">Aller invoquer</a>'}</div>${jours}<div class="cadeaux">${boutonMissions()}${boutonDebuts()}</div></div>`;
   }
   // L'illustration remplit l'écran. Son entrée n'est jouée que si le héros change.
   const nom = court(p.nom), suite = p.nom.slice(nom.length).replace(/^,?\s*/, ''), entre = dernier !== v.id;
@@ -96,7 +96,7 @@ function accueil() {
 <div class="qui k${p.rarete}"><ul class="bad"><li class="${p.rarete}">${p.rarete}</li><li><img class="ic" src="../icones/el_${p.element}.png" alt="">${ELEMENTS[p.element].nom}</li><li><img class="ic" src="../icones/ro_${p.role}.png" alt="">${ROLES[p.role].nom}</li></ul>
 <h2>${nom}</h2>${suite ? `<p class="epi">${suite[0].toUpperCase()}${suite.slice(1)}</p>` : ''}<p class="etat"><span>Niveau <b>${v.level}</b></span><span>Éveil <b>+${eveil(v.stars)}</b></span><a href="#${p.id}">Voir sa fiche</a></p>
 <div class="agir">${offre}${combat ? `<a class="bt${offre ? '' : ' fort'} grand go" href="#combat">Reprendre le combat<small>${nomCombat(combat.niveau)}</small></a>` : `<a class="bt${offre ? '' : ' fort'} grand go" href="#combats">Combattre<small>${gains ? `${gains} récompense${gains > 1 ? 's' : ''} à gagner` : `${energie().n} d’énergie`}</small></a>`}</div>
-<ul class="vigs" aria-label="Ton équipe">${vignettes}</ul></div>${jours}${boutonDebuts()}</div>`;
+<ul class="vigs" aria-label="Ton équipe">${vignettes}</ul></div>${jours}<div class="cadeaux">${boutonMissions()}${boutonDebuts()}</div></div>`;
 }
 
 const MENU = `<h3>Son</h3><p><button class="bt" data-a="son" id="ts"></button></p><p class="mut">Sons : Helton Yan, ViRiX, cynicmusic et Kenney. <a href="sons/CREDITS.txt" target="_blank" rel="noopener">Crédits</a></p><h3>Style du jeu</h3><div class="diffs styles" role="group" aria-label="Style du jeu"><button class="diff" data-a="style" data-n="retro">Rétro</button><button class="diff" data-a="style" data-n="moderne">Moderne</button></div><h3>Animations</h3><p><label class="case"><input type="checkbox" id="asr"> Une attaque animée pour chaque SSR <span class="beta">Bêta</span></label></p><p class="mut">Décoche pour revenir aux effets d’attaque communs à tous les héros.</p><h3>Ta sauvegarde</h3><p>Ta partie s’enregistre toute seule dans ce navigateur. Elle est séparée du bot Discord. Pour changer d’appareil, ou pour ne pas la perdre si tu vides ton navigateur, copie ton code.</p>
@@ -455,6 +455,7 @@ function afficher() {
     if (change && !monterArene($('mn'), bourse)) { toast('Ce combat datait d’une ancienne version du jeu.'); location.hash = 'combats'; return; }
   } else if (change || nouveau !== 'collection') $('mn').innerHTML = p ? fiche(p, navHeros(p)) : { accueil, invocation, collection, armes: ecranArmes, modules: ecranModules, equipe: ecranEquipe, combats: ecranCombats, entrainement: ecranEntrainement, zone: ecranZone }[nouveau]();
   if (nouveau === 'collection') { if (change) $('mn').querySelector('[name=q]').value = filtres.q; grille(); }
+  if (nouveau === 'accueil') annoncerVersement();
   minuteries();
   const onglet = p || nouveau === 'armes' || nouveau === 'modules' ? 'collection' : ['combat', 'zone', 'entrainement'].includes(nouveau) ? 'combats' : nouveau;
   for (const a of document.querySelectorAll('#dock a')) if (a.hash === `#${onglet}`) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
@@ -484,7 +485,7 @@ const ACTIONS = {
   menu() { ouvrirBoite('Menu', MENU, '<button class="bt" data-a="annuler">Fermer</button>'); montrerSon(); montrerStyle(); const c = $('asr'); c.checked = attaquesSSR(); c.onchange = () => reglerAttaquesSSR(c.checked); },
   style(b) { reglerStyle(b.dataset.n === 'moderne'); montrerStyle(); },
   regles() { ouvrirBoite('Chances et règles', regles(), '<button class="bt" data-a="annuler">Fermer</button>'); },
-  ...ACTIONS_EQUIPE, ...ACTIONS_ARMES, ...ACTIONS_MODULES, ...ACTIONS_ATELIER, ...ACTIONS_ZONE,
+  ...ACTIONS_EQUIPE, ...ACTIONS_ARMES, ...ACTIONS_MODULES, ...ACTIONS_ATELIER, ...ACTIONS_ZONE, ...ACTIONS_MISSIONS,
   daily() {
     const r = daily(MOI);
     if (!r.erreur) son('gain');
@@ -531,7 +532,7 @@ const ACTIONS = {
   'prendre-vedette'(b) { if (choisirVedette(b.dataset.n)) { boite.close(); son('SR'); toast(`${court(personnage(b.dataset.n).nom)} est ton SSR vedette.`); } },
   passer, retourner, suite: () => avancer?.(), fermer: () => scene.close(),
   monter(b) {
-    const r = ameliorer(MOI, db.perso(MOI, ecran)?.id, b.dataset.n === 'max' ? 'max' : Number(b.dataset.n));
+    const r = ameliorerHeros(db.perso(MOI, ecran)?.id, b.dataset.n === 'max' ? 'max' : Number(b.dataset.n));
     if (r.ok) { son('niveau'); queueMicrotask(() => document.querySelector('.hero .vit')?.classList.add('monte')); }
     toast(r.ok ? `${personnage(ecran).nom} passe au niveau ${r.apres}.` : 'Impossible de monter ce personnage pour l’instant.');
   },

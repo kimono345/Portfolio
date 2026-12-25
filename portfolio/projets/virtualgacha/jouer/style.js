@@ -11,6 +11,7 @@ const LISSES = {
   'i-equipe': ['0 0 24 24', '<path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" d="M20.500 3.500h-4L6.800 13.200l4 4L20.500 7.500zM3.500 3.500h4l9.700 9.700-4 4L3.500 7.500zM5 12l7 7M19 12l-7 7M7.500 16.500 3.500 20.500M16.500 16.500l4 4"/>'],
   'i-cierge': ['0 0 24 24', '<g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6.500h16V20H4zM4 10.500h16M8 4v4M16 4v4"/><path d="m9 15.200 2.200 2.200 4-4"/></g>'],
   'i-coffre': ['0 0 24 24', '<g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M3.500 11V8.500a4 4 0 0 1 4-4h9a4 4 0 0 1 4 4V11zM3.500 11h17v8.500h-17z"/><path d="M10 9.500h4v4h-4z"/></g>'],
+  'i-mission': ['0 0 24 24', '<g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5h14v16H5zM9 3h6v4H9z"/><path d="m8 12 1.300 1.300L11.500 11M14 12.200h2.500M8 17l1.300 1.300 2.200-2.300M14 17.200h2.500"/></g>'],
   'i-cadeau': ['0 0 24 24', '<path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" d="M4.500 12h15v8.500h-15zM3 8h18v4H3zM12 8v12.500M12 8C7 8 6.500 3.500 9 3.500S12 8 12 8s.5-4.500 3-4.500S17 8 12 8z"/>'],
 };
 const origine = new Map();
