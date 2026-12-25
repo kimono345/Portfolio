@@ -35,6 +35,13 @@ img[src*="/ro_dps."]{content:url(moderne/ro_dps.svg)}img[src*="/ro_debuffer."]{c
 .bt:hover{--f:#ffffff2e;color:#fff}.bt.fort{--f:#f1f2f3;color:#101215}.bt.fort:hover{--f:#fff;color:#101215}.bt.fort::before{box-shadow:none!important}
 .bt:active:not(:disabled){translate:0 1px}.bt:disabled{--f:#ffffff0a;color:#80868e}.bt.fort:disabled{--f:#ffffff0f;color:#8b9199}.bt:focus-visible{outline-offset:3px;border-radius:3px!important}
 .bt small{font-family:"Sofia Sans",sans-serif;font-weight:500;letter-spacing:0;opacity:.78}
+/* Bouton principal de l’accueil (Combattre, Synchroniser) : à la couleur du héros affiché, les épées dans un pan sombre, un angle coupé */
+.bt.fort.grand{--pan-l:78px;--el:var(--a,var(--lum));--go:color-mix(in srgb,var(--el) 84%,#fff);flex-direction:column;align-items:flex-start;justify-content:center;min-width:min(330px,100%);min-height:78px;padding:8px 34px 8px calc(var(--pan-l) + 22px);font-size:36px;line-height:1;text-align:start;text-transform:uppercase;letter-spacing:.02em;color:#0b0d10}
+.bt.fort.grand::before{border-radius:0;clip-path:polygon(0 0,100% 0,100% calc(100% - 18px),calc(100% - 18px) 100%,0 100%);background:linear-gradient(100deg,color-mix(in srgb,var(--el) 30%,#0d0f12) var(--pan-l),var(--go) calc(var(--pan-l) + 1px))!important}
+.bt.fort.grand::after{content:"";display:block;position:absolute;inset:0 auto 0 0;width:calc(var(--pan-l) - 6px);transform:none;animation:none;background:#fff;mask:url(moderne/n_invocation.svg) center/44px no-repeat;transition:scale .15s}.bt.fort.grand.go::after{mask-image:url(moderne/epees.svg)}
+.bt.fort.grand:hover{--go:color-mix(in srgb,var(--el) 64%,#fff);color:#0b0d10}.bt.fort.grand:hover::after{scale:1.12}
+.bt.fort.grand small{margin-top:3px;font-size:16px;font-weight:600;line-height:1.2;letter-spacing:0;text-transform:none;opacity:.85}
+@media(max-width:1200px){.bt.fort.grand{--pan-l:62px;min-height:64px;min-width:min(270px,100%);padding:6px 24px 6px calc(var(--pan-l) + 16px);font-size:30px}.bt.fort.grand::after{mask-size:38px}}.bt.fort.grand:not(.go){font-size:25px}
 .cmd .bt[aria-pressed=true]{--f:#ffffff2e;color:#fff}.cmd .bt[aria-pressed=true]::before{box-shadow:inset 0 0 0 1.5px #ffffffb0!important}
 
 /* ── Champs, étiquettes, panneaux */
