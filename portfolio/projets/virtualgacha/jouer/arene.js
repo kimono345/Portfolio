@@ -77,7 +77,7 @@ const DETAILS = {
   fragile: (v) => `Il subit ${pc(v)} de dégâts en plus (au plus +40 % avec ses autres malus).`,
   cauchemar: (v) => `Il subit ${pc(v)} de dégâts en plus, et celui qui le frappe récupère 10 % des dégâts en PV.`,
   silence: () => 'Il ne peut pas lancer sa capacité.',
-  noyade: () => 'Il ne peut recevoir ni bonus, ni bouclier, ni soin. Chaque effet bloqué recule sa jauge de tour de 10 % (30 % au plus par action), tant que Maëra est debout.',
+  noyade: () => 'Il ne peut recevoir ni bonus, ni bouclier, ni soin. Chaque bonus ou bouclier bloqué recule sa jauge de tour de 10 % (30 % au plus par action), tant que Maëra est debout.',
   etourdi: () => 'Il passe sa prochaine action.',
   fracture: (n) => `Fracturé par Varr : il passe ${n > 1 ? `ses ${n} prochains tours` : 'son prochain tour'}. Il ne reçoit ni soin, ni bonus, ni bouclier, ni énergie, mais on peut le frapper.`,
   defracture: () => 'Il sort d\'une Fracture : Varr ne peut pas le Fracturer à nouveau pour le moment.',
@@ -90,8 +90,8 @@ const DETAILS = {
   grade: (n) => `${GRADES[n]} d'Aldric, jusqu'à la fin du combat : +${10 * n} % ATK et DEF.${n >= 2 ? ' Il ne peut plus être étourdi.' : ''}${n === 3 ? ' À chaque attaque de base d\'Aldric, il joue aussitôt sa propre attaque de base.' : ' Chaque Assaut général promeut le soldat qui a fait le plus de dégâts.'}`,
   disciple: (n) => `Disciple de Tilleul (niveau ${n} sur 3), jusqu'à la fin du combat : +${10 + 15 * n} % ATK, +${10 + 5 * n} % VIT et 6 % de ses PV max récupérés au début de chacun de ses tours. Ce n'est pas un bonus : on ne peut ni le voler ni le retirer.`,
   analyse: (n) => `Analyses de Varr (${n} sur 5) : toute son équipe inflige +${3 * n} % de dégâts (+3 % par Analyse). Il en gagne une à chaque attaque et à chaque capacité ennemie. À 5, sa prochaine Fracture les consomme et recule la jauge de tour des autres ennemis de 20 %.`,
-  posture: (n, u) => (u.c.harmonie ? 'Harmonie de Kaelen : il a les bonus des trois postures (+25 % ATK, -25 % de dégâts reçus des coups, +15 % VIT) et sa prochaine capacité est 60 % plus forte.' : ['', 'Posture Offense de Kaelen : +25 % ATK. Prochaine capacité : Voie du Rempart, il passera en Défense.', 'Posture Défense de Kaelen : il subit 25 % de dégâts en moins des coups. Prochaine capacité : Voie du Guide, il passera en Soutien.', 'Posture Soutien de Kaelen : +15 % VIT, et ses attaques soignent l\'allié le plus blessé. Prochaine capacité : Voie du Sabre, il passera en Offense.'][n]),
-  ombres: (n) => `Ombres de Malrik (${n}, 4 au plus) : à chaque attaque, chaque ombre frappe aussi la cible (20 % ATK). Sa capacité les fait toutes frapper plus fort.`,
+  posture: (n, u) => (u.c.harmonie ? 'Harmonie de Kaelen : il a les bonus des trois postures (+40 % ATK, -25 % de dégâts reçus des coups, +15 % VIT) et sa prochaine capacité est 80 % plus forte.' : ['', 'Posture Offense de Kaelen : +40 % ATK. Prochaine capacité : Voie du Rempart, il passera en Défense.', 'Posture Défense de Kaelen : il subit 25 % de dégâts en moins des coups. Prochaine capacité : Voie du Guide, il passera en Soutien.', 'Posture Soutien de Kaelen : +15 % VIT, et ses attaques soignent l\'allié le plus blessé. Prochaine capacité : Voie du Sabre, il passera en Offense.'][n]),
+  ombres: (n) => `Ombres de Malrik (${n}, 4 au plus) : à chaque attaque, chaque ombre frappe aussi la cible (30 % ATK). Sa capacité les fait toutes frapper plus fort.`,
   queues: (n) => `Queues de Rielle (${n}, 9 au plus) : +5 % ATK par queue, donc +${5 * n} %. Sa capacité frappe aussi 10 % plus fort par queue. Elle en gagne une à chaque vol.`,
   tourment: (n) => `Tourment de Séverine (${Math.floor(n)} sur 100) : il monte quand quelqu'un perd des PV (+1 par 4 % de PV max), à chaque K.O. (+30) et à chacune de ses attaques (+10). À 100, elle lance sa capacité gratuitement.`,
   sauvegarde: (n) => `Sauvegardes de Sybil (${n}, 6 au plus) : avant qu'un allié affaibli joue, elle en dépense une pour lui retirer 2 malus (3 à l'éveil +4) et lui donner 1 Flux.`,
@@ -102,7 +102,7 @@ const DETAILS = {
   serment: () => 'Serment à Thémis : quand il attaque, il paie un peu de PV, puis Thémis avance sa jauge et frappe la même cible. S\'il tombe, Thémis lance son Grand Procès gratuitement.',
   faute: (n) => `Fautes (${n}, 8 au plus) : Thémis lui fait +${8 * n} % de dégâts (+8 % par Faute). À 3, ses soins et boucliers reçus sont divisés par 2. À 5, sa jauge de tour ne peut plus avancer par un effet. À 7, il ne peut plus recevoir de bonus. Il en perd une à la fin de chacun de ses tours.`,
   givre: (n, u) => (u.c.gel ? 'Gelé par Skadi : il perd sa prochaine action. La glace retient les dégâts qu\'il reçoit et en rend une partie quand elle fond ou quand Skadi la brise.' : `Givre de Skadi (${n}) : -5 % VIT par Givre, donc -${5 * n} %. Au 3e Givre, il est gelé et perd sa prochaine action.`),
-  venin: (n) => `Venin de Zahra (${n}, 8 au plus) : +3 % de dégâts reçus et -2 % VIT par dose, donc +${3 * n} % de dégâts reçus et -${2 * n} % VIT. Il en perd une à la fin de chacun de ses tours.`,
+  venin: (n) => `Venin de Zahra (${n}, 5 au plus) : +3 % de dégâts reçus et -2 % VIT par dose, donc +${3 * n} % de dégâts reçus et -${2 * n} % VIT. Il en perd une à la fin de chacun de ses tours.`,
 };
 const derniers = new Map(); // dernier état affiché de chaque personnage, pour le détail des effets
 /** Fenêtre de détail d'un bonus ou d'un malus. */

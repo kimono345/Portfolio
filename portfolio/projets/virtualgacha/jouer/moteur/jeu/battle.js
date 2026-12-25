@@ -33,7 +33,7 @@ export const REGLES = {
  * Version des valeurs de combat, enregistrée avec chaque combat. À augmenter dès qu'une stat, une capacité ou une règle change :
  * un combat d'une autre version ne peut plus être rejoué à l'identique (voir rejouable).
  */
-export const EQUILIBRAGE = 42;
+export const EQUILIBRAGE = 43;
 /** Rangs de Style de Dorian, de D (0) à S (4). */
 export const RANGS = 'DCBAS';
 export const REGLES_COMMUNES = { equilibrage: EQUILIBRAGE };
@@ -162,8 +162,8 @@ const voieSuivante = (u) => (u.c.posture % 3) + 1;
 export function capaciteDe(u) {
   if (u.id === 'bramgar') { const l = ['arme', 'trousse', 'bouclier', ...(a5(u, false, true) ? ['jetpack'] : [])]; return { ...u.def.active, nom: u.c.livraisons < l.length ? `Livraison : ${OBJETS[l[u.c.livraisons]][0]}` : u.c.ameliore ? 'Livraison : énergie' : 'Amélioration' }; }
   if (u.id !== 'kaelen') return u.def.active;
-  const v = voieSuivante(u), h = u.c.harmonie ? 1.6 : 1, pc = (n) => Math.round(n * h);
-  return { ...u.def.active, nom: ['', 'Voie du Sabre', 'Voie du Rempart', 'Voie du Guide'][v], texte: `Passe en ${POSTURES[v]}. ${['', `${pc(a5(u, 250, 310))} % ATK à un ennemi en ignorant 25 % de sa DEF`, `Provoque pendant 1 tour, bouclier de ${pc(a5(u, 12, 16))} % de ses PV max à l'équipe`, `+${pc(20)} % ATK à l'équipe et +${pc(a5(u, 20, 30))} énergie aux autres alliés`][v]}` };
+  const v = voieSuivante(u), h = u.c.harmonie ? 1.8 : 1, pc = (n) => Math.round(n * h);
+  return { ...u.def.active, nom: ['', 'Voie du Sabre', 'Voie du Rempart', 'Voie du Guide'][v], texte: `Passe en ${POSTURES[v]}. ${['', `${pc(a5(u, 280, 350))} % ATK à un ennemi en ignorant 25 % de sa DEF`, `Provoque pendant 1 tour, bouclier de ${pc(a5(u, 12, 16))} % de ses PV max à l'équipe`, `+${pc(20)} % ATK à l'équipe et +${pc(a5(u, 20, 30))} énergie aux autres alliés`][v]}` };
 }
 /** Texte de l'attaque de base de u en ce moment. */
 export const basiqueDe = (u) => (u.id !== 'kaelen' ? u.def.basique : ['', '120 % ATK à un ennemi', '80 % ATK à un ennemi et un bouclier de 8 % de ses PV max', '80 % ATK à un ennemi et soigne l\'allié le plus blessé de 8 % des PV max de Kaelen'][u.c.posture]);
@@ -237,7 +237,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     return (src.id === 'belladone' ? p3(src, 0.2, 0.35) : 0) + (m ? p3(m, 0.1, 0.15) : 0);
   };
   /** Venin (Zahra) : par dose, +3 % de dégâts reçus et -2 % VIT. Le porteur en perd une à la fin de chacun de ses tours. */
-  const empoisonner = (u) => { if (u.pv > 0) u.c.venin = Math.min(8, u.c.venin + 1); };
+  const empoisonner = (u) => { if (u.pv > 0) u.c.venin = Math.min(5, u.c.venin + 1); };
   /**
    * La nuée (Zahra) : un coup ou un malus de ses alliés ajoute 1 Venin à l'ennemi, une fois par ennemi et par action
    * (c.nuee, remis à 0 à chaque tour). Seule l'immunité l'arrête ; les malus et les coups de Zahra ne comptent pas.
@@ -395,9 +395,9 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     if (u.id === 'valka') m += 0.05 * u.c.valka;
     if (u.id === 'rielle') m += 0.05 * u.c.queues;
     if (u.pvMax >= u.pvBase * 1.2 && allieVivant(u, 'evanne')) m += 0.15; // Cœur battant (Évanne)
-    if (u.id === 'dragan' && u.pv > u.pvMax * 0.5) m += 0.4;
+    if (u.id === 'dragan' && u.pv > u.pvMax * 0.5) m += 0.5;
     m += 0.1 * u.c.grade; // grade (Aldric)
-    if (u.id === 'kaelen' && posture(u, 1)) m += 0.25;
+    if (u.id === 'kaelen' && posture(u, 1)) m += 0.4;
     if (u.id === 'dorian') m += 0.05 * u.c.style; // rang de Style
     if (u.c.invoque) m += 0.1 * u.c.lige; // Serments (Bastien)
     m += objetVal(u, 'arme') + discipleAtk(u);
@@ -469,7 +469,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
   /** vol : part de dégâts infligés, déjà à l'échelle du combat ; les autres soins suivent R.soins. */
   function soigner(src, cible, n, quoi = '', vol = false) {
     if (!cible || cible.pv <= 0 || cible.c.fracture) return 0;
-    if (actif(cible, 'noyade')) { noye(cible); return 0; } // Noyade (Maëra) : aucun soin non plus
+    if (actif(cible, 'noyade')) { log(`🌊 ${nomC(cible)} se noie : soin bloqué`); return 0; } // Noyade (Maëra) : aucun soin non plus, sans recul de jauge
     if (!vol) n *= R.soins;
     if (src.id === 'aube') n *= 1 + p3(src, 0.15, 0.22);
     const maelis = allieVivant(src, 'maelis');
@@ -522,7 +522,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     }
     if (reste >= cible.pv && !cible.c.fin && cible.id === 'vaelor' && cible.c.survie) {
       cible.c.survie = false;
-      const garde = Math.max(1, Math.round(cible.pvMax * p3(cible, 0, 0.15)));
+      const garde = Math.max(1, Math.round(cible.pvMax * p3(cible, 0.15, 0.3)));
       reste = Math.max(0, cible.pv - garde);
       log(`🌑 ${nomC(cible)} refuse de tomber (${garde} PV) !`);
     }
@@ -694,11 +694,11 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
   function melodie(u, n, force = 1) {
     const k = force * p3(u, 1, 1.2);
     for (const a of allies(u)) {
-      if (n === 0) ajouterEffet(a, 'atkPlus', 2, 0.15 * k, u);
+      if (n === 0) ajouterEffet(a, 'atkPlus', 2, 0.12 * k, u);
       if (n === 1) charger(a, Math.round(10 * k));
       if (n === 2) soigner(u, a, atk(u) * 0.9 * k);
     }
-    log(`🎵 ${nomC(u)} : ${[`+${Math.round(15 * k)} % ATK aux alliés`, `+${Math.round(10 * k)} énergie aux alliés`, 'soigne l\'équipe'][n]}`);
+    log(`🎵 ${nomC(u)} : ${[`+${Math.round(12 * k)} % ATK aux alliés`, `+${Math.round(10 * k)} énergie aux alliés`, 'soigne l\'équipe'][n]}`);
   }
   /** Bastien monte d'un grade (Appel aux armes, ou 3 Serments consommés) : ses stats passent à la part de STATS_GRADE (il gagne la différence de PV) ; Paladin, il perd ses malus et récupère 25 % de ses PV. */
   function promouvoir(u, b) {
@@ -719,7 +719,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
       if (d && cible && !d.c.fracture) { const c = cible.pv > 0 ? cible : cibleUnique(d); if (c) { log(`🎩 ${nomC(d)} frappe avec ${u.nom}`); frapper(d, c, p3(u, 0.8, 1.1)); } }
       if (d && d.pv > 0) charger(d, p3(u, 15, 22));
     }
-    if (u.id === 'malrik' && cible) for (let i = 0; i < u.c.ombres && cible.pv > 0 && u.pv > 0; i++) frapper(u, cible, 0.2, { ombre: true });
+    if (u.id === 'malrik' && cible) for (let i = 0; i < u.c.ombres && cible.pv > 0 && u.pv > 0; i++) frapper(u, cible, 0.3, { ombre: true });
     // Serment : l'allié paie en PV, Thémis avance et frappe la même cible (ou une autre, si elle est tombée)
     const themis = u.c.serment && cible && allieVivant(u, 'themis');
     if (themis) {
@@ -955,7 +955,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
         if (e) { if (!resiste(c)) { e.valeur += 0.1; e.fin = finDe(c, 2); trame(c, false, u); nuee(c, u); } } else ajouterEffet(c, 'defMoins', 2, 0.1, u);
       }
     },
-    sylvaris: (u) => { const v = a5(u, 0.25, 0.35); for (const a of allies(u)) { ajouterEffet(a, 'atkPlus', 3, v, u); ajouterEffet(a, 'defPlus', 3, v, u); ajouterEffet(a, 'vitPlus', 3, 0.1, u); } log(`🌿 ${nomC(u)} : +${Math.round(v * 100)} % ATK et DEF, +10 % VIT aux alliés`); },
+    sylvaris: (u) => { const v = a5(u, 0.2, 0.3); for (const a of allies(u)) { ajouterEffet(a, 'atkPlus', 3, v, u); ajouterEffet(a, 'defPlus', 3, v, u); ajouterEffet(a, 'vitPlus', 3, 0.1, u); } log(`🌿 ${nomC(u)} : +${Math.round(v * 100)} % ATK et DEF, +10 % VIT aux alliés`); },
     grondhal: (u) => {
       for (const e of ennemis(u)) {
         frapper(u, e, a5(u, 1.2, 1.7));
@@ -963,7 +963,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
         etourdir(e, a5(u, 0.25, 0.35));
       }
     },
-    solenne: (u) => { for (const e of ennemis(u)) frapper(u, e, a5(u, 1.4, 1.85) * (e.pv > e.pvMax * 0.7 ? 1.5 : 1)); },
+    solenne: (u) => { for (const e of ennemis(u)) frapper(u, e, a5(u, 1.6, 2.1) * (e.pv > e.pvMax * 0.7 ? 1.5 : 1)); },
     kaira: (u) => { const c = cibleUnique(u); if (c) frapper(u, c, 2.7, { perce: a5(u, 0.4, 0.6), sur: c.pv > c.pvMax * 0.7 }); },
     morvaine: (u) => {
       const v = a5(u, 0.25, 0.35);
@@ -998,7 +998,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     },
     malrik: (u) => {
       invoquer(u);
-      frapper(u, cibleUnique(u), 2.2);
+      frapper(u, cibleUnique(u), 2.5);
       for (let i = 0, n = u.c.ombres; i < n && u.pv > 0; i++) { const en = ennemis(u); if (en.length) frapper(u, hasard(en), a5(u, 0.5, 0.7), { ombre: true }); }
     },
     orphea: (u) => { if (u.stars >= 5) for (const a of allies(u)) purgerUn(a); for (const n of [0, 1, 2]) melodie(u, n, 2); },
@@ -1057,7 +1057,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
       log(`🖤 ${nomC(u)} vole ${total} PV max aux ennemis`);
       const al = allies(u);
       for (const a of al) donnerVie(u, a, total / al.length);
-      for (const a of al) soigner(u, a, a.pvMax * a5(u, 0.1, 0.15), ' (Pacte d\'obsidienne)');
+      for (const a of al) soigner(u, a, a.pvMax * a5(u, 0.12, 0.18), ' (Pacte d\'obsidienne)');
     },
     // Lame unique : un effet de plus par allié tombé (cumulés)
     // Assaut général : chaque soldat (R ou SR) joue son attaque de base, +15 % de jauge, puis le soldat qui a fait le plus de dégâts est promu
@@ -1198,9 +1198,9 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     },
     // La posture change avant l'effet : son bonus sert déjà
     kaelen: (u) => {
-      const h = u.c.harmonie ? 1.6 : 1;
+      const h = u.c.harmonie ? 1.8 : 1;
       u.c.posture = voieSuivante(u);
-      if (u.c.posture === 1) frapper(u, cibleUnique(u), a5(u, 2.5, 3.1) * h, { perce: 0.25 });
+      if (u.c.posture === 1) frapper(u, cibleUnique(u), a5(u, 2.8, 3.5) * h, { perce: 0.25 });
       if (u.c.posture === 2) { ajouterEffet(u, 'provoc', 1); for (const a of allies(u)) proteger(a, Math.round(u.pvMax * a5(u, 0.12, 0.16) * h), 2, u); }
       if (u.c.posture === 3) for (const a of allies(u)) { ajouterEffet(a, 'atkPlus', 2, 0.2 * h, u); if (a !== u) charger(a, Math.round(a5(u, 20, 30) * h)); }
       u.c.harmonie = false;
@@ -1208,7 +1208,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
       log(`🧭 ${nomC(u)} : posture ${POSTURES[u.c.posture]}${u.c.harmonie ? ', il entre en Harmonie' : ''}`);
       avancer(u, p3(u, 20, 30));
     },
-    vaelor: (u) => { const d = a5(u, 2, 3); ajouterEffet(u, 'provoc', d); ajouterEffet(u, 'renvoi', d, a5(u, 0.5, 0.65)); log(`🌑 ${nomC(u)} provoque et renvoie ${a5(u, 50, 65)} % des dégâts`); const en = ennemis(u); if (en.length) etourdir(hasard(en), 0.8); },
+    vaelor: (u) => { const d = a5(u, 2, 3); ajouterEffet(u, 'provoc', d); ajouterEffet(u, 'renvoi', d, a5(u, 0.6, 0.8)); log(`🌑 ${nomC(u)} provoque et renvoie ${a5(u, 60, 80)} % des dégâts`); const en = ennemis(u); if (en.length) etourdir(hasard(en), 0.8); },
   };
 
   // Boss de la Zone Exclusive (boss.js)

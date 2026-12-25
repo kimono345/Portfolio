@@ -116,7 +116,7 @@ export const VEDETTES = [
   ['rielle', 'DPS voleur', 'Vole les bonus des ennemis et devient plus forte à chaque vol.'],
   ['roderic', 'Debuffer', 'Affaiblit tous les ennemis, retire leurs bonus et contre-attaque.'],
   ['naia', 'Healer', 'Soigne toute l’équipe et l’empêche de tomber pendant 2 tours.'],
-  ['vaelor', 'Tank', 'Attire les coups, en renvoie la moitié et survit à un coup fatal.', 'Fort dès le début'],
+  ['vaelor', 'Tank', 'Attire les coups, en renvoie plus de la moitié et survit à un coup fatal.', 'Fort dès le début'],
   ['orphea', 'Support', 'Donne de l’ATK, de l’énergie et des soins à toute l’équipe.', 'Très forte plus tard'],
   ['celestia', 'Contrôleur', 'Retarde tous les ennemis et bloque leurs capacités.', 'Très forte plus tard'],
 ].map(([id, role, texte, quand]) => ({ perso: personnage(id), role, texte, quand }));
