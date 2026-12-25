@@ -8,7 +8,12 @@ import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { PERSONNAGES } from '../src/jeu/personnages.js';
+import { boss } from '../src/jeu/boss.js';
 import { simuler, avancement } from './simulation.mjs';
+
+// La Zone Exclusive (ses 5 boss et leurs difficultés) n'existe que dans le jeu web, dont la sauvegarde veut un localStorage : un vide suffit ici.
+globalThis.localStorage ??= { getItem: () => null, setItem() {}, removeItem() {} };
+const { ZONE, DIFFICULTES } = await import('../../../virtualgacha/jouer/moteur/web.js');
 
 const racine = path.join(import.meta.dirname, '..'), PAGE = path.join(racine, 'page'), SITE = path.join(racine, '../../virtualgacha'), IMG = path.join(SITE, 'img'), CARTES = path.join(SITE, 'cartes'), t0 = Date.now();
 const lire = (f) => (existsSync(path.join(PAGE, f)) ? JSON.parse(readFileSync(path.join(PAGE, f), 'utf8')) : {});
@@ -25,6 +30,12 @@ if (manque.length) { console.log('Il manque :\n- ' + manque.join('\n- ')); proce
 // Tier list des SSR : deux phases, chacune notée sur DUELS combats entre équipes type tirées au hasard.
 //   [nom, niveau, éveil (stars), graine]
 const PHASES = [['debut', 10, 1, 1e6], ['fin', 30, 5, 9e6]], DUELS = 60000, SSR = PERSONNAGES.filter((p) => p.rarete === 'SSR');
+/**
+ * Une tier list par boss de la Zone Exclusive : équipes type de SSR en Pandémonium, avec armes SSR et modules attendus.
+ * Le boss est renforcé (x DURCI) pour qu'une équipe moyenne gagne environ une fois sur deux : sinon presque tout le monde gagne, et rien ne départage les héros.
+ */
+const DURCI = 1.3, ESSAIS = 20000, PAND = DIFFICULTES.at(-1);
+const BOSS = Object.entries(ZONE).map(([id, z]) => ({ id, z: { equipe: z.equipe, force: z.force.at(-1) * DURCI, level: PAND.level, stars: PAND.stars, mods: PAND.mods } }));
 const place = (p) => (['controller', 'support'].includes(p.role) ? 'controller+support' : p.role); // même place dans l'équipe type
 /**
  * Note de chaque SSR (modèle de Bradley-Terry) : une force par héros, telle que la somme des forces d'une équipe prédit
@@ -71,6 +82,14 @@ if (changes.length || retires.length || SSR.some((p) => PHASES.some(([phase]) =>
     noter(duels).forEach((w, i) => { D[SSR[i].id][phase] = { w, t: D[SSR[i].id][phase]?.t }; });
   }
 }
+// Tier lists des boss : refaites aussi quand un boss change (réglages, ou résultat de quelques combats témoins)
+const temoins = await simuler(BOSS.map(({ z }) => ['zone', { z, n: 60, graine: 5 }]));
+for (const [i, { id, z }] of BOSS.entries()) {
+  const e = createHash('sha1').update(JSON.stringify([z, temoins[i]])).digest('hex').slice(0, 12);
+  if (!changes.length && !retires.length && SSR.every((p) => D[p.id].zone?.[id]?.e === e)) continue;
+  const essais = (await simuler(Array.from({ length: ESSAIS / 1000 }, (_, k) => ['zone', { z, n: 1000, graine: 3e6 + k * 1000 }]), avancement(`Tier list (${id})`))).flat();
+  noter(essais).forEach((w, k) => { const d = D[SSR[k].id]; d.zone = { ...d.zone, [id]: { w, t: d.zone?.[id]?.t, e } }; });
+}
 if (changes.length || retires.length) {
   // 4. Équipes : recherche complète si lui ou un de ses coéquipiers a changé, sinon seulement les équipes avec un nouveau
   const taches = [], ou = [];
@@ -106,9 +125,10 @@ if (changes.length || retires.length) {
 // Rang des SSR dans chaque tier list (0 = T0, 1 = T1, 2 = T2), seuils fixes sur la note : [T0 dès, T1 dès], T2 en dessous.
 // Fin de jeu : seuils plus serrés, car les notes y sont plus proches les unes des autres. Ils sont écrits aussi dans page/modele.html.
 // Marge : un personnage ne change de rang que s'il passe la limite d'au moins MARGE point (la note est mesurée à ±1 point près).
-const SEUILS = { debut: [53, 47], fin: [51, 48] }, MARGE = { debut: 1, fin: 0.5 };
-for (const p of SSR) for (const [phase] of PHASES) {
-  const d = D[p.id][phase], rg = (m) => { const i = SEUILS[phase].findIndex((x) => d.w >= x + m); return i === -1 ? SEUILS[phase].length : i; };
+// Boss : seuils larges, car un bon ou un mauvais héros y change beaucoup plus le résultat.
+const SEUILS = { debut: [53, 47], fin: [51, 48], zone: [75, 40] }, MARGE = { debut: 1, fin: 0.5, zone: 2 };
+for (const p of SSR) for (const [phase, d] of [...PHASES.map(([x]) => [x, D[p.id][x]]), ...BOSS.map(({ id }) => ['zone', D[p.id].zone[id]])]) {
+  const rg = (m) => { const i = SEUILS[phase].findIndex((x) => d.w >= x + m); return i === -1 ? SEUILS[phase].length : i; };
   d.t = d.t === undefined ? rg(0) : Math.min(Math.max(d.t, rg(-MARGE[phase])), rg(MARGE[phase]));
 }
 for (const id of ids) { delete D[id].rang; delete D[id].tier; } // ancien calcul (une seule tier list)
@@ -132,12 +152,13 @@ const PLUS = { // précisions du moteur (battle.js) absentes des textes du jeu :
   pyros: [null, 'Retire aussi ses malus en revenant'],
   aurel: [null, 'Déjà compté dans ses 170 % de dégâts critiques'],
 };
-// d, f : tier list début et fin de jeu des SSR, { w : note, t : rang } (voir noter et modele.html)
-const L = PERSONNAGES.map((p) => ({ g: textes[p.id].apporte, ...(p.rarete === 'SSR' && { d: D[p.id].debut, f: D[p.id].fin }), j: textes[p.id].conseil, q: [...D[p.id].ssr].sort((a, b) => b.w - a.w).concat(D[p.id].sans).map((e) => [e.t, Math.round(e.w)]), id: p.id, n: p.nom, r: p.rarete, e: p.element, o: p.role, k: p.touches, s: p.stats, b: p.basique, a: [p.active.nom, p.active.texte, PLUS[p.id]?.[0], p.active.texte5], p: [p.passive.nom, p.passive.texte, PLUS[p.id]?.[1], p.passive.texte3] }));
-for (const d of L) if (!d.a[3] || !d.p[3] || (d.r === 'SSR' && ![d.d, d.f].every((x) => Number.isFinite(x?.w) && Number.isInteger(x?.t))) || d.q.length !== 3) throw new Error(`Données incomplètes : ${d.id}`);
+// m : tier lists des SSR par mode (d : début, f : fin de jeu, puis un boss par nom), { w : note, t : rang } (voir noter et modele.html)
+const court = ({ w, t }) => ({ w, t });
+const L = PERSONNAGES.map((p) => ({ g: textes[p.id].apporte, ...(p.rarete === 'SSR' && { m: { d: court(D[p.id].debut), f: court(D[p.id].fin), ...Object.fromEntries(BOSS.map(({ id }) => [id, court(D[p.id].zone[id])])) } }), j: textes[p.id].conseil, q: [...D[p.id].ssr].sort((a, b) => b.w - a.w).concat(D[p.id].sans).map((e) => [e.t, Math.round(e.w)]), id: p.id, n: p.nom, r: p.rarete, e: p.element, o: p.role, k: p.touches, s: p.stats, b: p.basique, a: [p.active.nom, p.active.texte, PLUS[p.id]?.[0], p.active.texte5], p: [p.passive.nom, p.passive.texte, PLUS[p.id]?.[1], p.passive.texte3] }));
+for (const d of L) if (!d.a[3] || !d.p[3] || (d.r === 'SSR' && !Object.values(d.m).every((x) => Number.isFinite(x?.w) && Number.isInteger(x?.t))) || d.q.length !== 3) throw new Error(`Données incomplètes : ${d.id}`);
 // Numéro de version des images : une image modifiée n'est pas reprise du cache du navigateur
 for (const d of L) d.v = createHash('sha1').update(readFileSync(path.join(CARTES, `${d.id}.png`))).update(readFileSync(path.join(IMG, `${d.id}.jpg`))).digest('hex').slice(0, 6);
 const n = (r) => L.filter((d) => d.r === r).length;
-writeFileSync(path.join(SITE, 'index.html'), readFileSync(path.join(PAGE, 'modele.html'), 'utf8').replace('/*D*/', () => `const D=${JSON.stringify(L)};`).replaceAll('{T}', L.length).replaceAll('{SSR}', n('SSR')).replaceAll('{SR}', n('SR')).replaceAll('{R}', n('R')));
+writeFileSync(path.join(SITE, 'index.html'), readFileSync(path.join(PAGE, 'modele.html'), 'utf8').replace('/*D*/', () => `const D=${JSON.stringify(L)},BO=${JSON.stringify(BOSS.map(({ id }) => ({ id, n: boss(id).nom.split(',')[0], e: boss(id).element })))};`).replaceAll('{T}', L.length).replaceAll('{SSR}', n('SSR')).replaceAll('{SR}', n('SR')).replaceAll('{R}', n('R')));
 console.log(`Site prêt : ${L.length} personnages, ${aFaire.length} image(s) refaite(s), ${Math.round((Date.now() - t0) / 1000)} s.\nPour le voir : http://localhost/portfolio_espace/portfolio/projets/virtualgacha/\nPour le mettre en ligne : git add, commit et push du dossier portfolio/projets/virtualgacha`);
 await import('./web.mjs'); // le jeu web suit les mêmes personnages

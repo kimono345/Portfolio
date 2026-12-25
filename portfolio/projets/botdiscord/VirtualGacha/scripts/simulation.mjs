@@ -3,6 +3,9 @@ import { Worker, isMainThread, parentPort, workerData } from 'node:worker_thread
 import { cpus } from 'node:os';
 import { createHash } from 'node:crypto';
 import { PERSONNAGES as P } from '../src/jeu/personnages.js';
+import { ARMES } from '../src/jeu/armes.js';
+import { boss } from '../src/jeu/boss.js';
+import { modulesAttendus, roleModules } from '../src/jeu/modules.js';
 import { combat, rngDe, REGLES_COMMUNES as RC, REGLES_RAPIDES as RR } from '../src/jeu/battle.js';
 
 const TYPE = [['dps'], ['debuffer'], ['controller', 'support'], ['healer']]; // équipe type
@@ -37,6 +40,19 @@ const TACHES = {
     const SSR = P.filter((p) => p.rarete === 'SSR'), { pick } = tirage(graine), equipe = () => TYPE.map((c) => pick(SSR.filter((p) => c.includes(p.role))));
     return Array.from({ length: n }, (_, i) => { const a = equipe(), b = equipe(), g = combat(monter(a, lv, st), monter(b, lv, st), graine + i, null, i % 2 ? RR : RC).gagnant;
       return [a.map((p) => SSR.indexOf(p)), b.map((p) => SSR.indexOf(p)), g === 'A' ? 1 : g === 'B' ? 0 : 0.5]; });
+  },
+  /**
+   * Zone Exclusive (jeu web) : n combats d'équipes type de SSR tirées au hasard, avec armes SSR et modules attendus, contre un boss.
+   * z : { equipe, force, level, stars, mods } (voir ZONE et DIFFICULTES dans jouer/moteur/web.js). → même forme que duels, B vide.
+   */
+  zone({ z, n, graine }) {
+    const SSR = P.filter((p) => p.rarete === 'SSR'), { pick } = tirage(graine), mods = new Map(SSR.map((p) => [p, modulesAttendus(z.mods, roleModules(p))]));
+    const ennemis = z.equipe.map((x) => ({ def: boss(x), level: z.level, stars: z.stars, force: z.force, modules: modulesAttendus(z.mods, 'boss') }));
+    return Array.from({ length: n }, (_, i) => {
+      const t = TYPE.map((c) => pick(SSR.filter((p) => c.includes(p.role)))), l = t.map((p) => ARMES.filter((a) => a.rarete === 'SSR' && a.roles.includes(p.role)));
+      const A = t.map((def, k) => ({ def, level: z.level, stars: z.stars, arme: { id: pick(l[k].length ? l[k] : ARMES.filter((a) => a.rarete === 'SSR')).id, niveau: 30, stars: 1 }, modules: mods.get(def) }));
+      return [t.map((p) => SSR.indexOf(p)), [], +(combat(A, ennemis, graine + i, null, RR).gagnant === 'A')];
+    });
   },
   /** Comportement en combat : change dès que ses stats, sa capacité ou son passif changent (pas ses textes). */
   empreinte({ id }) {

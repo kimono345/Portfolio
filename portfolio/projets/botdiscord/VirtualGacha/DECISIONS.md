@@ -735,3 +735,9 @@ Inspirée de Plume (Etheria). Un premier thème (cire et cierges) a été refus�
 - 8 choix (VEDETTES dans jouer/moteur/web.js) au lieu des 21 SSR Feu, Eau et Nature, très inégaux pour un débutant : Kaïra (DPS monocible), Séverine (DPS de zone), Rielle (DPS voleur), Roderic (debuffer), Naïa (healer), Vaëlor (tank), Orphéa (support), Célestia (contrôleur). Lumière et Ombre sont permises, à la demande de Killian. Aucun n'est un DPS de départ, donc pas de doublon.
 - Valka est écartée (vedette de l'autre bannière), Aldric aussi (inutile avec des SSR).
 - Un joueur qui avait choisi un autre héros le garde tant qu'il ne change pas.
+
+## Tier list par mode de jeu (2026-12-25)
+- Demande de Killian, sur le modèle de Prydwen (Etheria: Restart) : une tier list par mode (Début de jeu, Fin de jeu, puis les 5 boss de la Zone Exclusive), des filtres (nom, rareté, élément) et une carte au survol avec le rang dans chaque mode. Les rangs sont aussi en haut de la fiche des SSR, donc visibles sur téléphone.
+- Boss : 20 000 combats par boss en Pandémonium, équipes type de SSR avec armes SSR et modules attendus, même calcul de note que les deux autres listes. Le boss est renforcé de 30 % (DURCI) : au vrai réglage, 86 à 94 % des équipes gagnent et rien ne départage les héros.
+- Seuils des boss plus larges (T0 dès 75, T1 dès 40), car un héros y change beaucoup plus le résultat. SR en T3 et R en T4 partout, sans mesure.
+- `npm run page` relit ZONE et DIFFICULTES dans jouer/moteur/web.js, et ne refait la liste d'un boss que si un héros ou ce boss a changé (environ 7 s par boss).
