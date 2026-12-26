@@ -857,3 +857,11 @@ Inspirée de Plume (Etheria). Un premier thème (cire et cierges) a été refus�
 - Bastien n'est ni renforcé ni appelé par Aldric.
 - Tier list : Aldric passe T0 à l'Entraînement (53,2) et T1 contre les 5 boss (T2 partout avant). Neuf SSR perdent un rang par endroits sans avoir changé : les notes se comparent au héros médian du rôle, et les adversaires ont changé.
 - L'empreinte de `scripts/simulation.mjs` teste aussi chaque héros avec des alliés SSR : sans cela, le changement d'Aldric n'était pas vu et la tier list restait en partie ancienne.
+
+## Aldric : les galons deviennent des attaques (26/12/2026, EQUILIBRAGE 47)
+
+- Demande de Killian : les SSR montent en galon comme les R et SR, et le Capitaine attaque toujours avec Aldric. Choix retenu, le « Duelliste » : Caporal riposte (60 % ATK, une fois par tour), Sergent attaque encore après sa capacité, Capitaine attaque avec Aldric. Les effets s'additionnent.
+- Retirés : +10 % ATK et DEF par grade (avec des SSR promus, 90 % de victoires au niveau 30), la survie à 1 PV et l'immunité à l'étourdissement. Les R et SR gagnent toujours 60 % des stats d'Aldric, les SSR 2 % au lieu de 5, sans VIT : à 65 et 5 %, Aldric était T0 dans les 6 modes et premier à l'Entraînement.
+- Éveil +2 : toute l'équipe commence Caporal.
+- Écartés après mesure : vol d'énergie (jusqu'à 97 %), recul de jauge et étourdissement (trop forts contre les boss), un poste par rôle (trop compliqué à lire), étoiles, promotion au mérite.
+- Mesuré contre 4 SSR (niveau 10 / 30) : + 3 SSR 51 / 60 %, + 3 R 51 / 58 %, + 3 SR 30 / 38 %. Avec des R ou SR, c'est un peu moins qu'avant (57 / 66 et 32 / 45) : choix de Killian.
