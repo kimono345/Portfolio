@@ -544,7 +544,7 @@ function tableau(res, camp, titre) {
 }
 
 /** Écran où revenir après le combat : la Zone Exclusive ou l'entraînement. */
-const retour = () => (combatZone(p?.niveau) ? 'zone' : 'entrainement');
+const retour = () => { const z = combatZone(p?.niveau); return z ? `zone:${z.id}` : 'entrainement'; };
 /** Palier suivant, s'il vient d'être ouvert par cette victoire (ou n'est pas encore gagné). */
 const suivant = (gagne) => { const k = PALIERS[PALIERS.indexOf(p.niveau) + 1]; return gagne && k && palierOuvert(k) && !palierGagne(k) ? k : null; };
 /** Zone Exclusive perdue : les objectifs et un conseil. */

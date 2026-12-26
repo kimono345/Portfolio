@@ -55,7 +55,7 @@ function ficheDuPalier(k, plein) {
 }
 
 /** Amène le palier choisi au milieu du parcours : d'un coup en arrivant, en glissant ensuite. */
-function centrer(avant) {
+export function centrer(avant) {
   const l = document.querySelector('.tp-l'), c = l?.querySelector('[aria-pressed=true]');
   if (!c) return;
   const r = c.getBoundingClientRect(), x = l.scrollLeft + r.left + r.width / 2 - l.getBoundingClientRect().left - l.clientWidth / 2;
