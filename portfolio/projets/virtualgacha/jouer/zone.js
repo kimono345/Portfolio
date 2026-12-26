@@ -8,14 +8,14 @@ import { SETS, PLACES, STATS_MODULE, setsDuBoss } from './moteur/jeu/modules.js'
 import { VERRE } from './decor.js';
 import { imageScene } from './scenes.js';
 import { RETOUR } from './combats.js';
+import { carrousel, centrerSur } from './carrousel.js';
 import { cout, centrer } from './equipe.js';
 import { imageModule } from './modules.js';
 import { preparer } from './composer.js';
 import { son } from './sons.js';
 import { MOI, nb, ic, cristaux, grande, toast, ouvrirBoite } from './outils.js';
 
-/** Boss au centre du choix. Une difficulté touchée reste affichée jusqu'à ce que la suivante s'ouvre. */
-let vu = Object.keys(ZONE)[0];
+/** Une difficulté touchée reste affichée jusqu'à ce que la suivante s'ouvre. */
 const choisies = {};
 const plusHaute = (id) => [...DIFFICULTES.keys()].reverse().find((k) => zoneOuverte(id, k));
 /** Stats en plus de la difficulté d'avant, quand le niveau et l'éveil sont les mêmes (Abîme) : « +45 % ATK, DEF et PV sur le Pandémonium. », ou ''. */
@@ -36,40 +36,12 @@ export function ecranZone() {
   const ids = Object.keys(ZONE), enCours = db.partie();
   const cartes = ids.map((id) => {
     const b = boss(id), k = plusHaute(id), bits = etoilesZone(id, k);
-    return `<li data-id="${id}" style="--el:${VERRE[b.element][0]};--el2:${VERRE[b.element][2]}"><a href="#zone:${id}"><img class="zc-d" src="${imageScene(id, true)}" alt=""><i aria-hidden="true"></i><img class="zc-b" src="${grande(id)}" alt="">
+    return { id, nom: court(b), couleurs: VERRE[b.element], html: `<a href="#zone:${id}"><img class="zc-d" src="${imageScene(id, true)}" alt=""><i aria-hidden="true"></i><img class="zc-b" src="${grande(id)}" alt="">
 <span class="zc-t"><b>${court(b)}</b><span>${titre(b)}</span><span class="zc-e"><img class="ic" src="../icones/el_${b.element}.png" alt="">${ELEMENTS[b.element].nom}</span></span>
-<span class="zc-n"><em>${DIFFICULTES[k].nom}</em>${etoiles(bits)}<span class="vh">${dites(nbEtoiles(bits))}</span></span></a></li>`;
-  }).join('');
-  queueMicrotask(() => { viser(vu, 'instant'); marquer(); });
-  return `<section class="zc"><header>${RETOUR}<h2>Zone Exclusive</h2><p>${enCours ? `Combat en cours : ${nomCombat(enCours.niveau)}. <a href="#combat">Reprendre</a>` : 'Choisis un boss. Chacun a ses propres règles.'}</p></header>
-<ul class="zc-l" aria-label="Boss">${cartes}</ul><div class="zc-p">${ids.map((id) => `<button data-a="zone-voir" data-n="${id}" aria-label="Montrer ${court(boss(id))}"></button>`).join('')}</div></section>`;
+<span class="zc-n"><em>${DIFFICULTES[k].nom}</em>${etoiles(bits)}<span class="vh">${dites(nbEtoiles(bits))}</span></span></a>` };
+  });
+  return carrousel({ genre: 'zone', titre: 'Zone Exclusive', cartes, texte: enCours ? `Combat en cours : ${nomCombat(enCours.niveau)}. <a href="#combat">Reprendre</a>` : 'Choisis un boss. Chacun a ses propres règles.' });
 }
-/** Amène la carte d'un boss au centre. */
-function viser(id, behavior) {
-  const l = document.querySelector('.zc-l'), c = l?.querySelector(`[data-id=${id}]`);
-  if (c) l.scrollTo({ left: c.offsetLeft + c.offsetWidth / 2 - l.clientWidth / 2, behavior });
-}
-/** La carte la plus proche du centre est grande, les autres en retrait. */
-function marquer() {
-  const l = document.querySelector('.zc-l');
-  if (!l) return;
-  const milieu = l.scrollLeft + l.clientWidth / 2, ecart = (c) => Math.abs(c.offsetLeft + c.offsetWidth / 2 - milieu);
-  const c = [...l.children].reduce((a, x) => (ecart(x) < ecart(a) ? x : a));
-  vu = c.dataset.id;
-  for (const x of l.children) x.classList.toggle('zc-la', x === c);
-  for (const p of document.querySelectorAll('.zc-p button')) p.setAttribute('aria-pressed', p.dataset.n === vu);
-}
-document.addEventListener('scroll', (e) => { if (e.target.matches?.('.zc-l')) marquer(); }, { capture: true, passive: true });
-addEventListener('resize', () => viser(vu, 'instant'));
-// À la souris, un cran de molette passe au boss suivant
-let molette = 0;
-addEventListener('wheel', (e) => {
-  if (!e.target.closest?.('.zc') || e.deltaX || e.ctrlKey || e.timeStamp - molette < 260) return;
-  const ids = Object.keys(ZONE), id = ids[ids.indexOf(vu) + Math.sign(e.deltaY)];
-  if (id) { molette = e.timeStamp; viser(id, doux()); }
-}, { passive: true });
-const doux = () => (matchMedia('(prefers-reduced-motion:reduce)').matches ? 'instant' : 'smooth');
-
 /** Les difficultés du boss, l'une sous l'autre, avec leurs étoiles. */
 const difficultes = (id, vue) => DIFFICULTES.map((d, i) => {
   const ouverte = zoneOuverte(id, i), bits = etoilesZone(id, i);
@@ -96,7 +68,7 @@ function ficheDuBoss(id, k) {
 /** Écran d'un boss : ses difficultés à gauche, lui au milieu de son décor, sa fiche à droite. */
 export function ecranBoss(id) {
   if (!db.persos(MOI).length) return sansHeros();
-  vu = id;
+  centrerSur('zone', id);
   const k = difficulteDe(id), avant = document.querySelector('.zb .tp-l')?.scrollLeft;
   queueMicrotask(() => centrer(avant));
   return `<section class="tp zb" style="--p1:${VERRE[boss(id).element][0]}"><header class="tp-h"><a class="ret" href="#zone">◂ Zone Exclusive</a></header>
@@ -108,7 +80,6 @@ const capacites = (b) => `<div class="pan"><h3>Attaque de base</h3><p>${b.basiqu
 
 export const ACTIONS_ZONE = {
   'zone-diff'(b) { const [id, k] = b.dataset.n.split(':'); choisies[id] = { k: Number(k), haute: plusHaute(id) }; },
-  'zone-voir'(b) { vu = b.dataset.n; },
   'zone-combat'(b) { preparer(`z:${b.dataset.n}`); },
   'zone-balayer'(b) {
     const [id, k] = b.dataset.n.split(':'), g = balayer(id, Number(k));

@@ -1,6 +1,6 @@
 // Écran Combat : l'équipe en bref, puis le choix entre l'entraînement, la Zone Exclusive et l'Arsenal.
 import * as db from './moteur/db.js';
-import { ZONE, DIFFICULTES, PALIERS, NIVEAUX, GROUPES, palierGagne, gainPret, palierOuvert, etoilesZone, nbEtoiles, nomCombat, ARSENAL, etatSalle, lieuDe } from './moteur/web.js';
+import { ZONE, DIFFICULTES, PALIERS, NIVEAUX, GROUPES, palierGagne, gainPret, palierOuvert, etoilesZone, nbEtoiles, nomCombat, ARSENAL, etatSalle } from './moteur/web.js';
 import { personnage } from './moteur/jeu/personnages.js';
 import { puissance, slotsDe } from './moteur/jeu/equipe.js';
 import { imageScene } from './scenes.js';
@@ -29,6 +29,6 @@ export function ecranCombats() {
 <span class="co-t"><b>Zone Exclusive</b><span>5 boss avec leurs propres règles. Gagne des modules.</span><span class="co-l"><span class="etz on" aria-hidden="true">★</span>${etoiles} sur ${max} étoiles${jauge(etoiles, max)}</span><em>${etoiles < max ? `Encore ${max - etoiles} étoile${s(max - etoiles)} à décrocher` : 'Toutes les étoiles sont à toi'}</em></span></a>
 <a class="co co-e" href="#entrainement"><img class="co-f" src="${imageScene('arene', large)}" alt=""><span class="co-b" aria-hidden="true"><img class="emb" src="${embleme()}" alt=""></span>
 <span class="co-t"><b>Entraînement</b><span>Des équipes de plus en plus fortes. Gagne de l’Or et des Éclats.</span><span class="co-l">${gagnes} sur ${PALIERS.length} paliers${jauge(gagnes, PALIERS.length)}</span><em>${primes ? `${primes} récompense${s(primes)} du jour à gagner` : prochain ? `Prochain palier : ${NIVEAUX[prochain].nom}` : 'Tous les paliers sont gagnés'}</em></span></a>
-<a class="co co-a" href="#arsenal"><img class="co-f" src="${imageScene(lieuDe('a:dps:0'), large)}" alt=""><span class="co-b" aria-hidden="true">${['calice', 'crepuscule', 'couronne'].map(imageArme).join('')}</span>
+<a class="co co-a" href="#arsenal"><img class="co-f" src="${imageScene('golgoth', large)}" alt=""><span class="co-b" aria-hidden="true">${['calice', 'crepuscule', 'couronne'].map(imageArme).join('')}</span>
 <span class="co-t"><b>Arsenal</b><span>3 vagues à la suite, dans 5 salles. Gagne des armes.</span><span class="co-l">${salles} sur ${maxSalles} victoires${jauge(salles, maxSalles)}</span><em>${salles < maxSalles ? 'Choisis le rôle à équiper' : 'Toutes les salles sont gagnées'}</em></span></a></div></div>`;
 }

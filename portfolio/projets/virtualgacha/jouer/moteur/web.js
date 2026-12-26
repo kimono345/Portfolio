@@ -698,8 +698,11 @@ export function commencer(niveau, rng = Math.random) {
     return true;
   });
 }
-/** Lieu d'un combat, pour son décor : celui du boss, la forge de Golgoth pour l'Arsenal, ou l'arène (undefined). */
-export const lieuDe = (niveau) => combatZone(niveau)?.id ?? (combatArsenal(niveau) ? 'golgoth' : undefined);
+/** Gardien d'une salle : le SSR de sa dernière vague. */
+export const chefDe = (salle) => SALLES[salle].vagues.at(-1)[0];
+/** Lieu d'un combat, pour son décor : celui du boss, un par salle pour l'Arsenal, ou l'arène (undefined). */
+const LIEUX = { dps: 'nyxara', debuffer: 'sylvaran', controller: 'thalassa', support: 'golgoth', healer: 'aurea' };
+export const lieuDe = (niveau) => { const a = combatArsenal(niveau); return a ? LIEUX[a.salle] : combatZone(niveau)?.id; };
 /** Vrai si ce combat (palier, « z:… » ou « a:… ») existe et est ouvert. */
 export const combatOuvert = (niveau) => { const z = combatZone(niveau), a = combatArsenal(niveau); return a ? salleOuverte(a.salle, a.k) : z ? !!ZONE[z.id] && zoneOuverte(z.id, z.k) : !!NIVEAUX[niveau] && palierOuvert(niveau); };
 /** Commence n'importe quel combat. Renvoie false s'il est impossible. */

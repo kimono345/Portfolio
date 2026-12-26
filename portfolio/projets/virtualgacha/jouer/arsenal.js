@@ -1,29 +1,45 @@
-// Écran Arsenal : les 5 salles (une par rôle), leurs 3 vagues, leurs difficultés, les armes à gagner et le balayage.
+// Écrans Arsenal : le choix de la salle (une par rôle), puis ses 5 difficultés, sa dernière vague, les armes à gagner et le balayage.
 import * as db from './moteur/db.js';
-import { SALLES, ARSENAL, VAGUES, etatSalle, salleOuverte, vagueDe, armesDe, balayerSalle, energie, COUT_ENERGIE, nomCombat, combatArsenal, texteAttendus } from './moteur/web.js';
+import { SALLES, ARSENAL, VAGUES, etatSalle, salleOuverte, vagueDe, chefDe, lieuDe, armesDe, balayerSalle, energie, COUT_ENERGIE, nomCombat, combatArsenal, texteAttendus } from './moteur/web.js';
 import { arme } from './moteur/jeu/armes.js';
 import { personnage } from './moteur/jeu/personnages.js';
+import { boss } from './moteur/jeu/boss.js';
 import { ELEMENTS } from './moteur/jeu/regles.js';
 import { slotsDe } from './moteur/jeu/equipe.js';
+import { VERRE } from './decor.js';
+import { imageScene } from './scenes.js';
 import { RETOUR } from './combats.js';
+import { carrousel, centrerSur } from './carrousel.js';
 import { cout, centrer } from './equipe.js';
 import { imageArme, carteArme } from './armes.js';
 import { preparer } from './composer.js';
 import { son } from './sons.js';
 import { MOI, nb, ic, cristaux, grande, court, toast, ouvrirBoite } from './outils.js';
 
-/** Salle montrée. Une difficulté touchée reste affichée jusqu'à ce que la suivante s'ouvre. */
-let vue = db.SALLES[0];
+/** Une difficulté touchée reste affichée jusqu'à ce que la suivante s'ouvre. */
 const choisies = {};
 const plusHaute = (s) => [...ARSENAL.keys()].reverse().find((k) => salleOuverte(s, k));
 const difficulteDe = (s) => (choisies[s]?.haute === plusHaute(s) ? choisies[s].k : plusHaute(s));
-/** Salle demandée par l'adresse (#arsenal ou #arsenal:healer), ou null. */
-export const salleDe = (h) => { const s = h.startsWith('arsenal:') ? h.slice(8) : ''; return db.SALLES.includes(s) ? s : h === 'arsenal' || s ? vue : null; };
+/** Salle demandée par l'adresse (#arsenal:healer), ou null. */
+export const salleDe = (h) => { const s = h.startsWith('arsenal:') ? h.slice(8) : ''; return db.SALLES.includes(s) ? s : null; };
+const chef = (s) => personnage(chefDe(s));
+/** Couleurs d'une salle : celles de son lieu. */
+const couleurs = (s) => VERRE[boss(lieuDe(`a:${s}:0`)).element];
+const gagnees = (s) => ARSENAL.filter((_, k) => etatSalle(s, k)).length;
 
-/** Petits portraits des ennemis d'une vague. */
-const portraits = (l) => l.map(({ id }) => { const p = personnage(id); return `<li class="k${p.rarete}"><img src="${grande(id)}" alt="${court(p.nom)}, ${p.rarete}"><img class="el" src="../icones/el_${p.element}.png" alt="${ELEMENTS[p.element].nom}"></li>`; }).join('');
-const vagues = (s, k) => Array.from({ length: VAGUES }, (_, v) => `<li><b>Vague ${v + 1}</b><ul>${portraits(vagueDe(s, k, v))}</ul></li>`).join('');
-const salles = () => db.SALLES.map((s) => { const n = ARSENAL.filter((_, k) => etatSalle(s, k)).length; return `<button data-a="ars-salle" data-n="${s}" aria-pressed="${s === vue}"><img src="../icones/ro_${s}.png" alt=""><b>${SALLES[s].nom}</b><small>${n}/${ARSENAL.length}<span class="vh"> difficultés gagnées</span></small></button>`; }).join('');
+const sansHeros = () => `<div class="in">${RETOUR}<h2>Arsenal</h2><p class="mut" style="margin:6px 0 18px">Il te faut une équipe pour entrer dans l’Arsenal. Ton invocation de départ est offerte.</p><a class="bt fort" href="#invocation">Aller invoquer</a></div>`;
+/** Écran Arsenal : les salles en grandes cartes, comme les boss de la Zone. */
+export function ecranArsenal() {
+  if (!db.persos(MOI).length) return sansHeros();
+  const enCours = db.partie();
+  const cartes = db.SALLES.map((s) => ({ id: s, nom: `la salle ${SALLES[s].nom}`, couleurs: couleurs(s), html: `<a href="#arsenal:${s}"><img class="zc-d" src="${imageScene(lieuDe(`a:${s}:0`), true)}" alt=""><i aria-hidden="true"></i><img class="zc-b" src="${grande(chefDe(s))}" alt="">
+<span class="zc-t"><b>${SALLES[s].nom}</b><span>Gardée par ${court(chef(s).nom)}</span><span class="zc-e"><img class="ic" src="../icones/ro_${s}.png" alt="">Armes de ${SALLES[s].nom}</span></span>
+<span class="zc-n"><em>${ARSENAL[plusHaute(s)].nom}</em><span>${gagnees(s)} sur ${ARSENAL.length}</span><span class="vh"> difficultés gagnées</span></span></a>` }));
+  return carrousel({ genre: 'arsenal', titre: 'Arsenal', cartes, texte: enCours ? `Combat en cours : ${nomCombat(enCours.niveau)}. <a href="#combat">Reprendre</a>` : 'Choisis le rôle à équiper. Chaque salle donne ses armes.' });
+}
+
+/** Ennemis de la dernière vague, comme sur la fiche d'un entraînement. */
+const derniereVague = (s, k) => `<ul class="tp-e">${vagueDe(s, k, VAGUES - 1).map(({ id }) => { const p = personnage(id); return `<li class="k${p.rarete}"><img src="${grande(id)}" alt="${court(p.nom)}"><img class="el" src="../icones/el_${p.element}.png" alt="${ELEMENTS[p.element].nom}"><b>${p.rarete}</b></li>`; }).join('')}</ul>`;
 const difficultes = (s, vu) => ARSENAL.map((d, k) => {
   const ouverte = salleOuverte(s, k), e = etatSalle(s, k);
   return `<li><button class="tp-p${ouverte ? '' : ' non'}" data-a="ars-diff" data-n="${s}:${k}" aria-pressed="${k === vu}"><b>${d.nom}</b><small>Niveau ${d.level}</small><i aria-hidden="true">${!ouverte ? '🔒' : e ? '✓' : ''}</i><span class="vh">${!ouverte ? 'verrouillé' : e ? 'gagné' : 'à gagner'}</span></button></li>`;
@@ -41,23 +57,22 @@ function fiche(s, k) {
       : `<div class="tp-b"><button class="bt fort" data-a="ars-combat" data-n="${s}:${k}">Combattre${cout(COUT_ENERGIE)}</button><button class="bt" data-a="ars-balayer" data-n="${s}:${k}"${e === 3 && reste && plein ? '' : ' disabled'}>Balayage${e === 3 ? cout(COUT_ENERGIE) : '<small>si aucun héros K.O.</small>'}</button></div>`;
   return `<aside class="tp-f" aria-label="Salle ${SALLES[s].nom}, ${d.nom}"><div class="tp-t"><h2><img class="ic" src="../icones/ro_${s}.png" alt="">${SALLES[s].nom}</h2><span class="${e ? 'ok' : ''}">${e ? '✓ Gagné' : ouverte ? 'À gagner' : 'Verrouillé'}</span></div>
 <p class="zb-n"><b>${d.nom}</b> Niveau ${d.level}${d.stars > 1 ? `, éveil +${d.stars - 1}` : ''}${d.mods ? `, ${texteAttendus(d.mods)}` : ''}</p>
-<ul class="ars-r"><li>3 vagues à la suite, avec la même équipe.</li><li>Tes PV et ton énergie restent d’une vague à l’autre.</li><li>Un héros K.O. le reste jusqu’à la fin.</li></ul>
-<div class="zb-h"><h4>Chaque victoire</h4>${e ? '' : `<p class="prime">Première : +${cristaux(d.premiere)}${d.garanti ? ` et 1 arme ${d.garanti}` : ''}</p>`}</div>${gains}<div class="tp-a">${boutons}</div></aside>`;
+<p>${VAGUES} vagues à la suite. Tes PV et ton énergie restent, un héros K.O. le reste aussi.</p>
+<h4>Dernière vague</h4>${derniereVague(s, k)}<div class="zb-h"><h4>Chaque victoire</h4>${e ? '' : `<p class="prime">Première : +${cristaux(d.premiere)}${d.garanti ? ` et 1 arme ${d.garanti}` : ''}</p>`}</div>${gains}<div class="tp-a">${boutons}</div></aside>`;
 }
 
-/** Écran Arsenal : les difficultés à gauche, la salle et ses vagues au milieu, la fiche à droite. */
-export function ecranArsenal(s) {
-  if (!db.persos(MOI).length) return `<div class="in">${RETOUR}<h2>Arsenal</h2><p class="mut" style="margin:6px 0 18px">Il te faut une équipe pour entrer dans l’Arsenal. Ton invocation de départ est offerte.</p><a class="bt fort" href="#invocation">Aller invoquer</a></div>`;
-  vue = s;
+/** Écran d'une salle : ses difficultés à gauche, son gardien au milieu, sa fiche à droite. */
+export function ecranSalle(s) {
+  if (!db.persos(MOI).length) return sansHeros();
+  centrerSur('arsenal', s);
   const k = difficulteDe(s), avant = document.querySelector('.ars .tp-l')?.scrollLeft;
   queueMicrotask(() => centrer(avant));
-  return `<section class="tp zb ars"><header class="tp-h">${RETOUR}<h2>Arsenal</h2></header>
+  return `<section class="tp zb ars" style="--p1:${couleurs(s)[0]}"><header class="tp-h"><a class="ret" href="#arsenal">◂ Arsenal</a></header>
 <ol class="tp-l" aria-label="Difficultés">${difficultes(s, k)}</ol>
-<div class="ars-m"><div class="ars-s" role="group" aria-label="Salles">${salles()}</div><ol class="ars-v" aria-label="Ennemis de chaque vague">${vagues(s, k)}</ol></div>${fiche(s, k)}</section>`;
+<div class="zb-i"><img src="${grande(chefDe(s))}" alt="${court(chef(s).nom)}"></div>${fiche(s, k)}</section>`;
 }
 
 export const ACTIONS_ARSENAL = {
-  'ars-salle'(b) { vue = b.dataset.n; if (location.hash.startsWith('#arsenal:')) history.replaceState(null, '', '#arsenal'); },
   'ars-diff'(b) { const [s, k] = b.dataset.n.split(':'); choisies[s] = { k: Number(k), haute: plusHaute(s) }; },
   'ars-combat'(b) { preparer(`a:${b.dataset.n}`); },
   'ars-balayer'(b) {
@@ -72,6 +87,6 @@ export const ACTIONS_ARSENAL = {
     const s = b.dataset.n, l = ['SSR', 'SR', 'R'].flatMap((r) => armesDe(s, r));
     ouvrirBoite(`Armes de ${SALLES[s].nom}`, `<ul class="arms">${l.map((a) => `<li>${carteArme(a.id, db.armes().find((x) => x.arme === a.id) ?? null, '', '', 'div')}</li>`).join('')}</ul>`, '<button class="bt" data-a="annuler">Fermer</button>');
   },
-  /** Depuis la préparation : les ennemis des 3 vagues. */
-  'ars-vagues'(b) { const { salle, k } = combatArsenal(b.dataset.n); ouvrirBoite(nomCombat(b.dataset.n), `<ol class="ars-v">${vagues(salle, k)}</ol><p class="mut">Tes PV et ton énergie restent d’une vague à l’autre. Un héros K.O. le reste.</p>`, '<button class="bt" data-a="annuler">Fermer</button>'); },
+  /** Depuis la préparation, qui montre la première vague : les ennemis de la dernière. */
+  'ars-vague'(b) { const { salle, k } = combatArsenal(b.dataset.n); ouvrirBoite('Dernière vague', `${derniereVague(salle, k)}<p class="mut">Garde des PV et de l’énergie pour elle.</p>`, '<button class="bt" data-a="annuler">Fermer</button>'); },
 };

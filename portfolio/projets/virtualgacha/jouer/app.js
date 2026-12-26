@@ -19,7 +19,8 @@ import { ecranCombats } from './combats.js';
 import { logos } from './icones.js';
 import { fiche } from './fiche.js';
 import { ecranZone, ecranBoss, bossDe, ACTIONS_ZONE } from './zone.js';
-import { ecranArsenal, salleDe, ACTIONS_ARSENAL } from './arsenal.js';
+import { ACTIONS_CARROUSEL } from './carrousel.js';
+import { ecranArsenal, ecranSalle, salleDe, ACTIONS_ARSENAL } from './arsenal.js';
 import { ecranArmes, onglets, ACTIONS_ARMES } from './armes.js';
 import { ecranModules, ACTIONS_MODULES } from './modules.js';
 import { ACTIONS_ATELIER } from './atelier.js';
@@ -481,16 +482,16 @@ function signalerQuete(ou) {
 
 /** Derrière les parcours : l'arène pour l'entraînement, le lieu du boss choisi pour la Zone. */
 function decorDuParcours(e) {
-  if (!['entrainement', 'boss', 'arsenal'].includes(e) || !db.persos(MOI).length) return;
-  const id = e === 'boss' ? bossDe(location.hash.slice(1)) : e === 'arsenal' ? lieuDe('a:dps:0') : undefined;
+  if (!['entrainement', 'boss', 'salle'].includes(e) || !db.persos(MOI).length) return;
+  const id = e === 'boss' ? bossDe(location.hash.slice(1)) : e === 'salle' ? lieuDe(`a:${salleDe(location.hash.slice(1))}:0`) : undefined;
   if (!sceneAJour(id)) poserScene(id);
 }
 
 function afficher() {
   const h = location.hash.slice(1), p = personnage(h);
-  let nouveau = p ? p.id : ['invocation', 'collection', 'armes', 'modules', 'combats', 'entrainement', 'zone', 'combat'].includes(h) ? h : 'accueil';
+  let nouveau = p ? p.id : ['invocation', 'collection', 'armes', 'modules', 'combats', 'entrainement', 'zone', 'arsenal', 'combat'].includes(h) ? h : 'accueil';
   if (bossDe(h)) nouveau = 'boss';
-  if (salleDe(h)) nouveau = 'arsenal';
+  if (salleDe(h)) nouveau = 'salle';
   const vise = h.startsWith('preparation:') ? combatVise(h) : null;
   if (vise) nouveau = 'preparation';
   else if (h === 'equipe' || h.startsWith('preparation')) { nouveau = 'combats'; history.replaceState(null, '', '#combats'); }
@@ -504,27 +505,27 @@ function afficher() {
   bourse();
   // La lumière de la nef prend la couleur du personnage à l'écran
   const eclaire = p ?? (nouveau === 'accueil' && heros() && personnage(heros().character_id));
-  if (change || !['preparation', 'entrainement', 'boss', 'arsenal'].includes(nouveau)) document.body.style.setProperty('--lum', eclaire ? VERRE[eclaire.element][1] : '#ffd98a');
+  if (change || !['preparation', 'entrainement', 'boss', 'salle'].includes(nouveau)) document.body.style.setProperty('--lum', eclaire ? VERRE[eclaire.element][1] : '#ffd98a');
   document.body.dataset.ecran = p ? 'fiche' : nouveau;
   if (change && ecran === 'combat') quitterArene();
-  if (change && ['preparation', 'entrainement', 'boss', 'arsenal'].includes(ecran)) oterScene();
+  if (change && ['preparation', 'entrainement', 'boss', 'salle'].includes(ecran)) oterScene();
   if (vise && (change || h !== preparation)) poserScene(lieuDe(vise));
   decorDuParcours(nouveau);
   if (nouveau === 'combat') {
     // L'arène se met à jour toute seule ensuite
     if (change && !monterArene($('mn'), bourse)) { toast('Ce combat datait d’une ancienne version du jeu.'); location.hash = 'combats'; return; }
-  } else if (change || nouveau !== 'collection') $('mn').innerHTML = p ? fiche(p, navHeros(p)) : { accueil, invocation, collection, armes: ecranArmes, modules: ecranModules, preparation: () => ecranPreparation(vise), combats: ecranCombats, entrainement: ecranEntrainement, zone: ecranZone, boss: () => ecranBoss(bossDe(h)), arsenal: () => ecranArsenal(salleDe(h)) }[nouveau]();
+  } else if (change || nouveau !== 'collection') $('mn').innerHTML = p ? fiche(p, navHeros(p)) : { accueil, invocation, collection, armes: ecranArmes, modules: ecranModules, preparation: () => ecranPreparation(vise), combats: ecranCombats, entrainement: ecranEntrainement, zone: ecranZone, boss: () => ecranBoss(bossDe(h)), arsenal: ecranArsenal, salle: () => ecranSalle(salleDe(h)) }[nouveau]();
   if (nouveau === 'collection') { if (change) $('mn').querySelector('[name=q]').value = filtres.q; grille(); }
   if (nouveau === 'accueil') annoncerVersement();
   signalerQuete(nouveau);
   minuteries();
-  const onglet = p || nouveau === 'armes' || nouveau === 'modules' ? 'collection' : ['combat', 'zone', 'boss', 'arsenal', 'entrainement', 'preparation'].includes(nouveau) ? 'combats' : nouveau;
+  const onglet = p || nouveau === 'armes' || nouveau === 'modules' ? 'collection' : ['combat', 'zone', 'boss', 'arsenal', 'salle', 'entrainement', 'preparation'].includes(nouveau) ? 'combats' : nouveau;
   for (const a of document.querySelectorAll('#dock a')) if (a.hash === `#${onglet}`) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   $('alerte').hidden = db.stockage === 'ok';
   $('alerte').textContent = db.stockage === 'bloque'
     ? 'Ton navigateur refuse d’enregistrer la partie : elle sera perdue en fermant la page. Copie ton code de sauvegarde dans le menu.'
     : 'Ta sauvegarde était illisible : une nouvelle partie a commencé. Si tu as un code de sauvegarde, colle-le dans le menu.';
-  document.title = `${p ? p.nom : { accueil: 'Jouer', invocation: 'Invocation', collection: 'Collection', armes: 'Armes', modules: 'Modules', combats: 'Combat', entrainement: 'Entraînement', zone: 'Zone Exclusive', boss: 'Zone Exclusive', arsenal: 'Arsenal', preparation: 'Préparation', combat: 'Combat' }[nouveau]} : VirtualGacha`;
+  document.title = `${p ? p.nom : { accueil: 'Jouer', invocation: 'Invocation', collection: 'Collection', armes: 'Armes', modules: 'Modules', combats: 'Combat', entrainement: 'Entraînement', zone: 'Zone Exclusive', boss: 'Zone Exclusive', arsenal: 'Arsenal', salle: 'Arsenal', preparation: 'Préparation', combat: 'Combat' }[nouveau]} : VirtualGacha`;
   if (change) {
     if (ecran !== null) $('mn').focus({ preventScroll: true });
     $('mn').scrollTop = (nouveau === 'collection' && ecran && personnage(ecran) ? defilement : 0);
@@ -547,7 +548,7 @@ const ACTIONS = {
   menu() { ouvrirBoite('Menu', MENU, '<button class="bt" data-a="annuler">Fermer</button>'); montrerSon(); montrerStyle(); const c = $('asr'); c.checked = attaquesSSR(); c.onchange = () => reglerAttaquesSSR(c.checked); },
   style(b) { reglerStyle(b.dataset.n === 'moderne'); montrerStyle(); decorDuParcours(ecran); },
   regles() { ouvrirBoite('Chances et règles', regles(), '<button class="bt" data-a="annuler">Fermer</button>'); },
-  ...ACTIONS_EQUIPE, ...ACTIONS_COMPOSER, ...ACTIONS_ARMES, ...ACTIONS_MODULES, ...ACTIONS_ATELIER, ...ACTIONS_ZONE, ...ACTIONS_ARSENAL, ...ACTIONS_MISSIONS,
+  ...ACTIONS_EQUIPE, ...ACTIONS_COMPOSER, ...ACTIONS_ARMES, ...ACTIONS_MODULES, ...ACTIONS_ATELIER, ...ACTIONS_ZONE, ...ACTIONS_ARSENAL, ...ACTIONS_CARROUSEL, ...ACTIONS_MISSIONS,
   daily() {
     if (!ouvert()) return;
     const r = daily(MOI);
@@ -667,7 +668,7 @@ setInterval(() => {
   // L'énergie remonte : les boutons de combat changent avec elle
   const { n } = energie(), change = energieVue !== null && n !== energieVue;
   energieVue = n;
-  if (change && ['entrainement', 'boss', 'arsenal'].includes(ecran) && !boite.open && !scene.open) afficher();
+  if (change && ['entrainement', 'boss', 'salle'].includes(ecran) && !boite.open && !scene.open) afficher();
 }, 1000);
 db.surveiller(() => { demarrer(); if (!scene.open) afficher(); });
 
