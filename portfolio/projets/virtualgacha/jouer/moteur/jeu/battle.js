@@ -33,7 +33,7 @@ export const REGLES = {
  * Version des valeurs de combat, enregistrée avec chaque combat. À augmenter dès qu'une stat, une capacité ou une règle change :
  * un combat d'une autre version ne peut plus être rejoué à l'identique (voir rejouable).
  */
-export const EQUILIBRAGE = 47;
+export const EQUILIBRAGE = 48;
 /** Rangs de Style de Dorian, de D (0) à S (4). */
 export const RANGS = 'DCBAS';
 export const REGLES_COMMUNES = { equilibrage: EQUILIBRAGE };
@@ -142,7 +142,8 @@ function creerChevalier(e, camp) {
 }
 
 // Bramgar : objets donnés pour tout le combat (valeur normale, puis améliorée). Ce ne sont pas des bonus : on ne peut ni les voler ni les retirer.
-/** Galons donnés par Aldric : Caporal riposte (voir ripostes), Sergent attaque aussi après sa capacité, Capitaine attaque avec Aldric. Ils s'additionnent. */
+/** Galons donnés par Aldric : à chacune de ses attaques de base, l'allié joue la sienne à cette puissance (dégâts et soins). */
+export const PUISSANCE_GALON = [0, 0.2, 0.5, 1];
 export const GRADES = ['Soldat', 'Caporal', 'Sergent', 'Capitaine'];
 /** Discipline de fer (Aldric) : part de ses stats donnée à chaque allié, selon sa rareté. */
 export const DISCIPLINE = { R: 0.6, SR: 0.6, SSR: 0.02 };
@@ -468,7 +469,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
   function soigner(src, cible, n, quoi = '', vol = false) {
     if (!cible || cible.pv <= 0 || cible.c.fracture) return 0;
     if (actif(cible, 'noyade')) { log(`🌊 ${nomC(cible)} se noie : soin bloqué`); return 0; } // Noyade (Maëra) : aucun soin non plus, sans recul de jauge
-    if (!vol) n *= R.soins;
+    if (!vol) n *= R.soins * (src.c.mult || 1); // Galons d'Aldric : soin réduit (les soins tirés des dégâts le sont déjà)
     if (src.id === 'aube') n *= 1 + p3(src, 0.15, 0.22);
     const maelis = allieVivant(src, 'maelis');
     if (maelis) n *= 1 + p3(maelis, 0.1, 0.15);
@@ -600,7 +601,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     if (u.arme?.id === 'arc' && cible.pv > cible.pvMax * 0.7) n *= 1 + u.arme.v / 100;
     if (u.id === 'mareon' && actif(cible, 'defMoins')) n *= 1 + p3(u, 0.2, 0.3);
     if (u.c.flux) n *= 1 + 0.02 * u.c.flux;
-    if (u.c.mult) n *= u.c.mult; // Ralliement : attaque de base réduite
+    if (u.c.mult) n *= u.c.mult; // Galons d'Aldric : attaque de base réduite
     const varr = allieVivant(u, 'varr');
     if (varr) n *= 1 + 0.03 * varr.c.analyse;
     if (posture(cible, 2)) n *= 0.75;
@@ -651,11 +652,6 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
   const frappes = new Set(); // unités frappées pendant l'action en cours (Riposte de Jin : pas contre une attaque de zone)
   function ripostes() {
     const zone = (r) => [...frappes].some((id) => id !== r.uid && unites.find((x) => x.uid === id)?.camp === r.camp);
-    for (const r of unites) if (r.c.grade && r.c.ripGalon !== r.n && frappes.has(r.uid) && r.pv > 0 && joueur?.pv > 0 && joueur.camp !== r.camp && !r.c.etourdi && !r.c.gel && !r.c.fracture) {
-      r.c.ripGalon = r.n; filmer('attaque', r); if (scene) scene.nom = 'Riposte';
-      log(`🎖️ ${nomC(r)} riposte`);
-      contre = true; frapper(r, joueur, 0.6); contre = false;
-    }
     for (const r of unites) {
       if ((r.id !== 'roderic' && r.id !== 'jin') || !r.c.riposte) continue;
       const c = unites.find((x) => x.uid === r.c.riposte); r.c.riposte = null;
@@ -728,9 +724,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
       const c = cible.pv > 0 ? cible : cibleUnique(themis);
       if (c && !themis.c.fracture) { frapper(themis, c, 5 / 9); accuser(c); }
     }
-    // Attaques de base qui soignent : Elwyn l'allié le plus blessé (le surplus devient un bouclier), Naïa les deux alliés les plus bas en % de PV
-    if (u.id === 'elwyn' && cible) { const a = plusBlesse(u); if (a) soigner(u, a, a.pvMax * p3(u, 0.08, 0.11), ' (Surabondance)'); }
-    if (u.id === 'naia' && cible) for (const a of allies(u).sort((x, y) => x.pv / x.pvMax - y.pv / y.pvMax).slice(0, 2)) soigner(u, a, u.pvMax * p3(u, 0.12, 0.15), ' (Ricochet)');
+    if (cible) soinsBase(u);
     if (u.id === 'isaure' && u.c.grace >= 1) {
       const en = ennemis(u), n = u.c.grace; u.c.grace = 0;
       if (en.length) { const c = en.reduce((a, b) => (b.pv < a.pv ? b : a)); log(`✨ Grâce vengeresse : ${nomC(c)} -${Math.round(n)}`); blesser(u, c, n); }
@@ -805,11 +799,19 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     skadi: (u, c) => { frapper(u, c, 0.8); if (c.pv <= 0) return; if (c.c.gel) rendreGlace(c, p3(u, 0.6, 0.8), true); else givrer(c); },
     severine: (u, c) => { frapper(u, c, 1.1); if (u.pv > 0) { u.c.tourment = Math.min(100, u.c.tourment + 10); executer(u, c); } },
     celestia: (u, c) => { frapper(u, c, 1.0); avancer(c, -10); },
-    // Ordre de charge : son Capitaine joue aussitôt sa propre attaque de base
+    // Ordre de charge : chaque allié gradé joue aussitôt sa propre attaque de base, à la puissance de son galon.
     aldric: (u, c) => {
       frapper(u, c, 0.9);
-      const k = allies(u).find((a) => a !== u && a.c.grade === 3);
-      if (k && u.pv > 0 && !k.c.fracture && !k.c.gel && ennemis(u).length) { log(`🎖️ ${nomC(k)} suit l'ordre`); if (scene) scene.pour = k.uid; attaquer(k); }
+      for (const k of allies(u).filter((a) => a !== u && a.c.grade)) {
+        if (u.pv <= 0 || !ennemis(u).length) break;
+        if (k.pv <= 0 || k.c.fracture || k.c.gel) continue;
+        log(`🎖️ ${nomC(k)} attaque avec Aldric (${PUISSANCE_GALON[k.c.grade] * 100} %)`);
+        k.c.mult = PUISSANCE_GALON[k.c.grade];
+        const x = attaquer(k);
+        if (x && k.pv > 0) soinsBase(k);
+        k.c.mult = 0;
+        if (scene) { (scene.suite ??= []).push({ uid: k.uid, cible: x?.uid }); scene.pour = null; } // le jeu web montre ceux qui le suivent
+      }
     },
     jin: (u, c) => { frapper(u, c, 1.1); if (u.pv > 0) u.c.conc = Math.min(3, u.c.conc + 1); },
     // sur : contre-attaque à l'éveil +2, le malus est certain
@@ -825,7 +827,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
       const d = allies(u).find((a) => a !== u && a.c.disciple && a.c.maitre === u.uid && !a.c.fracture && !a.c.gel);
       const a = d ?? plusBlesse(u); if (!a) return;
       if (d && scene) scene.pour = d.uid; // le jeu web montre le Disciple qui frappe
-      if (d) { log(`🍃 ${nomC(d)} reproduit le geste de ${nomC(u)}`); frapper(d, c, p3(u, 0.45, 1.3)); if (u.pv > 0) soigner(u, d, u.pvMax * 0.08, ' (Démonstration)'); }
+      if (d) { log(`🍃 ${nomC(d)} reproduit le geste de ${nomC(u)}`); const m = d.c.mult; d.c.mult = u.c.mult; frapper(d, c, p3(u, 0.45, 1.3)); d.c.mult = m; if (u.pv > 0) soigner(u, d, u.pvMax * 0.08, ' (Démonstration)'); }
       else soigner(u, a, u.pvMax * 0.15, ' (Méditation)');
       if (u.pv > 0 && a.pv > 0 && p3(u, false, true) && affaibli(a)) { purgerUn(a); log(`🍃 ${nomC(a)} perd un malus`); }
     },
@@ -840,7 +842,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     sylvaran: (u, c) => { frapper(u, c, 0.9); if (c.pv > 0 && u.pv > 0) petitEffet(c, 'lent', 1, 0.2, u); },
     aurea: (u, c) => { frapper(u, c, 1.0); },
     nyxara: (u, c) => { frapper(u, c, 0.8); if (c.pv > 0 && u.pv > 0) petitEffet(c, hasard(['atkMoins', 'defMoins', 'lent']), 2, 0.15, u); },
-    evanne: (u, c) => { frapper(u, c, 1.0); if (u.pv <= 0) return; const n = prendreVie(c, 0.06), a = plusBlesse(u); if (a && n) donnerVie(u, a, n); },
+    evanne: (u, c) => { frapper(u, c, 1.0); if (u.pv <= 0) return; const n = prendreVie(c, 0.06 * (u.c.mult || 1)), a = plusBlesse(u); if (a && n) donnerVie(u, a, n); },
     liora: (u, c) => { frapper(u, c, 1.0); const a = u.pv > 0 && allies(u).reduce((x, y) => (y.pv / y.pvMax < x.pv / x.pvMax ? y : x)); if (a) proteger(a, Math.round(u.pvMax * 0.05), 2, u); },
     sybil: (u, c) => { frapper(u, c, 1.0); u.c.sauvegarde = Math.min(6, u.c.sauvegarde + 1); },
     rielle: (u, c) => { frapper(u, c, 1.0); if (u.pv > 0 && c.pv > 0 && rng() < 0.5) derober(u, c); },
@@ -854,6 +856,11 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
   /** Style (Dorian) : +1 rang après chacune de ses actions, de D à S. */
   function styler(u) { if (u.pv > 0 && u.c.style < 4) { u.c.style++; log(`🎭 ${nomC(u)} passe au rang ${RANGS[u.c.style]}`); } }
   function frapperAutre(u, cible, mult) { const en = ennemis(u).filter((e) => e !== cible); if (en.length && u.pv > 0) frapper(u, hasard(en), mult); }
+  /** Attaques de base qui soignent : Elwyn l'allié le plus blessé (le surplus devient un bouclier), Naïa les deux alliés les plus bas en % de PV. */
+  function soinsBase(u) {
+    if (u.id === 'elwyn') { const a = plusBlesse(u); if (a) soigner(u, a, a.pvMax * p3(u, 0.08, 0.11), ' (Surabondance)'); }
+    if (u.id === 'naia') for (const a of allies(u).sort((x, y) => x.pv / x.pvMax - y.pv / y.pvMax).slice(0, 2)) soigner(u, a, u.pvMax * p3(u, 0.12, 0.15), ' (Ricochet)');
+  }
   /** Attaque de base de u. Renvoie sa cible. */
   function attaquer(u) {
     const c = cibleUnique(u);
@@ -1379,7 +1386,6 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
         log(`⚡ ${nomC(u)} : ${capaciteDe(u).nom}`);
         u.energie = 0;
         lancer(u); apresAction(u, null, true); armeCapacite(u); setCapacite(u);
-        if (u.c.grade >= 2 && u.pv > 0 && ennemis(u).length) { filmer('attaque', u); log(`🎖️ ${nomC(u)} enchaîne`); attaquer(u); } // Sergent (Aldric)
         const neree = u.element === 'eau' && u.pv > 0 && allieVivant(u, 'neree'); // Ressac
         if (neree) { charger(u, p3(neree, 15, 22)); log(`💧 Ressac de ${nomC(neree)} : +${p3(neree, 15, 22)} énergie pour ${nomC(u)}`); }
         for (const v of ennemis(u)) if (v.id === 'varr') v.c.analyse = Math.min(5, v.c.analyse + 1); // Étude de l'adversaire

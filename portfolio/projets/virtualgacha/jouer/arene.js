@@ -1,7 +1,7 @@
 // Arène : combat joué à la main ou en automatique. Le moteur du bot calcule tout, ici on ne fait que montrer et choisir.
 // Le moteur rend un « film » : une scène par action, avec les dégâts, les soins et l'état de tout le monde après l'action.
 import { reprendre, jouer, commencer, abandonner, NIVEAUX, PALIERS, palierOuvert, palierGagne, combatZone, nomCombat, commencerZone, DIFFICULTES, ZONE, nbEtoiles } from './moteur/web.js';
-import { multElement, mvp, prochains, capaciteDe, basiqueDe, REGLES, OBJETS, GRADES, GRADES_CHEVALIER } from './moteur/jeu/battle.js';
+import { multElement, mvp, prochains, capaciteDe, basiqueDe, REGLES, OBJETS, GRADES, PUISSANCE_GALON, GRADES_CHEVALIER } from './moteur/jeu/battle.js';
 import { ROLES } from './moteur/jeu/regles.js';
 import { INFOS } from './moteur/jeu/infos.js';
 import { vitrail, eclater, VERRE } from './decor.js';
@@ -88,7 +88,7 @@ const DETAILS = {
   lige: (n) => `Serments de Sire Bastien : ${n} sur 3. +${10 * n} % ATK et DEF. Chaque attaque de base lui donne 1 Serment, et il en fait une chaque fois qu'Aéline joue. Il les perd s'il tombe. Seul l'Appel aux armes d'Aéline le fait monter de grade.`,
   garde: () => 'Sire Bastien protège Aéline : les coups sur une seule cible qui la visent frappent le chevalier à sa place. Les attaques de zone la touchent quand même.',
   conc: (n) => `Concentration de Jin (${n} sur 3) : +${10 * n} de taux de crit. Il en gagne une au début de chacun de ses tours et à chaque attaque de base. Iaï, Lame unique les consomme toutes : +50 % de dégâts par Concentration.${n >= 3 ? ' À 3, il riposte (60 % ATK) au premier ennemi qui le frappe seul, une fois par tour.' : ''}`,
-  grade: (n) => `${GRADES[n]} d'Aldric, jusqu'à la fin du combat. Il riposte à 60 % ATK quand un ennemi le frappe, une fois par tour.${n >= 2 ? ' Il attaque encore après sa capacité.' : ''}${n === 3 ? ' À chaque attaque de base d\'Aldric, il joue aussitôt sa propre attaque de base.' : ' Chaque Assaut général fait monter en galon l\'allié qui a fait le plus de dégâts.'}`,
+  grade: (n) => `${GRADES[n]} d'Aldric, jusqu'à la fin du combat. À chaque attaque de base d'Aldric, il joue aussitôt la sienne, à ${PUISSANCE_GALON[n] * 100} % de puissance, dégâts et soins compris.${n === 3 ? '' : ' Chaque Assaut général fait monter en galon l\'allié qui a fait le plus de dégâts.'}`,
   disciple: (n) => `Disciple de Tilleul (niveau ${n} sur 3), jusqu'à la fin du combat : +${10 + 15 * n} % ATK, +${10 + 5 * n} % VIT et 6 % de ses PV max récupérés au début de chacun de ses tours. Ce n'est pas un bonus : on ne peut ni le voler ni le retirer.`,
   analyse: (n) => `Analyses de Varr (${n} sur 5) : toute son équipe inflige +${3 * n} % de dégâts (+3 % par Analyse). Il en gagne une à chaque attaque et à chaque capacité ennemie. À 5, sa prochaine Fracture les consomme et recule la jauge de tour des autres ennemis de 20 %.`,
   posture: (n, u) => (u.c.harmonie ? 'Harmonie de Kaelen : il a les bonus des trois postures (+40 % ATK, -25 % de dégâts reçus des coups, +15 % VIT) et sa prochaine capacité est 80 % plus forte.' : ['', 'Posture Offense de Kaelen : +40 % ATK. Prochaine capacité : Voie du Rempart, il passera en Défense.', 'Posture Défense de Kaelen : il subit 25 % de dégâts en moins des coups. Prochaine capacité : Voie du Guide, il passera en Soutien.', 'Posture Soutien de Kaelen : +15 % VIT, et ses attaques soignent l\'allié le plus blessé. Prochaine capacité : Voie du Sabre, il passera en Offense.'][n]),
@@ -358,7 +358,7 @@ async function montrerScene(s) {
   if (moi !== jeton) return;
   if (u) file([s.uid, ...prochains([...noms.values()].map((x) => (x.uid === s.uid ? { ...x, jauge: 0 } : { ...x, jauge: s.jauges[x.uid] })), 5)]);
   if (u) for (const [uid, c] of cartes) c.classList.toggle('actif', uid === s.uid);
-  annonce.textContent = u ? (s.type === 'etourdi' ? `${court(u.nom)} est ${s.gele === 'fracture' ? 'Fracturé' : s.gele ? 'gelé' : 'étourdi'} et passe son tour` : cap ? `${court(u.nom)} : ${s.nom}` : s.nom ? `${court(u.nom)} contre-attaque` : `${court(u.nom)} attaque`) : 'Brûlures et soins de début de tour';
+  annonce.textContent = u ? (s.type === 'etourdi' ? `${court(u.nom)} est ${s.gele === 'fracture' ? 'Fracturé' : s.gele ? 'gelé' : 'étourdi'} et passe son tour` : cap ? `${court(u.nom)} : ${s.nom}` : s.nom ? `${court(u.nom)} contre-attaque` : `${court(u.nom)} attaque${s.suite ? ` avec ${new Intl.ListFormat('fr').format(s.suite.map((x) => court(noms.get(x.uid).nom)))}` : ''}`) : 'Brûlures et soins de début de tour';
   // Les coups sur une même carte tombent l'un après l'autre : une vague par coup
   const vagues = [], total = new Map(), depart = new Map(pvVus), final = new Map(s.etat.map((x) => [x.uid, x]));
   for (const e of s.evts) { const k = total.get(e.uid) ?? 0; total.set(e.uid, k + 1); (vagues[k] ??= []).push(e); }
@@ -388,6 +388,8 @@ async function montrerScene(s) {
     // Démonstration de Tilleul : c'est son Disciple qui frappe
     const v = !cap && s.pour && cartes.has(s.pour) ? s.etat.find((x) => x.uid === s.pour) ?? u : u;
     if (v !== u && anime) { fx.onde(geo(s.uid), u.element); fx.projectile(geo(s.uid), geo(v.uid), u.element, 0.25, 0, true); await pause(260); if (moi !== jeton) return; }
+    // Galons d'Aldric : ceux qui le suivent attaquent en même temps que lui
+    if (anime && !cap) for (const [i, x] of (s.suite ?? []).entries()) { const e = noms.get(x.uid); if (!cartes.has(x.uid)) continue; fx.onde(geo(x.uid), e.element); bouge(cartes.get(x.uid).parentElement, [{ translate: '0 0' }, { translate: `0 ${x.uid[0] === 'A' ? -14 : 14}px`, offset: 0.45 }, { translate: '0 0' }], 460, { delay: i * 70, easing: 'ease-in-out' }); if (x.cible && cartes.has(x.cible)) fx.projectile(geo(x.uid), geo(x.cible), e.element, 0.3, 0.08 + i * 0.07); }
     if (INFOS[v.id].cac) assaut = await foncer(v, cibles);
     else if (cap) { bouge(cartes.get(s.uid).parentElement, [{ scale: 1 }, { scale: 1.1, offset: 0.4 }, { scale: 1 }], 500); await pause(370); } else await tirer(v, vagues, cap);
   } else if (u && s.type !== 'etourdi' && !cibles.length) { fx.onde(geo(s.uid), u.element); for (const e of vagues[0] ?? []) if (e.uid !== s.uid) fx.projectile(geo(s.uid), geo(e.uid), u.element, 0.3, 0, true); await pause(310); }
@@ -507,7 +509,7 @@ const COURT_ATTAQUE = {
   evanne: 'Frappe un ennemi et vole des PV max pour un allié',
   roderic: '2 coups sur un ennemi, peut baisser sa DEF',
   tilleul: 'Ton Disciple frappe et Tilleul le soigne. Sans Disciple : soigne un allié',
-  aldric: 'Frappe un ennemi, puis son Capitaine attaque aussitôt',
+  aldric: 'Frappe un ennemi, puis les alliés gradés attaquent aussi',
   themis: 'Frappe un ennemi, 1 Faute (dégâts reçus +)',
 };
 

@@ -865,3 +865,14 @@ Inspirée de Plume (Etheria). Un premier thème (cire et cierges) a été refus�
 - Éveil +2 : toute l'équipe commence Caporal.
 - Écartés après mesure : vol d'énergie (jusqu'à 97 %), recul de jauge et étourdissement (trop forts contre les boss), un poste par rôle (trop compliqué à lire), étoiles, promotion au mérite.
 - Mesuré contre 4 SSR (niveau 10 / 30) : + 3 SSR 51 / 60 %, + 3 R 51 / 58 %, + 3 SR 30 / 38 %. Avec des R ou SR, c'est un peu moins qu'avant (57 / 66 et 32 / 45) : choix de Killian.
+
+## Aldric : les galons suivent ses attaques (26/12/2026, EQUILIBRAGE 48)
+
+- Demande de Killian : à chaque attaque de base d'Aldric, l'allié gradé joue aussi la sienne, à 20 % de puissance (Caporal), 50 % (Sergent) ou 100 % (Capitaine, un seul). La riposte et l'attaque après la capacité disparaissent.
+- Healers : dégâts et soins sont réduits pareil. Elwyn et Naïa soignent aussi en suivant Aldric (avant, non) ; le coup du Disciple de Tilleul et le vol de PV d'Evanne suivent la même règle. Les boucliers et les malus d'une attaque de base ne sont pas réduits.
+- La promotion va toujours à celui qui a fait le plus de dégâts : compter les soins ne change presque pas les victoires et donne souvent la place de Capitaine à Isaure.
+- Jeu web : ceux qui suivent attaquent dans la même scène qu'Aldric, pour ne pas allonger les combats.
+- D'abord 30 et 60 % : pas un vrai nerf (T0 presque partout), donc baissés.
+- Essayé puis retiré : +5 % de jauge de tour aux alliés à chaque attaque de base d'Aldric. Elle annulait presque tout le nerf (+ 3 SSR 54 / 61 %).
+- Mesuré contre 4 SSR (niveau 10 / 30) : + 3 SSR 50 / 58 %, + 3 R (Pique, Aube, Lysa) 47 / 56 %, + 3 SR (Garrak, Sylve, Maëlis) 30 / 38 %.
+- Avec des équipes au hasard, les SR font mieux que les R (31 / 35 % contre 15 / 20 %, mesuré à 30 et 60 %) : le tableau ci-dessus compare un très bon trio de R à un trio de SR ordinaire.
