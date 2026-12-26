@@ -2,7 +2,7 @@
 import { attaquesSSR, reglerAttaquesSSR } from './signatures.js';
 import { moderne, reglerStyle } from './style.js';
 import * as db from './moteur/db.js';
-import { demarrer, acheter, tirerDepart, garderDepart, departEnCours, BANNIERE, VEDETTES, DEPART_SSR, banniereReste, choisirVedette, acheterBanniere, acheterEclipse, ECLIPSE, rotation, acheterVedette, PITIES, attenteCoffre, ouvrirCoffre, COFFRE, NIVEAUX, groupesPrets, CALENDRIER, parcours, casePrete, aPrendre, debutsFinis, choixArme, energie, prendreObjectif, prendreCase, nomCombat, ameliorerHeros } from './moteur/web.js';
+import { combatZone, demarrer, acheter, tirerDepart, garderDepart, departEnCours, BANNIERE, VEDETTES, DEPART_SSR, banniereReste, choisirVedette, acheterBanniere, acheterEclipse, ECLIPSE, rotation, acheterVedette, PITIES, attenteCoffre, ouvrirCoffre, COFFRE, NIVEAUX, groupesPrets, CALENDRIER, parcours, casePrete, aPrendre, debutsFinis, choixArme, energie, prendreObjectif, prendreCase, nomCombat, ameliorerHeros } from './moteur/web.js';
 import { PERSONNAGES, personnage } from './moteur/jeu/personnages.js';
 import { RARETES, ELEMENTS, ROLES, ECO, ORDRE_RARETES, eveil } from './moteur/jeu/regles.js';
 import { chanceSSR, seuilsSSR, sansSSR } from './moteur/jeu/invocation.js';
@@ -14,7 +14,7 @@ import { son, sonActif, reglerSon } from './sons.js';
 import { reveler } from './revelation.js';
 import { ecranBanniere, paquet, poserDos, teinteDe, tagHeros } from './rituel.js';
 import { ecranEntrainement, ACTIONS_EQUIPE } from './equipe.js';
-import { ecranComposer, combatVise, ACTIONS_COMPOSER } from './composer.js';
+import { ecranComposer, ecranPreparation, combatVise, ACTIONS_COMPOSER } from './composer.js';
 import { ecranCombats } from './combats.js';
 import { logos } from './icones.js';
 import { fiche } from './fiche.js';
@@ -26,6 +26,7 @@ import { ouvert, prendreQuete, quete } from './moteur/tuto.js';
 import { carteQuete, ligneQuete, feterTuto } from './tuto.js';
 import { boutonMissions, annoncerVersement, ACTIONS_MISSIONS } from './missions.js';
 import { monterArene, quitterArene } from './arene.js';
+import { poserScene, oterScene } from './scenes.js';
 
 const pct = (x) => `${(x * 100).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} %`;
 const simplifier = (t) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -486,20 +487,21 @@ function afficher() {
   const change = nouveau !== ecran;
   // Une fiche ouverte depuis l'équipe y ramène
   if (p && change && !personnage(ecran)) retourFiche = ecran === 'equipe' ? ['equipe', 'Retour à l’équipe'] : ecran === 'preparation' ? [preparation, 'Retour à la préparation'] : null;
-  if (vise) preparation = h;
   if (change && ecran === 'collection') defilement = $('mn').scrollTop;
   // Garde le bouton sélectionné au clavier quand on réaffiche le même écran
   const actif = !change && document.activeElement?.closest('#mn [data-a]'), repere = actif && `[data-a="${actif.dataset.a}"]${actif.dataset.n ? `[data-n="${actif.dataset.n}"]` : ''}`;
   bourse();
   // La lumière de la nef prend la couleur du personnage à l'écran
   const eclaire = p ?? (nouveau === 'accueil' && heros() && personnage(heros().character_id));
-  document.body.style.setProperty('--lum', eclaire ? VERRE[eclaire.element][1] : '#ffd98a');
+  if (change || nouveau !== 'preparation') document.body.style.setProperty('--lum', eclaire ? VERRE[eclaire.element][1] : '#ffd98a');
   document.body.dataset.ecran = p ? 'fiche' : nouveau;
   if (change && ecran === 'combat') quitterArene();
+  if (change && ecran === 'preparation') oterScene();
+  if (vise && (change || h !== preparation)) poserScene(combatZone(vise)?.id);
   if (nouveau === 'combat') {
     // L'arène se met à jour toute seule ensuite
     if (change && !monterArene($('mn'), bourse)) { toast('Ce combat datait d’une ancienne version du jeu.'); location.hash = 'combats'; return; }
-  } else if (change || nouveau !== 'collection') $('mn').innerHTML = p ? fiche(p, navHeros(p)) : { accueil, invocation, collection, armes: ecranArmes, modules: ecranModules, equipe: () => ecranComposer(), preparation: () => ecranComposer(vise), combats: ecranCombats, entrainement: ecranEntrainement, zone: ecranZone }[nouveau]();
+  } else if (change || nouveau !== 'collection') $('mn').innerHTML = p ? fiche(p, navHeros(p)) : { accueil, invocation, collection, armes: ecranArmes, modules: ecranModules, equipe: () => ecranComposer(), preparation: () => ecranPreparation(vise), combats: ecranCombats, entrainement: ecranEntrainement, zone: ecranZone }[nouveau]();
   if (nouveau === 'collection') { if (change) $('mn').querySelector('[name=q]').value = filtres.q; grille(); }
   if (nouveau === 'accueil') annoncerVersement();
   signalerQuete(nouveau);
@@ -517,6 +519,7 @@ function afficher() {
     if (ecran !== null) son('clic');
   } else if (repere) ($('mn').querySelector(`${repere}:not(:disabled)`) ?? $('mn')).focus({ preventScroll: true });
   ecran = nouveau;
+  if (vise) preparation = h;
   jourAffiche = jourDe();
 }
 

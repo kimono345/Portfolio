@@ -825,6 +825,8 @@ Inspirée de Plume (Etheria). Un premier thème (cire et cierges) a été refus�
 
 - « Combattre » (entraînement et Zone) ouvre un écran de préparation (`#preparation:<niveau>`) ; le combat ne part que de là. « Rejouer », la série et le balayage restent directs.
 - Les ennemis montrés sont ceux du combat : l'équipe adverse est tirée à l'ouverture de l'écran et gardée jusqu'au combat (`adversaires()` dans `moteur/web.js`). Recharger la page en tire une autre.
-- L'onglet Équipe et la préparation partagent `composer.js` : places, héros, niveaux, arme et modules au même endroit. ▲ et ▼ indiquent l'avantage d'élément contre ces ennemis.
-- Toucher un héros l'ajoute à la première place vide, sinon il remplace celui de la place choisie. Un héros déjà dans l'équipe est seulement montré.
+- La préparation suit l'écran d'Etheria (demande du joueur) : décor du combat en plein écran, ennemis en haut, équipe devant eux, héros en bande en bas, gros bouton « Combattre ». ▲ et ▼ indiquent l'avantage d'élément contre ces ennemis.
+- Toucher un héros de la bande l'ajoute ou le retire ; toucher un héros du terrain ouvre son panneau (niveau, arme, modules), et le prochain héros touché dans la bande le remplace.
+- L'onglet Équipe garde sa disposition en deux colonnes ; les deux écrans sont dans `composer.js`.
+- Onglet Équipe : toucher un héros l'ajoute à la première place vide, sinon il remplace celui de la place choisie. Un héros déjà dans l'équipe est seulement montré.
 - Invocation : « Tout passer » s'arrête sur chaque SSR pas encore découvert ; un second « Tout passer » les passe aussi.
