@@ -45,7 +45,7 @@ const PALIERS = ['f1', 'f2', 'f3', 'n1', 'n2', 'n3', 'd1', 'd2', 'd3', 'e1', 'e2
 export const PITY_ARME = 10;
 export const ENERGIE_MAX = 500;
 /** Zone Exclusive : difficultés de chaque boss. */
-export const ZONE_DIFFICULTES = 4;
+export const ZONE_DIFFICULTES = 5;
 /** Modules gardés au plus (les suivants sont recyclés d'office). */
 export const MODULES_MAX = 300;
 /** 4 modules au plus, un par emplacement. */

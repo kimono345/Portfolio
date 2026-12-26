@@ -395,27 +395,29 @@ function recompenser(niveau, rng) {
   return { premiere, palier, cristaux, or, arme: chance ? gagnerArme(N, rng) : null };
 }
 
-// ── Zone Exclusive : des boss à battre en 4 difficultés, 3 étoiles par difficulté ; même énergie que l'entraînement
+// ── Zone Exclusive : des boss à battre en 5 difficultés, 3 étoiles par difficulté ; même énergie que l'entraînement
 /**
  * Difficultés : ennemis au niveau level et à l'éveil stars ; premiere : Cristaux de la toute première victoire ; etoile : Cristaux par étoile
  * obtenue pour la première fois ; or et arme : gain de chaque victoire récompensée (chance d'arme, raretés comme les paliers).
+ * garanti : rareté du module offert en plus à la toute première victoire, même sans énergie.
  */
 export const DIFFICULTES = [
   { nom: 'Normal', level: 10, stars: 1, premiere: 150, etoile: 50, or: 1000, arme: 0.3, armes: { SSR: 0, SR: 0.25 }, pity: false, modules: { SSR: 0, SR: 0.2 } },
   { nom: 'Difficile', level: 20, stars: 3, mods: { rarete: 'R', niveau: 10 }, premiere: 300, etoile: 80, or: 2000, arme: 0.4, armes: { SSR: 0.06, SR: 0.5 }, pity: false, modules: { SSR: 0.05, SR: 0.5 } },
   { nom: 'Cauchemar', level: 30, stars: 5, mods: { rarete: 'SR', niveau: 15 }, premiere: 500, etoile: 120, or: 3500, arme: 0.5, armes: { SSR: 0.15, SR: 0.65 }, pity: true, modules: { SSR: 0.2, SR: 0.65 } },
   { nom: 'Pandémonium', level: 35, stars: 6, mods: { rarete: 'SSR', niveau: 15 }, premiere: 800, etoile: 200, or: 5000, arme: 0.6, armes: { SSR: 0.3, SR: 0.6 }, pity: true, modules: { SSR: 0.35, SR: 0.65 } },
+  { nom: 'Abîme', level: 35, stars: 6, mods: { rarete: 'SSR', niveau: 15 }, premiere: 1200, garanti: 'SSR', etoile: 300, or: 7000, arme: 0.7, armes: { SSR: 0.4, SR: 0.6 }, pity: true, modules: { SSR: 0.5, SR: 0.5 } },
 ];
 /**
  * Boss : équipe ennemie, force par difficulté (réglée par simulation : une équipe du niveau de l'entraînement du même rang gagne environ
- * 3 fois sur 4 en automatique), tours pour la 2e étoile, et défi de la 3e étoile (res : résultat du combat).
+ * 3 fois sur 4 en automatique ; en Abîme, 4 SSR au maximum gagnent 1 fois sur 2), tours pour la 2e étoile, et défi de la 3e étoile (res : résultat du combat).
  */
 export const ZONE = {
-  golgoth: { equipe: ['golgoth'], force: [0.5, 0.85, 0.9, 1.2], tours: [12, 20, 20, 20], defi: 'Briser 2 carapaces', reussi: (res) => res.unites.find((u) => u.id === 'golgoth').c.brises >= 2 },
-  nyxara: { equipe: ['familier', 'nyxara', 'familier'], force: [0.75, 1.3, 1.38, 1.85], tours: [19, 23, 24, 24], defi: 'Aucun héros K.O.', reussi: (res) => res.unites.every((u) => u.camp !== 'A' || u.pv > 0) },
-  thalassa: { equipe: ['thalassa'], force: [0.54, 0.86, 0.92, 1.33], tours: [18, 29, 30, 27], defi: 'Briser 6 Vagues', reussi: (res) => res.unites.find((u) => u.id === 'thalassa').c.brisees >= 6 },
-  sylvaran: { equipe: ['sylvaran'], force: [0.575, 0.95, 1.02, 1.28], tours: [18, 25, 27, 29], defi: 'Le faire brûler 2 fois', reussi: (res) => res.unites.find((u) => u.id === 'sylvaran').c.cendres >= 2 },
-  aurea: { equipe: ['aurea'], force: [0.55, 0.87, 0.93, 1.3], tours: [9, 12, 13, 15], defi: 'Briser 2 Sceaux', reussi: (res) => res.unites.find((u) => u.id === 'aurea').c.sceaux >= 2 },
+  golgoth: { equipe: ['golgoth'], force: [0.5, 0.85, 0.9, 1.2, 1.74], tours: [12, 20, 20, 20, 28], defi: 'Briser 2 carapaces', reussi: (res) => res.unites.find((u) => u.id === 'golgoth').c.brises >= 2 },
+  nyxara: { equipe: ['familier', 'nyxara', 'familier'], force: [0.75, 1.3, 1.38, 1.85, 2.466], tours: [19, 23, 24, 24, 28], defi: 'Aucun héros K.O.', reussi: (res) => res.unites.every((u) => u.camp !== 'A' || u.pv > 0) },
+  thalassa: { equipe: ['thalassa'], force: [0.54, 0.86, 0.92, 1.33, 1.902], tours: [18, 29, 30, 27, 29], defi: 'Briser 6 Vagues', reussi: (res) => res.unites.find((u) => u.id === 'thalassa').c.brisees >= 6 },
+  sylvaran: { equipe: ['sylvaran'], force: [0.575, 0.95, 1.02, 1.28, 1.728], tours: [18, 25, 27, 29, 33], defi: 'Le faire brûler 2 fois', reussi: (res) => res.unites.find((u) => u.id === 'sylvaran').c.cendres >= 2 },
+  aurea: { equipe: ['aurea'], force: [0.55, 0.87, 0.93, 1.3, 1.76], tours: [9, 12, 13, 15, 20], defi: 'Briser 2 Sceaux', reussi: (res) => res.unites.find((u) => u.id === 'aurea').c.sceaux >= 2 },
 };
 export const combatZone = db.combatZone;
 export const cleZone = (id, k) => `${id}:${k}`;
@@ -447,8 +449,8 @@ const ORDRE_MODULE = ['R', 'SR', 'SSR'];
  * Module gagné dans la Zone : un des deux sets du boss au hasard, rareté selon la difficulté. Recyclé d'office s'il est sous le seuil de recyclage automatique
  * ou si l'inventaire est plein. → { module, recycle } (recycle : Or reçu, 0 s'il est gardé).
  */
-function gagnerModule(id, k, rng) {
-  const t = DIFFICULTES[k].modules, x = rng(), rarete = x < t.SSR ? 'SSR' : x < t.SSR + t.SR ? 'SR' : 'R';
+function gagnerModule(id, k, rng, garanti = null) {
+  const t = DIFFICULTES[k].modules, x = garanti ? 0 : rng(), rarete = garanti ?? (x < t.SSR ? 'SSR' : x < t.SSR + t.SR ? 'SR' : 'R');
   const sets = setsDuBoss(id), m = tirerModule(sets[Math.floor(rng() * sets.length)], rarete, rng), j = db.joueur();
   if ((j.recyclage && ORDRE_MODULE.indexOf(rarete) <= ORDRE_MODULE.indexOf(j.recyclage)) || db.modules().length >= db.MODULES_MAX) {
     const or = valeurRecyclage(m); db.majJoueur(MOI, { gold: Math.min(1e12, j.gold + or) });
@@ -502,7 +504,7 @@ export function equiperAuto(rowId) {
 export function reglerRecyclage(v) { db.transaction(() => db.majJoueur(MOI, { recyclage: ['R', 'SR'].includes(v) ? v : null })); }
 /**
  * Récompense d'un combat de la Zone : étoiles (Cristaux pour chaque nouvelle, plus la prime de la toute première victoire), puis Or et chance d'arme.
- * → { etoiles, nouvelles, premiere, cristaux, or, arme, vide } (vide : pas assez d'énergie), ou null si le combat est perdu.
+ * → { etoiles, nouvelles, premiere, cristaux, or, arme, module, garanti, vide } (garanti : module offert à la première victoire ; vide : pas assez d'énergie), ou null si le combat est perdu.
  */
 function recompenserZone(niveau, res, rng) {
   const { id, k } = combatZone(niveau), avant = etoilesZone(id, k), bits = etoilesDe(id, k, res);
@@ -510,8 +512,8 @@ function recompenserZone(niveau, res, rng) {
   const nouvelles = bits & ~avant, premiere = !avant ? DIFFICULTES[k].premiere : 0, cristaux = premiere + nbEtoiles(nouvelles) * DIFFICULTES[k].etoile;
   const j = db.joueur();
   db.majJoueur(MOI, { zone: { ...j.zone, [cleZone(id, k)]: avant | bits }, crystals: j.crystals + cristaux });
-  const g = gainZone(id, k, rng);
-  return { etoiles: bits, nouvelles, premiere, cristaux, or: g?.or ?? 0, arme: g?.arme ?? null, module: g?.module ?? null, vide: !g };
+  const garanti = premiere && DIFFICULTES[k].garanti ? gagnerModule(id, k, rng, DIFFICULTES[k].garanti) : null, g = gainZone(id, k, rng);
+  return { garanti, etoiles: bits, nouvelles, premiere, cristaux, or: g?.or ?? 0, arme: g?.arme ?? null, module: g?.module ?? null, vide: !g };
 }
 /** Nouveau combat contre un boss. Renvoie false si c'est impossible (équipe vide, difficulté fermée, combat déjà en cours). */
 export function commencerZone(id, k, rng = Math.random) {

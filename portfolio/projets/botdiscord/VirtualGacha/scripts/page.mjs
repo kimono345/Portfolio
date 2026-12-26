@@ -34,8 +34,8 @@ const PHASES = [['debut', 10, 1, 1e6], ['fin', 30, 5, 9e6]], DUELS = 60000, SSR 
  * Une tier list par boss de la Zone Exclusive : équipes type de SSR en Pandémonium, avec armes SSR et modules attendus.
  * Le boss est renforcé (x DURCI) pour qu'une équipe moyenne gagne environ une fois sur deux : sinon presque tout le monde gagne, et rien ne départage les héros.
  */
-const DURCI = 1.3, ESSAIS = 20000, PAND = DIFFICULTES.at(-1);
-const BOSS = Object.entries(ZONE).map(([id, z]) => ({ id, z: { equipe: z.equipe, force: z.force.at(-1) * DURCI, level: PAND.level, stars: PAND.stars, mods: PAND.mods } }));
+const DURCI = 1.3, ESSAIS = 20000, RANG = DIFFICULTES.findIndex((d) => d.nom === 'Pandémonium'), PAND = DIFFICULTES[RANG];
+const BOSS = Object.entries(ZONE).map(([id, z]) => ({ id, z: { equipe: z.equipe, force: z.force[RANG] * DURCI, level: PAND.level, stars: PAND.stars, mods: PAND.mods } }));
 const place = (p) => (['controller', 'support'].includes(p.role) ? 'controller+support' : p.role); // même place dans l'équipe type
 /**
  * Note de chaque SSR (modèle de Bradley-Terry) : une force par héros, telle que la somme des forces d'une équipe prédit

@@ -1,4 +1,4 @@
-// Écrans Zone Exclusive : le choix du boss, puis ses 4 difficultés, les étoiles, le combat et le balayage.
+// Écrans Zone Exclusive : le choix du boss, puis ses 5 difficultés, les étoiles, le combat et le balayage.
 import * as db from './moteur/db.js';
 import { ZONE, DIFFICULTES, etoilesZone, nbEtoiles, zoneOuverte, energie, COUT_ENERGIE, balayer, nomCombat, texteAttendus } from './moteur/web.js';
 import { boss } from './moteur/jeu/boss.js';
@@ -19,6 +19,8 @@ import { MOI, nb, ic, cristaux, grande, toast, ouvrirBoite } from './outils.js';
 let vu = Object.keys(ZONE)[0];
 const choisies = {};
 const plusHaute = (id) => [...DIFFICULTES.keys()].reverse().find((k) => zoneOuverte(id, k));
+/** Stats en plus de la difficulté d'avant, quand le niveau et l'éveil sont les mêmes (Abîme) : « +45 % ATK, DEF et PV sur le Pandémonium. », ou ''. */
+const enPlus = (id, k) => { const [a, b] = [DIFFICULTES[k - 1], DIFFICULTES[k]], f = ZONE[id].force; return a?.level === b.level && a.stars === b.stars ? `+${Math.round((f[k] / f[k - 1] - 1) * 100)} % ATK, DEF et PV sur le ${a.nom}.` : ''; };
 const difficulteDe = (id) => (choisies[id]?.haute === plusHaute(id) ? choisies[id].k : plusHaute(id));
 const etoile = (on) => `<span class="etz${on ? ' on' : ''}" aria-hidden="true">★</span>`;
 const etoiles = (bits) => [1, 2, 4].map((m) => etoile(bits & m)).join('');
@@ -87,9 +89,9 @@ function ficheDuBoss(id, k) {
     : !ouverte ? `<p class="tp-v">🔒 Gagne ${court(b)} en ${DIFFICULTES[k - 1].nom} pour ouvrir cette difficulté.</p>`
       : `<div class="tp-b"><button class="bt fort" data-a="zone-combat" data-n="${id}:${k}">Combattre${cout(COUT_ENERGIE)}</button><button class="bt" data-a="zone-balayer" data-n="${id}:${k}"${bits === 7 && reste && plein ? '' : ' disabled'}>Balayage${bits === 7 ? cout(COUT_ENERGIE) : '<small>avec 3 étoiles</small>'}</button></div>`;
   return `<aside class="tp-f" aria-label="${court(b)}, ${d.nom}"><div class="tp-t"><h2><img class="ic" src="../icones/el_${b.element}.png" alt="${ELEMENTS[b.element].nom}">${court(b)}</h2><span class="tz-et">${etoiles(bits)}</span></div>
-<p class="zb-n"><b>${d.nom}</b> Niveau ${d.level}${d.stars > 1 ? `, éveil +${d.stars - 1}` : ''}${d.mods ? `, ${texteAttendus(d.mods)}` : ''}</p><p>${b.conseil}</p>
+<p class="zb-n"><b>${d.nom}</b> Niveau ${d.level}${d.stars > 1 ? `, éveil +${d.stars - 1}` : ''}${d.mods ? `, ${texteAttendus(d.mods)}` : ''}</p>${enPlus(id, k) ? `<p class="zb-n">${enPlus(id, k)}</p>` : ''}<p>${b.conseil}</p>
 <h4>Capacités</h4><div class="zb-c">${[['Active', b.active.nom], ['Passive', b.passive.nom]].map(([t, n]) => `<button data-a="zone-info" data-n="${id}"><small>${t}</small><b>${n}</b></button>`).join('')}</div>
-<h4>Étoiles à gagner</h4><ul class="objs">${objectifs}</ul><div class="zb-h"><h4>Chaque victoire</h4>${bits ? '' : `<p class="prime">Première : +${cristaux(d.premiere)}</p>`}</div>${gains}<div class="tp-a">${boutons}</div></aside>`;
+<h4>Étoiles à gagner</h4><ul class="objs">${objectifs}</ul><div class="zb-h"><h4>Chaque victoire</h4>${bits ? '' : `<p class="prime">Première : +${cristaux(d.premiere)}${d.garanti ? ` et 1 module ${d.garanti}` : ''}</p>`}</div>${gains}<div class="tp-a">${boutons}</div></aside>`;
 }
 
 /** Écran d'un boss : ses difficultés à gauche, lui au milieu de son décor, sa fiche à droite. */

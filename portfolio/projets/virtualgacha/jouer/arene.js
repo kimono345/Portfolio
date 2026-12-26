@@ -555,7 +555,7 @@ const prixZone = ({ id, k }) => `<ul class="objs">${['Gagner le combat', `Gagner
 function victoire(res, z, n, boutons) {
   const m = mvp({ unites: res.unites.filter((u) => u.camp === 'A') }), total = (gain?.cristaux ?? 0) + (gain?.palier ?? 0), plein = gain && !gain.vide;
   const infos = [], ouvert = z ? DIFFICULTES[z.k + 1]?.nom : NIVEAUX[PALIERS[PALIERS.indexOf(p.niveau) + 1]]?.nom, restant = PITY_ARME - joueur().sans_arme;
-  if (gain?.palier || (z && gain?.premiere)) infos.push(['or', `${z ? DIFFICULTES[z.k].nom : n.nom} battu pour la première fois !`], ...(ouvert ? [['cyan', `${ouvert} est ouvert !`]] : z ? [] : [['cyan', 'Tu as tout battu !']]));
+  if (gain?.palier || (z && gain?.premiere)) infos.push(['or', `${z ? DIFFICULTES[z.k].nom : n.nom} battu pour la première fois !`], ...(gain.garanti ? [['', `Module ${DIFFICULTES[z.k].garanti} offert`]] : []), ...(ouvert ? [['cyan', `${ouvert} est ouvert !`]] : z ? [] : [['cyan', 'Tu as tout battu !']]));
   if (!z && gain?.premiere) infos.push(['', 'Première victoire du jour']);
   if (!z && plein && !gain.arme) infos.push(['', `Arme garantie dans ${restant} victoire${restant > 1 ? 's' : ''} au plus`]);
   if (z && gain?.vide) infos.push(['', 'Pas assez d’énergie : pas d’Or, d’arme ni de module cette fois']);
@@ -564,7 +564,7 @@ function victoire(res, z, n, boutons) {
   const etoiles = z ? `<ul class="fe-e">${[[1, 'Gagner le combat'], [2, `Gagner en ${ZONE[z.id].tours[z.k]} tours au plus`], [4, ZONE[z.id].defi]].map(([b, x]) => { const ok = gain?.etoiles & b; if (ok) t += 260; return `<li class="${ok ? 'ok' : ''}${gain?.nouvelles & b ? ' neuve' : ''}"><span aria-hidden="true"${ok ? ` data-t="${t}" data-son="etoile"` : ''}>★</span><small>${x}${gain?.nouvelles & b ? ' <em>nouvelle étoile</em>' : ''}</small></li>`; }).join('')}</ul>` : '';
   const l = [total && ['cristal', total, 'Cristaux'], gain?.or && ['or', gain.or, 'Or']].filter(Boolean); t += 300;
   const butin = cases(l, t); t += l.length * 260;
-  const cartes = [gain?.arme && carteButin(gain.arme), gain?.module && carteModuleGagne(gain.module)].filter(Boolean).map((c) => `<div class="fe-l" data-t="${(t += 320) - 320}" data-son="SR">${c}</div>`).join('');
+  const cartes = [gain?.garanti && carteModuleGagne(gain.garanti), gain?.arme && carteButin(gain.arme), gain?.module && carteModuleGagne(gain.module)].filter(Boolean).map((c) => `<div class="fe-l" data-t="${(t += 320) - 320}" data-son="SR">${c}</div>`).join('');
   return `<section class="fin gagne fete">${titre('Victoire !')}<p class="fe-n">${nomCombat(p.niveau)}, en ${res.tours} tour${res.tours > 1 ? 's' : ''}</p>${heros(m)}<div class="fe-g">${etoiles}${butin}${cartes}
 ${infos.length ? `<p class="prix" data-t="${t}">${infos.map(([c, x]) => `<span class="${c}">${x}</span>`).join(' ')}</p>` : ''}${boutons}</div></section>`;
 }

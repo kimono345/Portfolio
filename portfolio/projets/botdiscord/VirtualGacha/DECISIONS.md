@@ -876,3 +876,10 @@ Inspirée de Plume (Etheria). Un premier thème (cire et cierges) a été refus�
 - Essayé puis retiré : +5 % de jauge de tour aux alliés à chaque attaque de base d'Aldric. Elle annulait presque tout le nerf (+ 3 SSR 54 / 61 %).
 - Mesuré contre 4 SSR (niveau 10 / 30) : + 3 SSR 50 / 58 %, + 3 R (Pique, Aube, Lysa) 47 / 56 %, + 3 SR (Garrak, Sylve, Maëlis) 30 / 38 %.
 - Avec des équipes au hasard, les SR font mieux que les R (31 / 35 % contre 15 / 20 %, mesuré à 30 et 60 %) : le tableau ci-dessus compare un très bon trio de R à un trio de SR ordinaire.
+
+## Zone Exclusive : la difficulté Abîme (26/12/2026, jeu web seulement)
+
+- Demande de Killian : le jeu était trop facile, tous les boss en Pandémonium battus le premier jour. 5e difficulté, ouverte par la victoire en Pandémonium contre le même boss. Mêmes capacités, niveau 35 et éveil +5 : seules les stats montent (Golgoth +45 %, Thalassa +43 %, Sylvaran et Auréa +35 %, Nyxara et ses Familiers +33 %), réglées boss par boss pour qu'ils soient aussi durs.
+- Récompenses : 1 200 Cristaux et 1 module SSR garanti à la première victoire (même sans énergie), 300 Cristaux par étoile, 7 000 Or, 70 % d'arme (40 % SSR, 60 % SR), module 50 % SSR et 50 % SR. Module garanti recyclé d'office si l'inventaire est plein, comme les autres.
+- Mesuré en automatique, armes SSR et modules SSR +15 au maximum : 4 SSR au hasard éveil +5 54 à 61 % ; 4 SSR T0 du boss 92 à 100 % à l'éveil +5, 78 à 100 % à +4, 0 à 22 % à +3 ; Pique, Aube, Lysa et Aldric au maximum : Auréa 88 %, Golgoth 25 %, 0 % ailleurs.
+- La tier list des boss reste calculée sur le Pandémonium renforcé de 30 % : scripts/page.mjs le cherche par son nom, plus par sa place dans la liste.
