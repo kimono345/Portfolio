@@ -1,7 +1,7 @@
 // Modules : l'onglet de la collection, la fiche d'un module, les 4 emplacements d'un héros et la carte d'un module gagné.
 import * as db from './moteur/db.js';
 import { ameliorerModule, recyclerModules, equiperModule, equiperAuto, reglerRecyclage } from './moteur/web.js';
-import { SETS, PLACES, STATS_MODULE, NIVEAU_MODULE_MAX, valeurPrincipale, coutModule, valeurRecyclage, scoreModule, roleModules, piecesDe } from './moteur/jeu/modules.js';
+import { SETS, PLACES, STATS_MODULE, NIVEAU_MODULE_MAX, valeurPrincipale, valeurSecondaire, coutModule, valeurRecyclage, scoreModule, roleModules, piecesDe } from './moteur/jeu/modules.js';
 import { personnage } from './moteur/jeu/personnages.js';
 import { boss } from './moteur/jeu/boss.js';
 import { ORDRE_RARETES, ROLES } from './moteur/jeu/regles.js';
@@ -30,7 +30,7 @@ const porteur = (m) => { const r = m.perso && db.persoParId(m.perso); return r ?
 /** Stat principale, en grand. */
 const principale = (m) => `<span class="mo-main s-${m.principale}"><i>${COURT[m.principale]}</i><b>${pourcent(valeurPrincipale(m))}</b></span>`;
 /** Stats secondaires, en pastilles colorées. */
-const secondaires = (m) => `<span class="mo-subs">${m.secondaires.map((x) => `<span class="st-p s-${x.stat}"><i>${COURT[x.stat]}</i><b>${pourcent(x.v)}</b></span>`).join('')}</span>`;
+const secondaires = (m) => `<span class="mo-subs">${m.secondaires.map((x) => `<span class="st-p s-${x.stat}"><i>${COURT[x.stat]}</i><b>${pourcent(valeurSecondaire(x))}</b></span>`).join('')}</span>`;
 /** Image avec le niveau en pastille. */
 const vignette = (m) => `<span class="mo-img">${imageModule(m)}<span class="mo-niv">+${m.niveau}</span></span>`;
 const tete = (m, nom = nomModule(m)) => `<span class="mo-l1"><b>${nom}</b><span class="mo-rar">${m.rarete}</span></span>`;
@@ -105,7 +105,7 @@ declarer('module', {
   },
   entete: (v) => `<div class="at-t1"><p>Emplacement ${PLACES[v.place].nom} <small>les meilleurs pour un ${ROLES[personnage(db.persoParId(v.perso).character_id).role].nom} d’abord</small></p><select name="at-set" aria-label="Set"><option value="">Tous les sets</option>${Object.keys(SETS).map((s) => `<option value="${s}"${v.set === s ? ' selected' : ''}>${SETS[s].nom}</option>`).join('')}</select><button class="lien" data-a="mod-auto-heros" data-n="${v.perso}">Tout équiper automatiquement</button></div>`,
   vide: (v) => (v.set ? `Aucun module ${SETS[v.set].nom} pour cet emplacement.` : `Aucun module pour l’emplacement ${PLACES[v.place].nom}. La Zone Exclusive en donne à chaque victoire récompensée.`),
-  tuile: (m) => `${vignette(m)}<span class="at-x1"><b class="at-s s-${m.principale}">${COURT[m.principale]} ${pourcent(valeurPrincipale(m))}</b>${m.secondaires.map((x) => `<span class="at-s2 s-${x.stat}">${COURT[x.stat]} ${pourcent(x.v)}</span>`).join('')}</span>`,
+  tuile: (m) => `${vignette(m)}<span class="at-x1"><b class="at-s s-${m.principale}">${COURT[m.principale]} ${pourcent(valeurPrincipale(m))}</b>${m.secondaires.map((x) => `<span class="at-s2 s-${x.stat}">${COURT[x.stat]} ${pourcent(valeurSecondaire(x))}</span>`).join('')}</span>`,
   fiche: (m, etat) => `<div class="at-h">${vignette(m)}<div>${tete(m)}${etat}</div></div>${principale(m)}${secondaires(m)}`,
   suite(m, r) {
     const n = r ? piecesDe(avecModule(r, m).modules)[m.set] : 0, S = SETS[m.set];

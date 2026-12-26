@@ -16,6 +16,8 @@ export const PLACES = [
   { nom: 'IV', principales: ['pv', 'atk', 'def', 'vit', 'crit', 'critDmg'] },
 ];
 export const NIVEAU_MODULE_MAX = 15;
+/** Poids des stats de tous les modules. Les sauvegardes gardent les tirages d'avant ce facteur : le changer s'applique aussi aux modules déjà gagnés. */
+export const FORCE_MODULE = 1.5;
 /** Stat principale à +0 et à +15 (rareté SSR) ; R et SR en valent une part. */
 const PRINCIPALE = { pv: [5, 20], atk: [5, 20], def: [6, 24], vit: [1.5, 6], crit: [3, 12], critDmg: [5, 20] };
 /** Stat secondaire : un tirage vaut entre ces deux valeurs (tirages à la création, puis un de plus à +5, +10 et +15). */
@@ -24,22 +26,24 @@ export const RARETES_MODULE = { R: { part: 0.6, secondaires: 1 }, SR: { part: 0.
 
 /** Sets : deux par boss de la Zone (une victoire donne l'un ou l'autre, une chance sur deux). deux : bonus de stats à 2 pièces ; quatre : effet à 4 pièces (texte, appliqué en combat). */
 export const SETS = {
-  basalte: { nom: 'Basalte', boss: 'golgoth', couleur: '#ff7a1a', deux: { def: 15 }, texte2: '+15 % DEF', texte4: 'Commence le combat avec un bouclier de 15 % de ses PV max' },
-  voile: { nom: 'Voile', boss: 'nyxara', couleur: '#b25aff', deux: { atk: 12 }, texte2: '+12 % ATK', texte4: '+6 % de dégâts par malus sur la cible (+24 % au plus)' },
-  abysses: { nom: 'Abysses', boss: 'thalassa', couleur: '#3fb8e8', deux: { pv: 15 }, texte2: '+15 % PV', texte4: 'Les soins et boucliers qu\'il donne sont augmentés de 20 %' },
-  ronces: { nom: 'Ronces', boss: 'sylvaran', couleur: '#5fc95a', deux: { def: 12 }, texte2: '+12 % DEF', texte4: 'Renvoie 12 % des dégâts directs reçus à l\'attaquant' },
-  zenith: { nom: 'Zénith', boss: 'aurea', couleur: '#ffd36a', deux: { crit: 10 }, texte2: '+10 de taux critique', texte4: '+30 de dégâts critiques' },
-  magma: { nom: 'Magma', boss: 'golgoth', couleur: '#ff4a4a', deux: { atk: 12 }, texte2: '+12 % ATK', texte4: 'Sa capacité inflige +20 % de dégâts' },
-  eclipse: { nom: 'Éclipse', boss: 'nyxara', couleur: '#8f8cff', deux: { vit: 6 }, texte2: '+6 % VIT', texte4: 'Après sa capacité, chaque ennemi qui a un malus recule de 10 % sur sa jauge de tour (sans effet sur les boss)' },
-  courant: { nom: 'Courant', boss: 'thalassa', couleur: '#3fe0b8', deux: { vit: 6 }, texte2: '+6 % VIT', texte4: 'Après sa capacité, sa jauge de tour avance de 25 %' },
-  seve: { nom: 'Sève', boss: 'sylvaran', couleur: '#c3dc3c', deux: { pv: 15 }, texte2: '+15 % PV', texte4: 'Récupère 5 % de ses PV max au début de chacun de ses tours' },
-  sentence: { nom: 'Sentence', boss: 'aurea', couleur: '#f1ecff', deux: { critDmg: 20 }, texte2: '+20 de dégâts critiques', texte4: '+25 % de dégâts contre les cibles sous 40 % de PV' },
+  basalte: { nom: 'Basalte', boss: 'golgoth', couleur: '#ff7a1a', deux: { def: 22 }, texte2: '+22 % DEF', texte4: 'Commence le combat avec un bouclier de 15 % de ses PV max' },
+  voile: { nom: 'Voile', boss: 'nyxara', couleur: '#b25aff', deux: { atk: 18 }, texte2: '+18 % ATK', texte4: '+6 % de dégâts par malus sur la cible (+24 % au plus)' },
+  abysses: { nom: 'Abysses', boss: 'thalassa', couleur: '#3fb8e8', deux: { pv: 22 }, texte2: '+22 % PV', texte4: 'Les soins et boucliers qu\'il donne sont augmentés de 20 %' },
+  ronces: { nom: 'Ronces', boss: 'sylvaran', couleur: '#5fc95a', deux: { def: 18 }, texte2: '+18 % DEF', texte4: 'Renvoie 12 % des dégâts directs reçus à l\'attaquant' },
+  zenith: { nom: 'Zénith', boss: 'aurea', couleur: '#ffd36a', deux: { crit: 15 }, texte2: '+15 de taux critique', texte4: '+30 de dégâts critiques' },
+  magma: { nom: 'Magma', boss: 'golgoth', couleur: '#ff4a4a', deux: { atk: 18 }, texte2: '+18 % ATK', texte4: 'Sa capacité inflige +20 % de dégâts' },
+  eclipse: { nom: 'Éclipse', boss: 'nyxara', couleur: '#8f8cff', deux: { vit: 9 }, texte2: '+9 % VIT', texte4: 'Après sa capacité, chaque ennemi qui a un malus recule de 10 % sur sa jauge de tour (sans effet sur les boss)' },
+  courant: { nom: 'Courant', boss: 'thalassa', couleur: '#3fe0b8', deux: { vit: 9 }, texte2: '+9 % VIT', texte4: 'Après sa capacité, sa jauge de tour avance de 25 %' },
+  seve: { nom: 'Sève', boss: 'sylvaran', couleur: '#c3dc3c', deux: { pv: 22 }, texte2: '+22 % PV', texte4: 'Récupère 5 % de ses PV max au début de chacun de ses tours' },
+  sentence: { nom: 'Sentence', boss: 'aurea', couleur: '#f1ecff', deux: { critDmg: 30 }, texte2: '+30 de dégâts critiques', texte4: '+25 % de dégâts contre les cibles sous 40 % de PV' },
 };
 export const setsDuBoss = (id) => Object.keys(SETS).filter((k) => SETS[k].boss === id);
 
 const arrondi = (v) => Math.round(v * 10) / 10;
 /** Valeur de la stat principale d'un module. */
-export const valeurPrincipale = (m) => { const [a, b] = PRINCIPALE[m.principale]; return arrondi((a + ((b - a) * m.niveau) / NIVEAU_MODULE_MAX) * RARETES_MODULE[m.rarete].part); };
+export const valeurPrincipale = (m) => { const [a, b] = PRINCIPALE[m.principale]; return arrondi((a + ((b - a) * m.niveau) / NIVEAU_MODULE_MAX) * RARETES_MODULE[m.rarete].part * FORCE_MODULE); };
+/** Valeur d'une stat secondaire { stat, v }. */
+export const valeurSecondaire = (s) => arrondi(s.v * FORCE_MODULE);
 const tirage = (stat, rng) => { const [a, b] = SECONDAIRE[stat]; return arrondi(a + (b - a) * rng()); };
 
 /** Nouveau module (niveau 0). place : 0 à 3, ou tirée au hasard. */
@@ -68,7 +72,7 @@ export function valeurRecyclage(m) { let t = 0; for (let n = 0; n < m.niveau; n+
 /** Toutes les stats d'un module : { pv: 20, crit: 3.4, … }. */
 export function statsModule(m) {
   const r = { [m.principale]: valeurPrincipale(m) };
-  for (const s of m.secondaires) r[s.stat] = arrondi((r[s.stat] ?? 0) + s.v);
+  for (const s of m.secondaires) r[s.stat] = arrondi((r[s.stat] ?? 0) + valeurSecondaire(s));
   return r;
 }
 /** Sets portés : { basalte: 2, … } (nombre de pièces). */

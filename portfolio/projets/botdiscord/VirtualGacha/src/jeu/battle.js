@@ -13,6 +13,7 @@ export const REGLES = {
   energieCoup: 10,
   avantage: 0.25,          // bonus / malus d'élément
   parNiveau: 0.03,         // +3 % de PV / ATK / DEF par niveau au-delà du 1er
+  parNiveauWeb: 0.02,      // dans le jeu web, +2 % seulement : les modules y comptent plus (scripts/web.mjs met cette valeur à la place)
   jauge: 100,              // jauge de tour : elle monte selon la VIT ; pleine, le personnage joue et elle repart à 0
   vitNiveau: 0.005,        // +0,5 % de VIT par niveau au-delà du 1er…
   vitEveil: 0.02,          // …et +2 % par éveil

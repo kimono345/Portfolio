@@ -38,17 +38,17 @@ export function ameliorerHeros(rowId, n) {
 /** Les trois sortes d'Éclats : colonne de la sauvegarde, icône, noms et entraînements qui en donnent. */
 export const ECLATS = {
   bleu: { champ: 'eclats_bleus', icone: 'i-eclat-bleu', un: 'Éclat bleu', nom: 'Éclats bleus', ou: 'entraînement Facile ou Normal' },
-  violet: { champ: 'eclats_violets', icone: 'i-eclat-violet', un: 'Éclat violet', nom: 'Éclats violets', ou: 'entraînement Difficile, parfois Normal' },
-  jaune: { champ: 'eclats_jaunes', icone: 'i-eclat-jaune', un: 'Éclat jaune', nom: 'Éclats jaunes', ou: 'entraînement Enfer, parfois Difficile' },
+  violet: { champ: 'eclats_violets', icone: 'i-eclat-violet', un: 'Éclat violet', nom: 'Éclats violets', ou: 'entraînement Difficile ou plus' },
+  jaune: { champ: 'eclats_jaunes', icone: 'i-eclat-jaune', un: 'Éclat jaune', nom: 'Éclats jaunes', ou: 'entraînement Enfer ou Ultime, très rarement Difficile' },
 };
 /** « 3 Éclats bleus » */
 export const texteEclats = ({ type, n }) => `${n} ${n > 1 ? ECLATS[type].nom : ECLATS[type].un}`;
 /** Prix de chaque ascension : niveau maximum 10 → 15, 15 → 20… jusqu'à 35. */
-export const ASCENSION = [{ bleu: 4 }, { bleu: 8, violet: 2 }, { violet: 8 }, { violet: 12, jaune: 2 }, { violet: 6, jaune: 6 }];
+export const ASCENSION = [{ bleu: 5 }, { bleu: 10 }, { violet: 10 }, { violet: 20 }, { jaune: 5 }];
 /** Éclats d'une victoire récompensée, par groupe de paliers : [sorte, nombre, chance]. */
 const ECLATS_GROUPE = {
-  facile: [['bleu', 1, 1]], normal: [['bleu', 2, 1], ['violet', 1, 0.3]], difficile: [['violet', 2, 1], ['jaune', 1, 0.25]],
-  enfer: [['violet', 2, 1], ['jaune', 1, 1]], ultime: [['violet', 2, 1], ['jaune', 2, 1]],
+  facile: [['bleu', 1, 0.5]], normal: [['bleu', 1, 1], ['violet', 1, 0.1]], difficile: [['violet', 1, 0.5], ['jaune', 1, 0.02]],
+  enfer: [['violet', 1, 1], ['jaune', 1, 0.15]], ultime: [['violet', 1, 1], ['jaune', 1, 0.3]],
 };
 /** Éclats que peut donner une victoire dans ce palier : [{ type, n, chance }]. */
 export const eclatsDe = (niveau) => ECLATS_GROUPE[NIVEAUX[niveau].groupe].map(([type, n, chance]) => ({ type, n, chance }));
@@ -456,10 +456,10 @@ export const DIFFICULTES = [
  * 4 SSR au hasard gagnent environ 2 fois sur 3 en Difficile, 1 fois sur 2 en Cauchemar et en Pandémonium, presque jamais en Abîme, où 4 SSR bien choisis gagnent 2 fois sur 3), tours pour la 2e étoile, et défi de la 3e étoile (res : résultat du combat).
  */
 export const ZONE = {
-  golgoth: { equipe: ['golgoth'], force: [0.52, 1.27, 1.71, 1.86, 2.61], tours: [12, 20, 26, 28, 31], defi: 'Briser 2 carapaces', reussi: (res) => res.unites.find((u) => u.id === 'golgoth').c.brises >= 2 },
-  nyxara: { equipe: ['familier', 'nyxara', 'familier'], force: [1.5, 1.82, 2.35, 2.68, 3.45], tours: [19, 23, 27, 30, 31], defi: 'Aucun héros K.O.', reussi: (res) => res.unites.every((u) => u.camp !== 'A' || u.pv > 0) },
-  thalassa: { equipe: ['thalassa'], force: [1.08, 1.29, 1.66, 2, 2.61], tours: [18, 22, 27, 28, 31], defi: 'Briser 6 Vagues', reussi: (res) => res.unites.find((u) => u.id === 'thalassa').c.brisees >= 6 },
-  sylvaran: { equipe: ['sylvaran'], force: [1.15, 1.33, 1.79, 1.79, 2.42], tours: [20, 25, 29, 30, 34], defi: 'Le faire brûler 2 fois', reussi: (res) => res.unites.find((u) => u.id === 'sylvaran').c.cendres >= 2 },
+  golgoth: { equipe: ['golgoth'], force: [0.52, 1.27, 1.71, 1.86, 2.66], tours: [12, 20, 26, 28, 31], defi: 'Briser 2 carapaces', reussi: (res) => res.unites.find((u) => u.id === 'golgoth').c.brises >= 2 },
+  nyxara: { equipe: ['familier', 'nyxara', 'familier'], force: [1.5, 1.82, 2.35, 2.68, 3.57], tours: [19, 23, 27, 30, 31], defi: 'Aucun héros K.O.', reussi: (res) => res.unites.every((u) => u.camp !== 'A' || u.pv > 0) },
+  thalassa: { equipe: ['thalassa'], force: [1.08, 1.29, 1.66, 2, 2.71], tours: [18, 22, 27, 28, 31], defi: 'Briser 6 Vagues', reussi: (res) => res.unites.find((u) => u.id === 'thalassa').c.brisees >= 6 },
+  sylvaran: { equipe: ['sylvaran'], force: [1.15, 1.33, 1.79, 1.79, 2.47], tours: [20, 25, 29, 30, 34], defi: 'Le faire brûler 2 fois', reussi: (res) => res.unites.find((u) => u.id === 'sylvaran').c.cendres >= 2 },
   aurea: { equipe: ['aurea'], force: [1.1, 1.17, 1.53, 1.76, 2.24], tours: [10, 13, 19, 21, 25], defi: 'Briser 2 Sceaux', reussi: (res) => res.unites.find((u) => u.id === 'aurea').c.sceaux >= 2 },
 };
 export const combatZone = db.combatZone;

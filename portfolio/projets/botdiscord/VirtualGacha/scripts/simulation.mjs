@@ -6,7 +6,7 @@ import { PERSONNAGES as P } from '../src/jeu/personnages.js';
 import { ARMES } from '../src/jeu/armes.js';
 import { boss } from '../src/jeu/boss.js';
 import { modulesAttendus, roleModules } from '../src/jeu/modules.js';
-import { combat, rngDe, REGLES_COMMUNES as RC, REGLES_RAPIDES as RR } from '../src/jeu/battle.js';
+import { combat, rngDe, REGLES, REGLES_COMMUNES as RC, REGLES_RAPIDES as RR } from '../src/jeu/battle.js';
 
 const TYPE = [['dps'], ['debuffer'], ['controller', 'support'], ['healer']]; // équipe type
 const ORDRE = ['dps', 'debuffer', 'controller', 'support', 'healer'];
@@ -48,11 +48,15 @@ const TACHES = {
   zone({ z, n, graine }) {
     const SSR = P.filter((p) => p.rarete === 'SSR'), { pick } = tirage(graine), mods = new Map(SSR.map((p) => [p, modulesAttendus(z.mods, roleModules(p))]));
     const ennemis = z.equipe.map((x) => ({ def: boss(x), level: z.level, stars: z.stars, force: z.force, modules: modulesAttendus(z.mods, 'boss') }));
-    return Array.from({ length: n }, (_, i) => {
+    const bot = REGLES.parNiveau;
+    REGLES.parNiveau = REGLES.parNiveauWeb; // la Zone n'existe que dans le jeu web : ses combats suivent ses règles
+    const l = Array.from({ length: n }, (_, i) => {
       const t = TYPE.map((c) => pick(SSR.filter((p) => c.includes(p.role)))), l = t.map((p) => ARMES.filter((a) => a.rarete === 'SSR' && a.roles.includes(p.role)));
       const A = t.map((def, k) => ({ def, level: z.level, stars: z.stars, arme: { id: pick(l[k].length ? l[k] : ARMES.filter((a) => a.rarete === 'SSR')).id, niveau: 30, stars: 1 }, modules: mods.get(def) }));
       return [t.map((p) => SSR.indexOf(p)), [], +(combat(A, ennemis, graine + i, null, RR).gagnant === 'A')];
     });
+    REGLES.parNiveau = bot;
+    return l;
   },
   /** Comportement en combat : change dès que ses stats, sa capacité ou son passif changent (pas ses textes). Testé avec des alliés R, puis SSR : Aldric ne les aide pas pareil. */
   empreinte({ id }) {

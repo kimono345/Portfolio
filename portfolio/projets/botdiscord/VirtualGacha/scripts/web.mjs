@@ -15,6 +15,11 @@ const hash = (...contenus) => contenus.reduce((h, c) => h.update(c), createHash(
 
 // Ce qui n'existe pas dans un navigateur : [texte exact du bot, remplacement]
 const ADAPTER = {
+  // Le niveau compte moins dans le jeu web, où les modules prennent le relais. 1000 + : version des combats propre au web (2000 + si une autre règle change seulement ici).
+  'battle.js': [
+    ['REGLES.parNiveau * (level - 1)', 'REGLES.parNiveauWeb * (level - 1)'],
+    ['export const EQUILIBRAGE = ', 'export const EQUILIBRAGE = 1000 + '],
+  ],
   'regles.js': [
     ["import { readFileSync } from 'node:fs';\n", ''],
     ["const EMOJIS = (() => { try { return JSON.parse(readFileSync(new URL('./emojis.json', import.meta.url), 'utf8')); } catch { return {}; } })();", 'const EMOJIS = {};'],

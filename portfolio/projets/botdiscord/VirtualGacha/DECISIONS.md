@@ -902,3 +902,13 @@ Inspirée de Plume (Etheria). Un premier thème (cire et cierges) a été refus�
 - Anciennes parties : chaque éveil compte comme une ascension déjà faite, donc personne ne perd de niveau.
 - Compte neuf simulé (24 parties, automatique) : au jour 3, 3,5 SSR dans l'équipe (2,3 avant) et niveau moyen 26 (21 avant) ; au jour 5, niveau 32 (22 avant) et 4,9 boss sur 5 battus en Difficile (4,0 avant), presque aucun en Cauchemar. D'abord fait avec deux couleurs : Killian en voulait trois.
 - Règle partagée : plafondDe dans progression.js. Le bot Discord n'a pas d'ascension et garde le niveau maximum par éveil. Les armes gardent aussi leur règle.
+
+## Jeu web : Éclats plus rares, niveau moins fort, modules plus forts (26/12/2026)
+- Demande de Killian : monter au niveau max était trop facile, les Éclats jaunes devaient être vraiment rares, et le niveau comptait trop par rapport aux modules.
+- Éclats (toujours à l'entraînement seulement) : Facile 50 % d'un bleu ; Normal 1 bleu et 10 % d'un violet ; Difficile 50 % d'un violet et 2 % d'un jaune ; Enfer 1 violet et 15 % d'un jaune ; Ultime 1 violet et 30 % d'un jaune.
+- Prix des ascensions : 5 bleus, 10 bleus, 10 violets, 20 violets, 5 jaunes (remplace ceux de l'entrée précédente). Les ascensions déjà faites restent.
+- Niveau : +2 % de PV, ATK et DEF par niveau dans le jeu web (REGLES.parNiveauWeb, mis en place par scripts/web.mjs). Le bot garde +3 % : il n'a pas de modules.
+- Modules : toutes les stats x1,5 (FORCE_MODULE), bonus à 2 pièces compris ; effets à 4 pièces inchangés. La sauvegarde garde les tirages d'avant le facteur : les modules déjà gagnés en profitent aussi. Les ennemis portent des modules, donc la difficulté suit.
+- Abîme : boss remontés de 2 à 4 % (sauf Auréa) pour garder environ 60 % de victoires avec 4 SSR bien choisis au maximum. Les autres difficultés n'ont presque pas bougé.
+- Nouveau joueur simulé : niveau moyen de l'équipe 21 au jour 3 et 25 au jour 5 (26 et 32 avant).
+- Version des combats du jeu web : 1000 + EQUILIBRAGE. Un combat en cours d'avant ne peut pas être repris. Le bot n'a pas à être redémarré.

@@ -14,6 +14,7 @@ export const REGLES = {
   energieCoup: 10,
   avantage: 0.25,          // bonus / malus d'élément
   parNiveau: 0.03,         // +3 % de PV / ATK / DEF par niveau au-delà du 1er
+  parNiveauWeb: 0.02,      // dans le jeu web, +2 % seulement : les modules y comptent plus (scripts/web.mjs met cette valeur à la place)
   jauge: 100,              // jauge de tour : elle monte selon la VIT ; pleine, le personnage joue et elle repart à 0
   vitNiveau: 0.005,        // +0,5 % de VIT par niveau au-delà du 1er…
   vitEveil: 0.02,          // …et +2 % par éveil
@@ -33,7 +34,7 @@ export const REGLES = {
  * Version des valeurs de combat, enregistrée avec chaque combat. À augmenter dès qu'une stat, une capacité ou une règle change :
  * un combat d'une autre version ne peut plus être rejoué à l'identique (voir rejouable).
  */
-export const EQUILIBRAGE = 48;
+export const EQUILIBRAGE = 1000 + 48;
 /** Rangs de Style de Dorian, de D (0) à S (4). */
 export const RANGS = 'DCBAS';
 export const REGLES_COMMUNES = { equilibrage: EQUILIBRAGE };
@@ -70,7 +71,7 @@ export function multElement(a, b) {
 /** Stats d'un exemplaire : PV, ATK et DEF +3 % par niveau au-delà du 1er et +10 % par étoile au-delà de la 1re ; VIT +0,5 % et +2 %. L'arme s'ajoute à la fin. */
 export function statsDe({ def, level = 1, stars = 1, force = 1, arme = null, modules = null }) {
   // force : multiplicateur réservé aux équipes générées (entraînement, Tour).
-  const m = (1 + REGLES.parNiveau * (level - 1)) * (1 + 0.1 * (stars - 1)) * force;
+  const m = (1 + REGLES.parNiveauWeb * (level - 1)) * (1 + 0.1 * (stars - 1)) * force;
   const s = def.stats;
   const r = { pv: Math.round(s.pv * m), atk: Math.round(s.atk * m), def: Math.round(s.def * m), vit: Math.round(s.vit * (1 + REGLES.vitNiveau * (level - 1)) * (1 + REGLES.vitEveil * (stars - 1))), crit: s.crit, critDmg: s.critDmg };
   if (arme) for (const [k, v] of Object.entries(bonusArme(arme))) r[k] = k === 'crit' ? r.crit + v : Math.round(r[k] * (1 + v / 100));
