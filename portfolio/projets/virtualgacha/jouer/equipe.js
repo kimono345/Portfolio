@@ -53,7 +53,7 @@ export function ecranEntrainement() {
   const combats = enCours
     ? `<div class="lig"><div><h3>Combat en cours</h3><p>${nomCombat(enCours.niveau)}. Il reprend là où tu l’as laissé.</p></div><div class="bts"><button class="bt" data-a="abandonner">Abandonner</button><a class="bt fort" href="#combat">Reprendre</a></div></div>`
     : `${pleins.length ? '' : EQUIPE_VIDE}<div class="trs">${cartes.filter((x) => !x.includes(' ferme"')).join('')}${cartes.some((x) => x.includes(' ferme"')) ? `<div class="tr-v">${cartes.filter((x) => x.includes(' ferme"')).join('')}</div>` : ''}</div>`;
-  return `<div class="in entr">${RETOUR}<div class="tit ent"><div><h2>Entraînement</h2><p class="mut">Une victoire consomme ${COUT_ENERGIE} d’énergie. Une défaite ne coûte rien.</p></div><a class="bt" href="#equipe">Mon équipe</a></div>
+  return `<div class="in entr">${RETOUR}<div class="tit ent"><div><h2>Entraînement</h2><p class="mut">Une victoire consomme ${COUT_ENERGIE} d’énergie. Une défaite ne coûte rien.</p></div></div>
 ${combats}<p class="regle-j">Un héros joue quand sa <b>jauge de tour</b> est pleine. Plus sa vitesse est haute, plus il joue souvent.</p></div>`;
 }
 

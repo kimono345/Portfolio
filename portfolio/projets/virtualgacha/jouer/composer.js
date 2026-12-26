@@ -1,20 +1,20 @@
-// Composer son équipe : l'onglet Équipe, et la préparation juste avant un combat (le décor du combat, les ennemis, l'équipe devant eux et
-// tous les héros en bande). Dans les deux, le héros choisi montre tout ce qui l'améliore : niveau, arme, modules.
+// Préparation d'un combat : le décor du combat, les ennemis, l'équipe devant eux et tous les héros en bande.
+// Toucher un héros du terrain montre tout ce qui l'améliore : niveau, arme, modules.
 import * as db from './moteur/db.js';
 import { ZONE, NIVEAUX, COUT_ENERGIE, combatZone, zoneOuverte, palierOuvert, adversaires, commencer, commencerZone, ameliorerHeros, energie, nomCombat } from './moteur/web.js';
 import { personnage } from './moteur/jeu/personnages.js';
 import { boss } from './moteur/jeu/boss.js';
-import { multElement } from './moteur/jeu/battle.js';
+import { multElement, REGLES } from './moteur/jeu/battle.js';
 import { ROLES, ELEMENTS, eveil, niveauMax } from './moteur/jeu/regles.js';
 import { puissance, slotsDe, equipeAuto, placer } from './moteur/jeu/equipe.js';
-import { vitrail } from './decor.js';
+import { vitrail, VERRE } from './decor.js';
 import { puceArme } from './armes.js';
 import { puceModules } from './modules.js';
 import { boutonsNiveau } from './fiche.js';
 import { cout } from './equipe.js';
 import { pixels, COTE } from './icones.js';
 import { son } from './sons.js';
-import { MOI, nb, ic, or, grande, petite, court, toast } from './outils.js';
+import { MOI, nb, ic, or, grande, court, toast } from './outils.js';
 
 /** Un exemple d'équipe solide : chaque ligne est un rôle attendu. */
 const TYPE = [['un DPS', ['dps']], ['un Debuffer', ['debuffer']], ['un Controller ou un Support', ['controller', 'support']], ['un Healer', ['healer']]];
@@ -43,7 +43,6 @@ const fleche = (a) => (a ? `<i class="cp-av ${a > 0 ? 'plus' : 'moins'}" title="
 
 /** Le héros de la place choisie : ses niveaux, son arme et ses modules, sans quitter l'écran. */
 function panneau(r) {
-  if (!r) return `<div class="cp-p vide"><p>Place ${place + 1} : vide. Touche un de tes héros pour l’y mettre.</p></div>`;
   const p = personnage(r.character_id), plafond = niveauMax(r.stars);
   return `<div class="cp-p k${p.rarete}"><div class="cp-n"><h3>${court(p.nom)}</h3><p>${el(p.element)}${role(p.role)}${ROLES[p.role].nom} · éveil +${eveil(r.stars)}</p><span><a class="lien" href="#${p.id}">Sa fiche</a><button class="lien" data-a="cp-retirer">Retirer</button></span></div>
 <p class="cp-niv">Niveau <b>${r.level}</b> / ${plafond}<span>Puissance <b>${nb(puissance(r))}</b></span></p>
@@ -52,14 +51,6 @@ ${boutonsNiveau(p, r, 'cp-monter') || '<p class="mut">Niveau maximum pour cet é
 }
 
 const passe = (p) => (!filtres.element || p.element === filtres.element) && (!filtres.role || p.role === filtres.role);
-function listeHeros(eq) {
-  const l = db.persos(MOI).map((r) => ({ r, p: personnage(r.character_id), n: puissance(r) }))
-    .filter(({ p }) => passe(p)).sort((a, b) => b.n - a.n);
-  return l.map(({ r, p, n }) => {
-    const i = eq.findIndex((x) => x?.id === r.id);
-    return `<li><button class="cp-h k${p.rarete}${i >= 0 ? ' pris' : ''}" data-a="cp-heros" data-n="${r.id}"${i === place ? ' aria-pressed="true"' : ''}><span class="cp-im"><img src="${petite(p.id)}" alt="" loading="lazy">${el(p.element)}${i >= 0 ? `<em>${i + 1}</em>` : ''}</span><b>${court(p.nom)}</b><span class="cp-s">${role(p.role)}niv. ${r.level}</span><span class="vh">Puissance ${nb(n)}${i >= 0 ? `, place ${i + 1}` : ''}</span></button></li>`;
-  }).join('') || '<li class="rien">Aucun héros. Enlève un filtre.</li>';
-}
 const bouton = (type, v, nom, img) => `<button class="cp-f" data-a="cp-filtre" data-n="${type}:${v}" aria-pressed="${filtres[type] === v}" title="${nom}" aria-label="${nom}">${img}</button>`;
 
 const FILTRES = () => `<div role="group" aria-label="Élément">${Object.entries(ELEMENTS).map(([k, v]) => bouton('element', k, v.nom, `<img src="../icones/el_${k}.png" alt="">`)).join('')}</div><div role="group" aria-label="Classe">${Object.entries(ROLES).map(([k, v]) => bouton('role', k, v.nom, `<img src="../icones/ro_${k}.png" alt="">`)).join('')}</div>`;
@@ -74,26 +65,6 @@ function garderDefilement(liste) {
   if (haut || cote) queueMicrotask(() => { const l = document.querySelector(liste); if (l) { l.scrollTop = haut; l.scrollLeft = cote; } });
 }
 
-/** Onglet Équipe. */
-export function ecranComposer() {
-  if (!db.persos(MOI).length) return '<div class="in"><h2>Équipe</h2><p class="mut" style="margin:6px 0 18px">Il te faut des personnages pour former une équipe. Ton invocation de départ est offerte.</p><a class="bt fort" href="#invocation">Aller invoquer</a></div>';
-  const eq = lignes(), pleins = eq.filter(Boolean);
-  garderDefilement('.cp-l');
-  const places = eq.map((r, i) => {
-    const choisie = `data-a="cp-place" data-n="${i}" aria-pressed="${i === place}"`;
-    if (!r) return `<li><button class="place" ${choisie}><span class="trou"></span><b>Vide</b></button></li>`;
-    const p = personnage(r.character_id);
-    return `<li><button class="place k${p.rarete}" ${choisie}>${vitrail(p, `src="${grande(p.id)}"`)}<b>${court(p.nom)}</b><span>${role(p.role)}niv. ${r.level}</span></button></li>`;
-  }).join('');
-  const consigne = pleins.length < 4 ? 'Touche un héros pour l’ajouter.' : `Touche un héros pour remplacer ${court(personnage(eq[place].character_id).nom)}.`;
-  return `<div class="in cp"><div class="cp-t"><h2>Équipe</h2></div>
-<div class="cp-2"><section class="cp-g" aria-label="Ton équipe"><div class="cp-e"><p>Puissance <b>${nb(pleins.reduce((a, r) => a + puissance(r), 0))}</b></p><button class="bt" data-a="auto">Équipe auto</button></div>
-<ul class="eq">${places}</ul>${panneau(eq[place])}</section>
-<section class="cp-d" aria-label="Tes héros"><div class="cp-fs">${FILTRES()}</div>
-<p class="cp-c">${consigne}</p><ul class="cp-l">${listeHeros(eq)}</ul></section>
-<div class="cp-go"><p class="mut">${manque(pleins) || 'Tous les rôles sont là.'}</p><a class="bt fort" href="#combats">Aller combattre</a></div></div></div>`;
-}
-
 // ── Préparation d'un combat ─────────────────────────────────────────────────────────────
 let epees = '';
 /** Les deux épées croisées de la barre du bas, en image (le style Moderne met les siennes). */
@@ -105,8 +76,15 @@ function imageEpees() {
   }
   return epees;
 }
-const icone = (e) => `<img src="../icones/el_${e}.png" alt="${ELEMENTS[e].nom}">`;
-const AFFINITES = `<div class="pr-af" role="img" aria-label="Avantages d’élément : le Feu bat la Nature, la Nature bat l’Eau, l’Eau bat le Feu. La Lumière et l’Ombre se battent l’une l’autre.">${icone('feu')}<i>▶</i>${icone('nature')}<i>▶</i>${icone('eau')}<i>▶</i>${icone('lumiere')}<i>◀▶</i>${icone('ombre')}</div>`;
+// Tableau des avantages : chaque flèche va de l'élément qui domine vers celui qu'il bat, à la couleur du premier
+const PLACES = { feu: [70, 20], nature: [118, 92], eau: [22, 92], lumiere: [22, 150], ombre: [118, 150] };
+/** Flèche d'un élément à l'autre, arrêtée au bord des deux cases. ecart : décalage en hauteur. */
+function trajet(de, vers, ecart = 0) {
+  const [[x1, y1], [x2, y2]] = [PLACES[de], PLACES[vers]], d = Math.hypot(x2 - x1, y2 - y1), [u, v] = [(x2 - x1) / d, (y2 - y1) / d], p = (x, y) => `${x.toFixed(1)} ${(y + ecart).toFixed(1)}`;
+  const [a, b, x, y] = [x1 + u * 25, y1 + v * 25, x2 - u * 24, y2 - v * 24], [m, n] = [x - u * 11, y - v * 11];
+  return `<g style="color:${VERRE[de][0]}"><path d="M${p(a, b)}L${p(m, n)}" stroke="currentColor" stroke-width="4"/><path d="M${p(x, y)}L${p(m - v * 7, n + u * 7)}L${p(m + v * 7, n - u * 7)}Z" fill="currentColor"/></g>`;
+}
+const AFFINITES = `<div class="pr-af" role="img" aria-label="Avantages d’élément : le Feu bat la Nature, la Nature bat l’Eau, l’Eau bat le Feu. La Lumière et l’Ombre se battent l’une l’autre."><p>Avantages <b>+${Math.round(REGLES.avantage * 100)} %</b></p><div><svg viewBox="0 0 140 172" aria-hidden="true">${trajet('feu', 'nature')}${trajet('nature', 'eau')}${trajet('eau', 'feu')}${trajet('lumiere', 'ombre', -7)}${trajet('ombre', 'lumiere', 7)}</svg>${Object.entries(PLACES).map(([e, [x, y]]) => `<span style="left:${x}px;top:${y}px;--e:${VERRE[e][0]}"><img src="../icones/el_${e}.png" alt=""></span>`).join('')}</div></div>`;
 const unite = (p, sous, plus = '') => `<span class="po">${vitrail(p, `src="${grande(p.id)}"`, { format: 'b' })}<img class="el" src="../icones/el_${p.element}.png" alt="${ELEMENTS[p.element].nom}">${plus}<span class="pr-lv">${sous}</span></span><b>${court(p.nom)}</b>`;
 
 /** Écran de préparation, dans le décor du combat. */
@@ -143,16 +121,8 @@ ${tri ? `<div class="pr-f">${FILTRES()}</div>` : ''}<ul class="pr-l" aria-label=
 addEventListener('wheel', (e) => { const l = e.target.closest?.('.pr-l'); if (l && !e.deltaX) l.scrollLeft += e.deltaY; }, { passive: true });
 
 export const ACTIONS_COMPOSER = {
-  'cp-place'(b) { place = Number(b.dataset.n); },
-  /** Un héros déjà dans l'équipe est montré ; un autre prend la première place vide, ou celle qui est choisie. */
-  'cp-heros'(b) {
-    const id = Number(b.dataset.n), slots = slotsDe(MOI), i = slots.indexOf(id);
-    if (i >= 0) { place = i; return; }
-    if (slots[place]) { const vide = slots.indexOf(null); if (vide >= 0) place = vide; }
-    db.transaction(() => placer(MOI, place, id)); son('clic');
-  },
   'cp-retirer'() { db.transaction(() => db.majEquipe(MOI, slotsDe(MOI).map((id, i) => (i === place ? null : id)))); },
-  'cp-filtre'(b) { const [k, v] = b.dataset.n.split(':'); filtres[k] = filtres[k] === v ? '' : v; const l = document.querySelector('.cp-l,.pr-l'); if (l) l.scrollTop = l.scrollLeft = 0; },
+  'cp-filtre'(b) { const [k, v] = b.dataset.n.split(':'); filtres[k] = filtres[k] === v ? '' : v; const l = document.querySelector('.pr-l'); if (l) l.scrollLeft = 0; },
   'cp-monter'(b) {
     const id = slotsDe(MOI)[place], r = id && ameliorerHeros(id, b.dataset.n === 'max' ? 'max' : Number(b.dataset.n));
     if (r?.ok) son('niveau'); else toast('Impossible de monter ce héros pour l’instant.');

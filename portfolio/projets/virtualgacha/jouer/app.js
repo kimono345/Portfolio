@@ -14,7 +14,7 @@ import { son, sonActif, reglerSon } from './sons.js';
 import { reveler } from './revelation.js';
 import { ecranBanniere, paquet, poserDos, teinteDe, tagHeros } from './rituel.js';
 import { ecranEntrainement, ACTIONS_EQUIPE } from './equipe.js';
-import { ecranComposer, ecranPreparation, combatVise, ACTIONS_COMPOSER } from './composer.js';
+import { ecranPreparation, combatVise, ACTIONS_COMPOSER } from './composer.js';
 import { ecranCombats } from './combats.js';
 import { logos } from './icones.js';
 import { fiche } from './fiche.js';
@@ -94,7 +94,7 @@ function accueil() {
   dernier = v.id;
   const combat = db.partie();
   const vignettes = slotsDe(MOI).map((id) => id && db.persoParId(id)).map((r) => {
-    if (!r) return '<li><a class="vig" href="#equipe" aria-label="Place vide, compléter l’équipe"><span class="plus">+</span></a></li>';
+    if (!r) return '<li><a class="vig" href="#combats" aria-label="Place vide, à remplir avant un combat"><span class="plus">+</span></a></li>';
     const q = personnage(r.character_id);
     return `<li><button class="vig k${q.rarete}" data-a="montrer" data-n="${r.id}" aria-pressed="${r.id === v.id}" aria-label="Voir ${q.nom}"><span><img src="${grande(q.id)}" alt=""></span></button></li>`;
   }).join('');
@@ -479,14 +479,14 @@ function signalerQuete(ou) {
 
 function afficher() {
   const h = location.hash.slice(1), p = personnage(h);
-  let nouveau = p ? p.id : ['invocation', 'collection', 'armes', 'modules', 'equipe', 'combats', 'entrainement', 'zone', 'combat'].includes(h) ? h : 'accueil';
+  let nouveau = p ? p.id : ['invocation', 'collection', 'armes', 'modules', 'combats', 'entrainement', 'zone', 'combat'].includes(h) ? h : 'accueil';
   const vise = h.startsWith('preparation:') ? combatVise(h) : null;
   if (vise) nouveau = 'preparation';
-  else if (h.startsWith('preparation')) { nouveau = 'combats'; history.replaceState(null, '', '#combats'); }
+  else if (h === 'equipe' || h.startsWith('preparation')) { nouveau = 'combats'; history.replaceState(null, '', '#combats'); }
   if (nouveau === 'combat' && ecran !== 'combat' && !db.partie()) { nouveau = 'combats'; history.replaceState(null, '', '#combats'); }
   const change = nouveau !== ecran;
-  // Une fiche ouverte depuis l'équipe y ramène
-  if (p && change && !personnage(ecran)) retourFiche = ecran === 'equipe' ? ['equipe', 'Retour à l’équipe'] : ecran === 'preparation' ? [preparation, 'Retour à la préparation'] : null;
+  // Une fiche ouverte depuis la préparation y ramène
+  if (p && change && !personnage(ecran)) retourFiche = ecran === 'preparation' ? [preparation, 'Retour à la préparation'] : null;
   if (change && ecran === 'collection') defilement = $('mn').scrollTop;
   // Garde le bouton sélectionné au clavier quand on réaffiche le même écran
   const actif = !change && document.activeElement?.closest('#mn [data-a]'), repere = actif && `[data-a="${actif.dataset.a}"]${actif.dataset.n ? `[data-n="${actif.dataset.n}"]` : ''}`;
@@ -501,7 +501,7 @@ function afficher() {
   if (nouveau === 'combat') {
     // L'arène se met à jour toute seule ensuite
     if (change && !monterArene($('mn'), bourse)) { toast('Ce combat datait d’une ancienne version du jeu.'); location.hash = 'combats'; return; }
-  } else if (change || nouveau !== 'collection') $('mn').innerHTML = p ? fiche(p, navHeros(p)) : { accueil, invocation, collection, armes: ecranArmes, modules: ecranModules, equipe: () => ecranComposer(), preparation: () => ecranPreparation(vise), combats: ecranCombats, entrainement: ecranEntrainement, zone: ecranZone }[nouveau]();
+  } else if (change || nouveau !== 'collection') $('mn').innerHTML = p ? fiche(p, navHeros(p)) : { accueil, invocation, collection, armes: ecranArmes, modules: ecranModules, preparation: () => ecranPreparation(vise), combats: ecranCombats, entrainement: ecranEntrainement, zone: ecranZone }[nouveau]();
   if (nouveau === 'collection') { if (change) $('mn').querySelector('[name=q]').value = filtres.q; grille(); }
   if (nouveau === 'accueil') annoncerVersement();
   signalerQuete(nouveau);
@@ -512,7 +512,7 @@ function afficher() {
   $('alerte').textContent = db.stockage === 'bloque'
     ? 'Ton navigateur refuse d’enregistrer la partie : elle sera perdue en fermant la page. Copie ton code de sauvegarde dans le menu.'
     : 'Ta sauvegarde était illisible : une nouvelle partie a commencé. Si tu as un code de sauvegarde, colle-le dans le menu.';
-  document.title = `${p ? p.nom : { accueil: 'Jouer', invocation: 'Invocation', collection: 'Collection', armes: 'Armes', modules: 'Modules', equipe: 'Équipe', combats: 'Combat', entrainement: 'Entraînement', zone: 'Zone Exclusive', preparation: 'Préparation', combat: 'Combat' }[nouveau]} : VirtualGacha`;
+  document.title = `${p ? p.nom : { accueil: 'Jouer', invocation: 'Invocation', collection: 'Collection', armes: 'Armes', modules: 'Modules', combats: 'Combat', entrainement: 'Entraînement', zone: 'Zone Exclusive', preparation: 'Préparation', combat: 'Combat' }[nouveau]} : VirtualGacha`;
   if (change) {
     if (ecran !== null) $('mn').focus({ preventScroll: true });
     $('mn').scrollTop = (nouveau === 'collection' && ecran && personnage(ecran) ? defilement : 0);

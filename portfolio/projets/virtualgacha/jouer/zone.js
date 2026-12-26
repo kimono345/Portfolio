@@ -52,7 +52,7 @@ export function ecranZone() {
   const enCours = db.partie(), plein = slotsDe(MOI).some(Boolean);
   const enTete = enCours
     ? `<div class="lig"><div><h3>Combat en cours</h3><p>${nomCombat(enCours.niveau)}. Termine-le avant d’en commencer un autre.</p></div><div class="bts"><a class="bt fort" href="#combat">Reprendre</a></div></div>` : plein ? '' : EQUIPE_VIDE;
-  return `<div class="in zone">${RETOUR}<div class="tit"><div><h2>Zone Exclusive</h2><p class="mut">Des boss avec leurs propres règles. Chaque difficulté a 3 étoiles à gagner ; avec les 3, tu peux la balayer sans combattre.</p></div><a class="bt" href="#equipe">Mon équipe</a></div>
+  return `<div class="in zone">${RETOUR}<div class="tit"><div><h2>Zone Exclusive</h2><p class="mut">Des boss avec leurs propres règles. Chaque difficulté a 3 étoiles à gagner ; avec les 3, tu peux la balayer sans combattre.</p></div></div>
 <p class="tent">Une victoire ou un balayage consomme <b>${COUT_ENERGIE} d’énergie</b>, la même que pour l’entraînement. <span class="mut">Une défaite ne coûte rien.</span></p>
 ${enTete}<div class="bosses">${Object.keys(ZONE).map((id) => carteBoss(id, !enCours, plein)).join('')}</div></div>`;
 }

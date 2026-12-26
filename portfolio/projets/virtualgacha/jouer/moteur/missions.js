@@ -22,7 +22,7 @@ export const MISSIONS = {
     { id: 'jours', nom: 'Avoir le bonus du jour 5 fois', cible: 5, etat: (c) => c.jours },
     { id: 'combats', nom: 'Gagner 30 combats', cible: 30, ou: 'combats', etat: (c) => c.combats },
     { id: 'boss', nom: 'Battre 3 boss différents', cible: 3, ou: 'zone', etat: (c) => c.boss.length },
-    { id: 'heros', nom: 'Gagner avec 10 héros différents', cible: 10, ou: 'equipe', etat: (c) => c.heros.length },
+    { id: 'heros', nom: 'Gagner avec 10 héros différents', cible: 10, ou: 'combats', etat: (c) => c.heros.length },
     { id: 'invocations', nom: 'Faire 20 invocations', cible: 20, ou: 'invocation', etat: (c) => c.invocations },
   ].map((m) => ({ ...m, ...GAIN_SEMAINE })),
 };

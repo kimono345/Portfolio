@@ -460,7 +460,7 @@ function faire(choix) {
   if (!r) {
     const el = zone, apres = maj;
     toast('Ce combat a continué dans un autre onglet.');
-    if (!monterArene(el, apres)) location.hash = 'equipe';
+    if (!monterArene(el, apres)) location.hash = 'combats';
     return false;
   }
   if (r.gain) gain = r.gain;
