@@ -29,12 +29,17 @@ const icone = (nom) => `<svg class="px" viewBox="0 0 9 9" shape-rendering="crisp
 const chiffres = (t) => t.replace(/[+-]?\d+(?:[.,]\d+)?\s?(?:%|tours?\b|coups?\b|fois\b)/g, '<b>$&</b>');
 const jauge = (part) => `<i class="fi-j" style="--n:${Math.min(100, Math.round(part * 100))}%"></i>`;
 
-function panneauNiveau(p, r) {
-  const j = db.joueur(), { level, stars } = r, plafond = niveauMax(stars), auMax = level >= plafond;
-  const monter = auMax ? '' : `<div class="fi-m">${[[1, '+1 niveau'], [5, '+5 niveaux'], ['max', 'Niveau max']].map(([k, nom]) => {
-    const c = calculer(r, j.gold, k), ok = c.niveau > level;
-    return `<button class="bt haut${k === 'max' ? ' fort' : ''}" data-a="monter" data-n="${k}"${ok ? '' : ' disabled'}>${nom}${ok ? `<small>niv. ${c.niveau}</small><small>${or(c.cout)}</small>` : ''}</button>`;
+/** Les trois boutons de niveau d'un héros, avec le niveau atteint et le prix. '' au niveau maximum. */
+export function boutonsNiveau(p, r, action = 'monter') {
+  const { gold } = db.joueur(), { level } = r;
+  return level >= niveauMax(r.stars) ? '' : `<div class="fi-m">${[[1, '+1 niveau'], [5, '+5 niveaux'], ['max', 'Niveau max']].map(([k, nom]) => {
+    const c = calculer(r, gold, k), ok = c.niveau > level;
+    return `<button class="bt haut${k === 'max' ? ' fort' : ''}" data-a="${action}" data-n="${k}"${ok ? '' : ' disabled'}>${nom}${ok ? `<small>niv. ${c.niveau}</small><small>${or(c.cout)}</small>` : ''}</button>`;
   }).join('')}</div>`;
+}
+
+function panneauNiveau(p, r) {
+  const j = db.joueur(), { level, stars } = r, plafond = niveauMax(stars), auMax = level >= plafond, monter = boutonsNiveau(p, r);
   const aide = auMax
     ? (stars >= ECO.etoilesMax ? 'Niveau maximum atteint.' : `Niveau maximum pour l’éveil +${eveil(stars)}. Un doublon débloque les niveaux jusqu’à ${niveauMax(stars + 1)}.`)
     : j.gold < coutNiveau(p.rarete, level) ? `Il te manque ${nb(coutNiveau(p.rarete, level) - j.gold)} Or pour le prochain niveau. Le coffre, le signal du jour et l’entraînement en donnent.` : '';

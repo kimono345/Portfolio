@@ -820,3 +820,11 @@ Inspirée de Plume (Etheria). Un premier thème (cire et cierges) a été refus�
 - Une partie commencée avant le tuto (`libre: 1`) garde tout ouvert ; ses quêtes déjà remplies se prennent d'un coup dans « Débuts ».
 - Objectifs de début réduits à 6 : héros niveau 10, équiper 4 armes, arme niveau 5 (10 avant), Normal 3, les 5 boss en Normal, Difficile 1. Retirés : 15 et 25 héros (finis d'office avec 400 invocations), éveiller un héros ou une arme (chance), et ceux repris par le tuto.
 - Règles dans `jouer/moteur/tuto.js`, affichage dans `jouer/tuto.js`.
+
+## Jeu web : préparer son équipe avant chaque combat (26/12/2026)
+
+- « Combattre » (entraînement et Zone) ouvre un écran de préparation (`#preparation:<niveau>`) ; le combat ne part que de là. « Rejouer », la série et le balayage restent directs.
+- Les ennemis montrés sont ceux du combat : l'équipe adverse est tirée à l'ouverture de l'écran et gardée jusqu'au combat (`adversaires()` dans `moteur/web.js`). Recharger la page en tire une autre.
+- L'onglet Équipe et la préparation partagent `composer.js` : places, héros, niveaux, arme et modules au même endroit. ▲ et ▼ indiquent l'avantage d'élément contre ces ennemis.
+- Toucher un héros l'ajoute à la première place vide, sinon il remplace celui de la place choisie. Un héros déjà dans l'équipe est seulement montré.
+- Invocation : « Tout passer » s'arrête sur chaque SSR pas encore découvert ; un second « Tout passer » les passe aussi.

@@ -559,12 +559,19 @@ export function reprendre() {
   return null;
 }
 
-/** Nouveau combat contre une équipe au hasard. Renvoie false si l'équipe du joueur est vide. */
+/** Équipe adverse déjà montrée au joueur, par palier : elle reste la même jusqu'au combat. */
+const tirees = {};
+export function adversaires(niveau, rng = Math.random) {
+  const z = combatZone(niveau);
+  return z ? equipeBoss(z.id, z.k) : (tirees[niveau] ??= equipeAdverse(NIVEAUX[niveau], rng));
+}
+/** Nouveau combat contre l'équipe déjà montrée, ou une équipe au hasard. Renvoie false si l'équipe du joueur est vide. */
 export function commencer(niveau, rng = Math.random) {
   return db.transaction(() => {
     const moi = pourCombat(MOI);
     if (!moi.length || !palierOuvert(niveau)) return false;
-    db.majPartie(MOI, { equipes: [moi, equipeAdverse(NIVEAUX[niveau], rng)], seed: Math.floor(rng() * 2 ** 31), niveau, equilibrage: EQUILIBRAGE, choix: [] });
+    db.majPartie(MOI, { equipes: [moi, adversaires(niveau, rng)], seed: Math.floor(rng() * 2 ** 31), niveau, equilibrage: EQUILIBRAGE, choix: [] });
+    delete tirees[niveau];
     return true;
   });
 }

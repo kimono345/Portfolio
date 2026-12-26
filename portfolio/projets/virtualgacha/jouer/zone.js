@@ -1,6 +1,6 @@
 // Écran Zone Exclusive : les boss, leurs 4 difficultés, les étoiles, le combat et le balayage.
 import * as db from './moteur/db.js';
-import { ZONE, DIFFICULTES, etoilesZone, nbEtoiles, zoneOuverte, energie, COUT_ENERGIE, commencerZone, balayer, nomCombat, texteAttendus } from './moteur/web.js';
+import { ZONE, DIFFICULTES, etoilesZone, nbEtoiles, zoneOuverte, energie, COUT_ENERGIE, balayer, nomCombat, texteAttendus } from './moteur/web.js';
 import { boss } from './moteur/jeu/boss.js';
 import { ELEMENTS } from './moteur/jeu/regles.js';
 import { arme } from './moteur/jeu/armes.js';
@@ -10,6 +10,7 @@ import { vitrail, VERRE } from './decor.js';
 import { imageScene } from './scenes.js';
 import { RETOUR, EQUIPE_VIDE } from './combats.js';
 import { cout } from './equipe.js';
+import { preparer } from './composer.js';
 import { son } from './sons.js';
 import { MOI, nb, ic, cristaux, or, grande, toast, ouvrirBoite } from './outils.js';
 
@@ -19,7 +20,8 @@ const difficulteDe = (id) => (zoneOuverte(id, choisies[id] ?? -1) ? choisies[id]
 const etoile = (on) => `<span class="etz${on ? ' on' : ''}" aria-hidden="true">★</span>`;
 const court = (b) => b.nom.split(',')[0];
 
-function carteBoss(id, libre) {
+/** libre : aucun combat en cours ; plein : l'équipe a au moins un héros. */
+function carteBoss(id, libre, plein) {
   const b = boss(id), k = difficulteDe(id), d = DIFFICULTES[k], bits = etoilesZone(id, k), Z = ZONE[id], reste = energie().n >= COUT_ENERGIE;
   const total = DIFFICULTES.reduce((t, _, i) => t + nbEtoiles(etoilesZone(id, i)), 0);
   const onglets = DIFFICULTES.map((x, i) => {
@@ -42,7 +44,7 @@ function carteBoss(id, libre) {
 <div class="b-txt"><div><p class="b-niv">${d.nom} : ${Object.entries(ennemis).map(([n, c]) => (c > 1 ? `${c} ${n.replace(/^\S+/, '$&s')}` : n)).join(' et ')} de niveau ${d.level}, éveil +${d.stars - 1}${d.mods ? `, ${texteAttendus(d.mods)}` : ''}</p>
 <p>${b.conseil}</p><button class="lien" data-a="zone-info" data-n="${id}">Ses capacités</button><ul class="objs">${objectifs}</ul></div>
 <div><h4>Chaque victoire</h4>${gains}${bits ? '' : `<p class="prime">Première victoire : +${cristaux(d.premiere)}</p>`}
-<div class="bts"><button class="bt fort" data-a="zone-combat" data-n="${id}:${k}"${libre ? '' : ' disabled'}>Combattre${cout(COUT_ENERGIE)}</button><button class="bt" data-a="zone-balayer" data-n="${id}:${k}"${bits === 7 && reste && libre ? '' : ' disabled'}>Balayage${bits === 7 ? cout(COUT_ENERGIE) : '<small>avec 3 étoiles</small>'}</button></div></div></div></article>`;
+<div class="bts"><button class="bt fort" data-a="zone-combat" data-n="${id}:${k}"${libre ? '' : ' disabled'}>Combattre${cout(COUT_ENERGIE)}</button><button class="bt" data-a="zone-balayer" data-n="${id}:${k}"${bits === 7 && reste && libre && plein ? '' : ' disabled'}>Balayage${bits === 7 ? cout(COUT_ENERGIE) : '<small>avec 3 étoiles</small>'}</button></div></div></div></article>`;
 }
 
 export function ecranZone() {
@@ -52,17 +54,14 @@ export function ecranZone() {
     ? `<div class="lig"><div><h3>Combat en cours</h3><p>${nomCombat(enCours.niveau)}. Termine-le avant d’en commencer un autre.</p></div><div class="bts"><a class="bt fort" href="#combat">Reprendre</a></div></div>` : plein ? '' : EQUIPE_VIDE;
   return `<div class="in zone">${RETOUR}<div class="tit"><div><h2>Zone Exclusive</h2><p class="mut">Des boss avec leurs propres règles. Chaque difficulté a 3 étoiles à gagner ; avec les 3, tu peux la balayer sans combattre.</p></div><a class="bt" href="#equipe">Mon équipe</a></div>
 <p class="tent">Une victoire ou un balayage consomme <b>${COUT_ENERGIE} d’énergie</b>, la même que pour l’entraînement. <span class="mut">Une défaite ne coûte rien.</span></p>
-${enTete}<div class="bosses">${Object.keys(ZONE).map((id) => carteBoss(id, plein && !enCours)).join('')}</div></div>`;
+${enTete}<div class="bosses">${Object.keys(ZONE).map((id) => carteBoss(id, !enCours, plein)).join('')}</div></div>`;
 }
 
 const capacites = (b) => `<div class="pan"><h3>Attaque de base</h3><p>${b.basique}.</p></div><div class="pan"><h3>${b.active.nom}</h3><p>${b.active.texte}.</p></div><div class="pan"><h3>${b.passive.nom}</h3><p>${b.passive.texte}.</p></div>`;
 
 export const ACTIONS_ZONE = {
   'zone-diff'(b) { const [id, k] = b.dataset.n.split(':'); choisies[id] = Number(k); },
-  'zone-combat'(b) {
-    const [id, k] = b.dataset.n.split(':');
-    if (commencerZone(id, Number(k))) location.hash = 'combat'; else toast('Ce combat ne peut pas commencer pour l’instant.');
-  },
+  'zone-combat'(b) { preparer(`z:${b.dataset.n}`); },
   'zone-balayer'(b) {
     const [id, k] = b.dataset.n.split(':'), g = balayer(id, Number(k));
     if (!g) return toast(energie().n < COUT_ENERGIE ? 'Pas assez d’énergie.' : 'Balayage impossible pour l’instant.');

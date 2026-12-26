@@ -1,18 +1,14 @@
-// Écran Équipe : les 4 places, le choix d'un personnage et les combats d'entraînement.
+// Écran Entraînement : les paliers, les combats en série et l'énergie. L'équipe se compose dans composer.js.
 import * as db from './moteur/db.js';
-import { NIVEAUX, PALIERS, GROUPES, palierOuvert, palierGagne, gainPret, commencer, abandonner, energie, acheterEnergie, prixEnergie, COUT_ENERGIE, serieMax, enchainer, SERIE, nomCombat } from './moteur/web.js';
-import { personnage } from './moteur/jeu/personnages.js';
-import { ROLES, ELEMENTS, ORDRE_RARETES } from './moteur/jeu/regles.js';
-import { puissance, slotsDe, equipeAuto, placer } from './moteur/jeu/equipe.js';
-import { vitrail } from './decor.js';
-import { puceArme, carteButin } from './armes.js';
-import { puceModules } from './modules.js';
+import { NIVEAUX, PALIERS, GROUPES, palierOuvert, palierGagne, gainPret, abandonner, energie, acheterEnergie, prixEnergie, COUT_ENERGIE, serieMax, enchainer, SERIE, nomCombat } from './moteur/web.js';
+import { slotsDe } from './moteur/jeu/equipe.js';
+import { carteButin } from './armes.js';
+import { preparer } from './composer.js';
 import { RETOUR, EQUIPE_VIDE } from './combats.js';
 import { imageScene } from './scenes.js';
 import { son } from './sons.js';
-import { MOI, nb, ic, cristaux, or, grande, petite, court, toast, boite, ouvrirBoite, ANNULER } from './outils.js';
+import { MOI, nb, ic, cristaux, or, toast, boite, ouvrirBoite } from './outils.js';
 
-const TYPE = [['un DPS', ['dps']], ['un Debuffer', ['debuffer']], ['un Controller ou un Support', ['controller', 'support']], ['un Healer', ['healer']]];
 /** Lignes de l'équipe, null pour une place vide. */
 const lignes = () => slotsDe(MOI).map((id) => (id ? db.persoParId(id) : null));
 
@@ -47,22 +43,7 @@ function porte(g, i, plein, en) {
     : `<ul class="gains">${jour ? `<li>${ic('cristal')}<b>${nb(n.cristaux)}</b></li>` : ''}<li>${ic('or')}<b>${nb(jour ? n.or : n.victoire.or)}</b></li><li>${ic('i-equipe')}<span><b>${jour ? '1' : `${Math.round(n.victoire.arme * 100)} %`}</b> arme</span></li></ul>`;
   return `<article class="tr p${i}">${tete}${cases}<div class="tr-c"><div class="tr-e"><h4>${n.nom}</h4><ul class="adv" aria-hidden="true">${ennemis}</ul></div><p>${n.ennemis}</p>
 <h4>${jour ? 'Récompense du jour' : 'Chaque victoire'}</h4>${gains}${palierGagne(k) ? '' : `<p class="prime">Première victoire : +${cristaux(n.premiere)}</p>`}
-<div class="bts"><button class="bt fort" data-a="combattre" data-n="${k}"${plein ? '' : ' disabled'}>Combattre${cout(COUT_ENERGIE)}</button>${boutonSerie(k, plein)}</div></div></article>`;
-}
-
-export function ecranEquipe() {
-  if (!db.persos(MOI).length) return '<div class="in"><h2>Équipe</h2><p class="mut" style="margin:6px 0 18px">Il te faut des personnages pour former une équipe. Ton invocation de départ est offerte.</p><a class="bt fort" href="#invocation">Aller invoquer</a></div>';
-  const eq = lignes(), pleins = eq.filter(Boolean), roles = pleins.map((r) => personnage(r.character_id).role);
-  const manque = TYPE.filter(([, l]) => !l.some((x) => roles.includes(x))).map(([n]) => n);
-  const places = eq.map((r, i) => {
-    if (!r) return `<li><button class="place" data-a="place" data-n="${i}"><span class="trou"></span><b>Place ${i + 1}</b><span>Choisir</span></button></li>`;
-    const p = personnage(r.character_id);
-    return `<li><button class="place k${p.rarete}" data-a="place" data-n="${i}">${vitrail(p, `src="${grande(p.id)}"`)}<b>${court(p.nom)}</b><span><img class="ic" src="../icones/ro_${p.role}.png" alt="">${ROLES[p.role].nom}</span><span>niv. ${r.level}</span></button>${puceArme(r)}${puceModules(r)}</li>`;
-  }).join('');
-  return `<div class="in"><div class="tit"><div><h2>Équipe</h2><p class="mut">Puissance ${nb(pleins.reduce((a, r) => a + puissance(r), 0))}. Touche une place pour changer de personnage.</p></div><button class="bt${pleins.length ? '' : ' fort'}" data-a="auto">Équipe auto</button></div>
-<ul class="eq">${places}</ul>
-<p class="mut">${manque.length ? `Il manque ${manque.join(', ').replace(/, ([^,]*)$/, ' et $1')}. Une équipe avec tous les rôles est plus solide.` : 'Tous les rôles sont là.'}</p>
-<div class="bts eq-go"><a class="bt fort" href="#combats">Aller combattre</a></div></div>`;
+<div class="bts"><button class="bt fort" data-a="combattre" data-n="${k}">Combattre${cout(COUT_ENERGIE)}</button>${boutonSerie(k, plein)}</div></div></article>`;
 }
 
 /** Écran Entraînement : une carte par groupe de paliers. */
@@ -76,33 +57,8 @@ export function ecranEntrainement() {
 ${combats}<p class="regle-j">Un héros joue quand sa <b>jauge de tour</b> est pleine. Plus sa vitesse est haute, plus il joue souvent.</p></div>`;
 }
 
-// ── Choix du personnage d'une place
-let place = 0;
-const filtres = { rarete: '', role: '', element: '' };
-function liste() {
-  const slots = slotsDe(MOI);
-  const l = db.persos(MOI).map((r) => ({ r, p: personnage(r.character_id), n: puissance(r) }))
-    .filter(({ p }) => Object.entries(filtres).every(([k, v]) => !v || p[k] === v)).sort((a, b) => b.n - a.n);
-  boite.querySelector('.gr').innerHTML = l.map(({ r, p, n }) => {
-    const s = slots.indexOf(r.id);
-    return `<li><button class="k${p.rarete}" data-a="mettre" data-n="${r.id}"${s === place ? ' aria-pressed="true"' : ''}>${vitrail(p, `src="${petite(p.id)}"`, { format: 'b' })}<b>${court(p.nom)}</b><span>${ROLES[p.role].nom}</span><span>niv. ${r.level} · ${nb(n)}</span>${s >= 0 ? `<em>Place ${s + 1}</em>` : ''}</button></li>`;
-  }).join('') || '<li class="rien">Aucun personnage. Enlève un filtre.</li>';
-}
-const choix = (nom, titre, l, tous = 'Toutes') => `<label>${titre}<select name="${nom}"><option value="">${tous}</option>${l.map(([v, t]) => `<option value="${v}"${filtres[nom] === v ? ' selected' : ''}>${t}</option>`).join('')}</select></label>`;
-const noms = (o) => Object.entries(o).map(([k, v]) => [k, v.nom]);
-boite.addEventListener('input', (e) => { if (e.target.name in filtres) { filtres[e.target.name] = e.target.value; liste(); } });
-
 export const ACTIONS_EQUIPE = {
-  place(b) {
-    place = Number(b.dataset.n);
-    ouvrirBoite(`Place ${place + 1}`, `<div class="fi">${choix('rarete', 'Rareté', ORDRE_RARETES.map((r) => [r, r]))}${choix('role', 'Classe', noms(ROLES))}${choix('element', 'Élément', noms(ELEMENTS), 'Tous')}</div><ul class="gr"></ul>`,
-      `${lignes()[place] ? '<button class="bt" data-a="retirer">Laisser vide</button>' : ''}${ANNULER}`);
-    liste();
-  },
-  mettre(b) { db.transaction(() => placer(MOI, place, Number(b.dataset.n))); boite.close(); },
-  retirer() { db.transaction(() => db.majEquipe(MOI, slotsDe(MOI).map((id, i) => (i === place ? null : id)))); boite.close(); },
-  auto() { db.transaction(() => db.majEquipe(MOI, equipeAuto(MOI))); toast('Meilleure équipe formée.'); },
-  combattre(b) { if (commencer(b.dataset.n)) location.hash = 'combat'; },
+  combattre(b) { preparer(b.dataset.n); },
   energie() { recharge(); },
   'energie-achat'(b) {
     const points = Number(b.dataset.n);

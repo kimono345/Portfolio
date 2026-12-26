@@ -13,7 +13,8 @@ import { preparer, poussiere, vitrail, cristal, VERRE } from './decor.js';
 import { son, sonActif, reglerSon } from './sons.js';
 import { reveler } from './revelation.js';
 import { ecranBanniere, paquet, poserDos, teinteDe, tagHeros } from './rituel.js';
-import { ecranEquipe, ecranEntrainement, ACTIONS_EQUIPE } from './equipe.js';
+import { ecranEntrainement, ACTIONS_EQUIPE } from './equipe.js';
+import { ecranComposer, combatVise, ACTIONS_COMPOSER } from './composer.js';
 import { ecranCombats } from './combats.js';
 import { logos } from './icones.js';
 import { fiche } from './fiche.js';
@@ -349,6 +350,14 @@ async function jouerScene(res, sorte = 'normal') {
     scene.querySelector('.bas-sc').innerHTML = res.length === 1 ? '<p class="invite">Touche la carte</p>' : '<div class="bts"><button class="bt" data-a="retourner">Tout retourner</button></div>';
     zone.querySelector('.dos').focus({ preventScroll: true });
   }
+  /** Découverte d'un SSR en plein écran. Faux si la scène a été fermée. */
+  const decouvrir = async ({ perso, ...r }) => {
+    liste.hidden = true;
+    await reveler(zone, perso, { src: src(perso), gain: gain(r), attendre, arretee: () => saut || fini() });
+    if (fini()) return false;
+    liste.hidden = false;
+    return true;
+  };
   for (let n = 0; n < res.length && !saut; n++) {
     const i = await prochaine(lis);
     if (fini()) return;
@@ -357,19 +366,32 @@ async function jouerScene(res, sorte = 'normal') {
     const auClavier = lis[i].contains(document.activeElement);
     await suspense(lis[i], res[i].perso.rarete);
     if (fini()) return;
-    const { perso, ...r } = res[i];
-    if (perso.rarete === 'SSR') {
-      liste.hidden = true;
-      await reveler(zone, perso, { src: src(perso), gain: gain(r), attendre, arretee: () => saut || fini() });
-      if (fini()) return;
-      liste.hidden = false;
-    } else son(perso.rarete);
+    if (saut) break; // passé pendant le suspense : un SSR sera montré juste après
+    const { perso } = res[i];
+    if (perso.rarete === 'SSR') { if (!await decouvrir(res[i])) return; } else son(perso.rarete);
     lis[i].classList.add('vu');
     scene.style.setProperty('--c', LUEURS.R);
     if (auClavier) lis.find((li) => !li.classList.contains('vu'))?.querySelector('.dos').focus({ preventScroll: true });
     if (n === res.length - 1 || tout) await attendre(perso.rarete === 'R' ? 220 : 650);
   }
   if (fini()) return;
+
+  // « Tout passer » s'arrête quand même sur chaque SSR pas encore découvert. Un second « Tout passer » saute aussi ceux-là.
+  const restants = calme.matches ? [] : lis.map((li, i) => i).filter((i) => !lis[i].classList.contains('vu') && res[i].perso.rarete === 'SSR');
+  if (restants.length) {
+    saut = false; liste.hidden = true;
+    scene.querySelector('.bas-sc').innerHTML = '';
+    scene.style.setProperty('--c', LUEURS.SSR);
+    await Promise.race([images, attendre(4000)]);
+    for (const i of restants) {
+      if (fini()) return;
+      if (saut) break;
+      if (!await decouvrir(res[i])) return;
+      lis[i].classList.add('vu');
+    }
+    if (fini()) return;
+    liste.hidden = false;
+  }
 
   // 3. Résultat
   for (const li of lis) li.classList.add('vu');
@@ -396,7 +418,7 @@ function navHeros(p) {
   if (aMoi.has(p.id)) liste = liste.filter((x) => aMoi.has(x.id));
   const i = liste.findIndex((x) => x.id === p.id), n = liste.length;
   const lien = (q, sens) => `<a class="bt pn" href="#${q.id}" aria-label="Héros ${sens} : ${court(q.nom)}">${sens === 'précédent' ? '<span aria-hidden="true">‹</span>' : ''}${court(q.nom)}${sens === 'suivant' ? '<span aria-hidden="true">›</span>' : ''}</a>`;
-  return `<div class="nav-h"><a class="ret" href="#collection">Retour à la collection</a>${n > 1 && i >= 0 ? `<span>${lien(liste[(i - 1 + n) % n], 'précédent')}${lien(liste[(i + 1) % n], 'suivant')}</span>` : ''}</div>`;
+  return `<div class="nav-h"><a class="ret" href="#${retourFiche?.[0] ?? 'collection'}">${retourFiche?.[1] ?? 'Retour à la collection'}</a>${n > 1 && i >= 0 ? `<span>${lien(liste[(i - 1 + n) % n], 'précédent')}${lien(liste[(i + 1) % n], 'suivant')}</span>` : ''}</div>`;
 }
 const options = (nom, liste) => liste.map(([v, t]) => `<option value="${v}"${filtres[nom] === v ? ' selected' : ''}>${t}</option>`).join('');
 const choix = (nom, titre, liste) => `<label><span class="vh">${titre}</span><select name="${nom}">${options(nom, liste)}</select></label>`;
@@ -445,6 +467,7 @@ const montant = (n, f) => (innerWidth > 480 || n < 1e5 ? f(n) : f(0).replace('0 
 function bourse() { const j = db.joueur(); $('bourse').innerHTML = `<button data-a="energie" aria-label="Énergie : ${energie().n} sur ${db.ENERGIE_MAX}. Recharger">${ic('i-energie')}<b id="en-h">${energie().n}</b><small>/${db.ENERGIE_MAX}</small></button><span>${montant(j.crystals, cristaux)}</span><span>${montant(j.gold, or)}</span>`; }
 let ecran = null, defilement = 0, jourAffiche = jourDe();
 let queteDite = 0;
+let preparation = '', retourFiche = null; // adresse de la dernière préparation, et où ramène la fiche ouverte : [adresse, texte]
 /** Tuto : une quête vient d'être remplie ailleurs que sur l'accueil. Un mot une fois, et un point sur l'onglet Accueil. */
 function signalerQuete(ou) {
   const q = ouvert() ? null : quete(), pret = !!q?.pret && ou !== 'accueil';
@@ -456,8 +479,14 @@ function signalerQuete(ou) {
 function afficher() {
   const h = location.hash.slice(1), p = personnage(h);
   let nouveau = p ? p.id : ['invocation', 'collection', 'armes', 'modules', 'equipe', 'combats', 'entrainement', 'zone', 'combat'].includes(h) ? h : 'accueil';
+  const vise = h.startsWith('preparation:') ? combatVise(h) : null;
+  if (vise) nouveau = 'preparation';
+  else if (h.startsWith('preparation')) { nouveau = 'combats'; history.replaceState(null, '', '#combats'); }
   if (nouveau === 'combat' && ecran !== 'combat' && !db.partie()) { nouveau = 'combats'; history.replaceState(null, '', '#combats'); }
   const change = nouveau !== ecran;
+  // Une fiche ouverte depuis l'équipe y ramène
+  if (p && change && !personnage(ecran)) retourFiche = ecran === 'equipe' ? ['equipe', 'Retour à l’équipe'] : ecran === 'preparation' ? [preparation, 'Retour à la préparation'] : null;
+  if (vise) preparation = h;
   if (change && ecran === 'collection') defilement = $('mn').scrollTop;
   // Garde le bouton sélectionné au clavier quand on réaffiche le même écran
   const actif = !change && document.activeElement?.closest('#mn [data-a]'), repere = actif && `[data-a="${actif.dataset.a}"]${actif.dataset.n ? `[data-n="${actif.dataset.n}"]` : ''}`;
@@ -470,18 +499,18 @@ function afficher() {
   if (nouveau === 'combat') {
     // L'arène se met à jour toute seule ensuite
     if (change && !monterArene($('mn'), bourse)) { toast('Ce combat datait d’une ancienne version du jeu.'); location.hash = 'combats'; return; }
-  } else if (change || nouveau !== 'collection') $('mn').innerHTML = p ? fiche(p, navHeros(p)) : { accueil, invocation, collection, armes: ecranArmes, modules: ecranModules, equipe: ecranEquipe, combats: ecranCombats, entrainement: ecranEntrainement, zone: ecranZone }[nouveau]();
+  } else if (change || nouveau !== 'collection') $('mn').innerHTML = p ? fiche(p, navHeros(p)) : { accueil, invocation, collection, armes: ecranArmes, modules: ecranModules, equipe: () => ecranComposer(), preparation: () => ecranComposer(vise), combats: ecranCombats, entrainement: ecranEntrainement, zone: ecranZone }[nouveau]();
   if (nouveau === 'collection') { if (change) $('mn').querySelector('[name=q]').value = filtres.q; grille(); }
   if (nouveau === 'accueil') annoncerVersement();
   signalerQuete(nouveau);
   minuteries();
-  const onglet = p || nouveau === 'armes' || nouveau === 'modules' ? 'collection' : ['combat', 'zone', 'entrainement'].includes(nouveau) ? 'combats' : nouveau;
+  const onglet = p || nouveau === 'armes' || nouveau === 'modules' ? 'collection' : ['combat', 'zone', 'entrainement', 'preparation'].includes(nouveau) ? 'combats' : nouveau;
   for (const a of document.querySelectorAll('#dock a')) if (a.hash === `#${onglet}`) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   $('alerte').hidden = db.stockage === 'ok';
   $('alerte').textContent = db.stockage === 'bloque'
     ? 'Ton navigateur refuse d’enregistrer la partie : elle sera perdue en fermant la page. Copie ton code de sauvegarde dans le menu.'
     : 'Ta sauvegarde était illisible : une nouvelle partie a commencé. Si tu as un code de sauvegarde, colle-le dans le menu.';
-  document.title = `${p ? p.nom : { accueil: 'Jouer', invocation: 'Invocation', collection: 'Collection', armes: 'Armes', modules: 'Modules', equipe: 'Équipe', combats: 'Combat', entrainement: 'Entraînement', zone: 'Zone Exclusive', combat: 'Combat' }[nouveau]} : VirtualGacha`;
+  document.title = `${p ? p.nom : { accueil: 'Jouer', invocation: 'Invocation', collection: 'Collection', armes: 'Armes', modules: 'Modules', equipe: 'Équipe', combats: 'Combat', entrainement: 'Entraînement', zone: 'Zone Exclusive', preparation: 'Préparation', combat: 'Combat' }[nouveau]} : VirtualGacha`;
   if (change) {
     if (ecran !== null) $('mn').focus({ preventScroll: true });
     $('mn').scrollTop = (nouveau === 'collection' && ecran && personnage(ecran) ? defilement : 0);
@@ -503,7 +532,7 @@ const ACTIONS = {
   menu() { ouvrirBoite('Menu', MENU, '<button class="bt" data-a="annuler">Fermer</button>'); montrerSon(); montrerStyle(); const c = $('asr'); c.checked = attaquesSSR(); c.onchange = () => reglerAttaquesSSR(c.checked); },
   style(b) { reglerStyle(b.dataset.n === 'moderne'); montrerStyle(); },
   regles() { ouvrirBoite('Chances et règles', regles(), '<button class="bt" data-a="annuler">Fermer</button>'); },
-  ...ACTIONS_EQUIPE, ...ACTIONS_ARMES, ...ACTIONS_MODULES, ...ACTIONS_ATELIER, ...ACTIONS_ZONE, ...ACTIONS_MISSIONS,
+  ...ACTIONS_EQUIPE, ...ACTIONS_COMPOSER, ...ACTIONS_ARMES, ...ACTIONS_MODULES, ...ACTIONS_ATELIER, ...ACTIONS_ZONE, ...ACTIONS_MISSIONS,
   daily() {
     if (!ouvert()) return;
     const r = daily(MOI);

@@ -16,6 +16,7 @@ import { charger } from './lutins.js';
 import { poserScene, oterScene } from './scenes.js';
 import { heros, titre, cases, feter } from './victoire.js';
 import { $, nb, cristaux, or, grande, petite, court, toast, calme, ouvrirBoite } from './outils.js';
+import { preparer } from './composer.js';
 
 /** Étiquettes des effets : [mot, bonus ou malus]. */
 const EFFETS = {
@@ -572,7 +573,7 @@ function resultat() {
   fx.fermer();
   document.body.classList.remove('combat');
   son(gagne ? 'victoire' : 'defaite');
-  const boutons = `<div class="bts">${z ? `${gain?.premiere && DIFFICULTES[z.k + 1] ? `<button class="bt fort" data-c="suivant">Passer en ${DIFFICULTES[z.k + 1].nom}</button>` : ''}<button class="bt${gain?.premiere && DIFFICULTES[z.k + 1] ? '' : ' fort'}" data-c="rejouer">Rejouer</button><a class="bt" href="#zone">Retour à la Zone</a>` : `${suivant(gagne) ? `<button class="bt fort" data-c="suivant">Passer à ${NIVEAUX[suivant(gagne)].nom}</button>` : ''}<button class="bt${suivant(gagne) ? '' : ' fort'}" data-c="rejouer">Rejouer en ${n.nom}</button><a class="bt" href="#entrainement">Retour à l’entraînement</a>`}</div>`;
+  const boutons = `<div class="bts">${z ? `${gain?.premiere && DIFFICULTES[z.k + 1] ? `<button class="bt fort" data-c="suivant">Passer en ${DIFFICULTES[z.k + 1].nom}</button>` : ''}<button class="bt${gain?.premiere && DIFFICULTES[z.k + 1] ? '' : ' fort'}" data-c="rejouer">Rejouer</button><button class="bt" data-c="equipe">Changer d’équipe</button><a class="bt" href="#zone">Retour à la Zone</a>` : `${suivant(gagne) ? `<button class="bt fort" data-c="suivant">Passer à ${NIVEAUX[suivant(gagne)].nom}</button>` : ''}<button class="bt${suivant(gagne) ? '' : ' fort'}" data-c="rejouer">Rejouer en ${n.nom}</button><button class="bt" data-c="equipe">Changer d’équipe</button><a class="bt" href="#entrainement">Retour à l’entraînement</a>`}</div>`;
   zone.innerHTML = `${gagne ? victoire(res, z, n, boutons) : `<section class="autel fin"><div class="in"><h2 tabindex="-1">${res.gagnant ? 'Défaite' : 'Match nul'}</h2>
 <p>${nomCombat(p.niveau)}, en ${res.tours} tour${res.tours > 1 ? 's' : ''}.</p>
 ${z ? prixZone(z) : '<p class="prix">Rien n’est perdu. Monte le niveau de ton équipe, équipe des armes et des modules ou change sa composition, puis réessaie.</p>'}
@@ -598,10 +599,9 @@ const ACTIONS = {
   fin() { jeton++; if (p.etat.done || faire('auto')) resultat(); },
   // Combat déjà gagné pendant la dernière animation : on montre le résultat
   abandon() { if (p.etat.done) return ACTIONS.fin(); const ou = retour(); abandonner(); toast('Combat abandonné.'); location.hash = ou; },
-  suivant() {
-    const el = zone, apres = maj, z = combatZone(p.niveau), k = PALIERS[PALIERS.indexOf(p.niveau) + 1], ou = retour();
-    if ((z ? commencerZone(z.id, z.k + 1) : commencer(k)) && monterArene(el, apres)) $('mn').scrollTop = 0; else location.hash = ou;
-  },
+  /** Combat suivant : on passe par la préparation, les ennemis changent. */
+  suivant() { const z = combatZone(p.niveau); preparer(z ? `z:${z.id}:${z.k + 1}` : PALIERS[PALIERS.indexOf(p.niveau) + 1]); },
+  equipe() { preparer(p.niveau); },
   rejouer() {
     const el = zone, apres = maj, z = combatZone(p.niveau), ou = retour();
     if ((z ? commencerZone(z.id, z.k) : commencer(p.niveau)) && monterArene(el, apres)) $('mn').scrollTop = 0; else location.hash = ou;
