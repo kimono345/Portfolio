@@ -33,7 +33,7 @@ export const REGLES = {
  * Version des valeurs de combat, enregistrée avec chaque combat. À augmenter dès qu'une stat, une capacité ou une règle change :
  * un combat d'une autre version ne peut plus être rejoué à l'identique (voir rejouable).
  */
-export const EQUILIBRAGE = 44;
+export const EQUILIBRAGE = 45;
 /** Rangs de Style de Dorian, de D (0) à S (4). */
 export const RANGS = 'DCBAS';
 export const REGLES_COMMUNES = { equilibrage: EQUILIBRAGE };
@@ -145,11 +145,10 @@ function creerChevalier(e, camp) {
 /** Grades des soldats d'Aldric (alliés R et SR) : bonus d'ATK et de DEF par grade. */
 export const GRADES = ['Soldat', 'Caporal', 'Sergent', 'Capitaine'];
 const soldat = (a) => a.def.rarete === 'R' || a.def.rarete === 'SR';
-export const DISCIPLINE = { R: 1.75, SR: 1.2 }; // Discipline de fer dès l'éveil +2, escouade complète : les soldats approchent le niveau d'un SSR
-export const DISCIPLINE_DEBUT = { R: 0.7, SR: 0.5 }; // avant l'éveil +2
-/** Discipline de fer : bonus d'ATK, de DEF et de PV max d'un soldat, selon sa rareté et l'éveil d'Aldric ; moitié si l'escouade n'est pas complète (3 soldats). */
+export const DISCIPLINE = 0.6; // Discipline de fer : part des stats d'Aldric donnée à chaque soldat
+/** Discipline de fer : bonus d'un soldat a pour la stat k (pv, atk ou def), en part de sa propre stat ; moitié si l'escouade n'est pas complète (3 soldats). */
 const plein = (al, l) => { l = l.filter((a) => !a.c.invoque); return l.filter((a) => a !== al && soldat(a)).length === 3 && l.length === 4; };
-const escouade = (al, l, a) => (plein(al, l) ? 1 : 0.5) * p3(al, DISCIPLINE_DEBUT, DISCIPLINE)[a.def.rarete];
+const escouade = (al, l, a, k) => (plein(al, l) ? 1 : 0.5) * DISCIPLINE * al.base[k] / a.base[k];
 export const OBJETS = { arme: ['Arme', 'ATK', 0.25, 0.35], trousse: ['Trousse de soin', 'soins reçus', 0.25, 0.35], bouclier: ['Bouclier', 'DEF', 0.3, 0.45], jetpack: ['Jetpack', 'VIT', 0.2, 0.3] };
 const objetVal = (u, t) => (u.c.objet?.type === t ? OBJETS[t][u.c.objet.fort ? 3 : 2] : 0);
 // Tilleul : niveau de Disciple (1 à 3), jusqu'à la fin du combat. Ce n'est pas un bonus non plus.
@@ -562,7 +561,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     if (tombe.id === 'aldric') { // Ses soldats perdent la Discipline de fer et leurs grades
       const l = allies(tombe).filter((a) => a.c.disc || a.c.grade);
       for (const a of l) {
-        if (a.c.disc) { const { k, vit, pv } = a.c.disc; a.mods.atk -= k; a.mods.def -= k; a.mods.vit -= vit; const max = Math.max(1, Math.round(a.pvMax * (1 - pv))); a.pv = Math.max(1, Math.round(a.pv * max / a.pvMax)); a.pvMax = max; a.c.disc = null; }
+        if (a.c.disc) { const { k, d, vit, pv } = a.c.disc; a.mods.atk -= k; a.mods.def -= d; a.mods.vit -= vit; const max = Math.max(1, Math.round(a.pvMax * (1 - pv))); a.pv = Math.max(1, Math.round(a.pv * max / a.pvMax)); a.pvMax = max; a.c.disc = null; }
         a.c.grade = 0;
       }
       if (l.length) log(`🚩 ${nomC(tombe)} tombe : ses soldats perdent la Discipline de fer et leurs grades`);
@@ -1271,7 +1270,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     if (u.id === 'kael') u.mods.crit += p3(u, 0, 10);
     if (u.id === 'pyra') for (const a of allies(u)) a.mods.critDmg += p3(u, 15, 20);
     if (u.id === 'seraphin') for (const a of allies(u)) a.mods.atk += p3(u, 0.05, 0.08);
-    if (u.id === 'aldric') { const p = plein(u, allies(u)); for (const a of allies(u)) if (a !== u && soldat(a)) { const k = escouade(u, allies(u), a); a.mods.atk += k; a.mods.def += k; if (p) a.mods.vit += 0.1; a.c.grade = p3(u, 0, 1); a.c.disc = { k, vit: p ? 0.1 : 0, pv: 0 }; } }
+    if (u.id === 'aldric') { const p = plein(u, allies(u)); for (const a of allies(u)) if (a !== u && soldat(a)) { const k = escouade(u, allies(u), a, 'atk'), d = escouade(u, allies(u), a, 'def'); a.mods.atk += k; a.mods.def += d; if (p) a.mods.vit += 0.1; a.c.grade = p3(u, 0, 1); a.c.disc = { k, d, vit: p ? 0.1 : 0, pv: 0 }; } }
   }
   for (const u of unites) u.energie = Math.min(REGLES.energieMax, u.energie);
   // Bonus de PV max (après les autres passifs) : Torrek pour lui, Sylvaris pour l'équipe.
@@ -1281,9 +1280,10 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     const sylvaris = allies(u).find((x) => x.id === 'sylvaris');
     if (sylvaris) m += p3(sylvaris, 0.12, 0.18);
     const aldric = allies(u).find((x) => x.id === 'aldric');
-    if (aldric && soldat(u)) m += escouade(aldric, allies(u), u);
+    const force = aldric && soldat(u) ? escouade(aldric, allies(u), u, 'pv') : 0; // Discipline de fer
+    m += force;
     for (const a of allies(u)) if (a.arme?.id === 'titan') m += a.arme.v / 100; // Cœur de Titan
-    if (u.c.disc) u.c.disc.pv = u.c.disc.k / m; // part des PV max venue d'Aldric
+    if (u.c.disc) u.c.disc.pv = force / m; // part des PV max venue d'Aldric
     if (m !== 1) { u.pvMax = Math.round(u.pvMax * m); if (!u.c.absent) u.pv = u.pvMax; } // Bastien absent reste à 0 PV
   }
   // Aéline, éveil +4 : Bastien est là dès le début, Écuyer, avec 70 % de ses PV

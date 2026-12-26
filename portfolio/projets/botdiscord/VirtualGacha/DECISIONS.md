@@ -841,3 +841,10 @@ Inspirée de Plume (Etheria). Un premier thème (cire et cierges) a été refus�
 - Le jeu était trop facile : avec Aldric éveil +0 niveau 10 et trois R au niveau 35, le Pandémonium se gagnait dès le premier jour. Aucune autre équipe de compte neuf n'y arrive (R, SR ou SSR niveau 20 : 0 à 7 %), donc les boss ne changent pas.
 - Demande de Killian : avant l'éveil +2, Discipline de fer donne +70 % à un R et +50 % à un SR (la moitié avec 1 ou 2 soldats). Dès l'éveil +2, le bonus entier (+175 % et +120 %), et ses soldats commencent Caporal comme avant. Protections, grades et VIT inchangés.
 - Écarté pour le moment : des compétences à améliorer du niveau 1 à 10 (Manuels et Sceaux). Proposée et pas choisie : une difficulté Abîme.
+
+## Aldric refait : ses soldats gagnent 60 % de ses stats (26/12/2026, EQUILIBRAGE 45)
+
+- Remplace le bonus fixe et son palier d'éveil +2 (EQUILIBRAGE 44) : ce palier avait réglé le Pandémonium, mais Aldric + 3 R perdait tout contre 4 SSR au niveau 10. Refonte choisie par Killian.
+- Discipline de fer : chaque soldat (R ou SR) gagne 60 % de l'ATK, de la DEF et des PV max d'Aldric, niveau, éveil, arme et modules compris (30 % et pas de VIT avec 1 ou 2 soldats). Le reste ne change pas : +10 % VIT, grades, survie à 1 PV, « À couvert », perte des bonus s'il tombe, éveil +2 et +4.
+- Mesuré sur le prototype, + 3 R : 58 et 64 % contre 4 SSR (niveaux 10 et 30) ; + 3 SR : 35 et 49 %. Pandémonium avec Aldric +0 niveau 10 et 3 R niveau 35 : 0 à 1 %.
+- Écartés : 70 et 80 % (80 à 90 % contre 4 SSR), et une escouade promue à chaque Assaut (le Pandémonium redevenait facile avec Aldric +0).
