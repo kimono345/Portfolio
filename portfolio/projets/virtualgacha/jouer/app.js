@@ -26,7 +26,7 @@ import { ouvert, prendreQuete, quete } from './moteur/tuto.js';
 import { carteQuete, ligneQuete, feterTuto } from './tuto.js';
 import { boutonMissions, annoncerVersement, ACTIONS_MISSIONS } from './missions.js';
 import { monterArene, quitterArene } from './arene.js';
-import { poserScene, oterScene } from './scenes.js';
+import { poserScene, oterScene, sceneAJour } from './scenes.js';
 
 const pct = (x) => `${(x * 100).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} %`;
 const simplifier = (t) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -493,11 +493,12 @@ function afficher() {
   bourse();
   // La lumière de la nef prend la couleur du personnage à l'écran
   const eclaire = p ?? (nouveau === 'accueil' && heros() && personnage(heros().character_id));
-  if (change || nouveau !== 'preparation') document.body.style.setProperty('--lum', eclaire ? VERRE[eclaire.element][1] : '#ffd98a');
+  if (change || !['preparation', 'entrainement'].includes(nouveau)) document.body.style.setProperty('--lum', eclaire ? VERRE[eclaire.element][1] : '#ffd98a');
   document.body.dataset.ecran = p ? 'fiche' : nouveau;
   if (change && ecran === 'combat') quitterArene();
-  if (change && ecran === 'preparation') oterScene();
+  if (change && ['preparation', 'entrainement'].includes(ecran)) oterScene();
   if (vise && (change || h !== preparation)) poserScene(combatZone(vise)?.id);
+  if (nouveau === 'entrainement' && db.persos(MOI).length && !sceneAJour()) poserScene();
   if (nouveau === 'combat') {
     // L'arène se met à jour toute seule ensuite
     if (change && !monterArene($('mn'), bourse)) { toast('Ce combat datait d’une ancienne version du jeu.'); location.hash = 'combats'; return; }
@@ -533,7 +534,7 @@ const ACTIONS = {
   entrer() { $('titre').remove(); $('jeu').inert = false; son('entrer'); $('mn').focus({ preventScroll: true }); },
   son() { reglerSon(!sonActif()); montrerSon(); son('SR'); },
   menu() { ouvrirBoite('Menu', MENU, '<button class="bt" data-a="annuler">Fermer</button>'); montrerSon(); montrerStyle(); const c = $('asr'); c.checked = attaquesSSR(); c.onchange = () => reglerAttaquesSSR(c.checked); },
-  style(b) { reglerStyle(b.dataset.n === 'moderne'); montrerStyle(); },
+  style(b) { reglerStyle(b.dataset.n === 'moderne'); montrerStyle(); if (ecran === 'entrainement' && !sceneAJour()) poserScene(); },
   regles() { ouvrirBoite('Chances et règles', regles(), '<button class="bt" data-a="annuler">Fermer</button>'); },
   ...ACTIONS_EQUIPE, ...ACTIONS_COMPOSER, ...ACTIONS_ARMES, ...ACTIONS_MODULES, ...ACTIONS_ATELIER, ...ACTIONS_ZONE, ...ACTIONS_MISSIONS,
   daily() {

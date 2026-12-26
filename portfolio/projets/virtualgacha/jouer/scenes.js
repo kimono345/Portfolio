@@ -227,5 +227,7 @@ export function poserScene(id) {
   document.getElementById('fond').append(toile);
   document.body.style.setProperty('--lum', m ? LUMIERES[lieu] : SCENES[lieu].lum);
 }
+/** Faux si aucun décor n'est posé, ou s'il date de l'autre style. */
+export const sceneAJour = () => !!toile && (toile.tagName === 'IMG') === moderne();
 export function oterScene() { if (!toile) return; toile.remove(); toile = null; } // la couleur des poussières est remise par l'écran suivant
 addEventListener('resize', () => { clearTimeout(attente); attente = setTimeout(refaire, 150); });

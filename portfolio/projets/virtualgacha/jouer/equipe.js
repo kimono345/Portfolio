@@ -1,13 +1,14 @@
 // Écran Entraînement : les paliers, les combats en série et l'énergie. L'équipe se compose dans composer.js.
 import * as db from './moteur/db.js';
-import { NIVEAUX, PALIERS, GROUPES, palierOuvert, palierGagne, gainPret, abandonner, energie, acheterEnergie, prixEnergie, COUT_ENERGIE, serieMax, enchainer, SERIE, nomCombat } from './moteur/web.js';
+import { NIVEAUX, PALIERS, GROUPES, palierOuvert, palierGagne, gainPret, abandonner, energie, acheterEnergie, prixEnergie, COUT_ENERGIE, serieMax, enchainer, adversaires, nomCombat } from './moteur/web.js';
 import { slotsDe } from './moteur/jeu/equipe.js';
 import { carteButin } from './armes.js';
 import { preparer } from './composer.js';
-import { RETOUR, EQUIPE_VIDE } from './combats.js';
-import { imageScene } from './scenes.js';
+import { RETOUR } from './combats.js';
+import { personnage } from './moteur/jeu/personnages.js';
+import { ELEMENTS } from './moteur/jeu/regles.js';
 import { son } from './sons.js';
-import { MOI, nb, ic, cristaux, or, toast, boite, ouvrirBoite } from './outils.js';
+import { MOI, nb, ic, cristaux, or, grande, court, toast, boite, ouvrirBoite } from './outils.js';
 
 /** Lignes de l'équipe, null pour une place vide. */
 const lignes = () => slotsDe(MOI).map((id) => (id ? db.persoParId(id) : null));
@@ -25,37 +26,53 @@ function boutonSerie(k, plein) {
   const n = serieMax(k), jamais = !palierGagne(k);
   return `<button class="bt serie" data-a="serie" data-n="${k}"${n && plein ? '' : ' disabled'}>${jamais ? 'Enchaîner<small>après une victoire</small>' : n ? `Enchaîner x${n}${cout(n * COUT_ENERGIE)}` : 'Enchaîner<small>pas assez d’énergie</small>'}</button>`;
 }
-/** Palier montré pour chaque groupe : celui que le joueur a touché, sinon le plus haut ouvert. */
-const choisis = {};
-const paliersDe = (g) => PALIERS.filter((k) => NIVEAUX[k].groupe === g);
-function palierDe(g) {
-  const l = paliersDe(g);
-  return palierOuvert(choisis[g]) && NIVEAUX[choisis[g]].groupe === g ? choisis[g] : [...l].reverse().find(palierOuvert) ?? l[0];
-}
-/** Une carte par groupe, devant l'arène éclairée à sa couleur : ses paliers, les ennemis du palier choisi et ses récompenses. */
-function porte(g, i, plein, en) {
-  const l = paliersDe(g), k = palierDe(g), n = NIVEAUX[k], ouvert = palierOuvert(k), fini = l.filter(palierGagne).length;
-  const tete = `<div class="tr-t"><img src="${imageScene('arene', false)}" alt=""><h3>${GROUPES[g]}</h3><span>${ouvert ? `${fini} / ${l.length}` : '🔒'}</span></div>`;
-  if (!ouvert) return `<article class="tr p${i} ferme">${tete}<p class="tr-f">Gagne ${NIVEAUX[PALIERS[PALIERS.indexOf(l[0]) - 1]].nom} pour ouvrir</p></article>`;
-  const cases = l.length > 1 ? `<div class="pals" role="group" aria-label="Paliers ${GROUPES[g]}">${l.map((x) => `<button class="pal${x === k ? ' on' : ''}${palierGagne(x) ? ' ok' : ''}" data-a="palier" data-n="${x}"${palierOuvert(x) ? '' : ' disabled'} aria-pressed="${x === k}" aria-label="${NIVEAUX[x].nom}, ${palierGagne(x) ? 'gagné' : palierOuvert(x) ? 'ouvert' : 'verrouillé'}">${x.slice(1)}</button>`).join('')}</div>` : '';
-  const ennemis = (n.raretes === 'ultime' ? ['SSR', 'SSR', 'SSR', 'SSR'] : n.raretes).map((r) => `<li class="k${r}">${r}</li>`).join('');
-  const jour = gainPret(k), gains = en < COUT_ENERGIE ? '<p class="mut">Pas assez d’énergie : combat sans récompense.</p>'
-    : `<ul class="gains">${jour ? `<li>${ic('cristal')}<b>${nb(n.cristaux)}</b></li>` : ''}<li>${ic('or')}<b>${nb(jour ? n.or : n.victoire.or)}</b></li><li>${ic('i-equipe')}<span><b>${jour ? '1' : `${Math.round(n.victoire.arme * 100)} %`}</b> arme</span></li></ul>`;
-  return `<article class="tr p${i}">${tete}${cases}<div class="tr-c"><div class="tr-e"><h4>${n.nom}</h4><ul class="adv" aria-hidden="true">${ennemis}</ul></div><p>${n.ennemis}</p>
-<h4>${jour ? 'Récompense du jour' : 'Chaque victoire'}</h4>${gains}${palierGagne(k) ? '<p class="prime vide" aria-hidden="true">&nbsp;</p>' : `<p class="prime">Première victoire : +${cristaux(n.premiere)}</p>`}
-<div class="bts"><button class="bt fort" data-a="combattre" data-n="${k}">Combattre${cout(COUT_ENERGIE)}</button>${boutonSerie(k, plein)}</div></div></article>`;
+/** Palier montré dans la fiche : celui que le joueur a touché, jusqu'à ce qu'il en gagne un nouveau. Sinon le plus haut ouvert. */
+let choix = null;
+const palierVu = () => (choix && choix.avance === db.joueur().palier_max ? choix.k : [...PALIERS].reverse().find(palierOuvert));
+
+/** Le parcours : chaque groupe avec ses paliers reliés, de Facile à Ultime. */
+function parcours(vu) {
+  return Object.keys(GROUPES).map((g, i) => {
+    const l = PALIERS.filter((k) => NIVEAUX[k].groupe === g), fini = l.filter(palierGagne).length, prime = palierOuvert(l[0]) && gainPret(l[0]);
+    return `<li class="tp-g p${i}${palierOuvert(l[0]) ? '' : ' ferme'}"><h3>${GROUPES[g]}</h3><p>${fini} sur ${l.length}${prime ? `<span>${ic('cristal')}Récompense du jour</span>` : ''}</p><div class="tp-n">${l.map((k) => {
+      const gagne = palierGagne(k), ouvert = palierOuvert(k);
+      return `<button class="tp-p${gagne ? ' ok' : ouvert ? '' : ' non'}" data-a="palier" data-n="${k}" aria-pressed="${k === vu}"><b>${NIVEAUX[k].nom}</b><small>Niveau ${NIVEAUX[k].level}</small><i aria-hidden="true">${gagne ? '✓' : ouvert ? '' : '🔒'}</i><span class="vh">${gagne ? 'gagné' : ouvert ? 'à gagner' : 'verrouillé'}</span></button>`;
+    }).join('')}</div></li>`;
+  }).join('');
 }
 
-/** Écran Entraînement : une carte par groupe de paliers. */
+/** La fiche du palier choisi : ses vrais ennemis, ce qu'il rapporte et les boutons. */
+function ficheDuPalier(k, plein) {
+  const n = NIVEAUX[k], ouvert = palierOuvert(k), gagne = palierGagne(k), jour = gainPret(k), enCours = db.partie();
+  const ennemis = (enCours?.niveau === k ? enCours.equipes[1] : adversaires(k)).map(({ id }) => { const p = personnage(id); return `<li class="k${p.rarete}"><img src="${grande(id)}" alt="${court(p.nom)}"><img class="el" src="../icones/el_${p.element}.png" alt="${ELEMENTS[p.element].nom}"><b>${p.rarete}</b></li>`; }).join('');
+  const gains = ouvert && energie().n < COUT_ENERGIE ? '<p class="mut">Pas assez d’énergie : combat sans récompense.</p>'
+    : `<ul class="tp-r">${jour ? `<li>${ic('cristal')}<b>${nb(n.cristaux)}</b></li>` : ''}<li>${ic('or')}<b>${nb(jour ? n.or : n.victoire.or)}</b></li><li>${ic('i-equipe')}<span><b>${jour ? '1' : `${Math.round(n.victoire.arme * 100)} %`}</b> arme</span></li></ul>`;
+  const boutons = enCours ? `<p>Combat en cours : <b>${nomCombat(enCours.niveau)}</b>. Il reprend là où tu l’as laissé.</p><div class="tp-b"><a class="bt fort" href="#combat">Reprendre</a><button class="bt" data-a="abandonner">Abandonner</button></div>`
+    : !ouvert ? `<p class="tp-v">🔒 Gagne ${NIVEAUX[PALIERS[PALIERS.indexOf(k) - 1]].nom} pour ouvrir ce palier.</p>`
+      : `<div class="tp-b"><button class="bt fort" data-a="combattre" data-n="${k}">Combattre${cout(COUT_ENERGIE)}</button>${boutonSerie(k, plein)}</div>`;
+  return `<aside class="tp-f p${Object.keys(GROUPES).indexOf(n.groupe)}" aria-label="${n.nom}"><div class="tp-t"><h2>${n.nom}</h2><span class="${gagne ? 'ok' : ''}">${gagne ? '✓ Gagné' : ouvert ? 'À gagner' : 'Verrouillé'}</span></div><p>${n.ennemis}</p>
+<h4>Ennemis</h4><ul class="tp-e">${ennemis}</ul><h4>${jour ? 'Récompense du jour' : 'Chaque victoire'}</h4>${gains}${gagne ? '' : `<p class="prime">Première victoire : +${cristaux(n.premiere)}</p>`}<div class="tp-a">${boutons}</div></aside>`;
+}
+
+/** Amène le palier choisi au milieu du parcours : d'un coup en arrivant, en glissant ensuite. */
+function centrer(avant) {
+  const l = document.querySelector('.tp-l'), c = l?.querySelector('[aria-pressed=true]');
+  if (!c) return;
+  const r = c.getBoundingClientRect(), x = l.scrollLeft + r.left + r.width / 2 - l.getBoundingClientRect().left - l.clientWidth / 2;
+  if (avant === undefined) l.scrollLeft = x;
+  else { l.scrollLeft = avant; l.scrollTo({ left: x, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); }
+}
+
+/** Écran Entraînement : le parcours des paliers devant l'arène, et la fiche du palier choisi. */
 export function ecranEntrainement() {
   if (!db.persos(MOI).length) return `<div class="in">${RETOUR}<h2>Entraînement</h2><p class="mut" style="margin:6px 0 18px">Il te faut une équipe pour t’entraîner. Ton invocation de départ est offerte.</p><a class="bt fort" href="#invocation">Aller invoquer</a></div>`;
-  const pleins = lignes().filter(Boolean), enCours = db.partie(), { n } = energie(), cartes = Object.keys(GROUPES).map((g, i) => porte(g, i, pleins.length > 0, n));
-  const combats = enCours
-    ? `<div class="lig"><div><h3>Combat en cours</h3><p>${nomCombat(enCours.niveau)}. Il reprend là où tu l’as laissé.</p></div><div class="bts"><button class="bt" data-a="abandonner">Abandonner</button><a class="bt fort" href="#combat">Reprendre</a></div></div>`
-    : `${pleins.length ? '' : EQUIPE_VIDE}<div class="trs">${cartes.filter((x) => !x.includes(' ferme"')).join('')}${cartes.some((x) => x.includes(' ferme"')) ? `<div class="tr-v">${cartes.filter((x) => x.includes(' ferme"')).join('')}</div>` : ''}</div>`;
-  return `<div class="in entr">${RETOUR}<div class="tit ent"><div><h2>Entraînement</h2><p class="mut">Une victoire consomme ${COUT_ENERGIE} d’énergie. Une défaite ne coûte rien.</p></div></div>
-${combats}<p class="regle-j">Un héros joue quand sa <b>jauge de tour</b> est pleine. Plus sa vitesse est haute, plus il joue souvent.</p></div>`;
+  const vu = palierVu(), avant = document.querySelector('.tp-l')?.scrollLeft;
+  queueMicrotask(() => centrer(avant));
+  return `<section class="tp"><header class="tp-h">${RETOUR}<h2>Entraînement</h2><p>Victoire : ${COUT_ENERGIE} d’énergie. Défaite : rien.</p></header>
+<ol class="tp-l" aria-label="Paliers">${parcours(vu)}</ol>${ficheDuPalier(vu, lignes().some(Boolean))}</section>`;
 }
+// À la souris, la molette fait défiler le parcours
+addEventListener('wheel', (e) => { const l = e.target.closest?.('.tp-l'); if (l && !e.deltaX) l.scrollLeft += e.deltaY; }, { passive: true });
 
 export const ACTIONS_EQUIPE = {
   combattre(b) { preparer(b.dataset.n); },
@@ -65,7 +82,7 @@ export const ACTIONS_EQUIPE = {
     if (!acheterEnergie(points)) { toast('Recharge impossible pour l’instant.'); return recharge(); }
     son('gain'); toast(`+${points} d’énergie.`); recharge();
   },
-  palier(b) { choisis[NIVEAUX[b.dataset.n].groupe] = b.dataset.n; },
+  palier(b) { choix = { k: b.dataset.n, avance: db.joueur().palier_max }; },
   serie(b) {
     const k = b.dataset.n, l = enchainer(k);
     if (!l) return toast('Impossible d’enchaîner pour l’instant.');
