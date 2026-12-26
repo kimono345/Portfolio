@@ -86,7 +86,7 @@ progress{height:4px;border:0;outline:0;background:#ffffff24}progress::-webkit-pr
 .fi-f{background:#0d0f12}.fi-f img{image-rendering:auto;filter:blur(26px) brightness(.6) saturate(.75)!important;scale:1.15}.fi-f::after{background:linear-gradient(#0d0f1266,#0d0f12b3 45%,#0d0f12ed)}
 .fi-ep{text-shadow:none;font-weight:500;color:var(--mut)}.fi-b,.fi-c{background:#0d0f12b8!important}.fi-l .fi-pu b{color:var(--ink)}.fi-h{text-shadow:none}
 .fi-c header{background:none;border-bottom:1px solid var(--joint)}.fi-c header>span{display:none}.fi-c small{color:color-mix(in srgb,var(--t2) 75%,#fff)}.fi-c>.bonus{background:#ffffff0b;border-inline-start-width:2px}.fi-c>.bonus.on{background:#ffffff0f}.fi-co{box-shadow:inset 3px 0 0 var(--el),var(--trait)!important}
-.fi-fav[aria-pressed=true]{color:#efc566}
+.fi-fav[aria-pressed=true]{color:#efc566}.fi-fav .ic{background:currentColor;mask:url(moderne/n_accueil.svg) center/contain no-repeat}.fi-fav .ic use{display:none}.gr .gr-f{border-radius:3px;background:#0d0f12d9;color:#efc566}
 
 /* ── Armes, modules et leur menu */
 .mo-c .mo-rar,.mo-c .mo-rar.ev{padding:0;border:0;background:none;color:color-mix(in srgb,var(--k) 85%,#fff)}.mo-c .mo-niv,.at-t .mo-niv{right:0;bottom:3px;color:#fff;background:#0d0f12d9;box-shadow:none;font-weight:700}

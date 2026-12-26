@@ -6,7 +6,7 @@ import { calculer } from './moteur/jeu/progression.js';
 import { statsDe } from './moteur/jeu/battle.js';
 import { puissance } from './moteur/jeu/equipe.js';
 import { INFOS } from './moteur/jeu/infos.js';
-import { MOI, nb, or, grande, court } from './outils.js';
+import { MOI, nb, ic, or, grande, court } from './outils.js';
 import { vitrail, VERRE } from './decor.js';
 import { imageScene } from './scenes.js';
 import { bandeArme } from './armes.js';
@@ -55,10 +55,10 @@ export function fiche(p, nav) {
   const tous = PERSONNAGES.map((x) => statsDe({ def: x, level, stars })), haut = (k) => Math.max(...tous.map((x) => x[k]));
   const stat = (dessin, nom, k, suffixe = '', max = haut(k)) => `<div class="s-${k}"><dt>${icone(dessin)}${nom}</dt><dd>${nb(s[k])}${suffixe}${n[k] > s[k] ? `<small>▸ ${nb(n[k])}</small>` : ''}</dd>${jauge(s[k] / max)}</div>`;
   const comp = (type, dessin, c, titre, texte, requis, bonus) => `<article class="fi-c ${c}"><header><span>${icone(dessin)}</span><div><small>${type}</small><h3>${titre}</h3></div></header><p>${chiffres(texte)}.</p>${bonus ? `<p class="bonus${stars >= requis ? ' on' : ''}"><b>Éveil +${eveil(requis)}</b><span>${bonus}</span></p>` : ''}</article>`;
-  const nom = court(p.nom), suite = p.nom.slice(nom.length).replace(/^,?\s*/, ''), fav = db.joueur().favori === p.id, [a, b, c] = VERRE[p.element];
+  const nom = court(p.nom), suite = p.nom.slice(nom.length).replace(/^,?\s*/, ''), { favori, favoris } = db.joueur(), fav = favori === p.id, aime = favoris.includes(p.id), [a, b, c] = VERRE[p.element];
   return `<div class="fiche${r ? '' : ' non'}" style="--el:${a};--el2:${b};--el3:${c}"><div class="fi-f" aria-hidden="true"><img src="${imageScene(LIEUX[p.element], innerWidth >= 700)}" alt=""></div><div class="in">${nav}
 <section class="hero k${p.rarete}${r ? '' : ' non'}"><div class="fen"><div class="rayons"></div>${vitrail(p, `src="${grande(p.id)}"`, { eteint: !r })}</div>
-<div class="inf"><div class="fi-t"><div><h2>${nom}</h2>${suite ? `<p class="fi-ep">${suite[0].toUpperCase()}${suite.slice(1)}</p>` : ''}</div>${r ? `<button class="fi-fav" data-a="favori" aria-pressed="${fav}"><span aria-hidden="true">★</span>${fav ? 'Sur l’accueil' : 'Mettre sur l’accueil'}</button>` : ''}</div>
+<div class="inf"><div class="fi-t"><div><h2>${nom}</h2>${suite ? `<p class="fi-ep">${suite[0].toUpperCase()}${suite.slice(1)}</p>` : ''}</div>${r ? `<div class="fi-fs"><button class="fi-fav" data-a="favoris" aria-pressed="${aime}"><span aria-hidden="true">${aime ? '★' : '☆'}</span>${aime ? 'En favori' : 'Mettre en favori'}</button><button class="fi-fav" data-a="favori" aria-pressed="${fav}">${ic('i-accueil')}${fav ? 'Sur l’accueil' : 'Mettre sur l’accueil'}</button></div>` : ''}</div>
 <ul class="bad"><li class="${p.rarete}">${p.rarete}</li><li><img class="ic" src="../icones/el_${p.element}.png" alt="">${ELEMENTS[p.element].nom}</li><li><img class="ic" src="../icones/ro_${p.role}.png" alt="">${ROLES[p.role].nom}</li></ul>
 ${r ? panneauNiveau(p, r) : '<div class="fi-b"><p>Tu n’as pas encore ce héros. Ses statistiques sont celles du niveau 1.</p><a class="bt fort" href="#invocation">Aller invoquer</a></div>'}
 <dl class="fi-b fi-s">${stat('pv', 'PV', 'pv')}${stat('atk', 'ATK', 'atk')}${stat('def', 'DEF', 'def')}${stat('vit', 'Vitesse', 'vit')}${stat('crit', 'Taux critique', 'crit', ' %', 100)}${stat('degats', 'Dégâts critiques', 'critDmg', ' %', 300)}</dl></div></section>

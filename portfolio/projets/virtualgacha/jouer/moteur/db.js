@@ -12,8 +12,8 @@ const MAX = 1e12;
 
 const JOUEUR = {
   user_id: 'moi', crystals: 0, gold: 0, created_at: 0, last_daily: null, daily_streak: 0, pity_counter: 0, pity_sr: 0, total_summons: 0,
-  // Propres au jeu web : x10 offerte, heure du prochain coffre, personnage favori
-  offerte: 1, coffre: 0, favori: null,
+  // Propres au jeu web : x10 offerte, heure du prochain coffre, héros affiché sur l'accueil (favori), et favoris, en haut de la collection
+  offerte: 1, coffre: 0, favori: null, favoris: [],
   // Invocation de départ en attente (10 identifiants, ou null), et bannière débutant : SSR vedette, invocations faites, vedette obtenu
   depart: null, vedette: null, banniere: 0, vedette_eue: 0,
   // Bannière vedette : 1 si le dernier SSR tiré n'était pas la vedette (le prochain le sera)
@@ -139,6 +139,7 @@ export function verifier(s) {
     persos.push({ id: p.id, user_id: 'moi', character_id: p.character_id, level: p.level, stars: p.stars, obtained_at: p.obtained_at });
   }
   if (!vus.has(j.favori)) j.favori = null;
+  j.favoris = Array.isArray(j.favoris) ? [...new Set(j.favoris)].filter((id) => vus.has(id)) : [];
   const equipe = Array.isArray(s.equipe) ? [0, 1, 2, 3].map((i) => (ids.has(s.equipe[i]) ? s.equipe[i] : null)) : null;
   const armes = [], idsA = new Set(), portees = new Set();
   if (s.armes !== undefined && (!Array.isArray(s.armes) || s.armes.length > 5000)) return null;

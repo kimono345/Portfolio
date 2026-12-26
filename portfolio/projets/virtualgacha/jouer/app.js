@@ -439,24 +439,25 @@ ${choix('tri', 'Trier par', [['', 'Tri : rareté'], ['puissance', 'Tri : puissan
 /** Les personnages de la collection, filtrés et triés comme dans la grille. */
 function listeCollection(f = filtres) {
   const aMoi = new Map(db.persos(MOI).map((r) => [r.character_id, r]));
-  const rang = (p) => ORDRE_RARETES.indexOf(p.rarete), mot = simplifier(f.q.trim());
+  const favoris = new Set(db.joueur().favoris), rang = (p) => ORDRE_RARETES.indexOf(p.rarete), mot = simplifier(f.q.trim());
   const val = { puissance: (r) => puissance(r), niveau: (r) => r.level, recent: (r) => r.obtained_at * 1000 + r.id }[f.tri];
   const liste = PERSONNAGES.filter((p) => (!f.possede || aMoi.has(p.id) === (f.possede === 'oui')) && (!f.rarete || p.rarete === f.rarete)
     && (!f.element || p.element === f.element) && (!f.role || p.role === f.role) && simplifier(p.nom).includes(mot));
-  // Les personnages obtenus d'abord, puis le tri choisi, puis la rareté et le nom
+  // Les favoris tout en haut, les personnages obtenus, puis le tri choisi, puis la rareté et le nom
   liste.sort((a, b) => {
-    const x = aMoi.get(a.id), y = aMoi.get(b.id);
+    const x = aMoi.get(a.id), y = aMoi.get(b.id), tete = favoris.has(b.id) - favoris.has(a.id);
+    if (tete) return tete;
     if (f.tri === 'nom') return a.nom.localeCompare(b.nom, 'fr');
     return !x - !y || (val && x ? val(y) - val(x) : 0) || rang(a) - rang(b) || a.nom.localeCompare(b.nom, 'fr');
   });
-  return { liste, aMoi };
+  return { liste, aMoi, favoris };
 }
 
 function grille() {
-  const { liste, aMoi } = listeCollection();
+  const { liste, aMoi, favoris } = listeCollection();
   $('gr').innerHTML = liste.map((p) => {
     const r = aMoi.get(p.id);
-    return `<li><a class="k${p.rarete}${r ? '' : ' non'}" href="#${p.id}">${vitrail(p, `src="${petite(p.id)}" srcset="${petite(p.id)} 120w, ${grande(p.id)} 720w" sizes="200px" loading="lazy"`, { eteint: !r })}<b>${p.nom.split(',')[0]}</b><span>${r ? `niv. ${r.level}${r.stars > 1 ? ` · +${eveil(r.stars)}` : ''}` : 'à obtenir'}</span></a></li>`;
+    return `<li><a class="k${p.rarete}${r ? '' : ' non'}" href="#${p.id}">${vitrail(p, `src="${petite(p.id)}" srcset="${petite(p.id)} 120w, ${grande(p.id)} 720w" sizes="200px" loading="lazy"`, { eteint: !r })}${favoris.has(p.id) ? '<i class="gr-f"><span aria-hidden="true">★</span><span class="vh">Favori</span></i>' : ''}<b>${p.nom.split(',')[0]}</b><span>${r ? `niv. ${r.level}${r.stars > 1 ? ` · +${eveil(r.stars)}` : ''}` : 'à obtenir'}</span></a></li>`;
   }).join('');
   $('rien').hidden = liste.length > 0;
   $('compte').innerHTML = `<p><b>${aMoi.size} héros sur ${PERSONNAGES.length}</b></p><ul class="bad cpt">${ORDRE_RARETES.map((r) => { const t = PERSONNAGES.filter((p) => p.rarete === r); return `<li class="${r}">${r} ${t.filter((p) => aMoi.has(p.id)).length}/${t.length}</li>`; }).join('')}</ul><progress max="${PERSONNAGES.length}" value="${aMoi.size}" aria-label="Héros synchronisés"></progress>`;
@@ -603,11 +604,17 @@ const ACTIONS = {
     if (r.ok) { son('niveau'); queueMicrotask(() => document.querySelector('.hero .vit')?.classList.add('monte')); }
     toast(r.ok ? `${personnage(ecran).nom} passe au niveau ${r.apres}.` : 'Impossible de monter ce personnage pour l’instant.');
   },
+  /** Met le héros en haut de la collection, ou l'en retire. */
+  favoris() {
+    const l = db.joueur().favoris, mis = !l.includes(ecran);
+    db.transaction(() => db.majJoueur(MOI, { favoris: mis ? [...l, ecran] : l.filter((id) => id !== ecran) }));
+    toast(mis ? `${court(personnage(ecran).nom)} est en favori : en haut de ta collection.` : `${court(personnage(ecran).nom)} n’est plus en favori.`);
+  },
   favori() {
     const fav = db.joueur().favori === ecran ? null : ecran;
     db.transaction(() => db.majJoueur(MOI, { favori: fav }));
     montre = null;
-    toast(fav ? `${personnage(fav).nom} est maintenant sur ton accueil.` : 'Favori retiré.');
+    toast(fav ? `${personnage(fav).nom} est maintenant sur ton accueil.` : 'L’accueil montre de nouveau ton héros le plus puissant.');
   },
   async code() {
     const code = db.exporter();
