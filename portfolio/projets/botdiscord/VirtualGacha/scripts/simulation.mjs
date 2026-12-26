@@ -54,10 +54,10 @@ const TACHES = {
       return [t.map((p) => SSR.indexOf(p)), [], +(combat(A, ennemis, graine + i, null, RR).gagnant === 'A')];
     });
   },
-  /** Comportement en combat : change dès que ses stats, sa capacité ou son passif changent (pas ses textes). */
+  /** Comportement en combat : change dès que ses stats, sa capacité ou son passif changent (pas ses textes). Testé avec des alliés R, puis SSR : Aldric ne les aide pas pareil. */
   empreinte({ id }) {
     const fixe = (l) => l.map((i) => (i === id ? 'lucan' : i)).map(perso), h = createHash('sha1');
-    for (let i = 0; i < 12; i++) { const [lv, st, R] = CAS[i % 4], c = combat(monter([perso(id), ...fixe(['brannoc', 'alba', 'lysa'])], lv, st), monter(fixe(['pique', 'gorm', 'fenna', 'aube']), lv + 15, st), i, null, R);
+    for (let i = 0; i < 20; i++) { const [lv, st, R] = CAS[i % 4], c = combat(monter([perso(id), ...fixe(i < 12 ? ['brannoc', 'alba', 'lysa'] : ['ashkar', 'morvaine', 'elwyn'])], lv, st), monter(fixe(['pique', 'gorm', 'fenna', 'aube']), lv + 15, st), i, null, R);
       h.update(JSON.stringify([c.gagnant, c.tours, c.unites.map((u) => [u.pv, u.energie])])); }
     return h.digest('hex').slice(0, 12);
   },

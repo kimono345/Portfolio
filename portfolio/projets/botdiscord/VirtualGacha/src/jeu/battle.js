@@ -32,7 +32,7 @@ export const REGLES = {
  * Version des valeurs de combat, enregistrée avec chaque combat. À augmenter dès qu'une stat, une capacité ou une règle change :
  * un combat d'une autre version ne peut plus être rejoué à l'identique (voir rejouable).
  */
-export const EQUILIBRAGE = 45;
+export const EQUILIBRAGE = 46;
 /** Rangs de Style de Dorian, de D (0) à S (4). */
 export const RANGS = 'DCBAS';
 export const REGLES_COMMUNES = { equilibrage: EQUILIBRAGE };
@@ -144,10 +144,10 @@ function creerChevalier(e, camp) {
 /** Grades des soldats d'Aldric (alliés R et SR) : bonus d'ATK et de DEF par grade. */
 export const GRADES = ['Soldat', 'Caporal', 'Sergent', 'Capitaine'];
 const soldat = (a) => a.def.rarete === 'R' || a.def.rarete === 'SR';
-export const DISCIPLINE = 0.6; // Discipline de fer : part des stats d'Aldric donnée à chaque soldat
-/** Discipline de fer : bonus d'un soldat a pour la stat k (pv, atk ou def), en part de sa propre stat ; moitié si l'escouade n'est pas complète (3 soldats). */
-const plein = (al, l) => { l = l.filter((a) => !a.c.invoque); return l.filter((a) => a !== al && soldat(a)).length === 3 && l.length === 4; };
-const escouade = (al, l, a, k) => (plein(al, l) ? 1 : 0.5) * DISCIPLINE * al.base[k] / a.base[k];
+/** Discipline de fer (Aldric) : part de ses stats donnée à chaque allié, selon sa rareté. */
+export const DISCIPLINE = { R: 0.6, SR: 0.6, SSR: 0.05 };
+/** Bonus de l'allié a pour la stat k (pv, atk ou def), en part de sa propre stat. */
+const discipline = (al, a, k) => DISCIPLINE[a.def.rarete] * al.base[k] / a.base[k];
 export const OBJETS = { arme: ['Arme', 'ATK', 0.25, 0.35], trousse: ['Trousse de soin', 'soins reçus', 0.25, 0.35], bouclier: ['Bouclier', 'DEF', 0.3, 0.45], jetpack: ['Jetpack', 'VIT', 0.2, 0.3] };
 const objetVal = (u, t) => (u.c.objet?.type === t ? OBJETS[t][u.c.objet.fort ? 3 : 2] : 0);
 // Tilleul : niveau de Disciple (1 à 3), jusqu'à la fin du combat. Ce n'est pas un bonus non plus.
@@ -557,13 +557,13 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
       if (src.arme?.id === 'crepuscule' && !src.c.lame && src.camp !== tombe.camp && src.pv > 0) { src.c.lame = true; avancer(src, src.arme.v); log(`🌒 Lame du Crépuscule : ${nomC(src)} avance sa jauge de tour de ${src.arme.v} %`); }
       // Dernière leçon : Tilleul tombe, ses Disciples passent au niveau 3 (et récupèrent 25 % de leurs PV max, sauf celui qu'il vient de sauver)
       if (tombe.c.grade === 3) { const s = allies(tombe).filter((x) => x.c.grade === 2); if (s.length) { const n = s.reduce((a, b) => (b.stats.degats > a.stats.degats ? b : a)); n.c.grade = 3; log(`🎖️ ${nomC(n)} devient Capitaine`); } }
-    if (tombe.id === 'aldric') { // Ses soldats perdent la Discipline de fer et leurs grades
+    if (tombe.id === 'aldric') { // Ses alliés perdent la Discipline de fer et leurs grades
       const l = allies(tombe).filter((a) => a.c.disc || a.c.grade);
       for (const a of l) {
         if (a.c.disc) { const { k, d, vit, pv } = a.c.disc; a.mods.atk -= k; a.mods.def -= d; a.mods.vit -= vit; const max = Math.max(1, Math.round(a.pvMax * (1 - pv))); a.pv = Math.max(1, Math.round(a.pv * max / a.pvMax)); a.pvMax = max; a.c.disc = null; }
         a.c.grade = 0;
       }
-      if (l.length) log(`🚩 ${nomC(tombe)} tombe : ses soldats perdent la Discipline de fer et leurs grades`);
+      if (l.length) log(`🚩 ${nomC(tombe)} tombe : ses alliés perdent la Discipline de fer`);
     }
     if (tombe.c.invoque && tombe.c.lige) { tombe.c.lige = 0; log(`⚔️ ${nomC(tombe)} perd ses Serments`); } // il garde son grade
     if (tombe.c.invoque) { const r = allieVivant(tombe, 'aeline'); if (r) { avancer(r, REGLES.jauge); log(`👑 ${nomC(r)} se précipite pour rappeler son chevalier`); } }
@@ -1061,13 +1061,13 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     // Lame unique : un effet de plus par allié tombé (cumulés)
     // Assaut général : chaque soldat (R ou SR) joue son attaque de base, +15 % de jauge, puis le soldat qui a fait le plus de dégâts est promu
     aldric: (u) => {
-      const r = () => allies(u).filter((a) => a !== u && soldat(a));
+      const r = () => allies(u).filter((a) => a !== u && !a.c.invoque); // sans Bastien
       if (!r().length) { const c = cibleUnique(u); if (c) frapper(u, c, 2); return; }
       log(`🚩 ${nomC(u)} lance l'Assaut général`);
       for (const a of r()) if (u.pv > 0 && a.pv > 0 && !a.c.fracture && !a.c.gel && ennemis(u).length) attaquer(a);
       if (u.pv <= 0) return; // tombé pendant l'Assaut (dégâts renvoyés) : pas de jauge ni de promotion
       for (const a of r()) { avancer(a, 15); if (a5(u, false, true)) proteger(a, u.pvMax * 0.15, 2, u); }
-      const cap = r().some((a) => a.c.grade === 3), l = r().filter((a) => a.c.grade < (cap ? 2 : 3));
+      const cap = r().some((a) => a.c.grade === 3), l = r().filter((a) => soldat(a) && a.c.grade < (cap ? 2 : 3));
       if (l.length) { const p = l.reduce((a, b) => (b.stats.degats > a.stats.degats ? b : a)); p.c.grade++; if (p.c.grade >= 2) p.c.etourdi = 0; if (scene) scene.pour = p.uid; log(`🎖️ ${nomC(p)} est promu ${GRADES[p.c.grade]}`); }
     },
     // Iaï : 160 % ATK + 50 % par Concentration (toute consommée), +40 % sous 30 % de PV ; s'il met la cible K.O., il garde 1 Concentration
@@ -1269,7 +1269,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     if (u.id === 'kael') u.mods.crit += p3(u, 0, 10);
     if (u.id === 'pyra') for (const a of allies(u)) a.mods.critDmg += p3(u, 15, 20);
     if (u.id === 'seraphin') for (const a of allies(u)) a.mods.atk += p3(u, 0.05, 0.08);
-    if (u.id === 'aldric') { const p = plein(u, allies(u)); for (const a of allies(u)) if (a !== u && soldat(a)) { const k = escouade(u, allies(u), a, 'atk'), d = escouade(u, allies(u), a, 'def'); a.mods.atk += k; a.mods.def += d; if (p) a.mods.vit += 0.1; a.c.grade = p3(u, 0, 1); a.c.disc = { k, d, vit: p ? 0.1 : 0, pv: 0 }; } }
+    if (u.id === 'aldric') for (const a of allies(u)) if (a !== u && !a.c.invoque) { const k = discipline(u, a, 'atk'), d = discipline(u, a, 'def'), v = soldat(a) ? 0.1 : 0; a.mods.atk += k; a.mods.def += d; a.mods.vit += v; if (v) a.c.grade = p3(u, 0, 1); a.c.disc = { k, d, vit: v, pv: 0 }; }
   }
   for (const u of unites) u.energie = Math.min(REGLES.energieMax, u.energie);
   // Bonus de PV max (après les autres passifs) : Torrek pour lui, Sylvaris pour l'équipe.
@@ -1279,7 +1279,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     const sylvaris = allies(u).find((x) => x.id === 'sylvaris');
     if (sylvaris) m += p3(sylvaris, 0.12, 0.18);
     const aldric = allies(u).find((x) => x.id === 'aldric');
-    const force = aldric && soldat(u) ? escouade(aldric, allies(u), u, 'pv') : 0; // Discipline de fer
+    const force = aldric && aldric !== u && !u.c.invoque ? discipline(aldric, u, 'pv') : 0; // Discipline de fer
     m += force;
     for (const a of allies(u)) if (a.arme?.id === 'titan') m += a.arme.v / 100; // Cœur de Titan
     if (u.c.disc) u.c.disc.pv = force / m; // part des PV max venue d'Aldric

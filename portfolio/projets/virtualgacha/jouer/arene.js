@@ -57,7 +57,7 @@ const COMPTEURS = [
 const pc = (v) => `${String(Math.round(v * 1000) / 10).replace('.', ',')} %`;
 /** Ce que fait chaque effet. v : somme des valeurs (fraction, points de crit ou PV), n : compteur. */
 const DETAILS = {
-  abri: () => 'Tant que toute son équipe est debout, Aldric ne peut pas être visé par les attaques à une seule cible : elles frappent ses soldats. Les attaques de zone le touchent quand même. Ce bonus ne peut pas être volé ni retiré ; il disparaît dès qu\'un de ses alliés tombe.',
+  abri: () => 'Tant que toute son équipe est debout, Aldric ne peut pas être visé par les attaques à une seule cible : elles frappent ses alliés. Les attaques de zone le touchent quand même. Ce bonus ne peut pas être volé ni retiré ; il disparaît dès qu\'un de ses alliés tombe.',
   provoc: () => 'Les ennemis sont obligés de le viser avec leurs attaques à une seule cible (Kael ignore la provocation).',
   reduc: (v) => `Il subit ${pc(v)} de dégâts en moins.`,
   atkPlus: (v) => `Son ATK augmente de ${pc(v)}.`,
@@ -477,7 +477,7 @@ const COURT_CAPACITE = {
   aeline: (u, l) => { const b = l.find((x) => x.c.invoque && x.camp === u.camp); return `${!b || b.c.absent || b.pv <= 0 ? `${b?.c.venu ? 'Rappelle' : 'Appelle'} Sire Bastien, qui frappe aussitôt` : b.c.galon < 2 ? 'Bastien monte de grade' : 'Bastien se soigne et reçoit un bouclier'}, puis régénération et DEF + pour l’équipe`; },
   bramgar: (u) => ({ 'Livraison : énergie': 'Donne de l’énergie aux autres alliés', Amélioration: 'Améliore tous les objets déjà livrés' })[capaciteDe(u).nom] ?? 'Donne cet objet à un allié pour tout le combat, avec de l’énergie',
   tilleul: () => 'Un allié devient ton Disciple : ATK, VIT et soin à chaque tour. Le même allié : il progresse',
-  aldric: () => 'Chaque soldat (R ou SR) attaque aussitôt, puis le meilleur est promu',
+  aldric: () => 'Toute l’équipe attaque aussitôt, puis le meilleur R ou SR est promu',
   varr: () => 'Frappe un ennemi et le sort du combat 2 tours (1 seul sur un boss)',
   naia: () => 'Égalise les PV de l’équipe, retire les malus. 2 tours : aucun allié ne peut tomber',
   jin: (u) => `Frappe un ennemi en consommant sa Concentration (${u.c.conc} sur 3)`,

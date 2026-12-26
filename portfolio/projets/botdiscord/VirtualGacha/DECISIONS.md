@@ -848,3 +848,12 @@ Inspirée de Plume (Etheria). Un premier thème (cire et cierges) a été refus�
 - Discipline de fer : chaque soldat (R ou SR) gagne 60 % de l'ATK, de la DEF et des PV max d'Aldric, niveau, éveil, arme et modules compris (30 % et pas de VIT avec 1 ou 2 soldats). Le reste ne change pas : +10 % VIT, grades, survie à 1 PV, « À couvert », perte des bonus s'il tombe, éveil +2 et +4.
 - Mesuré sur le prototype, + 3 R : 58 et 64 % contre 4 SSR (niveaux 10 et 30) ; + 3 SR : 35 et 49 %. Pandémonium avec Aldric +0 niveau 10 et 3 R niveau 35 : 0 à 1 %.
 - Écartés : 70 et 80 % (80 à 90 % contre 4 SSR), et une escouade promue à chaque Assaut (le Pandémonium redevenait facile avec Aldric +0).
+
+## Aldric jouable avec des SSR (26/12/2026, EQUILIBRAGE 46)
+
+- Demande de Killian : un texte plus court, et un Aldric jouable avec des SSR. Il leur donne 5 % de ses stats (60 % aux R et SR), et Assaut général fait attaquer toute l'équipe (jauge et bouclier de l'éveil +4 compris). Grades, VIT et survie à 1 PV restent réservés aux R et SR.
+- Un R ou un SR garde ses 60 % et sa VIT même sans 3 soldats : les équipes mélangées passent de 1-2 % à 21-36 % contre 4 SSR.
+- Mesuré, + 3 SSR contre 4 SSR : 53 % (niveau 10) et 51 % (niveau 30), au lieu de 22 et 12 %. Écarté : 10 % sans l'Assaut pour les SSR (54 puis 34 %, faible en fin de jeu).
+- Bastien n'est ni renforcé ni appelé par Aldric.
+- Tier list : Aldric passe T0 à l'Entraînement (53,2) et T1 contre les 5 boss (T2 partout avant). Neuf SSR perdent un rang par endroits sans avoir changé : les notes se comparent au héros médian du rôle, et les adversaires ont changé.
+- L'empreinte de `scripts/simulation.mjs` teste aussi chaque héros avec des alliés SSR : sans cela, le changement d'Aldric n'était pas vu et la tier list restait en partie ancienne.
