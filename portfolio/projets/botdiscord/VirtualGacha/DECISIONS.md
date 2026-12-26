@@ -912,3 +912,9 @@ Inspirée de Plume (Etheria). Un premier thème (cire et cierges) a été refus�
 - Abîme : boss remontés de 2 à 4 % (sauf Auréa) pour garder environ 60 % de victoires avec 4 SSR bien choisis au maximum. Les autres difficultés n'ont presque pas bougé.
 - Nouveau joueur simulé : niveau moyen de l'équipe 21 au jour 3 et 25 au jour 5 (26 et 32 avant).
 - Version des combats du jeu web : 1000 + EQUILIBRAGE. Un combat en cours d'avant ne peut pas être repris. Le bot n'a pas à être redémarré.
+
+## Jeu web : plus d'armes dans la Zone Exclusive (26/12/2026)
+
+- Demande de Killian : la Zone ne donne plus d'armes, à aucune difficulté, ni en combat ni en balayage. Elle garde l'Or, les Cristaux et les modules.
+- Les armes viennent de l'entraînement (et de l'arme SSR au choix du 7e jour). Leur garantie ne compte plus que les victoires à l'entraînement ; un compteur déjà commencé reste.
+- Chaque mode a donc son butin : entraînement = armes et Éclats, Zone = modules.

@@ -441,15 +441,15 @@ function recompenser(niveau, rng) {
 // ── Zone Exclusive : des boss à battre en 5 difficultés, 3 étoiles par difficulté ; même énergie que l'entraînement
 /**
  * Difficultés : ennemis au niveau level et à l'éveil stars ; premiere : Cristaux de la toute première victoire ; etoile : Cristaux par étoile
- * obtenue pour la première fois ; or et arme : gain de chaque victoire récompensée (chance d'arme, raretés comme les paliers).
+ * obtenue pour la première fois ; or et modules : gain de chaque victoire récompensée (raretés du module). Pas d'arme : elles se gagnent à l'entraînement.
  * garanti : rareté du module offert en plus à la toute première victoire, même sans énergie.
  */
 export const DIFFICULTES = [
-  { nom: 'Normal', level: 10, stars: 1, premiere: 150, etoile: 50, or: 1000, arme: 0.3, armes: { SSR: 0, SR: 0.25 }, pity: false, modules: { SSR: 0, SR: 0.2 } },
-  { nom: 'Difficile', level: 20, stars: 3, mods: { rarete: 'R', niveau: 10 }, premiere: 300, etoile: 80, or: 2000, arme: 0.4, armes: { SSR: 0.06, SR: 0.5 }, pity: false, modules: { SSR: 0.05, SR: 0.5 } },
-  { nom: 'Cauchemar', level: 30, stars: 5, mods: { rarete: 'SR', niveau: 15 }, premiere: 500, etoile: 120, or: 3500, arme: 0.5, armes: { SSR: 0.15, SR: 0.65 }, pity: true, modules: { SSR: 0.2, SR: 0.65 } },
-  { nom: 'Pandémonium', level: 35, stars: 6, mods: { rarete: 'SSR', niveau: 15 }, premiere: 800, etoile: 200, or: 5000, arme: 0.6, armes: { SSR: 0.3, SR: 0.6 }, pity: true, modules: { SSR: 0.35, SR: 0.65 } },
-  { nom: 'Abîme', level: 35, stars: 6, mods: { rarete: 'SSR', niveau: 15 }, premiere: 1200, garanti: 'SSR', etoile: 300, or: 7000, arme: 0.7, armes: { SSR: 0.4, SR: 0.6 }, pity: true, modules: { SSR: 0.5, SR: 0.5 } },
+  { nom: 'Normal', level: 10, stars: 1, premiere: 150, etoile: 50, or: 1000, modules: { SSR: 0, SR: 0.2 } },
+  { nom: 'Difficile', level: 20, stars: 3, mods: { rarete: 'R', niveau: 10 }, premiere: 300, etoile: 80, or: 2000, modules: { SSR: 0.05, SR: 0.5 } },
+  { nom: 'Cauchemar', level: 30, stars: 5, mods: { rarete: 'SR', niveau: 15 }, premiere: 500, etoile: 120, or: 3500, modules: { SSR: 0.2, SR: 0.65 } },
+  { nom: 'Pandémonium', level: 35, stars: 6, mods: { rarete: 'SSR', niveau: 15 }, premiere: 800, etoile: 200, or: 5000, modules: { SSR: 0.35, SR: 0.65 } },
+  { nom: 'Abîme', level: 35, stars: 6, mods: { rarete: 'SSR', niveau: 15 }, premiere: 1200, garanti: 'SSR', etoile: 300, or: 7000, modules: { SSR: 0.5, SR: 0.5 } },
 ];
 /**
  * Boss : équipe ennemie, force par difficulté (réglée par simulation, en automatique, au niveau du boss :
@@ -477,13 +477,13 @@ export function etoilesDe(id, k, res) {
   if (res.gagnant !== 'A') return 0;
   return 1 | (res.tours <= ZONE[id].tours[k] ? 2 : 0) | (ZONE[id].reussi(res) ? 4 : 0);
 }
-/** Gain d'une victoire, s'il reste assez d'énergie : Or, chance d'arme et un module du set du boss. Consomme COUT_ENERGIE. → { or, arme, module } ou null. */
+/** Gain d'une victoire, s'il reste assez d'énergie : Or et un module d'un set du boss. Consomme COUT_ENERGIE. → { or, module } ou null. */
 function gainZone(id, k, rng) {
   if (energie().n < COUT_ENERGIE) return null;
   changerEnergie(-COUT_ENERGIE);
-  const j = db.joueur(), N = DIFFICULTES[k], chance = j.sans_arme >= db.PITY_ARME - 1 || rng() < N.arme;
-  db.majJoueur(MOI, { gold: j.gold + N.or, sans_arme: chance ? 0 : j.sans_arme + 1 });
-  return { or: N.or, arme: chance ? gagnerArme(N, rng) : null, module: gagnerModule(id, k, rng) };
+  const N = DIFFICULTES[k];
+  db.majJoueur(MOI, { gold: db.joueur().gold + N.or });
+  return { or: N.or, module: gagnerModule(id, k, rng) };
 }
 
 // ── Modules
@@ -546,8 +546,8 @@ export function equiperAuto(rowId) {
 /** Recyclage automatique : null (aucun), 'R' ou 'SR' (cette rareté et en dessous). */
 export function reglerRecyclage(v) { db.transaction(() => db.majJoueur(MOI, { recyclage: ['R', 'SR'].includes(v) ? v : null })); }
 /**
- * Récompense d'un combat de la Zone : étoiles (Cristaux pour chaque nouvelle, plus la prime de la toute première victoire), puis Or et chance d'arme.
- * → { etoiles, nouvelles, premiere, cristaux, or, arme, module, garanti, vide } (garanti : module offert à la première victoire ; vide : pas assez d'énergie), ou null si le combat est perdu.
+ * Récompense d'un combat de la Zone : étoiles (Cristaux pour chaque nouvelle, plus la prime de la toute première victoire), puis Or et un module.
+ * → { etoiles, nouvelles, premiere, cristaux, or, module, garanti, vide } (garanti : module offert à la première victoire ; vide : pas assez d'énergie), ou null si le combat est perdu.
  */
 function recompenserZone(niveau, res, rng) {
   const { id, k } = combatZone(niveau), avant = etoilesZone(id, k), bits = etoilesDe(id, k, res);
@@ -556,7 +556,7 @@ function recompenserZone(niveau, res, rng) {
   const j = db.joueur();
   db.majJoueur(MOI, { zone: { ...j.zone, [cleZone(id, k)]: avant | bits }, crystals: j.crystals + cristaux });
   const garanti = premiere && DIFFICULTES[k].garanti ? gagnerModule(id, k, rng, DIFFICULTES[k].garanti) : null, g = gainZone(id, k, rng);
-  return { garanti, etoiles: bits, nouvelles, premiere, cristaux, or: g?.or ?? 0, arme: g?.arme ?? null, module: g?.module ?? null, vide: !g };
+  return { garanti, etoiles: bits, nouvelles, premiere, cristaux, or: g?.or ?? 0, module: g?.module ?? null, vide: !g };
 }
 /** Nouveau combat contre un boss. Renvoie false si c'est impossible (équipe vide, difficulté fermée, combat déjà en cours). */
 export function commencerZone(id, k, rng = Math.random) {
@@ -567,7 +567,7 @@ export function commencerZone(id, k, rng = Math.random) {
     return true;
   });
 }
-/** Balayage : une difficulté déjà faite avec 3 étoiles se refait sans combat. → { or, arme, module } ou null. */
+/** Balayage : une difficulté déjà faite avec 3 étoiles se refait sans combat. → { or, module } ou null. */
 export function balayer(id, k, rng = Math.random) {
   return db.transaction(() => (ZONE[id] && DIFFICULTES[k] && etoilesZone(id, k) === 7 && !db.partie() ? victoire(gainZone(id, k, rng), pourCombat(MOI), id) : null));
 }
