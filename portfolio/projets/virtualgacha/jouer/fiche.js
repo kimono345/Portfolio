@@ -1,8 +1,9 @@
 // Fiche d'un personnage : le héros devant le décor de son élément, son niveau, ses stats, son équipement et ses compétences.
 import * as db from './moteur/db.js';
 import { PERSONNAGES } from './moteur/jeu/personnages.js';
-import { ELEMENTS, ROLES, ECO, eveil, niveauMax, coutNiveau } from './moteur/jeu/regles.js';
-import { calculer } from './moteur/jeu/progression.js';
+import { ELEMENTS, ROLES, ECO, eveil, coutNiveau } from './moteur/jeu/regles.js';
+import { calculer, plafondDe } from './moteur/jeu/progression.js';
+import { ascension, ECLATS, texteEclats } from './moteur/web.js';
 import { statsDe } from './moteur/jeu/battle.js';
 import { puissance } from './moteur/jeu/equipe.js';
 import { INFOS } from './moteur/jeu/infos.js';
@@ -29,27 +30,32 @@ const icone = (nom) => `<svg class="px" viewBox="0 0 9 9" shape-rendering="crisp
 const chiffres = (t) => t.replace(/[+-]?\d+(?:[.,]\d+)?\s?(?:%|tours?\b|coups?\b|fois\b)/g, '<b>$&</b>');
 const jauge = (part) => `<i class="fi-j" style="--n:${Math.min(100, Math.round(part * 100))}%"></i>`;
 
-/** Les trois boutons de niveau d'un héros, avec le niveau atteint et le prix. '' au niveau maximum. */
+/** Au niveau maximum : le bouton d'ascension, avec son prix et ce qui manque. '' si toutes les ascensions sont faites. */
+function boutonAscension(r) {
+  const a = ascension(r), manque = a?.prix.filter((x) => x.manque) ?? [];
+  return a ? `<div class="fi-as"><button class="bt haut fort" data-a="ascension" data-n="${r.id}"${a.prete ? '' : ' disabled'}>Ascension<small>niveau max ${a.plafond} ▸ ${a.suivant}</small><small>${a.prix.map((x) => `<span>${ic(ECLATS[x.type].icone)} ${x.manque ? `${nb(x.avoir)} / ` : ''}${x.n}<span class="vh"> ${x.n > 1 ? ECLATS[x.type].nom : ECLATS[x.type].un}</span></span>`).join('')}</small></button>${manque.length ? `<p class="aide">Il te manque ${manque.map((x) => `${texteEclats({ type: x.type, n: x.manque })} (${ECLATS[x.type].ou})`).join(' et ')}.</p>` : ''}</div>` : '';
+}
+/** Les trois boutons de niveau d'un héros, avec le niveau atteint et le prix, ou son ascension s'il est au maximum. */
 export function boutonsNiveau(p, r, action = 'monter') {
   const { gold } = db.joueur(), { level } = r;
-  return level >= niveauMax(r.stars) ? '' : `<div class="fi-m">${[[1, '+1 niveau'], [5, '+5 niveaux'], ['max', 'Niveau max']].map(([k, nom]) => {
+  return level >= plafondDe(r) ? boutonAscension(r) : `<div class="fi-m">${[[1, '+1 niveau'], [5, '+5 niveaux'], ['max', 'Niveau max']].map(([k, nom]) => {
     const c = calculer(r, gold, k), ok = c.niveau > level;
     return `<button class="bt haut${k === 'max' ? ' fort' : ''}" data-a="${action}" data-n="${k}"${ok ? '' : ' disabled'}>${nom}${ok ? `<small>niv. ${c.niveau}</small><small>${or(c.cout)}</small>` : ''}</button>`;
   }).join('')}</div>`;
 }
 
 function panneauNiveau(p, r) {
-  const j = db.joueur(), { level, stars } = r, plafond = niveauMax(stars), auMax = level >= plafond, monter = boutonsNiveau(p, r);
+  const j = db.joueur(), { level, stars } = r, plafond = plafondDe(r), auMax = level >= plafond, monter = boutonsNiveau(p, r);
   const aide = auMax
-    ? (stars >= ECO.etoilesMax ? 'Niveau maximum atteint.' : `Niveau maximum pour l’éveil +${eveil(stars)}. Un doublon débloque les niveaux jusqu’à ${niveauMax(stars + 1)}.`)
+    ? (ascension(r) ? '' : 'Niveau maximum atteint.')
     : j.gold < coutNiveau(p.rarete, level) ? `Il te manque ${nb(coutNiveau(p.rarete, level) - j.gold)} Or pour le prochain niveau. Le coffre, le signal du jour et l’entraînement en donnent.` : '';
   return `<div class="fi-b fi-n"><div class="fi-l"><p class="niv">Niveau <b>${level}</b><span>/ ${plafond}</span></p><p class="fi-pu">Puissance <b>${nb(puissance(r))}</b></p></div>${jauge(level / plafond)}
-<div class="ev"><span>Éveil +${eveil(stars)}</span>${Array.from({ length: ECO.etoilesMax - 1 }, (_, i) => `<i${i < eveil(stars) ? ' class="on"' : ''}></i>`).join('')}</div>${monter}${aide ? `<p class="aide">${aide}</p>` : ''}</div>`;
+<div class="ev"><span>Éveil +${eveil(stars)}</span>${Array.from({ length: ECO.etoilesMax - 1 }, (_, i) => `<i${i < eveil(stars) ? ' class="on"' : ''}></i>`).join('')}<span class="fi-ec" title="Éclats pour l’ascension">${Object.values(ECLATS).map((e) => `<b>${ic(e.icone)}${nb(j[e.champ])}<span class="vh">${e.nom}</span></b>`).join('')}</span></div>${monter}${aide ? `<p class="aide">${aide}</p>` : ''}</div>`;
 }
 
 /** nav : les liens vers la collection et les héros voisins. */
 export function fiche(p, nav) {
-  const r = db.perso(MOI, p.id), level = r?.level ?? 1, stars = r?.stars ?? 1, auMax = level >= niveauMax(stars);
+  const r = db.perso(MOI, p.id), level = r?.level ?? 1, stars = r?.stars ?? 1, auMax = !r || level >= plafondDe(r);
   const s = statsDe({ def: p, level, stars, arme: r?.arme, modules: r?.modules }), n = r && !auMax ? statsDe({ def: p, level: level + 1, stars, arme: r.arme, modules: r.modules }) : s;
   // Les jauges comparent au meilleur héros du même niveau et du même éveil, sans équipement
   const tous = PERSONNAGES.map((x) => statsDe({ def: x, level, stars })), haut = (k) => Math.max(...tous.map((x) => x[k]));

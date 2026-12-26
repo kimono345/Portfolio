@@ -8,7 +8,7 @@ import { derouler, combat, choixValide, EQUILIBRAGE, REGLES_RAPIDES } from './je
 import { invoquer, payer, tirerRarete, tirerPerso, sansSSR } from './jeu/invocation.js';
 import { ARMES, arme, coutArme, plafondArme, ARME_EVEIL_MAX, DOUBLON_ARME } from './jeu/armes.js';
 import { boss } from './jeu/boss.js';
-import { ameliorer } from './jeu/progression.js';
+import { ameliorer, plafondDe } from './jeu/progression.js';
 import { actualiser, noter } from './missions.js';
 import { ouvert, tutoFini, quete } from './tuto.js';
 import { tirerModule, monterModule, coutModule, valeurRecyclage, setsDuBoss, choisirModules, roleModules, modulesAttendus, texteAttendus, NIVEAU_MODULE_MAX } from './jeu/modules.js';
@@ -32,6 +32,48 @@ function invoquerCompte(n, rng, options) { const res = invoquer(MOI, n, rng, opt
 /** Monte un héros (même règle que le bot) et compte les niveaux gagnés dans les missions. */
 export function ameliorerHeros(rowId, n) {
   return db.transaction(() => { const r = ameliorer(MOI, rowId, n); if (r.ok) noter({ ameliorations: r.apres - r.avant }); return r; });
+}
+
+// ── Ascension : au niveau maximum, des Éclats gagnés à l'entraînement (et là seulement) le montent de 5. L'éveil (doublons) ne donne que des stats et des bonus.
+/** Les trois sortes d'Éclats : colonne de la sauvegarde, icône, noms et entraînements qui en donnent. */
+export const ECLATS = {
+  bleu: { champ: 'eclats_bleus', icone: 'i-eclat-bleu', un: 'Éclat bleu', nom: 'Éclats bleus', ou: 'entraînement Facile ou Normal' },
+  violet: { champ: 'eclats_violets', icone: 'i-eclat-violet', un: 'Éclat violet', nom: 'Éclats violets', ou: 'entraînement Difficile, parfois Normal' },
+  jaune: { champ: 'eclats_jaunes', icone: 'i-eclat-jaune', un: 'Éclat jaune', nom: 'Éclats jaunes', ou: 'entraînement Enfer, parfois Difficile' },
+};
+/** « 3 Éclats bleus » */
+export const texteEclats = ({ type, n }) => `${n} ${n > 1 ? ECLATS[type].nom : ECLATS[type].un}`;
+/** Prix de chaque ascension : niveau maximum 10 → 15, 15 → 20… jusqu'à 35. */
+export const ASCENSION = [{ bleu: 4 }, { bleu: 8, violet: 2 }, { violet: 8 }, { violet: 12, jaune: 2 }, { violet: 6, jaune: 6 }];
+/** Éclats d'une victoire récompensée, par groupe de paliers : [sorte, nombre, chance]. */
+const ECLATS_GROUPE = {
+  facile: [['bleu', 1, 1]], normal: [['bleu', 2, 1], ['violet', 1, 0.3]], difficile: [['violet', 2, 1], ['jaune', 1, 0.25]],
+  enfer: [['violet', 2, 1], ['jaune', 1, 1]], ultime: [['violet', 2, 1], ['jaune', 2, 1]],
+};
+/** Éclats que peut donner une victoire dans ce palier : [{ type, n, chance }]. */
+export const eclatsDe = (niveau) => ECLATS_GROUPE[NIVEAUX[niveau].groupe].map(([type, n, chance]) => ({ type, n, chance }));
+/** Tire et ajoute les Éclats d'une victoire. → [{ type, n }] */
+function gagnerEclats(niveau, rng) {
+  const l = eclatsDe(niveau).filter((e) => e.chance >= 1 || rng() < e.chance).map(({ type, n }) => ({ type, n })), j = db.joueur();
+  db.majJoueur(MOI, Object.fromEntries(l.map(({ type, n }) => [ECLATS[type].champ, j[ECLATS[type].champ] + n])));
+  return l;
+}
+/** Prochaine ascension d'un héros : { prix: [{ type, n, avoir, manque }], plafond, suivant, prete }, ou null s'il les a toutes. */
+export function ascension(r) {
+  if (r.ascension >= ASCENSION.length) return null;
+  const j = db.joueur(), plafond = plafondDe(r), prix = Object.entries(ASCENSION[r.ascension]).map(([type, n]) => { const avoir = j[ECLATS[type].champ]; return { type, n, avoir, manque: Math.max(0, n - avoir) }; });
+  return { prix, plafond, suivant: plafond + 5, prete: r.level >= plafond && prix.every((x) => !x.manque) };
+}
+/** Fait l'ascension d'un héros arrivé à son niveau maximum. → nouveau niveau maximum, ou null si c'est impossible. */
+export function ascender(rowId) {
+  return db.transaction(() => {
+    const r = db.persoParId(rowId), a = r && ascension(r);
+    if (!a?.prete) return null;
+    db.majJoueur(MOI, Object.fromEntries(a.prix.map((x) => [ECLATS[x.type].champ, x.avoir - x.n])));
+    db.majAscension(rowId, r.ascension + 1);
+    noter({ ameliorations: 1 });
+    return a.suivant;
+  });
 }
 
 /** Temps (ms) avant le prochain coffre, 0 s'il est prêt. */
@@ -393,7 +435,7 @@ function recompenser(niveau, rng) {
   changerEnergie(-COUT_ENERGIE);
   const j = db.joueur(), chance = premiere || j.sans_arme >= db.PITY_ARME - 1 || rng() < N.victoire.arme;
   db.majJoueur(MOI, { crystals: j.crystals + cristaux, gold: j.gold + or, sans_arme: chance ? 0 : j.sans_arme + 1, ...(premiere && { [`gain_${N.groupe}`]: jourDe() }) });
-  return { premiere, palier, cristaux, or, arme: chance ? gagnerArme(N, rng) : null };
+  return { premiere, palier, cristaux, or, eclats: gagnerEclats(niveau, rng), arme: chance ? gagnerArme(N, rng) : null };
 }
 
 // ── Zone Exclusive : des boss à battre en 5 difficultés, 3 étoiles par difficulté ; même énergie que l'entraînement

@@ -1,6 +1,6 @@
 // Écran Entraînement : les paliers, les combats en série et l'énergie. L'équipe se compose dans composer.js.
 import * as db from './moteur/db.js';
-import { NIVEAUX, PALIERS, GROUPES, palierOuvert, palierGagne, gainPret, abandonner, energie, acheterEnergie, prixEnergie, COUT_ENERGIE, serieMax, enchainer, adversaires, nomCombat } from './moteur/web.js';
+import { ECLATS, eclatsDe, texteEclats, NIVEAUX, PALIERS, GROUPES, palierOuvert, palierGagne, gainPret, abandonner, energie, acheterEnergie, prixEnergie, COUT_ENERGIE, serieMax, enchainer, adversaires, nomCombat } from './moteur/web.js';
 import { slotsDe } from './moteur/jeu/equipe.js';
 import { carteButin } from './armes.js';
 import { preparer } from './composer.js';
@@ -46,7 +46,7 @@ function ficheDuPalier(k, plein) {
   const n = NIVEAUX[k], ouvert = palierOuvert(k), gagne = palierGagne(k), jour = gainPret(k), enCours = db.partie();
   const ennemis = (enCours?.niveau === k ? enCours.equipes[1] : adversaires(k)).map(({ id }) => { const p = personnage(id); return `<li class="k${p.rarete}"><img src="${grande(id)}" alt="${court(p.nom)}"><img class="el" src="../icones/el_${p.element}.png" alt="${ELEMENTS[p.element].nom}"><b>${p.rarete}</b></li>`; }).join('');
   const gains = ouvert && energie().n < COUT_ENERGIE ? '<p class="mut">Pas assez d’énergie : combat sans récompense.</p>'
-    : `<ul class="tp-r">${jour ? `<li>${ic('cristal')}<b>${nb(n.cristaux)}</b></li>` : ''}<li>${ic('or')}<b>${nb(jour ? n.or : n.victoire.or)}</b></li><li>${ic('i-equipe')}<span><b>${jour ? '1' : `${Math.round(n.victoire.arme * 100)} %`}</b> arme</span></li></ul>`;
+    : `<ul class="tp-r">${jour ? `<li>${ic('cristal')}<b>${nb(n.cristaux)}</b></li>` : ''}<li>${ic('or')}<b>${nb(jour ? n.or : n.victoire.or)}</b></li>${eclatsDe(k).map((e) => `<li>${ic(ECLATS[e.type].icone)}<b title="${texteEclats(e)}">${e.chance < 1 ? `${Math.round(e.chance * 100)} %` : e.n}<span class="vh"> ${e.chance < 1 ? `de chances : ${texteEclats(e)}` : ECLATS[e.type].nom}</span></b></li>`).join('')}<li>${ic('i-equipe')}<span><b>${jour ? '1' : `${Math.round(n.victoire.arme * 100)} %`}</b> arme</span></li></ul>`;
   const boutons = enCours ? `<p>Combat en cours : <b>${nomCombat(enCours.niveau)}</b>. Il reprend là où tu l’as laissé.</p><div class="tp-b"><a class="bt fort" href="#combat">Reprendre</a><button class="bt" data-a="abandonner">Abandonner</button></div>`
     : !ouvert ? `<p class="tp-v">🔒 Gagne ${NIVEAUX[PALIERS[PALIERS.indexOf(k) - 1]].nom} pour ouvrir ce palier.</p>`
       : `<div class="tp-b"><button class="bt fort" data-a="combattre" data-n="${k}">Combattre${cout(COUT_ENERGIE)}</button>${boutonSerie(k, plein)}</div>`;
@@ -88,7 +88,7 @@ export const ACTIONS_EQUIPE = {
     if (!l) return toast('Impossible d’enchaîner pour l’instant.');
     const g = l.map((x) => x.gain).filter(Boolean), total = (c) => g.reduce((t, x) => t + x[c], 0), v = l.filter((x) => x.gagne).length, armes = g.map((x) => x.arme).filter(Boolean), encore = serieMax(k);
     son(armes.length ? 'SSR' : v ? 'gain' : 'defaite');
-    ouvrirBoite(`${v} victoire${v > 1 ? 's' : ''} sur ${l.length}`, `<p class="gros">${total('cristaux') ? `+${cristaux(total('cristaux'))} ` : ''}+${or(total('or'))}</p><ol class="serie-l">${l.map((x, i) => `<li class="${x.gagne ? 'ok' : ''}"><b>Combat ${i + 1}</b><span>${x.gagne ? 'Victoire' : 'Défaite'}, ${x.tours} tour${x.tours > 1 ? 's' : ''}</span><span>${x.gain ? `+${or(x.gain.or)}` : ''}</span></li>`).join('')}</ol>
+    ouvrirBoite(`${v} victoire${v > 1 ? 's' : ''} sur ${l.length}`, `<p class="gros">${total('cristaux') ? `+${cristaux(total('cristaux'))} ` : ''}+${or(total('or'))}${Object.entries(ECLATS).map(([type, E]) => { const n = g.reduce((t, x) => t + (x.eclats?.find((e) => e.type === type)?.n ?? 0), 0); return n ? ` <span class="nb">+${n} ${ic(E.icone)}<span class="vh">${E.nom}</span></span>` : ''; }).join('')}</p><ol class="serie-l">${l.map((x, i) => `<li class="${x.gagne ? 'ok' : ''}"><b>Combat ${i + 1}</b><span>${x.gagne ? 'Victoire' : 'Défaite'}, ${x.tours} tour${x.tours > 1 ? 's' : ''}</span><span>${x.gain ? `+${or(x.gain.or)}` : ''}</span></li>`).join('')}</ol>
 ${armes.length ? `<h3>Butin</h3><ul class="arms">${armes.map((r) => `<li>${carteButin(r)}</li>`).join('')}</ul>` : `<p class="mut">Pas d’arme cette fois. Elle est garantie dans ${db.PITY_ARME - db.joueur().sans_arme} victoire${db.PITY_ARME - db.joueur().sans_arme > 1 ? 's' : ''} au plus.</p>`}
 ${v < l.length ? '<p class="mut">Les défaites n’ont pas coûté d’énergie. En série, tes héros jouent seuls : à la main, tu peux faire mieux.</p>' : ''}`,
     `${encore ? `<button class="bt fort" data-a="serie" data-n="${k}">Encore x${encore}</button>` : ''}<button class="bt" data-a="annuler">Fermer</button>`);

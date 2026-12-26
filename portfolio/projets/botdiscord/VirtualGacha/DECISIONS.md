@@ -893,3 +893,12 @@ Inspirée de Plume (Etheria). Un premier thème (cire et cierges) a été refus�
 - Compte neuf simulé (sans réfléchir, en automatique) : au jour 3, 2 boss sur 5 battus en Difficile au lieu de 5, et aucun en Cauchemar au lieu de 1. Golgoth en Normal à 0,57 bloquait 1 tuto sur 120 (27 essais), d'où 0,52.
 - Bug corrigé : depuis l'énergie de départ au maximum, les ennemis pouvaient gagner avant le premier choix du joueur, et le combat disparaissait sans rien afficher. Il est maintenant montré, avec son écran de défaite.
 - La force de référence des boss pour la tier list est fixe dans scripts/page.mjs (REFERENCE) : la difficulté du jeu ne change plus les rangs. Récompenses inchangées. Le bot Discord garde ses difficultés.
+
+## Jeu web : l'Ascension, le niveau maximum sans doublon (26/12/2026)
+
+- Demande de Killian : trop dur d'avoir des SSR forts. Le niveau maximum dépendait de l'éveil : un SSR sans doublon restait au niveau 10, alors qu'un R montait vite à 35 (vedette : environ 130 invocations pour l'éveil +1, 195 pour +2, 386 pour +5).
+- Comme dans Etheria: Restart, le niveau maximum se paie en matériaux. Il commence à 10, chaque ascension le monte de 5, jusqu'à 35 : 4 bleus ; 8 bleus et 2 violets ; 8 violets ; 12 violets et 2 jaunes ; 6 violets et 6 jaunes. Même prix pour R, SR et SSR. L'éveil garde ses stats et ses bonus, mais plus le niveau maximum.
+- Éclats à l'entraînement seulement (demande de Killian), à chaque victoire récompensée : Facile 1 bleu ; Normal 2 bleus et 30 % de chances d'un violet ; Difficile 2 violets et 25 % d'un jaune ; Enfer 2 violets et 1 jaune ; Ultime 2 violets et 2 jaunes. Rien contre les boss de la Zone.
+- Anciennes parties : chaque éveil compte comme une ascension déjà faite, donc personne ne perd de niveau.
+- Compte neuf simulé (24 parties, automatique) : au jour 3, 3,5 SSR dans l'équipe (2,3 avant) et niveau moyen 26 (21 avant) ; au jour 5, niveau 32 (22 avant) et 4,9 boss sur 5 battus en Difficile (4,0 avant), presque aucun en Cauchemar. D'abord fait avec deux couleurs : Killian en voulait trois.
+- Règle partagée : plafondDe dans progression.js. Le bot Discord n'a pas d'ascension et garde le niveau maximum par éveil. Les armes gardent aussi leur règle.

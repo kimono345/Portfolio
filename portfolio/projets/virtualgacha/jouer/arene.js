@@ -1,6 +1,6 @@
 // Arène : combat joué à la main ou en automatique. Le moteur du bot calcule tout, ici on ne fait que montrer et choisir.
 // Le moteur rend un « film » : une scène par action, avec les dégâts, les soins et l'état de tout le monde après l'action.
-import { reprendre, jouer, commencer, abandonner, NIVEAUX, PALIERS, palierOuvert, palierGagne, combatZone, nomCombat, commencerZone, DIFFICULTES, ZONE, nbEtoiles } from './moteur/web.js';
+import { ECLATS, texteEclats, reprendre, jouer, commencer, abandonner, NIVEAUX, PALIERS, palierOuvert, palierGagne, combatZone, nomCombat, commencerZone, DIFFICULTES, ZONE, nbEtoiles } from './moteur/web.js';
 import { multElement, mvp, prochains, capaciteDe, basiqueDe, REGLES, OBJETS, GRADES, PUISSANCE_GALON, GRADES_CHEVALIER } from './moteur/jeu/battle.js';
 import { ROLES } from './moteur/jeu/regles.js';
 import { INFOS } from './moteur/jeu/infos.js';
@@ -158,7 +158,7 @@ ${b ? barreBoss(b) : ''}<div class="terrain"><ul class="rang fond${depart.etat.f
 
 export function quitterArene() {
   jeton++;
-  if (p?.etat.done && gain) toast(`Victoire ! ${[gain.cristaux && `+${nb(gain.cristaux)} Cristaux`, `+${nb(gain.or)} Or`, gain.arme && arme(gain.arme.arme).nom].filter(Boolean).join(', ')}.`);
+  if (p?.etat.done && gain) toast(`Victoire ! ${[gain.cristaux && `+${nb(gain.cristaux)} Cristaux`, `+${nb(gain.or)} Or`, ...(gain.eclats ?? []).map((e) => `+${texteEclats(e)}`), gain.arme && arme(gain.arme.arme).nom].filter(Boolean).join(', ')}.`);
   fx.fermer();
   zone = p = gain = null; attend = false;
   oterScene();
@@ -560,10 +560,10 @@ function victoire(res, z, n, boutons) {
   if (!z && gain?.premiere) infos.push(['', 'Première victoire du jour']);
   if (!z && plein && !gain.arme) infos.push(['', `Arme garantie dans ${restant} victoire${restant > 1 ? 's' : ''} au plus`]);
   if (z && gain?.vide) infos.push(['', 'Pas assez d’énergie : pas d’Or, d’arme ni de module cette fois']);
-  if (!z && !plein) infos.push(['', 'Pas assez d’énergie : pas d’Or ni d’arme cette fois']);
+  if (!z && !plein) infos.push(['', 'Pas assez d’énergie : pas d’Or, d’Éclats ni d’arme cette fois']);
   let t = 750;
   const etoiles = z ? `<ul class="fe-e">${[[1, 'Gagner le combat'], [2, `Gagner en ${ZONE[z.id].tours[z.k]} tours au plus`], [4, ZONE[z.id].defi]].map(([b, x]) => { const ok = gain?.etoiles & b; if (ok) t += 260; return `<li class="${ok ? 'ok' : ''}${gain?.nouvelles & b ? ' neuve' : ''}"><span aria-hidden="true"${ok ? ` data-t="${t}" data-son="etoile"` : ''}>★</span><small>${x}${gain?.nouvelles & b ? ' <em>nouvelle étoile</em>' : ''}</small></li>`; }).join('')}</ul>` : '';
-  const l = [total && ['cristal', total, 'Cristaux'], gain?.or && ['or', gain.or, 'Or']].filter(Boolean); t += 300;
+  const l = [total && ['cristal', total, 'Cristaux'], gain?.or && ['or', gain.or, 'Or'], ...(gain?.eclats ?? []).map(({ type, n }) => [ECLATS[type].icone, n, n > 1 ? ECLATS[type].nom : ECLATS[type].un])].filter(Boolean); t += 300;
   const butin = cases(l, t); t += l.length * 260;
   const cartes = [gain?.garanti && carteModuleGagne(gain.garanti), gain?.arme && carteButin(gain.arme), gain?.module && carteModuleGagne(gain.module)].filter(Boolean).map((c) => `<div class="fe-l" data-t="${(t += 320) - 320}" data-son="SR">${c}</div>`).join('');
   return `<section class="fin gagne fete">${titre('Victoire !')}<p class="fe-n">${nomCombat(p.niveau)}, en ${res.tours} tour${res.tours > 1 ? 's' : ''}</p>${heros(m)}<div class="fe-g">${etoiles}${butin}${cartes}

@@ -5,7 +5,7 @@ import { ZONE, NIVEAUX, COUT_ENERGIE, combatZone, zoneOuverte, palierOuvert, adv
 import { personnage } from './moteur/jeu/personnages.js';
 import { boss } from './moteur/jeu/boss.js';
 import { multElement, REGLES } from './moteur/jeu/battle.js';
-import { ROLES, ELEMENTS, eveil, niveauMax } from './moteur/jeu/regles.js';
+import { ROLES, ELEMENTS, eveil } from './moteur/jeu/regles.js';
 import { puissance, slotsDe, equipeAuto, placer } from './moteur/jeu/equipe.js';
 import { vitrail, VERRE } from './decor.js';
 import { puceArme } from './armes.js';
@@ -14,6 +14,7 @@ import { boutonsNiveau } from './fiche.js';
 import { cout } from './equipe.js';
 import { pixels, COTE } from './icones.js';
 import { son } from './sons.js';
+import { plafondDe } from './moteur/jeu/progression.js';
 import { MOI, nb, ic, or, grande, court, toast } from './outils.js';
 
 /** Un exemple d'équipe solide : chaque ligne est un rôle attendu. */
@@ -43,10 +44,10 @@ const fleche = (a) => (a ? `<i class="cp-av ${a > 0 ? 'plus' : 'moins'}" title="
 
 /** Le héros de la place choisie : ses niveaux, son arme et ses modules, sans quitter l'écran. */
 function panneau(r) {
-  const p = personnage(r.character_id), plafond = niveauMax(r.stars);
+  const p = personnage(r.character_id), plafond = plafondDe(r);
   return `<div class="cp-p k${p.rarete}"><div class="cp-n"><h3>${court(p.nom)}</h3><p>${el(p.element)}${role(p.role)}${ROLES[p.role].nom} · éveil +${eveil(r.stars)}</p><span><a class="lien" href="#${p.id}">Sa fiche</a><button class="lien" data-a="cp-retirer">Retirer</button></span></div>
 <p class="cp-niv">Niveau <b>${r.level}</b> / ${plafond}<span>Puissance <b>${nb(puissance(r))}</b></span></p>
-${boutonsNiveau(p, r, 'cp-monter') || '<p class="mut">Niveau maximum pour cet éveil. Un doublon débloque la suite.</p>'}
+${boutonsNiveau(p, r, 'cp-monter') || '<p class="mut">Niveau maximum atteint.</p>'}
 <div class="cp-q">${puceArme(r)}<div>${puceModules(r)}<button class="lien" data-a="mod-auto-heros" data-n="${r.id}">Modules auto</button></div></div></div>`;
 }
 

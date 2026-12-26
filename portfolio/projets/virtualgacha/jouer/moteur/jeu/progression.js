@@ -1,8 +1,11 @@
 // Copie de src/jeu/progression.js du bot, faite par « npm run web » : ne pas modifier ici.
-// Progression des personnages : niveaux achetés avec de l'Or, plafonnés par les étoiles.
+// Progression des personnages : niveaux achetés avec de l'Or, plafonnés par l'éveil (par l'ascension dans le jeu web).
 import * as db from '../db.js';
 import { personnage } from './personnages.js';
 import { niveauMax, coutNiveau } from './regles.js';
+
+/** Niveau maximum d'un personnage : selon son éveil, ou selon son ascension dans le jeu web (0 à 5, absente sur Discord). */
+export const plafondDe = (row) => niveauMax(row.ascension === undefined ? row.stars : row.ascension + 1);
 
 /** Or pour passer du niveau `de` au niveau `a`. */
 export function coutTotal(rarete, de, a) {
@@ -12,12 +15,12 @@ export function coutTotal(rarete, de, a) {
 }
 
 /**
- * Niveau atteignable : +n niveaux (ou 'max'), dans la limite des étoiles et de l'Or disponible.
+ * Niveau atteignable : +n niveaux (ou 'max'), dans la limite du plafond et de l'Or disponible.
  * → { niveau, cout, plafond, voulu }
  */
 export function calculer(row, or, n) {
   const { rarete } = personnage(row.character_id);
-  const plafond = niveauMax(row.stars);
+  const plafond = plafondDe(row);
   const voulu = n === 'max' ? plafond : Math.min(plafond, row.level + n);
   let niveau = row.level, cout = 0;
   while (niveau < voulu && cout + coutNiveau(rarete, niveau) <= or) { cout += coutNiveau(rarete, niveau); niveau++; }

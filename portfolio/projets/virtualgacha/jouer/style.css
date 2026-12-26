@@ -766,3 +766,6 @@ ul.gains{list-style:none;margin:0;padding:0;display:grid;gap:7px}.gains li{displ
 @media(min-width:760px) and (max-height:730px){.zb .tp-l{gap:9px}.zb .tp-l li+li::before{height:9px}.zb .tp-p,.zb .tp-p[aria-pressed=true]{min-height:62px;padding-block:5px}}
 @media(min-width:760px) and (max-height:480px){.zb .tp-l{gap:3px;padding-bottom:0;min-width:0}.zb .tp-l li+li::before{display:none}.zb .tp-p,.zb .tp-p[aria-pressed=true]{width:184px;min-height:37px;padding-block:1px}.zb .tp-p small{display:none}.zb .tp-p b,.zb .tp-p[aria-pressed=true] b{grid-column:1;font-size:20px}.zb .tp-p i{grid-row:1}.zb .tp-p .etz{font-size:13px}}
 @media(max-width:820px){.fi-fs{grid-template-columns:1fr 1fr;width:100%}.fi-fs .fi-fav{justify-content:center;padding-inline:8px}}
+/* Ascension */.fi-as{margin-top:14px}.fi-as .bt{width:100%;padding:8px 6px;line-height:1.15}.fi-as .aide{margin:8px 0 0}.cp .fi-as{margin:0}.fi-as small .ic{width:18px;height:18px;margin:0 2px 0 0;vertical-align:-3px}
+.fi-as small>span+span{margin-inline-start:14px}
+.fi-ec{margin-inline-start:auto;display:flex;gap:12px}.fi-ec b{display:inline-flex;align-items:center;gap:3px;font:400 20px/1 var(--px)}.fi-ec .ic{width:20px;height:20px;margin:0}

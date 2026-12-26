@@ -32,6 +32,8 @@ const JOUEUR = {
   zone: {},
   // Modules : recyclage automatique des nouveaux modules de cette rareté ou en dessous (null : aucun), et victoires de suite sans module SSR
   recyclage: null, sans_module_ssr: 0,
+  // Éclats pour l'ascension des héros (voir ASCENSION dans web.js)
+  eclats_bleus: 0, eclats_violets: 0, eclats_jaunes: 0,
   // Missions du jour et de la semaine : dates, compteurs et récompenses prises (voir missions.js), ou null avant la première fois
   missions: null,
   // Tuto : quêtes déjà prises (0 à 9). libre : 1 si la partie date d'avant le tuto (rien n'est fermé)
@@ -46,6 +48,8 @@ export const PITY_ARME = 10;
 export const ENERGIE_MAX = 500;
 /** Zone Exclusive : difficultés de chaque boss. */
 export const ZONE_DIFFICULTES = 5;
+/** Ascensions d'un héros : niveau maximum 10 sans ascension, +5 par ascension, 35 à la dernière. */
+export const ASCENSION_MAX = 5;
 /** Modules gardés au plus (les suivants sont recyclés d'office). */
 export const MODULES_MAX = 300;
 /** 4 modules au plus, un par emplacement. */
@@ -113,7 +117,7 @@ export function verifier(s) {
   if (!entier(j.libre, 0, 1)) j.libre = 1;
   if (!Array.isArray(j.parcours) || !entier(j.calendrier, 0, 7)) return null;
   j.parcours = [...new Set(j.parcours.filter((x) => typeof x === 'string' && /^[a-z0-9]{1,20}$/.test(x)))].slice(0, 50);
-  for (const k of ['crystals', 'gold', 'daily_streak', 'total_summons']) if (!entier(j[k], 0, MAX)) return null;
+  for (const k of ['crystals', 'gold', 'daily_streak', 'total_summons', 'eclats_bleus', 'eclats_violets', 'eclats_jaunes']) if (!entier(j[k], 0, MAX)) return null;
   if (!entier(j.pity_counter, 0, ECO.pity - 1) || !entier(j.pity_sr, 0, ECO.pitySR - 1) || !entier(j.offerte, 0, 1)) return null;
   if (!entier(j.sans_arme_ssr, 0, PITY_ARME - 1) || !entier(j.arme_choisie, 0, 1)) return null;
   if (!entier(j.palier_max, -1, 13)) return null;
@@ -134,9 +138,11 @@ export function verifier(s) {
     if (!p || typeof p !== 'object') return null;
     if (!personnage(p.character_id)) continue; // personnage retiré du jeu depuis
     if (!entier(p.id, 1, 1e9) || ids.has(p.id) || vus.has(p.character_id)) return null;
-    if (!entier(p.stars, 1, ECO.etoilesMax) || !entier(p.level, 1, niveauMax(p.stars)) || !entier(p.obtained_at, 0, 1e14)) return null;
+    // Partie d'avant l'ascension : chaque éveil compte comme une ascension déjà faite
+    const ascension = p.ascension === undefined && entier(p.stars, 1, ECO.etoilesMax) ? p.stars - 1 : p.ascension;
+    if (!entier(p.stars, 1, ECO.etoilesMax) || !entier(ascension, 0, ASCENSION_MAX) || !entier(p.level, 1, niveauMax(ascension + 1)) || !entier(p.obtained_at, 0, 1e14)) return null;
     ids.add(p.id); vus.add(p.character_id);
-    persos.push({ id: p.id, user_id: 'moi', character_id: p.character_id, level: p.level, stars: p.stars, obtained_at: p.obtained_at });
+    persos.push({ id: p.id, user_id: 'moi', character_id: p.character_id, level: p.level, stars: p.stars, ascension, obtained_at: p.obtained_at });
   }
   if (!vus.has(j.favori)) j.favori = null;
   j.favoris = Array.isArray(j.favoris) ? [...new Set(j.favoris)].filter((id) => vus.has(id)) : [];
@@ -208,10 +214,11 @@ export const persos = () => (etat?.persos ?? []).map(copie);
 export const perso = (_, charId) => copie(etat?.persos.find((p) => p.character_id === charId));
 export const persoParId = (rowId) => copie(etat?.persos.find((p) => p.id === rowId));
 export function ajouterPerso(_, charId) {
-  etat.persos.push({ id: Math.max(0, ...etat.persos.map((p) => p.id)) + 1, user_id: 'moi', character_id: charId, level: 1, stars: 1, obtained_at: Date.now() });
+  etat.persos.push({ id: Math.max(0, ...etat.persos.map((p) => p.id)) + 1, user_id: 'moi', character_id: charId, level: 1, stars: 1, ascension: 0, obtained_at: Date.now() });
   enregistrer();
 }
 export function eveiller(rowId) { etat.persos.find((p) => p.id === rowId).stars++; enregistrer(); }
+export function majAscension(rowId, ascension) { etat.persos.find((p) => p.id === rowId).ascension = ascension; enregistrer(); }
 export function majNiveau(rowId, level) { etat.persos.find((p) => p.id === rowId).level = level; enregistrer(); }
 /** Armes possédées, une seule de chaque sorte : { id, arme, niveau, stars, perso, obtained_at }. perso : numéro de celui qui la porte, ou null. */
 export const armes = () => (etat?.armes ?? []).map((a) => ({ ...a }));

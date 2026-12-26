@@ -2,7 +2,7 @@
 import { attaquesSSR, reglerAttaquesSSR } from './signatures.js';
 import { moderne, reglerStyle } from './style.js';
 import * as db from './moteur/db.js';
-import { combatZone, demarrer, acheter, tirerDepart, garderDepart, departEnCours, BANNIERE, VEDETTES, DEPART_SSR, banniereReste, choisirVedette, acheterBanniere, acheterEclipse, ECLIPSE, rotation, acheterVedette, PITIES, attenteCoffre, ouvrirCoffre, COFFRE, NIVEAUX, groupesPrets, CALENDRIER, parcours, casePrete, aPrendre, debutsFinis, choixArme, energie, prendreObjectif, prendreCase, nomCombat, ameliorerHeros } from './moteur/web.js';
+import { ascender, combatZone, demarrer, acheter, tirerDepart, garderDepart, departEnCours, BANNIERE, VEDETTES, DEPART_SSR, banniereReste, choisirVedette, acheterBanniere, acheterEclipse, ECLIPSE, rotation, acheterVedette, PITIES, attenteCoffre, ouvrirCoffre, COFFRE, NIVEAUX, groupesPrets, CALENDRIER, parcours, casePrete, aPrendre, debutsFinis, choixArme, energie, prendreObjectif, prendreCase, nomCombat, ameliorerHeros } from './moteur/web.js';
 import { PERSONNAGES, personnage } from './moteur/jeu/personnages.js';
 import { RARETES, ELEMENTS, ROLES, ECO, ORDRE_RARETES, eveil } from './moteur/jeu/regles.js';
 import { chanceSSR, seuilsSSR, sansSSR } from './moteur/jeu/invocation.js';
@@ -603,6 +603,12 @@ const ACTIONS = {
     const r = ameliorerHeros(db.perso(MOI, ecran)?.id, b.dataset.n === 'max' ? 'max' : Number(b.dataset.n));
     if (r.ok) { son('niveau'); queueMicrotask(() => document.querySelector('.hero .vit')?.classList.add('monte')); }
     toast(r.ok ? `${personnage(ecran).nom} passe au niveau ${r.apres}.` : 'Impossible de monter ce personnage pour l’instant.');
+  },
+  /** Ascension d'un héros, depuis sa fiche ou la préparation d'un combat. */
+  ascension(b) {
+    const id = Number(b.dataset.n), max = ascender(id);
+    if (max) son('niveau');
+    toast(max ? `${court(personnage(db.persoParId(id).character_id).nom)} peut monter jusqu’au niveau ${max}.` : 'Ascension impossible pour l’instant.');
   },
   /** Met le héros en haut de la collection, ou l'en retire. */
   favoris() {
