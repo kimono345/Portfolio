@@ -42,7 +42,7 @@ function porte(g, i, plein, en) {
   const jour = gainPret(k), gains = en < COUT_ENERGIE ? '<p class="mut">Pas assez d’énergie : combat sans récompense.</p>'
     : `<ul class="gains">${jour ? `<li>${ic('cristal')}<b>${nb(n.cristaux)}</b></li>` : ''}<li>${ic('or')}<b>${nb(jour ? n.or : n.victoire.or)}</b></li><li>${ic('i-equipe')}<span><b>${jour ? '1' : `${Math.round(n.victoire.arme * 100)} %`}</b> arme</span></li></ul>`;
   return `<article class="tr p${i}">${tete}${cases}<div class="tr-c"><div class="tr-e"><h4>${n.nom}</h4><ul class="adv" aria-hidden="true">${ennemis}</ul></div><p>${n.ennemis}</p>
-<h4>${jour ? 'Récompense du jour' : 'Chaque victoire'}</h4>${gains}${palierGagne(k) ? '' : `<p class="prime">Première victoire : +${cristaux(n.premiere)}</p>`}
+<h4>${jour ? 'Récompense du jour' : 'Chaque victoire'}</h4>${gains}${palierGagne(k) ? '<p class="prime vide" aria-hidden="true">&nbsp;</p>' : `<p class="prime">Première victoire : +${cristaux(n.premiere)}</p>`}
 <div class="bts"><button class="bt fort" data-a="combattre" data-n="${k}">Combattre${cout(COUT_ENERGIE)}</button>${boutonSerie(k, plein)}</div></div></article>`;
 }
 

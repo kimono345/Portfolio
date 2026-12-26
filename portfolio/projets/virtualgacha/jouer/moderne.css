@@ -99,7 +99,7 @@ progress{height:4px;border:0;outline:0;background:#ffffff24}progress::-webkit-pr
 .co-b img{border:0;box-shadow:0 10px 26px #0008;border-radius:3px;margin-inline:1%}.co-b img:nth-child(2n){translate:none}.co-b .emb.emb{content:url(moderne/embleme.svg);filter:drop-shadow(0 6px 14px #0009);image-rendering:auto}
 .b-scn::after{background:linear-gradient(transparent 55%,#14171b 100%)}.boss .b-img .vit{filter:none;animation:none}.b-tete,.b-tete p{text-shadow:0 1px 8px #000a}.b-txt h4,.b-tot b,.objs em{color:var(--ink)}.etz,.etz.on{text-shadow:none}.etz{color:#ffffff33}.etz.on{color:#efc566}
 .bosses .diffs{border:0;gap:1px;padding-inline:1px}.bosses .diff{border-radius:0!important}.bosses .diff.on{background:#ffffff1f!important;box-shadow:inset 0 -3px 0 #f1f2f3!important}
-.tr-t{border-bottom:1px solid var(--joint)}.tr-t::after{background:linear-gradient(color-mix(in srgb,var(--p1) 16%,transparent),#14171be0)}.tr-t span,.tr h4{color:var(--mut)}.tr-e h4{color:var(--ink)}.tr .pal+.pal::before{height:1px;top:50%;background:#ffffff33}.pal.ok{color:var(--up)}.adv li{border:0;border-radius:2px;background:#ffffff12}
+.tr-t{border-bottom:1px solid var(--joint)}.tr-t::after{background:linear-gradient(color-mix(in srgb,var(--p1) 16%,transparent),#14171be0)}.tr-t span,.tr h4{color:var(--mut)}.tr-e h4{color:var(--ink)}.tr .pal+.pal::before{height:1px;top:50%;background:#ffffff33}.pal.ok,.pal.on.ok::after{color:var(--up)}.adv li{border:0;border-radius:2px;background:#ffffff12}
 :is(.porte,.tr,.gains,.boss) .prime{color:#efc566}.en-n b,.en-o b{color:var(--ink)}.en-n span{color:var(--mut)}.porte i{clip-path:none;aspect-ratio:1;border-radius:3px;background:#ffffff14;text-shadow:none}
 
 /* ── Invocation : l'affiche de la bannière (rituel.js) */
