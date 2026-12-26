@@ -138,7 +138,7 @@ export function monterArene(el, apres) {
   quitterArene();
   p = reprendre();
   if (!p) return false;
-  zone = el; maj = apres; auto = false; gain = null; mode = 'a';
+  zone = el; maj = apres; auto = false; gain = p.gain ?? null; mode = 'a';
   // Combat repris : on repart de l'état actuel, sans remontrer le passé
   vu = p.choix.length ? film().length : 1;
   const depart = film()[0], b = depart.etat.find((u) => u.camp === 'B' && u.def.boss && !u.def.sbire);
@@ -151,6 +151,7 @@ ${b ? barreBoss(b) : ''}<div class="terrain"><ul class="rang fond${depart.etat.f
   cartes = new Map([...zone.querySelectorAll('.u')].map((c) => [c.dataset.u, c]));
   pvVus = new Map(); ordre = '';
   fx.ouvrir(q('.arene')); fx.regler(vitesse); charger(depart.etat.map((u) => u.id));
+  if (p.etat.done) maj(); // fini avant le premier choix : la bourse est déjà à jour
   if (vu === 1) { peindre(depart.etat, depart.tour); entree(); } else boucle();
   return true;
 }

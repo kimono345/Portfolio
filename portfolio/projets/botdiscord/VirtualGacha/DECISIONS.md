@@ -883,3 +883,13 @@ Inspirée de Plume (Etheria). Un premier thème (cire et cierges) a été refus�
 - Récompenses : 1 200 Cristaux et 1 module SSR garanti à la première victoire (même sans énergie), 300 Cristaux par étoile, 7 000 Or, 70 % d'arme (40 % SSR, 60 % SR), module 50 % SSR et 50 % SR. Module garanti recyclé d'office si l'inventaire est plein, comme les autres.
 - Mesuré en automatique, armes SSR et modules SSR +15 au maximum : 4 SSR au hasard éveil +5 54 à 61 % ; 4 SSR T0 du boss 92 à 100 % à l'éveil +5, 78 à 100 % à +4, 0 à 22 % à +3 ; Pique, Aube, Lysa et Aldric au maximum : Auréa 88 %, Golgoth 25 %, 0 % ailleurs.
 - La tier list des boss reste calculée sur le Pandémonium renforcé de 30 % : scripts/page.mjs le cherche par son nom, plus par sa place dans la liste.
+
+## Jeu web : toutes les difficultés augmentées (26/12/2026)
+
+- Demande de Killian : le jeu était trop simple. Les paliers étaient réglés pour qu'une équipe moyenne gagne 1 fois sur 2 et les boss 3 fois sur 4 : 4 SSR bien choisis gagnaient 100 % des combats jusqu'au Pandémonium, même avec des boss 50 % plus forts.
+- Entraînement : force +5 à +30 % selon le palier (écrite dans la fiche : « +25 % de stats »). Peu au début (Facile 1 à Normal 1 sont dans le tuto), plus à partir de Normal 2.
+- Zone : stats des boss en plus par rapport à avant : Normal x2 (Golgoth +4 % seulement, c'est le boss du tuto), Difficile +34 à +50 %, Cauchemar +65 à +90 %, Pandémonium +35 à +55 %, Abîme +27 à +50 %. Limites de tours de la 2e étoile refaites sur les nouveaux combats.
+- Mesuré en automatique au niveau du boss : 4 SSR au hasard 64 à 84 % en Difficile, 39 à 57 % en Cauchemar, 38 à 58 % en Pandémonium, 1 à 6 % en Abîme ; 4 SSR T0 du boss 91 à 100 %, et 62 à 67 % en Abîme.
+- Compte neuf simulé (sans réfléchir, en automatique) : au jour 3, 2 boss sur 5 battus en Difficile au lieu de 5, et aucun en Cauchemar au lieu de 1. Golgoth en Normal à 0,57 bloquait 1 tuto sur 120 (27 essais), d'où 0,52.
+- Bug corrigé : depuis l'énergie de départ au maximum, les ennemis pouvaient gagner avant le premier choix du joueur, et le combat disparaissait sans rien afficher. Il est maintenant montré, avec son écran de défaite.
+- La force de référence des boss pour la tier list est fixe dans scripts/page.mjs (REFERENCE) : la difficulté du jeu ne change plus les rangs. Récompenses inchangées. Le bot Discord garde ses difficultés.

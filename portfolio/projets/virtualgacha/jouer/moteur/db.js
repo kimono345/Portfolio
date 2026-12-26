@@ -61,7 +61,7 @@ function verifierPartie(p) {
   if (!p || !Array.isArray(p.equipes) || p.equipes.length !== 2 || !p.equipes.every(equipe) || !entier(p.seed, 0, 2 ** 32) || !entier(p.equilibrage, 1, 1e6)) return null;
   if (ANCIENS[p.niveau]) p.niveau = ANCIENS[p.niveau];
   if ((!PALIERS.includes(p.niveau) && !zone) || !Array.isArray(p.choix) || p.choix.length > 2000 || !p.choix.every((c) => /^(ia|c|[ac]:[AB][0-4])$/.test(c))) return null; // place 4 : Sire Bastien, le chevalier d'Aéline
-  return { equipes: p.equipes.map((e) => e.map(({ id, level, stars, force, arme: a, modules: m }) => ({ id, level, stars, ...(m?.length && { modules: m.map(pourCombatModule) }), ...(typeof force === 'number' && force > 0.2 && force <= 3 && force !== 1 && { force }), ...(a && { arme: { id: a.id, niveau: a.niveau, stars: a.stars ?? 1 } }) }))), seed: p.seed, niveau: p.niveau, equilibrage: p.equilibrage, choix: [...p.choix] };
+  return { equipes: p.equipes.map((e) => e.map(({ id, level, stars, force, arme: a, modules: m }) => ({ id, level, stars, ...(m?.length && { modules: m.map(pourCombatModule) }), ...(typeof force === 'number' && force > 0.2 && force <= 5 && force !== 1 && { force }), ...(a && { arme: { id: a.id, niveau: a.niveau, stars: a.stars ?? 1 } }) }))), seed: p.seed, niveau: p.niveau, equilibrage: p.equilibrage, choix: [...p.choix] };
 }
 
 /**
