@@ -1,12 +1,11 @@
 // Arène : combat joué à la main ou en automatique. Le moteur du bot calcule tout, ici on ne fait que montrer et choisir.
 // Le moteur rend un « film » : une scène par action, avec les dégâts, les soins et l'état de tout le monde après l'action.
-import { ECLATS, texteEclats, reprendre, jouer, commencer, abandonner, NIVEAUX, PALIERS, palierOuvert, palierGagne, combatZone, nomCombat, commencerZone, DIFFICULTES, ZONE, nbEtoiles } from './moteur/web.js';
+import { ECLATS, texteEclats, reprendre, jouer, commencerCombat, abandonner, NIVEAUX, PALIERS, palierOuvert, palierGagne, combatZone, combatArsenal, lieuDe, nomCombat, ARSENAL, VAGUES, DIFFICULTES, ZONE, nbEtoiles } from './moteur/web.js';
 import { multElement, mvp, prochains, capaciteDe, basiqueDe, REGLES, OBJETS, GRADES, PUISSANCE_GALON, GRADES_CHEVALIER } from './moteur/jeu/battle.js';
 import { ROLES } from './moteur/jeu/regles.js';
 import { INFOS } from './moteur/jeu/infos.js';
 import { vitrail, eclater, VERRE } from './decor.js';
 import { son } from './sons.js';
-import { PITY_ARME, joueur } from './moteur/db.js';
 import { imageArme, carteButin } from './armes.js';
 import { carteModuleGagne } from './modules.js';
 import { arme } from './moteur/jeu/armes.js';
@@ -123,7 +122,7 @@ let mode = 'a';     // attaquer (a) ou capacité (c)
 const CLE_VITESSE = 'virtualgacha-vitesse';
 let vitesse = 1; // x1, x2, x3 ou x5, gardée d'un combat à l'autre
 try { vitesse = [1, 2, 3, 5].find((v) => String(v) === localStorage.getItem(CLE_VITESSE)) ?? 1; } catch { /* stockage bloqué */ }
-let auto = false, attend = false, gain = null;
+let auto = false, attend = false, gain = null, suite = false; // suite : vague gagnée, la suivante attend (Arsenal)
 let jeton = 0;      // change dès qu'une animation en cours ne doit plus continuer
 let cartes = new Map();
 let pvVus = new Map(); // PV affichés sur chaque carte
@@ -147,7 +146,7 @@ export function monterArene(el, apres) {
 ${b ? barreBoss(b) : ''}<div class="terrain"><ul class="rang fond${depart.etat.filter((u) => u.camp === 'B').length > 4 ? ' cinq' : ''}">${depart.etat.filter((u) => u.camp === 'B').map(carte).join('')}</ul><p class="annonce" aria-live="polite"></p><ul class="rang${depart.etat.filter((u) => u.camp === 'A').length > 4 ? ' cinq' : ''}">${depart.etat.filter((u) => u.camp === 'A').map(carte).join('')}</ul></div>
 <div class="cmd"></div><div class="nombres" aria-hidden="true"></div></section>`;
   document.body.classList.add('combat');
-  poserScene(b?.id);
+  poserScene(lieuDe(p.niveau));
   cartes = new Map([...zone.querySelectorAll('.u')].map((c) => [c.dataset.u, c]));
   pvVus = new Map(); ordre = '';
   fx.ouvrir(q('.arene')); fx.regler(vitesse); charger(depart.etat.map((u) => u.id));
@@ -160,7 +159,7 @@ export function quitterArene() {
   jeton++;
   if (p?.etat.done && gain) toast(`Victoire ! ${[gain.cristaux && `+${nb(gain.cristaux)} Cristaux`, `+${nb(gain.or)} Or`, ...(gain.eclats ?? []).map((e) => `+${texteEclats(e)}`), gain.arme && arme(gain.arme.arme).nom].filter(Boolean).join(', ')}.`);
   fx.fermer();
-  zone = p = gain = null; attend = false;
+  zone = p = gain = null; attend = suite = false;
   oterScene();
   document.body.classList.remove('combat');
 }
@@ -173,7 +172,7 @@ const carte = (u) => `<li${u.uid === chef ? ' class="chef"' : ''}><button class=
 
 /** Met les cartes dans l'état donné. actif : uid de celui qui joue. */
 function peindre(etat, tour, actif = null) {
-  q('#ar-n').textContent = `Tour ${Math.max(1, tour)}`;
+  q('#ar-n').textContent = `${combatArsenal(p.niveau) ? `Vague ${p.vague + 1}/${VAGUES} · ` : ''}Tour ${Math.max(1, tour)}`;
   noms = new Map(etat.map((u) => [u.uid, u]));
   file(prochains(etat, 6));
   for (const u of etat) {
@@ -330,7 +329,7 @@ async function ultime(u, nom) {
 async function entree() {
   const moi = ++jeton;
   commandes();
-  q('.annonce').textContent = 'Le combat commence';
+  q('.annonce').textContent = p.vague ? `Vague ${p.vague + 1} sur ${VAGUES}` : 'Le combat commence';
   if (!calme.matches) {
     for (const [i, c] of [...cartes.values()].entries()) { const s = c.dataset.u[0] === 'A' ? 1 : -1; bouge(c.parentElement, [{ opacity: 0, translate: `0 ${s * 90}px`, scale: 1.25 }, { opacity: 1, translate: `0 ${-s * 6}px`, scale: 0.98, offset: 0.7 }, { opacity: 1, translate: '0 0', scale: 1 }], 480, { delay: (i % 4) * 70 + (s > 0 ? 0 : 160), fill: 'backwards', easing: 'cubic-bezier(.3,0,.3,1)' }); }
     son('entrer');
@@ -447,7 +446,7 @@ async function boucle() {
       await montrerScene(film()[vu++]);
       if (moi !== jeton) return;
     }
-    if (p.etat.done) { await finale(); if (moi === jeton) resultat(); return; }
+    if (p.etat.done) { await finale(); if (moi === jeton) { if (suite) vagueSuivante(); else resultat(); } return; }
     if (!auto) break;
     if (!faire('ia')) return;
   }
@@ -457,6 +456,11 @@ async function boucle() {
   commandes();
 }
 
+/** Vague gagnée : l'arène montre la suivante, sans quitter le mode automatique. */
+function vagueSuivante() {
+  const el = zone, apres = maj, a = auto;
+  if (!monterArene(el, apres)) location.hash = 'combats'; else if (a) { auto = true; commandes(); }
+}
 /** Joue un choix. Renvoie false si le combat a changé dans un autre onglet. */
 function faire(choix) {
   const r = jouer(p, choix);
@@ -467,6 +471,7 @@ function faire(choix) {
     return false;
   }
   if (r.gain) gain = r.gain;
+  suite = !!r.vague;
   if (p.etat.done) maj();
   return true;
 }
@@ -546,44 +551,45 @@ function tableau(res, camp, titre) {
   return `<table class="bilan"><tr><th>${titre}<th>Dégâts<th>Soins<th><abbr title="Dégâts subis">Subis</abbr><th>PV</tr>${res.unites.filter((u) => u.camp === camp).map((u) => `<tr class="k${u.def.rarete}"><td><img src="${petite(imageDe(u))}" alt="" width="120" height="120">${court(u.nom)}<td>${nb(u.stats.degats)}<td>${u.stats.soins ? nb(u.stats.soins) : '0'}<td>${nb(u.stats.recus ?? 0)}<td>${u.pv > 0 ? `${Math.max(1, Math.round((u.pv / u.pvMax) * 100))} %` : 'K.O.'}</tr>`).join('')}</table>`;
 }
 
-/** Écran où revenir après le combat : la Zone Exclusive ou l'entraînement. */
-const retour = () => { const z = combatZone(p?.niveau); return z ? `zone:${z.id}` : 'entrainement'; };
+/** Écran où revenir après le combat : l'Arsenal, la Zone Exclusive ou l'entraînement. */
+const retour = () => { const z = combatZone(p?.niveau), a = combatArsenal(p?.niveau); return a ? `arsenal:${a.salle}` : z ? `zone:${z.id}` : 'entrainement'; };
 /** Palier suivant, s'il vient d'être ouvert par cette victoire (ou n'est pas encore gagné). */
 const suivant = (gagne) => { const k = PALIERS[PALIERS.indexOf(p.niveau) + 1]; return gagne && k && palierOuvert(k) && !palierGagne(k) ? k : null; };
 /** Zone Exclusive perdue : les objectifs et un conseil. */
 const prixZone = ({ id, k }) => `<ul class="objs">${['Gagner le combat', `Gagner en ${ZONE[id].tours[k]} tours au plus`, ZONE[id].defi].map((t) => `<li><span class="etz" aria-hidden="true">★</span><span>${t}</span></li>`).join('')}</ul><p class="prix">Rien n’est perdu, et ton énergie n’est pas consommée. Relis les capacités du boss, change ton équipe, puis réessaie.</p>`;
 /** Écran de victoire : le héros du combat, les étoiles, puis les gains un par un. */
-function victoire(res, z, n, boutons) {
+function victoire(res, z, a, boutons) {
   const m = mvp({ unites: res.unites.filter((u) => u.camp === 'A') }), total = (gain?.cristaux ?? 0) + (gain?.palier ?? 0), plein = gain && !gain.vide;
-  const infos = [], ouvert = z ? DIFFICULTES[z.k + 1]?.nom : NIVEAUX[PALIERS[PALIERS.indexOf(p.niveau) + 1]]?.nom, restant = PITY_ARME - joueur().sans_arme;
-  if (gain?.palier || (z && gain?.premiere)) infos.push(['or', `${z ? DIFFICULTES[z.k].nom : n.nom} battu pour la première fois !`], ...(gain.garanti ? [['', `Module ${DIFFICULTES[z.k].garanti} offert`]] : []), ...(ouvert ? [['cyan', `${ouvert} est ouvert !`]] : z ? [] : [['cyan', 'Tu as tout battu !']]));
-  if (!z && gain?.premiere) infos.push(['', 'Première victoire du jour']);
-  if (!z && plein && !gain.arme) infos.push(['', `Arme garantie dans ${restant} victoire${restant > 1 ? 's' : ''} au plus`]);
-  if (z && gain?.vide) infos.push(['', 'Pas assez d’énergie : pas d’Or, d’arme ni de module cette fois']);
-  if (!z && !plein) infos.push(['', 'Pas assez d’énergie : pas d’Or, d’Éclats ni d’arme cette fois']);
+  const infos = [], ouvert = a ? ARSENAL[a.k + 1]?.nom : z ? DIFFICULTES[z.k + 1]?.nom : NIVEAUX[PALIERS[PALIERS.indexOf(p.niveau) + 1]]?.nom, entrainement = !z && !a;
+  if (gain?.palier || (!entrainement && gain?.premiere)) infos.push(['or', `${a ? ARSENAL[a.k].nom : z ? DIFFICULTES[z.k].nom : NIVEAUX[p.niveau].nom} battu pour la première fois !`], ...(gain.garanti ? [['', a ? `Arme ${ARSENAL[a.k].garanti} offerte` : `Module ${DIFFICULTES[z.k].garanti} offert`]] : []), ...(ouvert ? [['cyan', `${ouvert} est ouvert !`]] : !entrainement ? [] : [['cyan', 'Tu as tout battu !']]));
+  if (entrainement && gain?.premiere) infos.push(['', 'Première victoire du jour']);
+  if (a && gain?.balayage) infos.push(['cyan', 'Aucun héros K.O. : le balayage est ouvert !']);
+  if (a && gain?.vide) infos.push(['', 'Pas assez d’énergie : pas d’Or ni d’arme cette fois']);
+  if (z && gain?.vide) infos.push(['', 'Pas assez d’énergie : pas d’Or ni de module cette fois']);
+  if (entrainement && !plein) infos.push(['', 'Pas assez d’énergie : pas d’Or, d’Éclats ni d’arme cette fois']);
   let t = 750;
   const etoiles = z ? `<ul class="fe-e">${[[1, 'Gagner le combat'], [2, `Gagner en ${ZONE[z.id].tours[z.k]} tours au plus`], [4, ZONE[z.id].defi]].map(([b, x]) => { const ok = gain?.etoiles & b; if (ok) t += 260; return `<li class="${ok ? 'ok' : ''}${gain?.nouvelles & b ? ' neuve' : ''}"><span aria-hidden="true"${ok ? ` data-t="${t}" data-son="etoile"` : ''}>★</span><small>${x}${gain?.nouvelles & b ? ' <em>nouvelle étoile</em>' : ''}</small></li>`; }).join('')}</ul>` : '';
   const l = [total && ['cristal', total, 'Cristaux'], gain?.or && ['or', gain.or, 'Or'], ...(gain?.eclats ?? []).map(({ type, n }) => [ECLATS[type].icone, n, n > 1 ? ECLATS[type].nom : ECLATS[type].un])].filter(Boolean); t += 300;
   const butin = cases(l, t); t += l.length * 260;
-  const cartes = [gain?.garanti && carteModuleGagne(gain.garanti), gain?.arme && carteButin(gain.arme), gain?.module && carteModuleGagne(gain.module)].filter(Boolean).map((c) => `<div class="fe-l" data-t="${(t += 320) - 320}" data-son="SR">${c}</div>`).join('');
+  const cartes = [gain?.garanti && (a ? carteButin : carteModuleGagne)(gain.garanti), gain?.arme && carteButin(gain.arme), gain?.module && carteModuleGagne(gain.module)].filter(Boolean).map((c) => `<div class="fe-l" data-t="${(t += 320) - 320}" data-son="SR">${c}</div>`).join('');
   return `<section class="fin gagne fete">${titre('Victoire !')}<p class="fe-n">${nomCombat(p.niveau)}, en ${res.tours} tour${res.tours > 1 ? 's' : ''}</p>${heros(m)}<div class="fe-g">${etoiles}${butin}${cartes}
 ${infos.length ? `<p class="prix" data-t="${t}">${infos.map(([c, x]) => `<span class="${c}">${x}</span>`).join(' ')}</p>` : ''}${boutons}</div></section>`;
 }
 function resultat() {
-  const res = p.etat.value, m = mvp(res), gagne = res.gagnant === 'A', z = combatZone(p.niveau), n = z ? null : NIVEAUX[p.niveau];
+  const res = p.etat.value, m = mvp(res), gagne = res.gagnant === 'A', z = combatZone(p.niveau), a = combatArsenal(p.niveau), n = NIVEAUX[p.niveau], D = a ? ARSENAL : DIFFICULTES, k1 = gain?.premiere && D[(a ?? z)?.k + 1];
   let journal = '', tour = -1;
   for (const l of res.journal) { if (l.tour !== tour) { tour = l.tour; journal += `<h3>${tour ? `Tour ${tour}` : 'Début du combat'}</h3>`; } journal += `<p>${l.t}</p>`; }
   fx.fermer();
   document.body.classList.remove('combat');
   son(gagne ? 'victoire' : 'defaite');
-  const boutons = `<div class="bts">${z ? `${gain?.premiere && DIFFICULTES[z.k + 1] ? `<button class="bt fort" data-c="suivant">Passer en ${DIFFICULTES[z.k + 1].nom}</button>` : ''}<button class="bt${gain?.premiere && DIFFICULTES[z.k + 1] ? '' : ' fort'}" data-c="rejouer">Rejouer</button><button class="bt" data-c="equipe">Changer d’équipe</button><a class="bt" href="#zone">Retour à la Zone</a>` : `${suivant(gagne) ? `<button class="bt fort" data-c="suivant">Passer à ${NIVEAUX[suivant(gagne)].nom}</button>` : ''}<button class="bt${suivant(gagne) ? '' : ' fort'}" data-c="rejouer">Rejouer en ${n.nom}</button><button class="bt" data-c="equipe">Changer d’équipe</button><a class="bt" href="#entrainement">Retour à l’entraînement</a>`}</div>`;
-  zone.innerHTML = `${gagne ? victoire(res, z, n, boutons) : `<section class="autel fin"><div class="in"><h2 tabindex="-1">${res.gagnant ? 'Défaite' : 'Match nul'}</h2>
-<p>${nomCombat(p.niveau)}, en ${res.tours} tour${res.tours > 1 ? 's' : ''}.</p>
-${z ? prixZone(z) : '<p class="prix">Rien n’est perdu. Monte le niveau de ton équipe, équipe des armes et des modules ou change sa composition, puis réessaie.</p>'}
+  const boutons = `<div class="bts">${z || a ? `${k1 ? `<button class="bt fort" data-c="suivant">Passer en ${k1.nom}</button>` : ''}<button class="bt${k1 ? '' : ' fort'}" data-c="rejouer">Rejouer</button><button class="bt" data-c="equipe">Changer d’équipe</button><a class="bt" href="#${a ? retour() : 'zone'}">Retour à ${a ? 'l’Arsenal' : 'la Zone'}</a>` : `${suivant(gagne) ? `<button class="bt fort" data-c="suivant">Passer à ${NIVEAUX[suivant(gagne)].nom}</button>` : ''}<button class="bt${suivant(gagne) ? '' : ' fort'}" data-c="rejouer">Rejouer en ${n.nom}</button><button class="bt" data-c="equipe">Changer d’équipe</button><a class="bt" href="#entrainement">Retour à l’entraînement</a>`}</div>`;
+  zone.innerHTML = `${gagne ? victoire(res, z, a, boutons) : `<section class="autel fin"><div class="in"><h2 tabindex="-1">${res.gagnant ? 'Défaite' : 'Match nul'}</h2>
+<p>${nomCombat(p.niveau)}${a ? `, vague ${p.vague + 1} sur ${VAGUES}` : ''}, en ${res.tours} tour${res.tours > 1 ? 's' : ''}.</p>
+${a ? '<p class="prix">Rien n’est perdu, et ton énergie n’est pas consommée. Il faut tenir 3 vagues : emmène un Healer et garde des capacités pour la dernière.</p>' : z ? prixZone(z) : '<p class="prix">Rien n’est perdu. Monte le niveau de ton équipe, équipe des armes et des modules ou change sa composition, puis réessaie.</p>'}
 
 ${boutons}</div></section>`}
 <div class="in">${gagne ? '' : `<div class="lig mvp k${m.def.rarete}">${vitrail(m.def, `src="${grande(m.id)}"`, { format: 'b' })}<div><h3>Meilleur personnage : ${m.nom}</h3><p>${m.camp === 'A' ? 'Ton équipe' : 'Équipe adverse'}, ${ROLES[m.role].nom}. ${nb(m.stats.degats)} dégâts${m.stats.soins ? ` et ${nb(m.stats.soins)} PV soignés` : ''}.</p></div></div>`}
-<div class="deux">${tableau(res, 'A', 'Ton équipe')}${tableau(res, 'B', 'Ennemis')}</div>
+<div class="deux">${tableau(res, 'A', 'Ton équipe')}${tableau(res, 'B', a ? `Vague ${p.vague + 1}` : 'Ennemis')}</div>
 <details class="journal"><summary>Voir le détail du combat</summary><p class="mut">🔵 ton équipe · 🔴 ennemis · 💥 critique · ⬆️ avantage d’élément · ⬇️ désavantage</p>${journal}</details></div>`;
   const f = q('.fete'), v = f && VERRE[p.etat.value.unites.find((u) => u.camp === 'A').element];
   if (f) feter(f, ['#ffd34d', '#46e6ff', '#ff4fa3', '#ffffff', v[1]]);
@@ -599,15 +605,24 @@ const ACTIONS = {
   lancer() { if (attend && faire('c')) boucle(); },
   auto() { auto = !auto; if (attend) boucle(); else commandes(); },
   vitesse() { vitesse = { 1: 2, 2: 3, 3: 5 }[vitesse] ?? 1; try { localStorage.setItem(CLE_VITESSE, vitesse); } catch { /* stockage bloqué */ } fx.regler(vitesse); commandes(); },
-  fin() { jeton++; if (p.etat.done || faire('auto')) resultat(); },
+  fin() {
+    jeton++;
+    for (;;) {
+      if (!p.etat.done && !faire('auto')) return;
+      if (!suite) return resultat();
+      suite = false; p = reprendre(); // Arsenal : les vagues suivantes se jouent aussi
+      if (!p) { location.hash = 'combats'; return; }
+      gain = p.gain ?? null;
+    }
+  },
   // Combat déjà gagné pendant la dernière animation : on montre le résultat
-  abandon() { if (p.etat.done) return ACTIONS.fin(); const ou = retour(); abandonner(); toast('Combat abandonné.'); location.hash = ou; },
+  abandon() { if (p.etat.done && !suite) return ACTIONS.fin(); const ou = retour(); abandonner(); toast('Combat abandonné.'); location.hash = ou; },
   /** Combat suivant : on passe par la préparation, les ennemis changent. */
-  suivant() { const z = combatZone(p.niveau); preparer(z ? `z:${z.id}:${z.k + 1}` : PALIERS[PALIERS.indexOf(p.niveau) + 1]); },
+  suivant() { const z = combatZone(p.niveau), a = combatArsenal(p.niveau); preparer(a ? `a:${a.salle}:${a.k + 1}` : z ? `z:${z.id}:${z.k + 1}` : PALIERS[PALIERS.indexOf(p.niveau) + 1]); },
   equipe() { preparer(p.niveau); },
   rejouer() {
-    const el = zone, apres = maj, z = combatZone(p.niveau), ou = retour();
-    if ((z ? commencerZone(z.id, z.k) : commencer(p.niveau)) && monterArene(el, apres)) $('mn').scrollTop = 0; else location.hash = ou;
+    const el = zone, apres = maj, ou = retour();
+    if (commencerCombat(p.niveau) && monterArene(el, apres)) $('mn').scrollTop = 0; else location.hash = ou;
   },
 };
 document.addEventListener('click', (e) => {

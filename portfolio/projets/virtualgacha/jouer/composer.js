@@ -1,7 +1,7 @@
 // Préparation d'un combat : le décor du combat, les ennemis, l'équipe devant eux et tous les héros en bande.
 // Toucher un héros du terrain montre tout ce qui l'améliore : niveau, arme, modules.
 import * as db from './moteur/db.js';
-import { ZONE, NIVEAUX, COUT_ENERGIE, combatZone, zoneOuverte, palierOuvert, adversaires, commencer, commencerZone, ameliorerHeros, energie, nomCombat } from './moteur/web.js';
+import { COUT_ENERGIE, VAGUES, combatZone, combatArsenal, vagueDe, combatOuvert, adversaires, commencerCombat, ameliorerHeros, energie, nomCombat } from './moteur/web.js';
 import { personnage } from './moteur/jeu/personnages.js';
 import { boss } from './moteur/jeu/boss.js';
 import { multElement, REGLES } from './moteur/jeu/battle.js';
@@ -30,9 +30,9 @@ let ouvert = false, tri = false, ordre = [], pose = null;
 
 /** Combat visé par l'adresse « #preparation:f1 » ou « #preparation:z:golgoth:0 ». null s'il n'existe pas, est fermé, ou si un combat est en cours. */
 export function combatVise(h) {
-  const niveau = h.slice(12), z = combatZone(niveau);
+  const niveau = h.slice(12);
   if (db.partie() || !db.persos(MOI).length) return null;
-  return (z ? ZONE[z.id] && zoneOuverte(z.id, z.k) : NIVEAUX[niveau] && palierOuvert(niveau)) ? niveau : null;
+  return combatOuvert(niveau) ? niveau : null;
 }
 export const preparer = (niveau) => { location.hash = `preparation:${niveau}`; };
 
@@ -90,7 +90,7 @@ const unite = (p, sous, plus = '') => `<span class="po">${vitrail(p, `src="${gra
 
 /** Écran de préparation, dans le décor du combat. */
 export function ecranPreparation(niveau) {
-  const entree = !document.querySelector('.pr'), z = combatZone(niveau), eq = lignes(), pleins = eq.filter(Boolean);
+  const entree = !document.querySelector('.pr'), z = combatZone(niveau), a = combatArsenal(niveau), eq = lignes(), pleins = eq.filter(Boolean);
   if (entree) {
     ouvert = tri = false; pose = null; filtres.element = filtres.role = '';
     // L'équipe d'abord, puis les plus puissants : la bande ne bouge plus ensuite
@@ -98,20 +98,22 @@ export function ecranPreparation(niveau) {
     ordre = [...dans, ...db.persos(MOI).filter((r) => !dans.includes(r.id)).sort((a, b) => puissance(b) - puissance(a)).map((r) => r.id)];
   } else garderDefilement('.pr-l');
   const ennemis = adversaires(niveau).map((x) => ({ x, p: personnage(x.id) ?? boss(x.id) }));
+  // Arsenal : les flèches d'élément comptent les ennemis des 3 vagues
+  const tous = a ? Array.from({ length: VAGUES }, (_, v) => vagueDe(a.salle, a.k, v)).flat().map((x) => ({ x, p: personnage(x.id) })) : ennemis;
   const force = z ? 0 : ennemis.reduce((t, { x }) => t + puissance({ character_id: x.id, level: x.level, stars: x.stars, arme: x.arme, modules: x.modules }) * (x.force ?? 1), 0);
   const allies = eq.map((r, i) => {
     if (!r) return `<li><button class="u pr-v" data-a="pr-place" data-n="${i}"${ouvert && i === place ? ' aria-pressed="true"' : ''}><span class="po"><span>+</span></span><b>Vide</b></button></li>`;
     const p = personnage(r.character_id);
-    return `<li${r.id === pose ? ' class="arrive"' : ''}><button class="u k${p.rarete}" data-a="pr-place" data-n="${i}"${ouvert && i === place ? ' aria-pressed="true"' : ''}>${unite(p, `niv. ${r.level}`, fleche(avantage(p.element, ennemis)))}<em>Améliorer</em></button></li>`;
+    return `<li${r.id === pose ? ' class="arrive"' : ''}><button class="u k${p.rarete}" data-a="pr-place" data-n="${i}"${ouvert && i === place ? ' aria-pressed="true"' : ''}>${unite(p, `niv. ${r.level}`, fleche(avantage(p.element, tous)))}<em>Améliorer</em></button></li>`;
   }).join('');
   pose = null;
   const bande = ordre.map((id) => db.persoParId(id)).filter((r) => r && passe(personnage(r.character_id))).map((r) => {
     const p = personnage(r.character_id), i = eq.findIndex((x) => x?.id === r.id), e = eveil(r.stars);
-    return `<li><button class="pr-c k${p.rarete}" data-a="pr-heros" data-n="${r.id}" aria-pressed="${i >= 0}"><img src="${grande(p.id)}" alt="" loading="lazy"><span class="pr-i">${el(p.element)}${role(p.role)}</span>${fleche(avantage(p.element, ennemis))}${i >= 0 ? `<img class="pr-ep" src="${imageEpees()}" alt="Dans l’équipe">` : ''}<span class="pr-n">${e ? `<small>éveil +${e}</small>` : ''}<b>${court(p.nom)}</b><strong><span class="vh">niveau </span>${r.level}</strong></span></button></li>`;
+    return `<li><button class="pr-c k${p.rarete}" data-a="pr-heros" data-n="${r.id}" aria-pressed="${i >= 0}"><img src="${grande(p.id)}" alt="" loading="lazy"><span class="pr-i">${el(p.element)}${role(p.role)}</span>${fleche(avantage(p.element, tous))}${i >= 0 ? `<img class="pr-ep" src="${imageEpees()}" alt="Dans l’équipe">` : ''}<span class="pr-n">${e ? `<small>éveil +${e}</small>` : ''}<b>${court(p.nom)}</b><strong><span class="vh">niveau </span>${r.level}</strong></span></button></li>`;
   }).join('') || '<li class="rien">Aucun héros. Enlève un filtre.</li>';
   const r = ouvert && eq[place], consigne = ouvert ? (r ? `Touche un héros pour remplacer ${court(personnage(r.character_id).nom)}` : 'Touche un héros pour le mettre à cette place') : pleins.length < 4 ? 'Touche tes héros pour les envoyer au combat' : manque(pleins) || 'Touche un héros du terrain pour l’améliorer ou le remplacer';
   const filtre = filtres.element || filtres.role;
-  return `<section class="pr${z ? ' combat-boss' : ''}${r ? ' ouvert' : ''}"><header class="pr-t"><a class="bt" href="#${z ? `zone:${z.id}` : 'entrainement'}">Retour</a><div><h2>${nomCombat(niveau)}</h2><p>${z ? boss(z.id).conseil : `Ta puissance <b>${nb(pleins.reduce((a, x) => a + puissance(x), 0))}</b> contre <b>${nb(Math.round(force))}</b>`}</p></div>${z ? `<button class="bt" data-a="zone-info" data-n="${z.id}">Mécanique du boss</button>` : ''}</header>
+  return `<section class="pr${z ? ' combat-boss' : ''}${r ? ' ouvert' : ''}"><header class="pr-t"><a class="bt" href="#${a ? `arsenal:${a.salle}` : z ? `zone:${z.id}` : 'entrainement'}">Retour</a><div><h2>${nomCombat(niveau)}</h2><p>${a ? `Vague 1 sur ${VAGUES}. Tes PV et ton énergie restent d’une vague à l’autre.` : z ? boss(z.id).conseil : `Ta puissance <b>${nb(pleins.reduce((a, x) => a + puissance(x), 0))}</b> contre <b>${nb(Math.round(force))}</b>`}</p></div>${z ? `<button class="bt" data-a="zone-info" data-n="${z.id}">Mécanique du boss</button>` : a ? `<button class="bt" data-a="ars-vagues" data-n="${niveau}">Voir les 3 vagues</button>` : ''}</header>
 <div class="pr-ch">${AFFINITES}<ul class="pr-e" aria-label="Ennemis">${ennemis.map(({ x, p }) => `<li${p.boss && !p.sbire ? ' class="chef"' : ''}><div class="u k${p.rarete}">${unite(p, `niv. ${x.level}`)}</div></li>`).join('')}</ul><ul class="pr-a" aria-label="Ton équipe">${allies}</ul>
 ${r ? `<aside class="cp pr-p${document.querySelector('.pr-p') ? '' : ' arrive'}" aria-label="Améliorer ${court(personnage(r.character_id).nom)}"><div class="pr-h"><span>Ton Or ${or(db.joueur().gold)}</span><button class="bt" data-a="pr-fermer">Fermer</button></div>${panneau(r)}</aside>` : ''}</div>
 <div class="pr-b"><div class="pr-o"><button class="bt" data-a="pr-tri" aria-expanded="${tri}">Filtrer${filtre ? ' (1)' : ''}</button><p><b>Équipe : ${pleins.length}/4</b><span>${consigne}</span></p><button class="bt" data-a="auto">Équipe auto</button></div>
@@ -141,7 +143,6 @@ export const ACTIONS_COMPOSER = {
     db.transaction(() => placer(MOI, n, id)); pose = id; ouvert = false; son('clic');
   },
   'cp-lancer'(b) {
-    const z = combatZone(b.dataset.n);
-    if (z ? commencerZone(z.id, z.k) : commencer(b.dataset.n)) location.hash = 'combat'; else toast('Ce combat ne peut pas commencer pour l’instant.');
+    if (commencerCombat(b.dataset.n)) location.hash = 'combat'; else toast('Ce combat ne peut pas commencer pour l’instant.');
   },
 };

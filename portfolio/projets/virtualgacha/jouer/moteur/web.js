@@ -1,6 +1,6 @@
 // Règles propres au jeu web : départ (sans Cristaux, voir tuto.js), x10 offerte, coffre, achat d'une invocation et entraînement. Le reste vient du bot (dossier jeu/).
 import * as db from './db.js';
-import { ECO, RARETES, parClasse } from './jeu/regles.js';
+import { ECO, RARETES, ROLES, parClasse } from './jeu/regles.js';
 import { PERSONNAGES, personnage } from './jeu/personnages.js';
 import { pourCombat, versMoteur, slotsDe } from './jeu/equipe.js';
 import { jourDe } from './jeu/compte.js';
@@ -296,7 +296,7 @@ export function prendreCase() {
 /**
  * Paliers d'entraînement, du plus facile au plus dur : chacun s'ouvre quand le précédent est gagné.
  * groupe : la première victoire du jour se compte par groupe ; premiere : Cristaux de la toute première victoire du palier (une seule fois).
- * armes : chances de l'arme du jour (SSR, SR, sinon R) ; victoire : Or et chance d'arme aux victoires suivantes.
+ * armes : chances de l'arme du jour (SSR, SR, sinon R) ; victoire : Or des victoires suivantes (les autres armes se gagnent dans l'Arsenal).
  * Ennemis : raretes (ou 'ultime' : un SSR Lumière ou Ombre par rôle), niveau, éveil (stars), arme { rarete, niveau, stars }, force (stats x force, annoncée au joueur).
  * Réglage : au niveau des ennemis, 4 SSR bien choisis gagnent en automatique presque toujours jusqu'à Normal 3, puis de 80 % (Difficile 1) à 27 % (Ultime).
  */
@@ -305,20 +305,20 @@ const A = (rarete, niveau, stars = 1) => ({ rarete, niveau, stars });
 /** Modules attendus à ce palier (voir modulesAttendus) : les ennemis les portent. */
 const M = (rarete, niveau) => ({ mods: { rarete, niveau } });
 export const NIVEAUX = {
-  f1: P('Facile 1', 'facile', ['R', 'R', 'R', 'R'], 1, 1, null, 50, 60, 600, { SSR: 0, SR: 0.1 }, { or: 150, arme: 0.1 }, '4 R de niveau 1', { force: 1.05 }),
-  f2: P('Facile 2', 'facile', ['R', 'R', 'R', 'R'], 5, 1, null, 75, 75, 700, { SSR: 0, SR: 0.15 }, { or: 180, arme: 0.1 }, '4 R de niveau 5', { force: 1.1 }),
-  f3: P('Facile 3', 'facile', ['R', 'R', 'R', 'SR'], 8, 1, null, 100, 90, 800, { SSR: 0, SR: 0.2 }, { or: 210, arme: 0.1 }, '3 R et 1 SR de niveau 8', { force: 1.1 }),
-  n1: P('Normal 1', 'normal', ['R', 'R', 'SR', 'SR'], 11, 2, null, 150, 120, 1200, { SSR: 0.03, SR: 0.37 }, { or: 300, arme: 0.15 }, '2 R et 2 SR de niveau 11, éveil +1', { force: 1.1 }),
-  n2: P('Normal 2', 'normal', ['R', 'SR', 'SR', 'SR'], 14, 2, null, 200, 135, 1400, { SSR: 0.04, SR: 0.4 }, { or: 360, arme: 0.15 }, '1 R et 3 SR de niveau 14, éveil +1', { force: 1.3 }),
-  n3: P('Normal 3', 'normal', ['SR', 'SR', 'SR', 'SSR'], 17, 3, null, 250, 150, 1600, { SSR: 0.05, SR: 0.45 }, { or: 420, arme: 0.15 }, '3 SR et 1 SSR de niveau 17, éveil +2, modules R +5', { force: 1.3, ...M('R', 5) }),
-  d1: P('Difficile 1', 'difficile', ['SR', 'SR', 'SSR', 'SSR'], 19, 3, A('R', 5), 300, 180, 2000, { SSR: 0.12, SR: 0.58 }, { or: 600, arme: 0.2 }, '2 SR et 2 SSR de niveau 19, éveil +2, armes R, modules R +10', { force: 1.25, ...M('R', 10) }),
-  d2: P('Difficile 2', 'difficile', ['SR', 'SR', 'SSR', 'SSR'], 21, 4, A('SR', 5), 350, 195, 2200, { SSR: 0.13, SR: 0.6 }, { or: 660, arme: 0.2 }, '2 SR et 2 SSR de niveau 21, éveil +3, armes SR, modules SR +5', { force: 1.25, ...M('SR', 5) }),
-  d3: P('Difficile 3', 'difficile', ['SR', 'SSR', 'SSR', 'SSR'], 23, 4, A('SR', 10), 400, 210, 2400, { SSR: 0.14, SR: 0.62 }, { or: 720, arme: 0.2 }, '1 SR et 3 SSR de niveau 23, éveil +3, armes SR, modules SR +10', { force: 1.15, ...M('SR', 10) }),
-  e1: P('Enfer 1', 'enfer', ['SR', 'SSR', 'SSR', 'SSR'], 27, 5, A('SR', 15), 500, 240, 3000, { SSR: 0.15, SR: 0.75 }, { or: 900, arme: 0.25 }, '1 SR et 3 SSR de niveau 27, éveil +4, armes SR, modules SR +15', { force: 1.2, ...M('SR', 15) }),
-  e2: P('Enfer 2', 'enfer', ['SSR', 'SSR', 'SSR', 'SSR'], 30, 5, A('SR', 20), 600, 300, 3600, { SSR: 0.18, SR: 0.72 }, { or: 1050, arme: 0.25 }, '4 SSR de niveau 30, éveil +4, armes SR, modules SR +15', { force: 1.1, ...M('SR', 15) }),
-  e3: P('Enfer 3', 'enfer', ['SSR', 'SSR', 'SSR', 'SSR'], 32, 5, A('SSR', 25), 700, 450, 4400, { SSR: 0.22, SR: 0.7 }, { or: 1200, arme: 0.3 }, '4 SSR de niveau 32, éveil +4, armes SSR, modules SSR +10', { force: 1.15, ...M('SSR', 10) }),
-  e4: P('Enfer 4', 'enfer', ['SSR', 'SSR', 'SSR', 'SSR'], 35, 6, A('SSR', 30), 800, 600, 5200, { SSR: 0.26, SR: 0.68 }, { or: 1350, arme: 0.3 }, '4 SSR de niveau 35, éveil +5, armes SSR, modules SSR +15', { force: 1.15, ...M('SSR', 15) }),
-  u: P('Ultime', 'ultime', 'ultime', 35, 6, A('SSR', 35, 6), 1500, 800, 6000, { SSR: 0.35, SR: 0.65 }, { or: 1500, arme: 0.35 }, '4 SSR Lumière et Ombre (contrôle, soin, DPS, soutien) au maximum, armes SSR éveil +5, modules SSR +15', { force: 1.16, ...M('SSR', 15) }),
+  f1: P('Facile 1', 'facile', ['R', 'R', 'R', 'R'], 1, 1, null, 50, 60, 600, { SSR: 0, SR: 0.1 }, { or: 150 }, '4 R de niveau 1', { force: 1.05 }),
+  f2: P('Facile 2', 'facile', ['R', 'R', 'R', 'R'], 5, 1, null, 75, 75, 700, { SSR: 0, SR: 0.15 }, { or: 180 }, '4 R de niveau 5', { force: 1.1 }),
+  f3: P('Facile 3', 'facile', ['R', 'R', 'R', 'SR'], 8, 1, null, 100, 90, 800, { SSR: 0, SR: 0.2 }, { or: 210 }, '3 R et 1 SR de niveau 8', { force: 1.1 }),
+  n1: P('Normal 1', 'normal', ['R', 'R', 'SR', 'SR'], 11, 2, null, 150, 120, 1200, { SSR: 0.03, SR: 0.37 }, { or: 300 }, '2 R et 2 SR de niveau 11, éveil +1', { force: 1.1 }),
+  n2: P('Normal 2', 'normal', ['R', 'SR', 'SR', 'SR'], 14, 2, null, 200, 135, 1400, { SSR: 0.04, SR: 0.4 }, { or: 360 }, '1 R et 3 SR de niveau 14, éveil +1', { force: 1.3 }),
+  n3: P('Normal 3', 'normal', ['SR', 'SR', 'SR', 'SSR'], 17, 3, null, 250, 150, 1600, { SSR: 0.05, SR: 0.45 }, { or: 420 }, '3 SR et 1 SSR de niveau 17, éveil +2, modules R +5', { force: 1.3, ...M('R', 5) }),
+  d1: P('Difficile 1', 'difficile', ['SR', 'SR', 'SSR', 'SSR'], 19, 3, A('R', 5), 300, 180, 2000, { SSR: 0.12, SR: 0.58 }, { or: 600 }, '2 SR et 2 SSR de niveau 19, éveil +2, armes R, modules R +10', { force: 1.25, ...M('R', 10) }),
+  d2: P('Difficile 2', 'difficile', ['SR', 'SR', 'SSR', 'SSR'], 21, 4, A('SR', 5), 350, 195, 2200, { SSR: 0.13, SR: 0.6 }, { or: 660 }, '2 SR et 2 SSR de niveau 21, éveil +3, armes SR, modules SR +5', { force: 1.25, ...M('SR', 5) }),
+  d3: P('Difficile 3', 'difficile', ['SR', 'SSR', 'SSR', 'SSR'], 23, 4, A('SR', 10), 400, 210, 2400, { SSR: 0.14, SR: 0.62 }, { or: 720 }, '1 SR et 3 SSR de niveau 23, éveil +3, armes SR, modules SR +10', { force: 1.15, ...M('SR', 10) }),
+  e1: P('Enfer 1', 'enfer', ['SR', 'SSR', 'SSR', 'SSR'], 27, 5, A('SR', 15), 500, 240, 3000, { SSR: 0.15, SR: 0.75 }, { or: 900 }, '1 SR et 3 SSR de niveau 27, éveil +4, armes SR, modules SR +15', { force: 1.2, ...M('SR', 15) }),
+  e2: P('Enfer 2', 'enfer', ['SSR', 'SSR', 'SSR', 'SSR'], 30, 5, A('SR', 20), 600, 300, 3600, { SSR: 0.18, SR: 0.72 }, { or: 1050 }, '4 SSR de niveau 30, éveil +4, armes SR, modules SR +15', { force: 1.1, ...M('SR', 15) }),
+  e3: P('Enfer 3', 'enfer', ['SSR', 'SSR', 'SSR', 'SSR'], 32, 5, A('SSR', 25), 700, 450, 4400, { SSR: 0.22, SR: 0.7 }, { or: 1200 }, '4 SSR de niveau 32, éveil +4, armes SSR, modules SSR +10', { force: 1.15, ...M('SSR', 10) }),
+  e4: P('Enfer 4', 'enfer', ['SSR', 'SSR', 'SSR', 'SSR'], 35, 6, A('SSR', 30), 800, 600, 5200, { SSR: 0.26, SR: 0.68 }, { or: 1350 }, '4 SSR de niveau 35, éveil +5, armes SSR, modules SSR +15', { force: 1.15, ...M('SSR', 15) }),
+  u: P('Ultime', 'ultime', 'ultime', 35, 6, A('SSR', 35, 6), 1500, 800, 6000, { SSR: 0.35, SR: 0.65 }, { or: 1500 }, '4 SSR Lumière et Ombre (contrôle, soin, DPS, soutien) au maximum, armes SSR éveil +5, modules SSR +15', { force: 1.16, ...M('SSR', 15) }),
 };
 export const PALIERS = Object.keys(NIVEAUX);
 export const GROUPES = { facile: 'Facile', normal: 'Normal', difficile: 'Difficile', enfer: 'Enfer', ultime: 'Ultime' };
@@ -380,7 +380,7 @@ function recevoirArme(nom) {
   db.majJoueur(MOI, { gold: db.joueur().gold + or });
   return { id: a.id, arme: nom, nouveau: false, stars: a.stars, or };
 }
-/** Arme gagnée en combat. Sans SSR pendant PITY_ARME - 1 armes en Difficile ou en Extrême, la suivante en est une. */
+/** Arme du jour de l'entraînement. Sans SSR pendant PITY_ARME - 1 armes en Difficile ou en Extrême, la suivante en est une. */
 function gagnerArme({ armes, pity }, rng) {
   const j = db.joueur(), r = rng(), rarete = (pity && j.sans_arme_ssr >= db.PITY_ARME - 1) || r < armes.SSR ? 'SSR' : r < armes.SSR + armes.SR ? 'SR' : 'R', l = ARMES.filter((a) => a.rarete === rarete);
   if (rarete === 'SSR') db.majJoueur(MOI, { sans_arme_ssr: 0 }); else if (pity) db.majJoueur(MOI, { sans_arme_ssr: j.sans_arme_ssr + 1 });
@@ -421,7 +421,7 @@ export function ameliorerArme(id, n) {
   });
 }
 /**
- * Récompense d'une victoire : la première du jour (Cristaux, Or et une arme), puis de l'Or et une chance d'arme. Chacune consomme COUT_ENERGIE.
+ * Récompense d'une victoire : la première du jour (Cristaux, Or et une arme), puis de l'Or. Des Éclats à chaque fois. Chacune consomme COUT_ENERGIE.
  * → { premiere, cristaux, or, arme (recevoirArme, ou null) }, ou null s'il n'y a plus assez d'énergie (la récompense du jour reste à prendre).
  */
 function recompenser(niveau, rng) {
@@ -433,9 +433,9 @@ function recompenser(niveau, rng) {
   if (energie().n < COUT_ENERGIE) return palier ? { vide: true, palier, premiere: false, cristaux: 0, or: 0, arme: null } : null;
   const cristaux = premiere ? N.cristaux : 0, or = premiere ? N.or : N.victoire.or;
   changerEnergie(-COUT_ENERGIE);
-  const j = db.joueur(), chance = premiere || j.sans_arme >= db.PITY_ARME - 1 || rng() < N.victoire.arme;
-  db.majJoueur(MOI, { crystals: j.crystals + cristaux, gold: j.gold + or, sans_arme: chance ? 0 : j.sans_arme + 1, ...(premiere && { [`gain_${N.groupe}`]: jourDe() }) });
-  return { premiere, palier, cristaux, or, eclats: gagnerEclats(niveau, rng), arme: chance ? gagnerArme(N, rng) : null };
+  const j = db.joueur();
+  db.majJoueur(MOI, { crystals: j.crystals + cristaux, gold: j.gold + or, ...(premiere && { [`gain_${N.groupe}`]: jourDe() }) });
+  return { premiere, palier, cristaux, or, eclats: gagnerEclats(niveau, rng), arme: premiere ? gagnerArme(N, rng) : null };
 }
 
 // ── Zone Exclusive : des boss à battre en 5 difficultés, 3 étoiles par difficulté ; même énergie que l'entraînement
@@ -469,7 +469,7 @@ export const etoilesZone = (id, k) => db.joueur().zone[cleZone(id, k)] ?? 0;
 export const nbEtoiles = (bits) => (bits & 1) + ((bits >> 1) & 1) + ((bits >> 2) & 1);
 export const zoneOuverte = (id, k) => k === 0 || etoilesZone(id, k - 1) > 0;
 /** Nom du combat, pour l'arène et l'accueil. */
-export const nomCombat = (niveau) => { const z = combatZone(niveau); return z ? `${boss(z.id).nom.split(',')[0]}, ${DIFFICULTES[z.k].nom}` : `Entraînement ${NIVEAUX[niveau].nom}`; };
+export const nomCombat = (niveau) => { const z = combatZone(niveau), a = combatArsenal(niveau); return a ? `Arsenal ${SALLES[a.salle].nom}, ${ARSENAL[a.k].nom}` : z ? `${boss(z.id).nom.split(',')[0]}, ${DIFFICULTES[z.k].nom}` : `Entraînement ${NIVEAUX[niveau].nom}`; };
 const equipeBoss = (id, k) => ZONE[id].equipe.map((x) => ({ id: x, level: DIFFICULTES[k].level, stars: DIFFICULTES[k].stars, force: ZONE[id].force[k], ...(DIFFICULTES[k].mods && { modules: modulesAttendus(DIFFICULTES[k].mods, 'boss') }) }));
 export { texteAttendus };
 /** Étoiles d'un combat terminé : 1 gagné, 2 en ZONE.tours tours au plus, 4 défi réussi. */
@@ -572,6 +572,78 @@ export function balayer(id, k, rng = Math.random) {
   return db.transaction(() => (ZONE[id] && DIFFICULTES[k] && etoilesZone(id, k) === 7 && !db.partie() ? victoire(gainZone(id, k, rng), pourCombat(MOI), id) : null));
 }
 
+// ── Arsenal : une salle par rôle, qui donne les armes de ce rôle. 3 vagues à la suite avec la même équipe ; même énergie que les autres combats
+/**
+ * Difficultés : mêmes ennemis que la Zone (niveau, éveil, modules). premiere : Cristaux de la première victoire ; garanti : rareté de l'arme offerte en plus
+ * à la première victoire, même sans énergie ; or et armes (sinon R) : gain de chaque victoire récompensée.
+ */
+export const ARSENAL = [
+  { premiere: 100, or: 500, armes: { SSR: 0, SR: 0.1 } },
+  { premiere: 200, or: 1000, armes: { SSR: 0.01, SR: 0.35 } },
+  { premiere: 300, or: 1800, armes: { SSR: 0.02, SR: 0.55 } },
+  { premiere: 500, or: 2500, armes: { SSR: 0.03, SR: 0.7 } },
+  { premiere: 800, garanti: 'SSR', or: 3500, armes: { SSR: 0.04, SR: 0.85 } },
+].map((x, k) => { const { nom, level, stars, mods } = DIFFICULTES[k]; return { nom, level, stars, mods, ...x }; });
+/**
+ * Salles : les 3 vagues (toujours les mêmes ennemis) et leur force par difficulté, réglée par simulation, en automatique, au niveau des ennemis :
+ * 4 SSR au hasard gagnent environ 2 fois sur 3 en Difficile, 1 fois sur 2 en Cauchemar et en Pandémonium, presque jamais en Abîme.
+ */
+export const SALLES = {
+  dps: { vagues: [['pique', 'cendrine', 'lucan'], ['garrak', 'aurel', 'maelis'], ['severine', 'kael', 'seraphin', 'sylve']], force: [0.61, 1.12, 1.22, 1.34, 1.75] },
+  debuffer: { vagues: [['fenna', 'bruyere', 'morgue'], ['kesh', 'vespera', 'sylve'], ['zahra', 'kesh', 'garrak', 'maelis']], force: [0.82, 1.39, 1.73, 1.92, 2.6] },
+  controller: { vagues: [['torrek', 'neree', 'lucan'], ['ronce', 'garrak', 'kael'], ['vaelor', 'ronce', 'garrak', 'aurel']], force: [0.79, 1.46, 1.75, 2.06, 3.3] },
+  support: { vagues: [['alba', 'lucan', 'cendrine'], ['pyra', 'ignara', 'garrak'], ['liora', 'seraphin', 'ignara', 'maelis']], force: [0.83, 1.44, 1.74, 1.91, 2.82] },
+  healer: { vagues: [['lysa', 'aube', 'nox'], ['sylve', 'maelis', 'kael'], ['isaure', 'aurel', 'garrak', 'maelis']], force: [0.87, 1.48, 1.54, 1.62, 2.04] },
+};
+for (const s of db.SALLES) SALLES[s].nom = ROLES[s].nom;
+/** Les premières vagues ont des héros moins rares : leur force compense. */
+const FORCE_VAGUE = [1.35, 1.15, 1];
+export const combatArsenal = db.combatArsenal, VAGUES = db.VAGUES;
+/** 0 jamais gagné, 1 gagné, 3 gagné sans héros K.O. (le balayage est ouvert). */
+export const etatSalle = (salle, k) => db.joueur().arsenal[`${salle}:${k}`] ?? 0;
+export const salleOuverte = (salle, k) => k === 0 || etatSalle(salle, k - 1) > 0;
+/** Ennemis d'une vague (0 à 2). */
+export const vagueDe = (salle, k, v) => { const { level, stars, mods } = ARSENAL[k]; return SALLES[salle].vagues[v].map((id) => ({ id, level, stars, force: Math.round(SALLES[salle].force[k] * FORCE_VAGUE[v] * 1000) / 1000, ...(mods && { modules: modulesAttendus(mods, roleModules(personnage(id))) }) })); };
+/** Armes qu'une salle peut donner, dans cette rareté. */
+export const armesDe = (salle, rarete) => ARMES.filter((a) => a.rarete === rarete && a.roles.includes(salle));
+const donnerArme = (salle, rarete, rng) => recevoirArme(auHasard(armesDe(salle, rarete), rng).id);
+/** Gain d'une victoire, s'il reste assez d'énergie : Or et une arme du rôle. Consomme COUT_ENERGIE. → { or, arme } ou null. */
+function gainArsenal(salle, k, rng) {
+  if (energie().n < COUT_ENERGIE) return null;
+  changerEnergie(-COUT_ENERGIE);
+  const { or, armes } = ARSENAL[k], j = db.joueur(), r = rng(), rarete = armes.SSR && (r < armes.SSR || j.sans_ssr_arsenal >= db.PITY_ARSENAL - 1) ? 'SSR' : r < armes.SSR + armes.SR ? 'SR' : 'R';
+  db.majJoueur(MOI, { gold: j.gold + or, ...(armes.SSR && { sans_ssr_arsenal: rarete === 'SSR' ? 0 : j.sans_ssr_arsenal + 1 }) });
+  return { or, arme: donnerArme(salle, rarete, rng) };
+}
+/** Récompense d'une victoire. → { premiere, cristaux, garanti (arme offerte, ou null), sansKO, or, arme, vide } (vide : pas assez d'énergie). */
+function recompenserArsenal({ salle, k }, res, rng) {
+  const avant = etatSalle(salle, k), sansKO = res.unites.every((u) => u.camp !== 'A' || u.c.invoque || u.pv > 0), premiere = avant ? 0 : ARSENAL[k].premiere, j = db.joueur();
+  db.majJoueur(MOI, { arsenal: { ...j.arsenal, [`${salle}:${k}`]: sansKO ? 3 : avant || 1 }, crystals: j.crystals + premiere });
+  const garanti = premiere && ARSENAL[k].garanti ? donnerArme(salle, ARSENAL[k].garanti, rng) : null, g = gainArsenal(salle, k, rng);
+  return { premiere, cristaux: premiere, garanti, sansKO, balayage: sansKO && avant !== 3, or: g?.or ?? 0, arme: g?.arme ?? null, vide: !g };
+}
+/** Nouveau combat dans une salle. Renvoie false si c'est impossible (équipe vide, difficulté fermée, combat déjà en cours). */
+export function commencerArsenal(salle, k, rng = Math.random) {
+  return db.transaction(() => {
+    const moi = pourCombat(MOI);
+    if (!moi.length || !Object.hasOwn(SALLES, salle) || !ARSENAL[k] || !salleOuverte(salle, k) || db.partie()) return false;
+    db.majPartie(MOI, { equipes: [moi, vagueDe(salle, k, 0)], seed: Math.floor(rng() * 2 ** 31), niveau: `a:${salle}:${k}`, equilibrage: EQUILIBRAGE, choix: [], vague: 0, tours: 0 });
+    return true;
+  });
+}
+/** Vague gagnée : la suivante est prête, avec les PV et l'énergie qui restent. Renvoie false s'il n'y en a pas (combat perdu, dernière vague, autre mode). */
+function vagueSuivante(p, rng) {
+  const a = combatArsenal(p.niveau), res = p.etat.value;
+  if (!a || res.gagnant !== 'A' || p.vague >= VAGUES - 1) return false;
+  const moi = p.equipes[0].map((x, i) => { const u = res.unites.find((y) => y.uid === `A${i}`), t = x.reprise; return { ...x, reprise: { pv: u.pv > 0 ? Math.min(1, u.pv / u.pvMax) : 0, energie: u.pv > 0 ? Math.min(100, Math.max(0, Math.round(u.energie))) : 0, ...Object.fromEntries(['degats', 'soins', 'recus'].map((k) => [k, Math.round(u.stats[k] ?? 0) + (t?.[k] ?? 0)])) } }; });
+  db.majPartie(MOI, { equipes: [moi, vagueDe(a.salle, a.k, p.vague + 1)], seed: Math.floor(rng() * 2 ** 31), niveau: p.niveau, equilibrage: EQUILIBRAGE, choix: [], vague: p.vague + 1, tours: p.tours + res.tours });
+  return true;
+}
+/** Balayage : une difficulté déjà gagnée sans héros K.O. se refait sans combat. → { or, arme } ou null. */
+export function balayerSalle(salle, k, rng = Math.random) {
+  return db.transaction(() => (Object.hasOwn(SALLES, salle) && ARSENAL[k] && etatSalle(salle, k) === 3 && !db.partie() ? victoire(gainArsenal(salle, k, rng), pourCombat(MOI)) : null));
+}
+
 /** Victoire sans combat affiché (série, balayage), comptée dans les missions. gain : null si elle n'a pas eu lieu. */
 function victoire(gain, equipe, idBoss = null) { if (gain) noter({ combats: 1, boss: idBoss, heros: equipe.map((x) => x.id) }); return gain; }
 
@@ -601,6 +673,7 @@ export function reprendre() {
     p.jeu = derouler(versMoteur(p.equipes[0]), versMoteur(p.equipes[1]), p.seed, true, REGLES_RAPIDES);
     p.etat = p.jeu.next();
     if (p.choix.every((c) => { if (p.etat.done || !choixValide(p.etat.value, c)) return false; p.etat = p.jeu.next(c); return true; }) && (!p.etat.done || !p.choix.length)) {
+      if (p.etat.done && db.transaction(() => vagueSuivante(p, Math.random))) return reprendre();
       if (p.etat.done) p.gain = db.transaction(() => conclure(p, Math.random));
       return p;
     }
@@ -612,8 +685,8 @@ export function reprendre() {
 /** Équipe adverse déjà montrée au joueur, par palier : elle reste la même jusqu'au combat. */
 const tirees = {};
 export function adversaires(niveau, rng = Math.random) {
-  const z = combatZone(niveau);
-  return z ? equipeBoss(z.id, z.k) : (tirees[niveau] ??= equipeAdverse(NIVEAUX[niveau], rng));
+  const z = combatZone(niveau), a = combatArsenal(niveau);
+  return a ? vagueDe(a.salle, a.k, 0) : z ? equipeBoss(z.id, z.k) : (tirees[niveau] ??= equipeAdverse(NIVEAUX[niveau], rng));
 }
 /** Nouveau combat contre l'équipe déjà montrée, ou une équipe au hasard. Renvoie false si l'équipe du joueur est vide. */
 export function commencer(niveau, rng = Math.random) {
@@ -625,11 +698,17 @@ export function commencer(niveau, rng = Math.random) {
     return true;
   });
 }
+/** Lieu d'un combat, pour son décor : celui du boss, la forge de Golgoth pour l'Arsenal, ou l'arène (undefined). */
+export const lieuDe = (niveau) => combatZone(niveau)?.id ?? (combatArsenal(niveau) ? 'golgoth' : undefined);
+/** Vrai si ce combat (palier, « z:… » ou « a:… ») existe et est ouvert. */
+export const combatOuvert = (niveau) => { const z = combatZone(niveau), a = combatArsenal(niveau); return a ? salleOuverte(a.salle, a.k) : z ? !!ZONE[z.id] && zoneOuverte(z.id, z.k) : !!NIVEAUX[niveau] && palierOuvert(niveau); };
+/** Commence n'importe quel combat. Renvoie false s'il est impossible. */
+export const commencerCombat = (niveau) => { const z = combatZone(niveau), a = combatArsenal(niveau); return a ? commencerArsenal(a.salle, a.k) : z ? commencerZone(z.id, z.k) : commencer(niveau); };
 export const abandonner = () => db.transaction(() => db.supprimerPartie());
 
 /**
  * Joue un choix ('a:B0', 'c', 'c:A1', 'ia', ou 'auto' pour finir) et l'enregistre. Si le combat se termine, il est effacé et la récompense donnée.
- * Renvoie { gain } (voir recompenser), ou null si le combat a changé dans un autre onglet ou si le choix est impossible.
+ * Renvoie { gain } (voir recompenser) ou, à la fin d'une vague de l'Arsenal, { gain: null, vague: true } (reprendre() donne la suivante), ou null si le combat a changé dans un autre onglet ou si le choix est impossible.
  */
 export function jouer(p, choix, rng = Math.random) {
   return db.transaction(() => {
@@ -638,14 +717,16 @@ export function jouer(p, choix, rng = Math.random) {
     p.etat = p.jeu.next(choix);
     p.choix.push(choix);
     if (!p.etat.done) { db.majPartie(MOI, { ...s, choix: p.choix }); return { gain: null }; }
-    return { gain: conclure(p, rng) };
+    return vagueSuivante(p, rng) ? { gain: null, vague: true } : { gain: conclure(p, rng) };
   });
 }
 /** Combat terminé : effacé de la sauvegarde, compté dans les missions et récompensé s'il est gagné. → gain, ou null. */
 function conclure(p, rng) {
   db.supprimerPartie();
-  if (p.etat.value.gagnant !== 'A') return null;
-  const z = combatZone(p.niveau);
+  const res = p.etat.value, z = combatZone(p.niveau), a = combatArsenal(p.niveau);
+  // Arsenal : le bilan compte les 3 vagues
+  if (a) { res.tours += p.tours; for (const u of res.unites) { const t = u.camp === 'A' && !u.c.invoque && p.equipes[0][u.pos]?.reprise; if (t) for (const k of ['degats', 'soins', 'recus']) u.stats[k] = (u.stats[k] ?? 0) + t[k]; } }
+  if (res.gagnant !== 'A') return null;
   noter({ combats: 1, boss: z?.id, heros: p.equipes[0].map((x) => x.id) });
-  return z ? recompenserZone(p.niveau, p.etat.value, rng) : recompenser(p.niveau, rng);
+  return a ? recompenserArsenal(a, res, rng) : z ? recompenserZone(p.niveau, res, rng) : recompenser(p.niveau, rng);
 }

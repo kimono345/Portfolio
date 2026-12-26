@@ -918,3 +918,15 @@ Inspirée de Plume (Etheria). Un premier thème (cire et cierges) a été refus�
 - Demande de Killian : la Zone ne donne plus d'armes, à aucune difficulté, ni en combat ni en balayage. Elle garde l'Or, les Cristaux et les modules.
 - Les armes viennent de l'entraînement (et de l'arme SSR au choix du 7e jour). Leur garantie ne compte plus que les victoires à l'entraînement ; un compteur déjà commencé reste.
 - Chaque mode a donc son butin : entraînement = armes et Éclats, Zone = modules.
+
+## Jeu web : l'Arsenal, un mode pour gagner des armes (26/12/2026)
+
+- Troisième mode de combat, validé par Killian. 5 salles, une par rôle : chaque victoire donne une arme de ce rôle (10 d'énergie). 5 difficultés, avec les niveaux de la Zone ; la suivante s'ouvre salle par salle.
+- 3 vagues à la suite avec la même équipe (3, 3 puis 4 ennemis, toujours les mêmes). Les PV et l'énergie restent, un héros K.O. le reste, les bonus de combat repartent de zéro. Une vague gagnée est enregistrée : on peut quitter et reprendre.
+- Forces réglées par simulation, salle par salle (SALLES et FORCE_VAGUE dans jouer/moteur/web.js) : 4 SSR au hasard au maximum gagnent environ 1 fois sur 2 en Pandémonium et 3 à 12 % en Abîme ; bien choisis, 71 à 98 % en Abîme.
+- Armes R / SR / SSR : 90/10/0, 64/35/1, 43/55/2, 27/70/3 et 11/85/4 %. À partir de Difficile, une SSR au plus tard à la 40e victoire sans en avoir (compteur commun aux salles). Or : 500, 1 000, 1 800, 2 500, 3 500.
+- Première victoire : 100, 200, 300, 500 et 800 Cristaux, plus une arme SSR de la salle en Abîme.
+- Balayage après une victoire sans héros K.O.
+- Entraînement : il ne donne plus que l'arme de la première victoire du jour de chaque groupe. Son butin principal : les Éclats. Le compteur « sans_arme » ne sert plus, il reste lu dans les anciennes sauvegardes.
+- Moteur commun (battle.js, equipe.js) : une unité peut recevoir « reprise » ({ pv, energie }). Le bot ne s'en sert pas et ses combats sont identiques (1 500 combats comparés) : EQUILIBRAGE ne change pas.
+- Nouveau joueur simulé, qui met environ un tiers de son énergie dans l'Arsenal : 16 armes dont 2 SSR au jour 9, équipe niveau 25 au lieu de 30.

@@ -100,13 +100,14 @@ export function prochains(unites, n) {
   return ordre;
 }
 
+/** entree.reprise : { pv (part des PV max, 0 : K.O.), energie }, laissés par la vague précédente (Arsenal du jeu web). Absent : PV et énergie de départ. */
 function creerUnite(entree, camp, pos) {
   const s = statsDe(entree);
   return {
     uid: `${camp}${pos}`, camp, pos, def: entree.def, id: entree.def.id, nom: entree.def.nom,
     element: entree.def.element, role: entree.def.role, stars: entree.stars ?? 1, level: entree.level ?? 1,
     arme: entree.arme ? { ...entree.arme, v: valeurArme(entree.arme) } : null, base: s, // v : valeur de l'effet de l'arme
-    pvMax: s.pv, pv: s.pv, energie: 0, sets4: s.sets4 ?? [], // sets de modules portés à 4 pièces
+    reprise: entree.reprise ?? null, pvMax: s.pv, pv: entree.reprise?.pv === 0 ? 0 : s.pv, energie: 0, sets4: s.sets4 ?? [], // sets de modules portés à 4 pièces
     mods: { atk: 0, def: 0, vit: 0, crit: 0, critDmg: 0 }, // bonus permanents (passifs)
     effets: [], boucliers: [],
     jauge: 0, vit: s.vit, rang: 0, n: 0, // jauge de tour (0 à 100), VIT du moment, départage, nombre de tours déjà joués
@@ -1264,8 +1265,10 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
   }
 
   // ── Énergie de départ, puis passifs au début du combat
-  for (const u of unites) u.energie = R.energieDepart;
+  const tombe = (u) => u.reprise?.pv === 0; // K.O. à la vague précédente : il reste à terre, sans passif
+  for (const u of unites) u.energie = tombe(u) ? 0 : u.reprise ? u.reprise.energie : R.energieDepart;
   for (const u of unites) {
+    if (tombe(u)) continue;
     if (u.id === 'pique') u.mods.crit += p3(u, 10, 15);
     if (u.id === 'gorm') u.mods.def += p3(u, 0.1, 0.15);
     if (u.id === 'alba') for (const a of allies(u)) a.mods.def += p3(u, 0.05, 0.08);
@@ -1282,6 +1285,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
   for (const u of unites) u.energie = Math.min(REGLES.energieMax, u.energie);
   // Bonus de PV max (après les autres passifs) : Torrek pour lui, Sylvaris pour l'équipe.
   for (const u of unites) {
+    if (tombe(u)) continue;
     let m = 1;
     if (u.id === 'torrek') m += p3(u, 0.1, 0.15);
     const sylvaris = allies(u).find((x) => x.id === 'sylvaris');
@@ -1294,10 +1298,11 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     if (m !== 1) { u.pvMax = Math.round(u.pvMax * m); if (!u.c.absent) u.pv = u.pvMax; } // Bastien absent reste à 0 PV
   }
   // Aéline, éveil +4 : Bastien est là dès le début, Écuyer, avec 70 % de ses PV
-  for (const u of unites) if (u.id === 'aeline' && a5(u, false, true)) { const b = unites.find((x) => x.c.invoque && x.camp === u.camp); b.pv = Math.round(b.pvMax * 0.7); b.energie = 0; b.c.absent = false; b.c.venu = true; log(`⚔️ ${nomC(b)} entre en jeu (${GRADES_CHEVALIER[b.c.galon]}, ${b.pv} PV)`); }
+  for (const u of unites) if (u.id === 'aeline' && !tombe(u) && a5(u, false, true)) { const b = unites.find((x) => x.c.invoque && x.camp === u.camp); b.pv = Math.round(b.pvMax * 0.7); b.energie = 0; b.c.absent = false; b.c.venu = true; log(`⚔️ ${nomC(b)} entre en jeu (${GRADES_CHEVALIER[b.c.galon]}, ${b.pv} PV)`); }
   for (const u of unites) u.pvBase = u.pvMax; // PV max de départ (Vitalité d'Évanne)
 
   for (const u of unites) {
+    if (tombe(u)) continue;
     if (u.id === 'mirabelle') doubleDe(u);
     if (u.id === 'themis') faireJurer(u);
     if (u.id === 'malrik') u.c.ombres = p3(u, 1, 2);
@@ -1313,6 +1318,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     if (u.arme?.id === 'egide') u.boucliers.push({ montant: Math.round(((u.pvMax * u.arme.v) / 100) * (u.sets4.includes('abysses') ? 1.2 : 1)), fin: REGLES.toursSecurite * 9 });
   }
 
+  for (const u of unites) if (u.reprise?.pv) u.pv = Math.max(1, Math.round(u.pvMax * u.reprise.pv));
   for (const u of unites) u.rang = rng();
   const vitMoyenne = unites.reduce((s, u) => s + u.base.vit, 0) / unites.length;
   majVit();

@@ -1,6 +1,6 @@
 // Armes : l'écran des armes possédées, la fiche d'une arme et le choix de l'arme d'un personnage.
 import * as db from './moteur/db.js';
-import { NIVEAUX, choixArme, choisirArme, equiperArme, ameliorerArme } from './moteur/web.js';
+import { NIVEAUX, ARSENAL, choixArme, choisirArme, equiperArme, ameliorerArme } from './moteur/web.js';
 import { ARMES, arme, bonusArme, texteBonus, texteEffet, coutArme, plafondArme, ARME_EVEIL_MAX, DOUBLON_ARME } from './moteur/jeu/armes.js';
 import { personnage, PERSONNAGES } from './moteur/jeu/personnages.js';
 import { ROLES, ORDRE_RARETES, eveil } from './moteur/jeu/regles.js';
@@ -49,7 +49,7 @@ export const apport = (r) => (r.nouveau ? 'Nouvelle arme !' : r.or ? `<span>Éve
 /** Bonus d'une arme, chaque stat en bandeau coloré, comme la stat principale d'un module. */
 const bandes = (id, niveau) => Object.entries(bonusArme({ id, niveau })).map(([s, v]) => `<span class="mo-main s-${s}"><i>${COURT[s]}</i><b>+${String(v).replace('.', ',')} %</b></span>`).join('');
 /** Carte d'une arme, sur le modèle des modules. a : l'arme possédée ({ niveau, stars }), ou null si elle reste à obtenir. */
-const carteArme = (id, a, attrs = '', fin = '', balise = 'button') => {
+export const carteArme = (id, a, attrs = '', fin = '', balise = 'button') => {
   const d = arme(id);
   return `<${balise} class="arm mo-c k${d.rarete}${a ? '' : ' non'}" ${attrs}><span class="mo-img">${imageArme(id)}${a ? `<span class="mo-niv">Nv ${a.niveau}</span>` : ''}</span><span class="mo-d"><span class="mo-l1"><b>${d.nom}</b><span class="mo-rar">${d.rarete}</span>${a?.stars > 1 ? `<span class="mo-rar ev">Éveil +${eveil(a.stars)}</span>` : ''}</span>${bandes(id, a?.niveau ?? 1)}${d.effet ? `<span class="ar-eff">${texteEffet({ id, stars: a?.stars ?? 1 })}.</span>` : ''}${fin}</span></${balise}>`;
 };
@@ -71,7 +71,7 @@ document.addEventListener('toggle', (e) => { if (e.target.matches?.('details.man
 
 export function ecranArmes() {
   const l = db.armes().sort(tri), manque = ARMES.filter((d) => !l.some((a) => a.arme === d.id)).sort((a, b) => ORDRE_RARETES.indexOf(a.rarete) - ORDRE_RARETES.indexOf(b.rarete));
-  return `<div class="in">${onglets('armes')}<div class="tit"><div><h2>Armes</h2><p class="mut">${l.length} sur ${ARMES.length}. Tu les gagnes à l’entraînement. Une arme que tu as déjà gagne +1 éveil.</p></div><button class="lien" data-a="chances-armes">Chances</button></div>
+  return `<div class="in">${onglets('armes')}<div class="tit"><div><h2>Armes</h2><p class="mut">${l.length} sur ${ARMES.length}. Tu les gagnes dans l’Arsenal. Une arme que tu as déjà gagne +1 éveil.</p></div><button class="lien" data-a="chances-armes">Chances</button></div>
 ${choixArme() ? '<div class="lig"><div><h3>Ton arme du 7e jour t’attend</h3><p>Une arme SSR, au choix parmi les huit.</p></div><button class="bt fort" data-a="choix-arme">Choisir mon arme</button></div>' : ''}
 ${l.length ? '' : '<p style="margin:14px 0">Tu n’as pas encore d’arme. L’entraînement Facile t’en donnera une dès ta première victoire.</p><p><a class="bt fort" href="#entrainement">Aller combattre</a></p>'}<ul class="arms">${l.map((a) => { const p = porteur(a); return `<li>${carteArme(a.arme, a, `data-a="voir-arme" data-n="${a.id}"`, p ? `<em><img src="${petite(p.id)}" alt="" width="120" height="120">Portée par ${court(p.nom)}</em>` : '')}</li>`; }).join('')}</ul>${manque.length ? `<details class="manque"${manqueOuvert ? ' open' : ''}><summary>À obtenir <small>${manque.length}</small></summary><ul class="arms">${manque.map((d) => `<li>${carteArme(d.id, null, '', '', 'div')}</li>`).join('')}</ul></details>` : ''}</div>`;
 }
@@ -99,7 +99,7 @@ declarer('arme', {
   perdu: (r, a, ancien) => `À la place de ${arme(ancien.arme).nom}${arme(ancien.arme).effet ? ` (${effet(ancien)})` : ''}.`,
   titre: (v, p, a) => (p ? `Arme de ${court(p.nom)}` : arme(a.arme).nom),
   entete: (v) => `<p class="at-t1">Tes armes <small>les plus adaptées à un ${ROLES[personnage(db.persoParId(v.perso).character_id).role].nom} d’abord</small></p>`,
-  vide: () => 'Tu n’as pas encore d’arme. Tu les gagnes à l’entraînement.',
+  vide: () => 'Tu n’as pas encore d’arme. Tu les gagnes dans l’Arsenal.',
   tuile: (a) => `<span class="mo-img">${imageArme(a.arme)}<span class="mo-niv">Nv ${a.niveau}</span></span><span class="at-x1"><b>${arme(a.arme).nom}</b>${Object.entries(bonusArme({ id: a.arme, niveau: a.niveau })).map(([s, v]) => `<span class="at-s s-${s}">${COURT[s]} ${pourcent(v)}</span>`).join('')}</span>`,
   suite: () => '',
   fiche(a, etat) {
@@ -141,8 +141,9 @@ export const ACTIONS_ARMES = {
     son('SSR'); ouvrirAtelier({ genre: 'arme', choix: a.id, msg: a.nouveau ? 'Elle est à toi !' : `Tu l’avais déjà : éveil +${eveil(a.stars)}.` });
   },
   'chances-armes'() {
-    const j = db.joueur(), reste = db.PITY_ARME - j.sans_arme_ssr, avant = db.PITY_ARME - j.sans_arme;
-    ouvrirBoite('Gagner des armes', `<p>La première victoire du jour de chaque entraînement donne toujours une arme. Les suivantes ont une chance d’en donner une. Chaque victoire consomme 10 d’énergie.</p><table class="bilan"><tr><th>Combat<th>Arme<th>R<th>SR<th>SSR</tr>${Object.values(NIVEAUX).map(({ nom, armes: c, victoire: v }) => `<tr><td>${nom}<td>${pct(v.arme)}<td>${pct(1 - c.SR - c.SSR)}<td>${pct(c.SR)}<td>${pct(c.SSR)}</tr>`).join('')}</table>
-<ul class="regles"><li>Une arme est garantie au plus tard à la ${db.PITY_ARME}e victoire de suite sans en avoir. ${avant > 1 ? `Au plus ${avant} victoires avant la prochaine.` : 'Elle est garantie à la prochaine.'}</li><li>En Difficile et en Extrême, une arme SSR est garantie au plus tard à la ${db.PITY_ARME}e arme. ${reste > 1 ? `Au plus ${reste} armes avant la prochaine.` : 'Elle est garantie à la prochaine.'}</li><li>Les armes progressent comme les personnages : une arme que tu as déjà gagne +1 éveil, et chaque éveil débloque 5 niveaux. Aux éveils +2 et +4, son effet devient plus fort.</li><li>À l’éveil +5, une arme de plus rapporte de l’Or : ${ORDRE_RARETES.map((r) => `${DOUBLON_ARME[r]} pour une ${r}`).join(', ')}.</li></ul>`, '<button class="bt" data-a="annuler">Fermer</button>');
+    const j = db.joueur(), reste = db.PITY_ARME - j.sans_arme_ssr, avant = db.PITY_ARSENAL - j.sans_ssr_arsenal, lignes = (l) => l.map(({ nom, armes: c }) => `<tr><td>${nom}<td>${pct(1 - c.SR - c.SSR)}<td>${pct(c.SR)}<td>${pct(c.SSR)}</tr>`).join('');
+    ouvrirBoite('Gagner des armes', `<h3>Arsenal</h3><p>Chaque victoire donne une arme du rôle de la salle. Elle consomme 10 d’énergie.</p><table class="bilan"><tr><th>Difficulté<th>R<th>SR<th>SSR</tr>${lignes(ARSENAL)}</table><p>À partir de Difficile, une arme SSR est garantie au plus tard à la ${db.PITY_ARSENAL}e victoire. ${avant > 1 ? `Au plus ${avant} victoires avant la prochaine.` : 'Elle est garantie à la prochaine.'}</p>
+<h3>Entraînement</h3><p>Une seule arme par jour et par groupe (Facile, Normal, Difficile, Enfer, Ultime), à la première victoire du jour.</p><table class="bilan"><tr><th>Combat<th>R<th>SR<th>SSR</tr>${lignes(Object.values(NIVEAUX))}</table>
+<ul class="regles"><li>À partir de Difficile, une arme SSR est garantie au plus tard à la ${db.PITY_ARME}e arme de l’entraînement. ${reste > 1 ? `Au plus ${reste} armes avant la prochaine.` : 'Elle est garantie à la prochaine.'}</li><li>Les armes progressent comme les personnages : une arme que tu as déjà gagne +1 éveil, et chaque éveil débloque 5 niveaux. Aux éveils +2 et +4, son effet devient plus fort.</li><li>À l’éveil +5, une arme de plus rapporte de l’Or : ${ORDRE_RARETES.map((r) => `${DOUBLON_ARME[r]} pour une ${r}`).join(', ')}.</li></ul>`, '<button class="bt" data-a="annuler">Fermer</button>');
   },
 };

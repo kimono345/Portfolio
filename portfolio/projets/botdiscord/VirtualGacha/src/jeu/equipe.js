@@ -55,7 +55,7 @@ export function pourCombat(userId) {
 }
 
 /** Instantané JSON → entrées du moteur. */
-export const versMoteur = (instantane) => instantane.map((x) => ({ def: personnage(x.id) ?? boss(x.id), level: x.level, stars: x.stars, force: x.force ?? 1, arme: x.arme ?? null, modules: x.modules ?? null }));
+export const versMoteur = (instantane) => instantane.map((x) => ({ def: personnage(x.id) ?? boss(x.id), level: x.level, stars: x.stars, force: x.force ?? 1, arme: x.arme ?? null, modules: x.modules ?? null, ...(x.reprise && { reprise: x.reprise }) }));
 
 /** Place un personnage dans un slot ; s'il était déjà dans un autre slot, les deux s'échangent. */
 export function placer(userId, slot, rowId) {

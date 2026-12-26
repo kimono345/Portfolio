@@ -24,12 +24,14 @@ const JOUEUR = {
   gain_facile: null, gain_normal: null, gain_difficile: null, gain_enfer: null, gain_ultime: null, palier_max: -1,
   // Armes : victoires de suite sans arme SSR (Difficile et Extrême), et arme du 7e jour déjà choisie
   sans_arme_ssr: 0, arme_choisie: 0,
-  // Victoires de suite sans arme, énergie restante et heure du dernier point revenu (voir energie dans web.js)
+  // Ancien compteur de victoires sans arme (plus utilisé), énergie restante et heure du dernier point revenu (voir energie dans web.js)
   sans_arme: 0, energie: 500, energie_t: 0,
   // Débuts : objectifs déjà payés, cases du calendrier déjà prises (0 à 7) et jour de la dernière
   parcours: [], calendrier: 0, calendrier_jour: null,
   // Zone Exclusive : étoiles gagnées (« boss:difficulté » → 1 victoire, 2 vite, 4 défi)
   zone: {},
+  // Arsenal : « salle:difficulté » → 1 gagné, 3 gagné sans héros K.O., et victoires de suite sans arme SSR
+  arsenal: {}, sans_ssr_arsenal: 0,
   // Modules : recyclage automatique des nouveaux modules de cette rareté ou en dessous (null : aucun), et victoires de suite sans module SSR
   recyclage: null, sans_module_ssr: 0,
   // Éclats pour l'ascension des héros (voir ASCENSION dans web.js)
@@ -43,7 +45,7 @@ const JOURS = ['calendrier_jour', 'last_daily', 'gain_facile', 'gain_normal', 'g
 /** Anciens entraînements (avant les paliers) → palier équivalent. */
 const ANCIENS = { facile: 'f1', normal: 'n1', difficile: 'd1', extreme: 'e1' };
 const PALIERS = ['f1', 'f2', 'f3', 'n1', 'n2', 'n3', 'd1', 'd2', 'd3', 'e1', 'e2', 'e3', 'e4', 'u'];
-/** La 10e arme de suite sans SSR (Difficile et Extrême) en est une ; la 10e victoire de suite sans arme en donne une. */
+/** La 10e arme de suite sans SSR à l'entraînement (Difficile et au-dessus) en est une. */
 export const PITY_ARME = 10;
 export const ENERGIE_MAX = 500;
 /** Zone Exclusive : difficultés de chaque boss. */
@@ -56,16 +58,24 @@ export const MODULES_MAX = 300;
 const modulesOk = (l) => l === undefined || l === null || (Array.isArray(l) && l.length <= 4 && l.every(moduleValide) && new Set(l.map((m) => m.place)).size === l.length);
 /** Combat de la Zone Exclusive : « z:<boss>:<difficulté> ». */
 export const combatZone = (niveau) => { const m = /^z:([a-z]+):(\d)$/.exec(niveau ?? ''); return m && boss(m[1]) && !boss(m[1]).sbire && Number(m[2]) < ZONE_DIFFICULTES ? { id: m[1], k: Number(m[2]) } : null; };
+/** Arsenal : une salle par rôle, 5 difficultés, 3 vagues par combat. La 40e victoire de suite sans arme SSR en donne une. */
+export const SALLES = ['dps', 'debuffer', 'controller', 'support', 'healer'];
+export const ARSENAL_DIFFICULTES = 5, VAGUES = 3, PITY_ARSENAL = 40;
+/** Combat de l'Arsenal : « a:<salle>:<difficulté> ». */
+export const combatArsenal = (niveau) => { const m = /^a:([a-z]+):(\d)$/.exec(niveau ?? ''); return m && SALLES.includes(m[1]) && Number(m[2]) < ARSENAL_DIFFICULTES ? { salle: m[1], k: Number(m[2]) } : null; };
 const entier = (n, min, max) => Number.isSafeInteger(n) && n >= min && n <= max;
 
 /** Combat en cours : renvoyé au propre, ou null s'il n'est pas valable (le reste de la sauvegarde est gardé). */
 function verifierPartie(p) {
-  const zone = combatZone(p?.niveau);
+  const zone = combatZone(p?.niveau), arsenal = combatArsenal(p?.niveau);
+  // Vagues : ce que chaque héros garde de la précédente (part de ses PV, énergie, et son bilan)
+  const reprise = (x) => x && typeof x.pv === 'number' && x.pv >= 0 && x.pv <= 1 && entier(x.energie, 0, 100) && ['degats', 'soins', 'recus'].every((k) => entier(x[k], 0, 1e9));
+  if (arsenal && (!entier(p.vague, 0, VAGUES - 1) || !entier(p.tours, 0, 1e6) || (p.vague && !(Array.isArray(p.equipes?.[0]) && p.equipes[0].every((x) => reprise(x?.reprise)) && p.equipes[0].some((x) => x.reprise.pv > 0))))) return null;
   const equipe = (e, i) => Array.isArray(e) && e.length >= 1 && e.length <= 4 && e.every((x) => x && (personnage(x.id) || (zone && i === 1 && boss(x.id))) && entier(x.stars, 1, ECO.etoilesMax) && entier(x.level, 1, niveauMax(ECO.etoilesMax)) && (!x.arme || (arme(x.arme.id) && entier(x.arme.stars ?? 1, 1, ARME_EVEIL_MAX) && entier(x.arme.niveau, 1, plafondArme(i === 1 ? ARME_EVEIL_MAX : x.arme.stars ?? 1)))) && modulesOk(x.modules)); // ennemis : armes plus montées que leur éveil (paliers Enfer)
   if (!p || !Array.isArray(p.equipes) || p.equipes.length !== 2 || !p.equipes.every(equipe) || !entier(p.seed, 0, 2 ** 32) || !entier(p.equilibrage, 1, 1e6)) return null;
   if (ANCIENS[p.niveau]) p.niveau = ANCIENS[p.niveau];
-  if ((!PALIERS.includes(p.niveau) && !zone) || !Array.isArray(p.choix) || p.choix.length > 2000 || !p.choix.every((c) => /^(ia|c|[ac]:[AB][0-4])$/.test(c))) return null; // place 4 : Sire Bastien, le chevalier d'Aéline
-  return { equipes: p.equipes.map((e) => e.map(({ id, level, stars, force, arme: a, modules: m }) => ({ id, level, stars, ...(m?.length && { modules: m.map(pourCombatModule) }), ...(typeof force === 'number' && force > 0.2 && force <= 5 && force !== 1 && { force }), ...(a && { arme: { id: a.id, niveau: a.niveau, stars: a.stars ?? 1 } }) }))), seed: p.seed, niveau: p.niveau, equilibrage: p.equilibrage, choix: [...p.choix] };
+  if ((!PALIERS.includes(p.niveau) && !zone && !arsenal) || !Array.isArray(p.choix) || p.choix.length > 2000 || !p.choix.every((c) => /^(ia|c|[ac]:[AB][0-4])$/.test(c))) return null; // place 4 : Sire Bastien, le chevalier d'Aéline
+  return { equipes: p.equipes.map((e, i) => e.map(({ id, level, stars, force, arme: a, modules: m, reprise: x }) => ({ id, level, stars, ...(arsenal && p.vague && !i && { reprise: { pv: x.pv, energie: x.energie, degats: x.degats, soins: x.soins, recus: x.recus } }), ...(m?.length && { modules: m.map(pourCombatModule) }), ...(typeof force === 'number' && force > 0.2 && force <= 5 && force !== 1 && { force }), ...(a && { arme: { id: a.id, niveau: a.niveau, stars: a.stars ?? 1 } }) }))), seed: p.seed, niveau: p.niveau, equilibrage: p.equilibrage, choix: [...p.choix], ...(arsenal && { vague: p.vague, tours: p.tours }) };
 }
 
 /**
@@ -125,6 +135,8 @@ export function verifier(s) {
   if (!entier(j.sans_module_ssr, 0, 1e6)) j.sans_module_ssr = 0;
   if (!j.zone || typeof j.zone !== 'object' || Array.isArray(j.zone)) return null;
   j.zone = Object.fromEntries(Object.entries(j.zone).filter(([k, v]) => combatZone(`z:${k}`) && entier(v, 1, 7)));
+  j.arsenal = Object.fromEntries(Object.entries(j.arsenal && typeof j.arsenal === 'object' && !Array.isArray(j.arsenal) ? j.arsenal : {}).filter(([k, v]) => combatArsenal(`a:${k}`) && (v === 1 || v === 3)));
+  if (!entier(j.sans_ssr_arsenal, 0, PITY_ARSENAL - 1)) j.sans_ssr_arsenal = 0;
   if (!entier(j.banniere, 0, 20) || !entier(j.vedette_eue, 0, 1)) return null;
   if (!entier(j.vedette_perdu, 0, 1)) j.vedette_perdu = 0;
   for (const k of ['pity_debutant', 'pity_vedette', 'pity_eclipse']) if (!(Array.isArray(j[k]) && j[k].length === 2 && entier(j[k][0], 0, ECO.pity - 1) && entier(j[k][1], 0, ECO.pitySR - 1))) j[k] = [0, 0];
