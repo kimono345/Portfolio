@@ -1,5 +1,7 @@
 // Décors des combats, dessinés pixel par pixel : l'arène du Nexus et un lieu par boss.
+// Le style Moderne montre à la place les décors peints de decors/ (un par lieu, en 16:9, le sujet au centre pour les téléphones).
 // Une scène fait toujours 180 pixels de haut ; sa largeur suit l'écran, et les éléments des côtés restent accrochés aux bords.
+import { moderne } from './style.js';
 const H = 180, HZ = 104; // HZ : ligne d'horizon
 const TRAME = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16);
 const hasard = (g) => () => { g = (g + 0x6d2b79f5) | 0; let t = Math.imul(g ^ (g >>> 15), 1 | g); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -200,24 +202,30 @@ export function dessinerScene(id, rapport, toile = document.createElement('canva
   return toile;
 }
 
+/** Décor peint du style Moderne. LUMIERES : couleur des poussières et des reflets de chaque lieu. */
+const peint = (id) => `decors/${id}.webp?v=1`;
+const LUMIERES = { arene: '#9fb6d6', golgoth: '#ff9a55', thalassa: '#8fd3de', sylvaran: '#b9d8b0', aurea: '#f2c987', nyxara: '#b9a6dc' };
+
 const images = new Map();
 /** La même scène en image, pour les bannières de la Zone Exclusive. large : grand écran. */
 export function imageScene(id, large) {
+  if (moderne()) return peint(id);
   const cle = `${id}:${large}`;
   if (!images.has(cle)) images.set(cle, dessinerScene(id, large ? 2.66 : 1.25).toDataURL());
   return images.get(cle);
 }
 
 let toile = null, lieu = null, attente = 0;
-const refaire = () => { if (toile) dessinerScene(lieu, innerWidth / innerHeight, toile); };
+const refaire = () => { if (toile?.getContext) dessinerScene(lieu, innerWidth / innerHeight, toile); };
 /** Montre le décor d'un combat derrière l'arène. id : celui du boss, ou rien pour l'arène du Nexus. */
 export function poserScene(id) {
   oterScene();
   lieu = SCENES[id] ? id : 'arene';
-  toile = document.createElement('canvas'); toile.className = 'lieu';
-  refaire();
+  const m = moderne();
+  toile = document.createElement(m ? 'img' : 'canvas'); toile.className = 'lieu';
+  if (m) { toile.alt = ''; toile.src = peint(lieu); } else refaire();
   document.getElementById('fond').append(toile);
-  document.body.style.setProperty('--lum', SCENES[lieu].lum);
+  document.body.style.setProperty('--lum', m ? LUMIERES[lieu] : SCENES[lieu].lum);
 }
 export function oterScene() { if (!toile) return; toile.remove(); toile = null; } // la couleur des poussières est remise par l'écran suivant
 addEventListener('resize', () => { clearTimeout(attente); attente = setTimeout(refaire, 150); });

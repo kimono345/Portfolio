@@ -775,7 +775,7 @@ Inspirée de Plume (Etheria). Un premier thème (cire et cierges) a été refus�
 - Le joueur choisit dans le menu, sous le son. Le Rétro reste le style par défaut et ne change pas ; le choix est gardé dans le navigateur.
 - Le Moderne est une feuille à part (`jouer/moderne.css`, icônes dans `jouer/moderne/`), posée par-dessus `style.css` seulement quand il est choisi. `jouer/style.js` gère le choix et donne `moderne()` aux dessins faits en code (cristal, effets, révélation).
 - Style : fond gris très sombre, police haute et serrée, traits fins, une seule couleur vive (celle du héros), doré réservé aux SSR. Pas de néon, de dégradé violet ni d'effet verre.
-- **Les images des héros, des boss, des armes, des modules et des attaques sont les mêmes dans les deux styles** : ni nouvelle illustration, ni lissage. Seuls les décors sont floutés.
+- **Les images des héros, des boss, des armes, des modules et des attaques sont les mêmes dans les deux styles** : ni nouvelle illustration, ni lissage. Seuls les décors changent.
 - Tout nouvel écran doit être vérifié dans les deux styles.
 
 ## Site du guide : refait en style Moderne (25/12/2026)
@@ -830,4 +830,5 @@ Inspirée de Plume (Etheria). Un premier thème (cire et cierges) a été refus�
 - Toucher un héros de la bande l'ajoute ou le retire ; toucher un héros du terrain ouvre son panneau (niveau, arme, modules), et le prochain héros touché dans la bande le remplace.
 - Plus d'onglet ni de page Équipe (demande du joueur) : l'équipe se choisit et s'améliore dans la préparation. L'ancienne adresse `#equipe` mène à l'écran Combat.
 - Style Moderne : les décors de combat ne sont plus floutés (demande du joueur), ni en combat, ni dans la préparation, ni dans les menus Combat, Zone et Entraînement.
+- Style Moderne : les 6 lieux (arène et 5 boss) sont des décors peints fournis par le joueur (Gemini), dans `jouer/decors/<lieu>.webp`, 16:9 avec le sujet au centre. Le Rétro garde ses décors en pixels de `scenes.js`.
 - Invocation : « Tout passer » s'arrête sur chaque SSR pas encore découvert ; un second « Tout passer » les passe aussi.
