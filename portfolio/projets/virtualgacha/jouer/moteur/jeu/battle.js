@@ -33,7 +33,7 @@ export const REGLES = {
  * Version des valeurs de combat, enregistrée avec chaque combat. À augmenter dès qu'une stat, une capacité ou une règle change :
  * un combat d'une autre version ne peut plus être rejoué à l'identique (voir rejouable).
  */
-export const EQUILIBRAGE = 43;
+export const EQUILIBRAGE = 44;
 /** Rangs de Style de Dorian, de D (0) à S (4). */
 export const RANGS = 'DCBAS';
 export const REGLES_COMMUNES = { equilibrage: EQUILIBRAGE };
@@ -145,10 +145,11 @@ function creerChevalier(e, camp) {
 /** Grades des soldats d'Aldric (alliés R et SR) : bonus d'ATK et de DEF par grade. */
 export const GRADES = ['Soldat', 'Caporal', 'Sergent', 'Capitaine'];
 const soldat = (a) => a.def.rarete === 'R' || a.def.rarete === 'SR';
-export const DISCIPLINE = { R: 1.75, SR: 1.2 }; // Discipline de fer, escouade complète : les soldats approchent le niveau d'un SSR
-/** Discipline de fer : bonus d'ATK, de DEF et de PV max d'un soldat, selon sa rareté ; moitié si l'escouade n'est pas complète (3 soldats). */
+export const DISCIPLINE = { R: 1.75, SR: 1.2 }; // Discipline de fer dès l'éveil +2, escouade complète : les soldats approchent le niveau d'un SSR
+export const DISCIPLINE_DEBUT = { R: 0.7, SR: 0.5 }; // avant l'éveil +2
+/** Discipline de fer : bonus d'ATK, de DEF et de PV max d'un soldat, selon sa rareté et l'éveil d'Aldric ; moitié si l'escouade n'est pas complète (3 soldats). */
 const plein = (al, l) => { l = l.filter((a) => !a.c.invoque); return l.filter((a) => a !== al && soldat(a)).length === 3 && l.length === 4; };
-const escouade = (al, l, a) => (plein(al, l) ? 1 : 0.5) * DISCIPLINE[a.def.rarete];
+const escouade = (al, l, a) => (plein(al, l) ? 1 : 0.5) * p3(al, DISCIPLINE_DEBUT, DISCIPLINE)[a.def.rarete];
 export const OBJETS = { arme: ['Arme', 'ATK', 0.25, 0.35], trousse: ['Trousse de soin', 'soins reçus', 0.25, 0.35], bouclier: ['Bouclier', 'DEF', 0.3, 0.45], jetpack: ['Jetpack', 'VIT', 0.2, 0.3] };
 const objetVal = (u, t) => (u.c.objet?.type === t ? OBJETS[t][u.c.objet.fort ? 3 : 2] : 0);
 // Tilleul : niveau de Disciple (1 à 3), jusqu'à la fin du combat. Ce n'est pas un bonus non plus.

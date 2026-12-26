@@ -835,3 +835,9 @@ Inspirée de Plume (Etheria). Un premier thème (cire et cierges) a été refus�
 - Zone Exclusive (Rétro et Moderne) : deux écrans d'après Etheria, essayés puis gardés par le joueur. D'abord les boss en grandes cartes qui défilent, puis le boss choisi au milieu de son décor, ses difficultés à gauche et sa fiche à droite. Pas de recyclage automatique des modules. En Moderne, les bords de l'image du boss se fondent dans le décor par un masque : le fichier ne change pas.
 - Entraînement (Rétro et Moderne) : un parcours de paliers devant l'arène et la fiche du palier choisi à droite, à la place des cartes par groupe (demande du joueur, d'après les Enquêtes d'Etheria). Un palier verrouillé se regarde, mais ne se joue pas.
 - Invocation : « Tout passer » s'arrête sur chaque SSR pas encore découvert ; un second « Tout passer » les passe aussi.
+
+## Aldric : son passif devient fort à l'éveil +2 (26/12/2026, EQUILIBRAGE 44)
+
+- Le jeu était trop facile : avec Aldric éveil +0 niveau 10 et trois R au niveau 35, le Pandémonium se gagnait dès le premier jour. Aucune autre équipe de compte neuf n'y arrive (R, SR ou SSR niveau 20 : 0 à 7 %), donc les boss ne changent pas.
+- Demande de Killian : avant l'éveil +2, Discipline de fer donne +70 % à un R et +50 % à un SR (la moitié avec 1 ou 2 soldats). Dès l'éveil +2, le bonus entier (+175 % et +120 %), et ses soldats commencent Caporal comme avant. Protections, grades et VIT inchangés.
+- Écarté pour le moment : des compétences à améliorer du niveau 1 à 10 (Manuels et Sceaux). Proposée et pas choisie : une difficulté Abîme.
