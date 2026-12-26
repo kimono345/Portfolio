@@ -831,4 +831,5 @@ Inspirée de Plume (Etheria). Un premier thème (cire et cierges) a été refus�
 - Plus d'onglet ni de page Équipe (demande du joueur) : l'équipe se choisit et s'améliore dans la préparation. L'ancienne adresse `#equipe` mène à l'écran Combat.
 - Style Moderne : les décors de combat ne sont plus floutés (demande du joueur), ni en combat, ni dans la préparation, ni dans les menus Combat, Zone et Entraînement.
 - Style Moderne : les 6 lieux (arène et 5 boss) sont des décors peints fournis par le joueur (Gemini), dans `jouer/decors/<lieu>.webp`, 16:9 avec le sujet au centre. Le Rétro garde ses décors en pixels de `scenes.js`.
+- Style Moderne : logo des épées croisées redessiné, plein et sans contour. `moderne/embleme.svg` en grand (lames à deux tons), `moderne/epees.svg`, `moderne/n_combats.svg` et le symbole `i-equipe` de `style.js` en petit (un seul ton, plus épais).
 - Invocation : « Tout passer » s'arrête sur chaque SSR pas encore découvert ; un second « Tout passer » les passe aussi.
