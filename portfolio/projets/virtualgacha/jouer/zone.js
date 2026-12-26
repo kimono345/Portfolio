@@ -5,11 +5,12 @@ import { boss } from './moteur/jeu/boss.js';
 import { ELEMENTS } from './moteur/jeu/regles.js';
 import { arme } from './moteur/jeu/armes.js';
 import { slotsDe } from './moteur/jeu/equipe.js';
-import { SETS, setsDuBoss } from './moteur/jeu/modules.js';
+import { SETS, PLACES, STATS_MODULE, setsDuBoss } from './moteur/jeu/modules.js';
 import { VERRE } from './decor.js';
 import { imageScene } from './scenes.js';
 import { RETOUR } from './combats.js';
 import { cout, centrer } from './equipe.js';
+import { imageModule } from './modules.js';
 import { preparer } from './composer.js';
 import { son } from './sons.js';
 import { MOI, nb, ic, cristaux, grande, toast, ouvrirBoite } from './outils.js';
@@ -81,7 +82,7 @@ function ficheDuBoss(id, k) {
     .map(([m, t]) => `<li class="${bits & m ? 'ok' : ''}">${etoile(bits & m)}<span>${t}</span>${bits & m ? '' : `<em>+${cristaux(d.etoile)}</em>`}</li>`).join('');
   const rares = [['SSR', d.modules.SSR], ['SR', d.modules.SR]].filter(([, x]) => x).map(([n, x]) => `${Math.round(x * 100)} % ${n}`).join(', ');
   const gains = ouverte && !reste ? '<p class="mut">Pas assez d’énergie : seules les étoiles rapportent.</p>'
-    : `<ul class="zb-r"><li>${ic('or')}<b>${nb(d.or)}</b></li><li>${ic('i-equipe')}<b>${Math.round(d.arme * 100)} %</b></li>${setsDuBoss(id).map((x) => `<li style="--k:${SETS[x].couleur}"><img src="modules/${x}-3.png" alt=""><b>${SETS[x].nom}</b></li>`).join('')}</ul><p class="zb-m">1 module d’un des deux sets : ${rares}.</p>`;
+    : `<ul class="zb-r"><li>${ic('or')}<b>${nb(d.or)}</b></li><li>${ic('i-equipe')}<b>${Math.round(d.arme * 100)} %</b></li>${setsDuBoss(id).map((x) => `<li style="--k:${SETS[x].couleur}"><button data-a="zone-set" data-n="${x}" aria-label="Set ${SETS[x].nom} : voir ses bonus"><img src="modules/${x}-3.png" alt=""><b>${SETS[x].nom}</b><i aria-hidden="true">?</i></button></li>`).join('')}</ul><p class="zb-m">1 module d’un des deux sets : ${rares}. Touche un set pour voir ses bonus.</p>`;
   const boutons = enCours ? `<p>Combat en cours : <b>${nomCombat(enCours.niveau)}</b>. Il reprend là où tu l’as laissé.</p><div class="tp-b"><a class="bt fort" href="#combat">Reprendre</a><button class="bt" data-a="abandonner">Abandonner</button></div>`
     : !ouverte ? `<p class="tp-v">🔒 Gagne ${court(b)} en ${DIFFICULTES[k - 1].nom} pour ouvrir cette difficulté.</p>`
       : `<div class="tp-b"><button class="bt fort" data-a="zone-combat" data-n="${id}:${k}">Combattre${cout(COUT_ENERGIE)}</button><button class="bt" data-a="zone-balayer" data-n="${id}:${k}"${bits === 7 && reste && plein ? '' : ' disabled'}>Balayage${bits === 7 ? cout(COUT_ENERGIE) : '<small>avec 3 étoiles</small>'}</button></div>`;
@@ -114,6 +115,13 @@ export const ACTIONS_ZONE = {
     son(g.arme || g.module?.module.rarete === 'SSR' ? 'SSR' : 'gain');
     const m = g.module?.module;
     toast(`Balayage de ${court(boss(id))} : +${nb(g.or)} Or${g.arme ? `, ${arme(g.arme.arme).nom}` : ''}${m ? `, module ${SETS[m.set].nom} ${m.rarete}${g.module.recycle ? ` recyclé (+${nb(g.module.recycle)} Or)` : ''}` : ''}.`);
+  },
+  /** Ce que fait un set : ses deux bonus, puis la stat principale de chaque emplacement. */
+  'zone-set'(b) {
+    const x = b.dataset.n, S = SETS[x];
+    ouvrirBoite(`Set ${S.nom}`, `<div class="zs" style="--k:${S.couleur}"><p>Équipe plusieurs modules ${S.nom} sur le même héros pour activer ses bonus.</p>
+<dl><div><dt>2 pièces</dt><dd>${S.texte2}</dd></div><div><dt>4 pièces</dt><dd>${S.texte4}</dd></div></dl><h4>Stat principale de chaque emplacement</h4>
+<ul>${PLACES.map((p, i) => `<li>${imageModule({ set: x, place: i, rarete: 'SSR' })}<b>${p.nom}</b><span>${p.principales.length > 1 ? 'Au hasard' : STATS_MODULE[p.principales[0]].nom}</span></li>`).join('')}</ul></div>`, '<button class="bt" data-a="annuler">Fermer</button>');
   },
   'zone-info'(b) {
     const x = boss(b.dataset.n), sbires = ZONE[x.id].equipe.filter((i) => i !== x.id).map(boss).filter((s, i, l) => l.indexOf(s) === i);
