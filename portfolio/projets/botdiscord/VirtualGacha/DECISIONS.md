@@ -955,3 +955,12 @@ Inspirée de Plume (Etheria). Un premier thème (cire et cierges) a été refus�
 - Mesuré (équipes de SSR au hasard, combat automatique) : boss en Pandémonium 18 → 71 %, duels 50 → 51 % au début, 55 → 53 % en fin de jeu ; soins contre les boss x3,5.
 - Doubler seulement ses anciens chiffres : 75 % des duels en fin de jeu et 35 % des boss, refusé. EQUILIBRAGE 48 → 49.
 - La tier list des boss bouge pour d'autres héros sans qu'ils changent (vérifié en recalculant avec l'ancienne Isaure : résultat d'avant à l'identique). Orphéa et Aéline, qui soignent aussi, ne compensent plus un healer trop faible : T0 → T1 contre plusieurs boss.
+
+## Isaure : l'élan et la Dette de sang (27/12)
+- Demande de Killian : un peu plus haut dans la tier list, en s'inspirant de Fiamelia (Etheria: Restart). S'ajoute à la Lame partagée ; Moisson sacrée et ses stats ne changent pas.
+- Attaque : en plus, la jauge de tour des autres alliés sans malus avance de 15 %.
+- Dette de sang (nouveau passif) : quand l'équipe a perdu l'équivalent de 2 barres de vie (somme des PV perdus par coups, chacun en part de ses PV max), chaque allié récupère 6 % de ses PV max (8 % à l'éveil +2) et Isaure rejoue aussitôt, une fois entre deux de ses tours. Un compteur « Dette x % » le montre sur sa carte.
+- Grâce vengeresse : 10 % au lieu de 20 % (15 % à l'éveil +2 au lieu de 30 %), en échange.
+- Mesuré : boss en Pandémonium 71 → 79 %, duels 52 → 60 % au début, 54 → 59 % en fin de jeu. Choisie en sachant qu'elle devient la meilleure healer en duel.
+- La purification de Fiamelia n'a pas été gardée : elle la renforçait surtout en duel. EQUILIBRAGE 49 → 50.
+- Tier list : T0 en Entraînement et contre Golgoth, T1 contre Nyxara, Thalassa et Auréa ; T2 contre Sylvaran, à un point près (41 : il faut dépasser 42 pour monter, marge comprise).

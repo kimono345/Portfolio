@@ -113,6 +113,7 @@ export function carte(buf, u, x, y, { jauge = null, actif = false, degats = 0, s
     if (u.c.songe) types.unshift([`SONGE ${u.c.songe}`, '#b8892a']);
     if (u.c.venin) types.unshift([`VENIN ${u.c.venin}`, '#7a2fa8']);
     if (u.c.serment) types.unshift(['SERMENT', '#b8892a']);
+    if (u.c.dette >= 0.01) types.unshift([`DETTE ${Math.min(100, Math.floor(u.c.dette * 50))} %`, '#2f8f4a']);
     if (u.c.faute) types.unshift([`FAUTE ${u.c.faute}`, '#a86a10']);
     if (u.c.givre) types.unshift([u.c.gel ? 'GELE' : `GIVRE ${u.c.givre}`, '#2f8fc8']);
     [...new Map(types.map((t) => [t[0], t])).values()].slice(0, 5).forEach(([mot, coul], k) => {

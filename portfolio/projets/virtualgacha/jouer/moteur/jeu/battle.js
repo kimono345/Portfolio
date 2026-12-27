@@ -34,7 +34,7 @@ export const REGLES = {
  * Version des valeurs de combat, enregistrée avec chaque combat. À augmenter dès qu'une stat, une capacité ou une règle change :
  * un combat d'une autre version ne peut plus être rejoué à l'identique (voir rejouable).
  */
-export const EQUILIBRAGE = 1000 + 49;
+export const EQUILIBRAGE = 1000 + 50;
 /** Rangs de Style de Dorian, de D (0) à S (4). */
 export const RANGS = 'DCBAS';
 export const REGLES_COMMUNES = { equilibrage: EQUILIBRAGE };
@@ -111,7 +111,7 @@ function creerUnite(entree, camp, pos) {
     mods: { atk: 0, def: 0, vit: 0, crit: 0, critDmg: 0 }, // bonus permanents (passifs)
     effets: [], boucliers: [],
     jauge: 0, vit: s.vit, rang: 0, n: 0, // jauge de tour (0 à 100), VIT du moment, départage, nombre de tours déjà joués
-    c: { valka: 0, survie: true, sylve: false, phenix: true, etourdi: 0, double: false, ombres: 0, grace: 0, melodie: 0, maree: 0, songe: 0, trame: 0, lame: false, venin: 0, nuee: 0, faute: 0, proces: 0, serment: false, appel: 0, givre: 0, gel: false, glace: 0, degel: 0, peau: false, queues: 0, flux: 0, sauvegarde: 0, foyer: false, tourment: 0, faucon: 0, fin: false, carapace: false, brises: 0, vagues: 0, brisees: 0, sceau: null, sceauDeg: 0, sceaux: 0, brulait: false, cendres: 0, riposte: null, pression: 0, fracture: 0, defracture: 0, figee: 0, brisure: null, analyse: 0, posture: 0, voies: 0, harmonie: false, objet: null, disc: null, grade: 0, conc: 0, ripJin: false, livraisons: 0, ameliore: false, dernier: null, disciple: 0, maitre: null, medite: false, style: 0, crocs: 0, criniere: 0, phare: -1, coups: 0, ambre: true, tambour: 0, plastron: 0, fauche: null }, // compteurs des passifs
+    c: { valka: 0, survie: true, sylve: false, phenix: true, etourdi: 0, double: false, ombres: 0, grace: 0, dette: 0, dettePayee: -1, melodie: 0, maree: 0, songe: 0, trame: 0, lame: false, venin: 0, nuee: 0, faute: 0, proces: 0, serment: false, appel: 0, givre: 0, gel: false, glace: 0, degel: 0, peau: false, queues: 0, flux: 0, sauvegarde: 0, foyer: false, tourment: 0, faucon: 0, fin: false, carapace: false, brises: 0, vagues: 0, brisees: 0, sceau: null, sceauDeg: 0, sceaux: 0, brulait: false, cendres: 0, riposte: null, pression: 0, fracture: 0, defracture: 0, figee: 0, brisure: null, analyse: 0, posture: 0, voies: 0, harmonie: false, objet: null, disc: null, grade: 0, conc: 0, ripJin: false, livraisons: 0, ameliore: false, dernier: null, disciple: 0, maitre: null, medite: false, style: 0, crocs: 0, criniere: 0, phare: -1, coups: 0, ambre: true, tambour: 0, plastron: 0, fauche: null }, // compteurs des passifs
     stats: { degats: 0, soins: 0, ko: 0, recus: 0 },
   };
 }
@@ -512,7 +512,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     }
     // Bâton de Saule : régénération sur un allié soigné sous 50 % PV (pas par ses propres régénérations)
     if (src.arme?.id === 'saule' && !vol && quoi !== ' (régénération)' && avant < cible.pvMax * 0.5) petitEffet(cible, 'regen', 2, cible.pvMax * src.arme.v / 100, src);
-    if (src.id === 'isaure') src.c.grace += s * p3(src, 0.2, 0.3); // infligé à la fin de son action (apresAction)
+    if (src.id === 'isaure') src.c.grace += s * p3(src, 0.1, 0.15); // infligé à la fin de son action (apresAction)
     if (s && quoi) log(`💚 ${nomC(cible)} +${s} PV${quoi}`);
     return s;
   }
@@ -542,6 +542,8 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     evts.push({ uid: cible.uid, n: Math.round(n) });
     const pris = Math.min(reste, cible.pv);
     cible.pv -= pris;
+    const isaure = allieVivant(cible, 'isaure');
+    if (isaure) isaure.c.dette += pris / cible.pvMax;
     tourmenter(25 * pris / cible.pvMax);
     src.stats.degats += Math.round(n);
     cible.stats.recus += Math.round(n);
@@ -593,7 +595,17 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
       const sylve = allies(cible).find((x) => x.id === 'sylve');
       if (sylve) { cible.c.sylve = true; soigner(sylve, cible, cible.pvMax * p3(sylve, 0.25, 0.35), ' (Sève vitale)'); }
     }
+    if (isaure?.pv > 0) payer(isaure);
     return Math.round(n);
+  }
+
+  /** Dette de sang (Isaure) : son équipe a perdu l'équivalent de 2 barres de vie. Elle la soigne et rejoue aussitôt, une fois entre deux de ses tours. */
+  function payer(u) {
+    if (u.c.dette < 2 || u.c.dettePayee === u.n) return;
+    u.c.dettePayee = u.n; u.c.dette = 0;
+    log(`🩸 Dette de sang : ${nomC(u)} soigne son équipe et rejoue aussitôt`);
+    avancer(u, REGLES.jauge);
+    for (const a of allies(u)) soigner(u, a, a.pvMax * p3(u, 0.06, 0.08), ' (Dette de sang)', true);
   }
 
   /** Vases communicants (Naïa) : une part du coup est répartie entre les autres alliés debout de la cible, sans pouvoir les mettre K.O. Renvoie la part retirée à la cible. */
@@ -877,7 +889,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     sybil: (u, c) => { frapper(u, c, 1.0); u.c.sauvegarde = Math.min(6, u.c.sauvegarde + 1); },
     rielle: (u, c) => { frapper(u, c, 1.0); if (u.pv > 0 && c.pv > 0 && rng() < 0.5) derober(u, c); },
     pyros: (u, c) => { const f = frapper(u, c, p3(u, 1.0, 1.25)); soigner(u, plusBlesse(u), f * p3(u, 0.5, 0.8), ' (Flamme vitale)', true); },
-    isaure: (u, c) => { const f = frapper(u, c, 0.9), al = allies(u); for (const a of al) soigner(u, a, (f * p3(u, 0.4, 0.6)) / al.length, ' (Grâce)', true); },
+    isaure: (u, c) => { const f = frapper(u, c, 0.9), al = allies(u); for (const a of al) soigner(u, a, (f * p3(u, 0.4, 0.6)) / al.length, ' (Grâce)', true); for (const a of al) if (a !== u && !nbMalus(a)) avancer(a, 15); },
     // Soin de l'allié le plus blessé : PV max du healer, PV max de la cible ou PV manquants de la cible
     ...Object.fromEntries(Object.entries({ varn: (u) => u.pvMax * 0.05, maelis: (u) => u.pvMax * 0.04, sylve: (u, a) => a.pvMax * 0.03, lysa: (u, a) => (a.pvMax - a.pv) * 0.08, aube: (u, a) => (a.pvMax - a.pv) * 0.1 })
       .map(([id, n]) => [id, (u, c) => { frapper(u, c, 1.0); const a = plusBlesse(u); if (a) soigner(u, a, n(u, a), ` (${u.nom})`); }])),

@@ -49,6 +49,7 @@ const COMPTEURS = [
   ['double', 1, (u) => u.c.double && 'Double'],
   ['maree', 1, (u) => u.c.maree && `Marée ${u.c.maree}`],
   ['songe', 1, (u) => u.c.songe && `Songe ${u.c.songe}`],
+  ['dette', 1, (u) => u.c.dette >= 0.01 && u.pv > 0 && `Dette ${Math.min(100, Math.floor(u.c.dette * 50))} %`],
   ['serment', 1, (u) => u.c.serment && 'Serment'],
   ['faute', 0, (u) => u.c.faute && `Faute ${u.c.faute}`],
   ['givre', 0, (u) => u.c.givre && (u.c.gel ? 'Gelé' : `Givre ${u.c.givre}`)],
@@ -101,6 +102,7 @@ const DETAILS = {
   double: () => 'Double de Mirabelle : quand elle attaque, il frappe aussi (80 % de son ATK, 110 % à l\'éveil +2) et gagne de l\'énergie.',
   maree: (n) => `Marée d'Ondine (niveau ${n}) : toute son équipe gagne +${5 * n} % VIT (+5 % par niveau). Elle monte à chacun de ses tours.`,
   songe: (n) => `Songe d'Ysolde : annule ${n > 1 ? `les ${n} prochains malus` : 'le prochain malus'} ou étourdissement reçus (2 au plus).`,
+  dette: () => 'Dette de sang : les PV perdus par toute son équipe la remplissent. À 100 %, Isaure soigne chaque allié et rejoue aussitôt, une fois entre deux de ses tours.',
   serment: () => 'Serment à Thémis : quand il attaque, il paie un peu de PV, puis Thémis avance sa jauge et frappe la même cible. S\'il tombe, Thémis lance son Grand Procès gratuitement.',
   faute: (n) => `Fautes (${n}, 8 au plus) : Thémis lui fait +${8 * n} % de dégâts (+8 % par Faute). À 3, ses soins et boucliers reçus sont divisés par 2. À 5, sa jauge de tour ne peut plus avancer par un effet. À 7, il ne peut plus recevoir de bonus. Il en perd une à la fin de chacun de ses tours.`,
   givre: (n, u) => (u.c.gel ? 'Gelé par Skadi : il perd sa prochaine action. La glace retient les dégâts qu\'il reçoit et en rend une partie quand elle fond ou quand Skadi la brise.' : `Givre de Skadi (${n}) : -5 % VIT par Givre, donc -${5 * n} %. Au 3e Givre, il est gelé et perd sa prochaine action.`),
@@ -510,6 +512,7 @@ const COURT_CAPACITE = {
   themis: () => 'Plusieurs coups à tous les ennemis, 1 Faute par coup',
 };
 const COURT_ATTAQUE = {
+  isaure: 'Frappe un ennemi, soigne l’équipe et avance la jauge des alliés sans malus',
   aeline: 'N’attaque pas : soigne toute l’équipe et retire 1 malus',
   ysolde: '2 coups : 1 Songe à un allié, peut poser Cauchemar',
   zahra: 'Frappe tous les ennemis, 1 Venin à chacun',
