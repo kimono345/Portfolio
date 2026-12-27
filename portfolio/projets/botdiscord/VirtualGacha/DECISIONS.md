@@ -983,3 +983,11 @@ Inspirée de Plume (Etheria). Un premier thème (cire et cierges) a été refus�
 - Mesuré : duels 67 → 78 % au début, 63 → 72 % en fin de jeu ; boss en Pandémonium 75 → 82 % ; part des dégâts de l'équipe en duel 33 → 37 % et 35 → 39 %, contre les boss 20 → 24 %. D'abord 17 % à l'éveil +4 ; monté à 20 % à la demande de Killian, qui voulait la renforcer (fin de jeu seulement). Proposés mais non retenus : jauge des ennemis -10 % (78 % des duels en fin de jeu) et, en plus, purification de l'équipe (83 %). EQUILIBRAGE 51 → 52.
 - Salle Healer de l'Arsenal (jeu web) : Isaure en est la gardienne, la salle était passée de 77 à 47 % de victoires en Normal et de 51 à 72 % en Pandémonium. Forces réglées de nouveau pour retrouver la difficulté validée : 0,78 / 1,32 / 1,49 / 1,69 / 2,06. À revérifier à chaque changement d'un gardien (Séverine, Zahra, Vaelor, Liora, Isaure).
 - Tier list : T0 en Entraînement et contre Golgoth, T1 contre Nyxara, Thalassa et Auréa, T2 contre Sylvaran. Sa note en Entraînement (71) dépasse nettement la 2e, Morvaine (60) : à surveiller. Kaelen passe T0 et Ondine T1 en Entraînement, Pyros et Tilleul T2 contre Nyxara.
+
+## Mirabelle : plus proche de Lily (27/12)
+- Demande de Killian, qui a choisi l'idée 1 sur trois. Lily (Etheria: Restart) avance les jauges en attaquant, accélère l'équipe, frappe tous les ennemis et remet à zéro les compétences de son jumeau.
+- Attaque : en plus de son Double, 1 chance sur 2 de faire avancer de 20 % sa jauge et celle de l'allié le plus en retard. Le Double ne change pas.
+- Grand Final : 60 % ATK à tous les ennemis, +15 % VIT à l'équipe (2 tours), énergie du Double au maximum et +30 % de taux de crit pour lui (2 tours). Le bonus de crit et l'énergie donnés à toute l'équipe sont retirés. Éveil +4 : le Double rejoue aussitôt.
+- Proposés mais non retenus : retirer 10 d'énergie aux ennemis touchés (68 et 65 % des duels) ; l'avance de jauge seule (54 et 51 %). Retirer 20 d'énergie montait à 71 % ou plus en fin de jeu : pas proposé.
+- Mesuré : duels 49 → 58 % au début, 47 → 60 % en fin de jeu ; boss en Pandémonium 85 → 88 %. EQUILIBRAGE 52 → 53.
+- Tier list : T2 → T0 en Entraînement, T1 → T0 contre Golgoth et Auréa, T1 contre Nyxara, Thalassa et Sylvaran. Solenne passe T1 en Entraînement, Pyros T1 contre Sylvaran.

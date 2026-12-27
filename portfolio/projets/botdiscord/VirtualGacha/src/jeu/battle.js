@@ -33,7 +33,7 @@ export const REGLES = {
  * Version des valeurs de combat, enregistrée avec chaque combat. À augmenter dès qu'une stat, une capacité ou une règle change :
  * un combat d'une autre version ne peut plus être rejoué à l'identique (voir rejouable).
  */
-export const EQUILIBRAGE = 52;
+export const EQUILIBRAGE = 53;
 /** Rangs de Style de Dorian, de D (0) à S (4). */
 export const RANGS = 'DCBAS';
 export const REGLES_COMMUNES = { equilibrage: EQUILIBRAGE };
@@ -751,6 +751,12 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
       const d = doubleDe(u);
       if (d && cible && !d.c.fracture) { const c = cible.pv > 0 ? cible : cibleUnique(d); if (c) { log(`🎩 ${nomC(d)} frappe avec ${u.nom}`); frapper(d, c, p3(u, 0.8, 1.1)); } }
       if (d && d.pv > 0) charger(d, p3(u, 15, 22));
+      // Tour de passe-passe : une chance sur deux d'avancer sa jauge et celle de l'allié le plus en retard
+      if (cible && rng() < 0.5) {
+        const l = allies(u).filter((a) => a !== u), a = l.length ? l.reduce((x, y) => (y.jauge < x.jauge ? y : x)) : null;
+        avancer(u, 20); if (a) avancer(a, 20);
+        log(`🃏 ${nomC(u)}${a ? ` et ${nomC(a)} avancent leur` : ' avance sa'} jauge de tour de 20 %`);
+      }
     }
     if (u.id === 'malrik' && cible) for (let i = 0; i < u.c.ombres && cible.pv > 0 && u.pv > 0; i++) frapper(u, cible, 0.3, { ombre: true });
     // Serment : l'allié paie en PV, Thémis avance et frappe la même cible (ou une autre, si elle est tombée)
@@ -1037,10 +1043,16 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
       }
     },
     mirabelle: (u) => {
-      const d = doubleDe(u), n = a5(u, 25, 35);
-      for (const a of allies(u)) { ajouterEffet(a, 'critPlus', 2, a5(u, 30, 40), u); charger(a, a === d ? 75 : n); }
-      log(`🎩 ${nomC(u)} : +${a5(u, 30, 40)} % de crit et +${n} énergie aux alliés${d ? `, +75 à ${d.nom}` : ''}`);
+      for (const e of ennemis(u)) frapper(u, e, 0.6);
+      if (u.pv <= 0) return; // tombée sur un renvoi de dégâts
+      const d = doubleDe(u);
+      for (const a of allies(u)) ajouterEffet(a, 'vitPlus', 2, 0.15, u);
+      if (!d) return;
+      charger(d, REGLES.energieMax); ajouterEffet(d, 'critPlus', 2, 30, u);
+      const rejoue = a5(u, false, true); if (rejoue) avancer(d, REGLES.jauge);
+      log(`🎩 ${nomC(d)} : énergie au maximum${rejoue ? ', et il rejoue aussitôt' : ''}`);
     },
+
     isaure: (u) => { // dégâts et soins selon ses propres PV max
       const part = a5(u, 0.14, 0.2);
       for (const e of ennemis(u)) frapper(u, e, 1, { pv: part });

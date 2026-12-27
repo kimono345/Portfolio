@@ -494,6 +494,7 @@ const COURT_CAPACITE = {
   naia: () => 'Égalise les PV de l’équipe, retire les malus. 2 tours : aucun allié ne peut tomber',
   jin: (u) => `Frappe un ennemi en consommant sa Concentration (${u.c.conc} sur 3)`,
   sybil: () => 'Énergie et jauge de tour aux alliés les plus en retard',
+  mirabelle: () => 'Frappe tous les ennemis, VIT + à l’équipe. Énergie au maximum pour ton Double',
   isaure: () => 'Frappe tous les ennemis et soigne l’équipe, selon ses PV max',
   maera: () => 'Retire les bonus d’un ennemi et le Noie, puis frappe tous les ennemis et baisse leur DEF',
   celestia: () => 'Frappe tous les ennemis, recule leur jauge et les met en Silence',
@@ -522,6 +523,7 @@ const COURT_ATTAQUE = {
   tilleul: 'Ton Disciple frappe et Tilleul le soigne. Sans Disciple : soigne un allié',
   aldric: 'Frappe un ennemi, puis les alliés gradés attaquent aussi',
   themis: 'Frappe un ennemi, 1 Faute (dégâts reçus +)',
+  mirabelle: 'Ton Double frappe aussi. Peut avancer ta jauge et celle d’un allié',
 };
 
 function commandes() {

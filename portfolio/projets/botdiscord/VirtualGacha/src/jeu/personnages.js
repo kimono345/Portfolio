@@ -145,7 +145,7 @@ export const PERSONNAGES = [
 
   // ── Vague 2 de SSR
   P('mirabelle', 'Mirabelle, Magicienne des Reflets', 'SSR', 'eau', 'support+dps',
-    { nom: 'Grand Final', texte: '+30 % de taux de crit à l\'équipe pendant 2 tours, +25 énergie à toute l\'équipe et +75 à son Double' },
+    { nom: 'Grand Final', texte: '60 % ATK à tous les ennemis et +15 % VIT à l\'équipe pendant 2 tours. L\'énergie de son Double passe au maximum et il gagne +30 % de taux de crit pendant 2 tours' },
     { nom: 'Double', texte: 'L\'allié avec la plus grosse ATK est son Double : +15 énergie chaque fois qu\'elle agit, et il frappe aussi à 80 % ATK quand elle attaque' }),
   P('isaure', 'Isaure, Lame de Grâce', 'SSR', 'lumiere', 'healer+dps',
     { nom: 'Moisson sacrée', texte: 'Inflige 14 % de ses PV max à tous les ennemis, puis soigne chaque allié de 14 % des PV max d\'Isaure' },
@@ -275,7 +275,7 @@ const ETOILES = {
   morvaine: ['+15 % de dégâts au lieu de +10 %', '-35 % ATK et 25 énergie volée par ennemi'],
   elwyn: ['Attaques : soin de 11 % des PV max au lieu de 8 % ; bouclier jusqu\'à 40 % des PV max au lieu de 30 %', 'Soin de 45 % des PV max au lieu de 40 %'],
   ashkar: ['+8 énergie au lieu de +5', '175 % ATK au lieu de 150 %, +90 % sur les ennemis qui brûlent au lieu de +60 %'],
-  mirabelle: ['+22 énergie au Double au lieu de +15, et il frappe à 110 % ATK au lieu de 80 %', '+40 % de taux de crit, +35 énergie à l\'équipe (toujours +75 au Double)'],
+  mirabelle: ['+22 énergie au Double au lieu de +15, et il frappe à 110 % ATK au lieu de 80 %', 'Son Double rejoue aussitôt'],
   isaure: ['Dette de sang : 15 % des PV perdus au lieu de 10 % ; attaques : 60 % des dégâts rendus au lieu de 40 %', 'Dégâts et soins : 20 % de ses PV max au lieu de 14 %'],
   orphea: ['Mélodies 20 % plus fortes', 'Retire aussi un malus à chaque allié'],
   naia: ['Attaques : soin de 15 % de ses PV max au lieu de 12 % ; 20 % des dégâts répartis au lieu de 15 %', 'Soin de 7 % des PV max au lieu de 5 %'],
@@ -308,7 +308,8 @@ const ETOILES = {
 // Attaques de base particulières (effets dans battle.js). Les autres personnages : BASIQUE.
 const BASIQUE = '100 % ATK à un ennemi';
 const BASIQUES = {
-  ...Object.fromEntries(['elwyn', 'naia', 'dragan', 'malrik', 'mirabelle', 'orphea'].map((id) => [id, `${BASIQUE} + effet de son passif`])),
+  ...Object.fromEntries(['elwyn', 'naia', 'dragan', 'malrik', 'orphea'].map((id) => [id, `${BASIQUE} + effet de son passif`])),
+  mirabelle: '100 % ATK à un ennemi, et son Double frappe aussi. 1 chance sur 2 de faire avancer de 20 % sa jauge et celle de l\'allié le plus en retard',
   valka: '2 coups de 55 % ATK',
   solenne: '85 % ATK à un ennemi et 30 % ATK à un autre au hasard',
   kaira: '100 % ATK à un ennemi en ignorant 20 % de sa DEF',
