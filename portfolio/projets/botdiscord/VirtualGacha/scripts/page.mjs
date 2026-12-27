@@ -124,11 +124,11 @@ if (changes.length || retires.length) {
   (await simuler(taches, avancement('Équipes'))).forEach((r, i) => { const [id, cle] = ou[i]; D[id][cle] = r; });
 }
 
-// Rang des SSR dans chaque tier list (0 = T0, 1 = T1, 2 = T2), seuils fixes sur la note : [T0 dès, T1 dès], T2 en dessous.
+// Rang des SSR dans chaque tier list (0 = T0, 1 = T0.5, 2 = T1, 3 = T2, 4 = T3), seuils fixes sur la note : [T0 dès, T0.5 dès, T1 dès, T2 dès], T3 en dessous.
 // Fin de jeu : seuils plus serrés, car les notes y sont plus proches les unes des autres. Ils sont écrits aussi dans page/modele.html.
 // Marge : un personnage ne change de rang que s'il passe la limite d'au moins MARGE point (la note est mesurée à ±1 point près).
 // Boss : seuils larges, car un bon ou un mauvais héros y change beaucoup plus le résultat.
-const SEUILS = { debut: [53, 47], fin: [51, 48], zone: [75, 40] }, MARGE = { debut: 1, fin: 0.5, zone: 2 };
+const SEUILS = { debut: [58, 53, 47, 42], fin: [57, 53, 48, 44], zone: [88, 75, 45, 20] }, MARGE = { debut: 1, fin: 0.5, zone: 2 };
 for (const p of SSR) for (const [phase, d] of [...PHASES.map(([x]) => [x, D[p.id][x]]), ...BOSS.map(({ id }) => ['zone', D[p.id].zone[id]])]) {
   const rg = (m) => { const i = SEUILS[phase].findIndex((x) => d.w >= x + m); return i === -1 ? SEUILS[phase].length : i; };
   d.t = d.t === undefined ? rg(0) : Math.min(Math.max(d.t, rg(-MARGE[phase])), rg(MARGE[phase]));

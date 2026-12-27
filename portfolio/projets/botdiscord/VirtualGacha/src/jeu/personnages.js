@@ -152,7 +152,7 @@ export const PERSONNAGES = [
     { nom: 'Dette de sang', texte: 'Quand son équipe a perdu l\'équivalent de 1,5 barre de vie, chaque allié récupère 10 % de ses PV perdus et Isaure rejoue aussitôt (une fois entre deux de ses tours)' }),
   P('malrik', 'Malrik, Seigneur des Ombres', 'SSR', 'ombre', 'dps',
     { nom: 'Assaut des ombres', texte: '250 % ATK à une cible, puis chaque ombre frappe un ennemi au hasard à 50 % ATK' },
-    { nom: 'Armée d\'ombres', texte: 'Commence avec 1 ombre, +1 par capacité lancée et par ennemi K.O. (4 maximum). Quand il attaque, chaque ombre frappe la même cible à 30 % ATK' }),
+    { nom: 'Armée d\'ombres', texte: 'Commence avec 1 ombre, +1 par capacité lancée et par ennemi K.O. (4 maximum). Quand il attaque, chaque ombre frappe la même cible à 40 % ATK' }),
 
   // ── Vague 3 de SSR
   P('orphea', 'Orphéa, Voix de l\'Aurore', 'SSR', 'lumiere', 'support+healer',
@@ -191,8 +191,8 @@ export const PERSONNAGES = [
     { nom: 'Réécriture', texte: 'Donne 10 énergie 5 fois, à chaque fois à l\'allié qui en a le moins, puis avance de 12 % la jauge de tour de l\'allié le plus en retard, 4 fois. Chaque allié aidé reçoit 1 Flux. Sybil gagne 3 Sauvegardes' },
     { nom: 'Archives', texte: 'Sauvegarde (6 maximum) : avant qu\'un allié affaibli joue, Sybil en consomme une pour lui retirer 2 malus et lui donner 1 Flux. Flux (8 maximum par allié) : +2 % de dégâts et +1,5 % VIT par Flux jusqu\'à la fin du combat, même si Sybil tombe. Les Flux ne peuvent être ni retirés ni volés' }),
   P('severine', 'Séverine, Bourreau du Glas', 'SSR', 'ombre', 'dps',
-    { nom: 'Glas funèbre', texte: '150 % ATK à tous les ennemis et Fragile pendant 2 tours (+20 % de dégâts reçus). Sur un coup critique, vole 15 % de jauge de tour à la cible' },
-    { nom: 'Tourment', texte: '+1 Tourment chaque fois qu\'un personnage perd 4 % de ses PV max (allié ou ennemi), +30 quand quelqu\'un tombe K.O. À 100, elle lance Glas funèbre gratuitement, puis le Tourment repart à 0. Il ne peut être ni retiré ni volé' }),
+    { nom: 'Glas funèbre', texte: '150 % ATK à tous les ennemis et Fragile pendant 2 tours (+25 % de dégâts reçus). Sur un coup critique, vole 15 % de jauge de tour à la cible' },
+    { nom: 'Tourment', texte: '+1 Tourment chaque fois qu\'un personnage perd 3 % de ses PV max (allié ou ennemi), +30 quand quelqu\'un tombe K.O. À 100, elle lance Glas funèbre gratuitement, puis le Tourment repart à 0. Il ne peut être ni retiré ni volé' }),
   P('celestia', 'Célestia, Gardienne du Sablier', 'SSR', 'lumiere', 'controller',
     { nom: 'Arrêt du temps', texte: '120 % ATK à tous les ennemis, recule leur jauge de tour de 20 % et les met en Silence pendant 1 tour : ils ne peuvent pas lancer leur capacité, mais gardent leur énergie' },
     { nom: 'Grains de sable', texte: 'Quand un ennemi en Silence aurait dû lancer sa capacité, il attaque à la place et Célestia gagne 15 énergie' }),
@@ -221,7 +221,7 @@ export const PERSONNAGES = [
     { nom: 'Enseignement', texte: 'Un allié devient son Disciple jusqu\'à la fin du combat : +25 % ATK, +15 % VIT et 6 % de ses PV max récupérés au début de son tour. Relancée sur le même Disciple, elle le fait progresser (3 niveaux : jusqu\'à +55 % ATK et +25 % VIT, puis sa jauge de tour avance de 30 %). Ce n\'est pas un bonus : on ne peut ni le voler ni le retirer' },
     { nom: 'Dernière leçon', texte: 'Si son Disciple devait tomber K.O., Tilleul se sacrifie à sa place : il tombe, et son Disciple survit avec 30 % de ses PV max. Quand Tilleul tombe, ses Disciples passent au niveau 3 (et récupèrent 25 % de leurs PV max s\'il ne vient pas de les sauver). Il n\'attaque jamais, sauf s\'il reste seul (bâton, 80 % ATK)' }),
   P('aldric', 'Aldric, Maréchal de Fer', 'SSR', 'nature', 'support',
-    { nom: 'Assaut général', texte: 'Chaque allié joue aussitôt son attaque de base et avance sa jauge de tour de 15 %. Puis celui qui a fait le plus de dégâts monte en galon. Seul, Aldric charge à 200 % ATK' },
+    { nom: 'Assaut général', texte: 'Chaque allié joue aussitôt son attaque de base et avance sa jauge de tour de 10 %. Puis celui qui a fait le plus de dégâts monte en galon. Seul, Aldric charge à 200 % ATK' },
     { nom: 'Discipline de fer', texte: 'Les alliés R et SR gagnent 60 % de l\'ATK, de la DEF et des PV max d\'Aldric, et +10 % VIT. Les SSR en gagnent 2 %. Galons : à chaque attaque de base d\'Aldric, l\'allié joue aussi la sienne, à 20 % de puissance pour un Caporal, 50 % pour un Sergent, 100 % pour un Capitaine (un seul), dégâts et soins compris. Aldric ne peut pas être ciblé tant que l\'équipe est entière. S\'il tombe, ces bonus disparaissent' }),
   P('dorian', 'Dorian, Lame Virtuose', 'SSR', 'lumiere', 'dps',
     { nom: 'Grand Final', texte: '120 % ATK à un ennemi, +40 % par rang de Style (280 % au rang S). Ne lui fait pas perdre de rang' },
@@ -270,8 +270,8 @@ const ETOILES = {
   mareon: ['+30 % de dégâts au lieu de +20 %, +8 énergie au lieu de +5', '4 coups au lieu de 3'],
   sylvaris: ['+18 % PV max au lieu de +12 %', '+30 % ATK et DEF au lieu de +20 %'],
   grondhal: ['-12 % de dégâts au lieu de -8 % ; Séisme recule la jauge de 30 % au lieu de 20 %', '170 % ATK au lieu de 120 % et 35 % de chances d\'étourdir au lieu de 25 %'],
-  solenne: ['+30 énergie au lieu de +20', '210 % ATK au lieu de 160 %'],
-  kaira: ['+35 % de dégâts critiques au lieu de +25 %', 'Ignore 60 % de la DEF au lieu de 40 %'],
+  solenne: ['+30 énergie au lieu de +20', '230 % ATK au lieu de 160 %'],
+  kaira: ['+35 % de dégâts critiques au lieu de +25 %', '300 % ATK au lieu de 270 %, et ignore 60 % de la DEF au lieu de 40 %'],
   morvaine: ['+15 % de dégâts au lieu de +10 %', '-35 % ATK et 25 énergie volée par ennemi'],
   elwyn: ['Attaques : soin de 11 % des PV max au lieu de 8 % ; bouclier jusqu\'à 40 % des PV max au lieu de 30 %', 'Soin de 45 % des PV max au lieu de 40 %'],
   ashkar: ['+8 énergie au lieu de +5', '175 % ATK au lieu de 150 %, +90 % sur les ennemis qui brûlent au lieu de +60 %'],
@@ -341,7 +341,7 @@ const BASIQUES = {
   aldric: 'Ordre de charge : 90 % ATK à un ennemi, puis chaque allié gradé joue aussitôt son attaque de base, selon son galon',
   tilleul: 'Démonstration : son Disciple frappe aussitôt la cible (45 % de son ATK) et Tilleul le soigne de 8 % de ses propres PV max. Sans Disciple : Méditation, soigne l\'allié le plus blessé de 15 % des PV max de Tilleul',
   kaelen: 'Selon sa posture. Offense : 120 % ATK à un ennemi. Défense : 80 % ATK et un bouclier de 8 % de ses PV max pendant 2 tours. Soutien : 80 % ATK et soigne l\'allié le plus blessé de 8 % des PV max de Kaelen',
-  themis: '9 % de ses PV max à un ennemi et 1 Faute (8 maximum, une part à la fin de chaque tour de l\'ennemi). Par Faute : +8 % de dégâts de Thémis. À 3 Fautes : soins et boucliers reçus -50 %. À 5 : sa jauge de tour ne peut plus être avancée. À 7 : il ne reçoit plus aucun bonus',
+  themis: '9 % de ses PV max à un ennemi et 1 Faute (8 maximum, une part à la fin de chaque tour de l\'ennemi). Par Faute : +12 % de dégâts de Thémis. À 3 Fautes : soins et boucliers reçus -50 %. À 5 : sa jauge de tour ne peut plus être avancée. À 7 : il ne reçoit plus aucun bonus',
   pyros: '100 % ATK à un ennemi, soigne l\'allié le plus blessé de 50 % des dégâts',
   isaure: '100 % ATK à un ennemi, 40 % des dégâts rendus en PV à l\'allié le plus blessé',
   varn: '100 % ATK à un ennemi, soigne l\'allié le plus blessé (5 % des PV max de Varn)',
@@ -357,7 +357,7 @@ const BASIQUES = {
  */
 const REGLAGE = {
   // SSR
-  aeline: 0.85, dorian: 1.36, aldric: 1.35, bramgar: 1.09, tilleul: 0.91, kaelen: 1.22, varr: 0.86, maera: 1.42, roderic: 0.9, evanne: 1.35, jin: 1.42, severine: 0.99, celestia: 1.0, liora: 0.86, sybil: 1.06, rielle: 0.99, skadi: 0.89, themis: 1.18, zahra: 1.20, ysolde: 0.86, valka: 1.23, ondine: 1.18, vaelor: 1.34, pyros: 1.5, mareon: 1.36, sylvaris: 0.81, grondhal: 1.42, solenne: 1.41, kaira: 1.16, morvaine: 0.88, elwyn: 0.93, ashkar: 1.48, mirabelle: 1.02, isaure: 1.32, malrik: 1.35,
+  aeline: 0.85, dorian: 1.36, aldric: 1.35, bramgar: 1.09, tilleul: 0.91, kaelen: 1.22, varr: 0.86, maera: 1.42, roderic: 0.9, evanne: 1.35, jin: 1.42, severine: 0.99, celestia: 1.0, liora: 0.86, sybil: 1.06, rielle: 0.99, skadi: 0.89, themis: 1.18, zahra: 1.20, ysolde: 0.86, valka: 1.23, ondine: 1.18, vaelor: 1.34, pyros: 1.5, mareon: 1.36, sylvaris: 0.81, grondhal: 1.42, solenne: 1.41, kaira: 1.16, morvaine: 0.88, elwyn: 0.93, ashkar: 1.48, mirabelle: 1.02, isaure: 1.25, malrik: 1.35,
   orphea: 1.09, naia: 0.65, hestia: 1.15, dragan: 1.37, belladone: 1.29,
   // SR
   ignara: 0.99, varn: 0.92, sylve: 0.78, kesh: 0.78, aurel: 0.97, pyra: 0.95, garrak: 1.12, maelis: 0.85, ronce: 0.97, seraphin: 1.35, vespera: 1.03, kael: 0.96,

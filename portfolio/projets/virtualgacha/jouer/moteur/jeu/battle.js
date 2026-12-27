@@ -34,7 +34,7 @@ export const REGLES = {
  * Version des valeurs de combat, enregistrée avec chaque combat. À augmenter dès qu'une stat, une capacité ou une règle change :
  * un combat d'une autre version ne peut plus être rejoué à l'identique (voir rejouable).
  */
-export const EQUILIBRAGE = 1000 + 53;
+export const EQUILIBRAGE = 1000 + 54;
 /** Rangs de Style de Dorian, de D (0) à S (4). */
 export const RANGS = 'DCBAS';
 export const REGLES_COMMUNES = { equilibrage: EQUILIBRAGE };
@@ -543,7 +543,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     cible.pv -= pris;
     const isaure = allieVivant(cible, 'isaure');
     if (isaure) isaure.c.dette += pris / cible.pvMax;
-    tourmenter(25 * pris / cible.pvMax);
+    tourmenter(100 * pris / (3 * cible.pvMax));
     src.stats.degats += Math.round(n);
     cible.stats.recus += Math.round(n);
     if (cible.pv <= 0 && !cible.c.fin && cible.id === 'pyros' && cible.c.phenix) {
@@ -625,7 +625,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
   function frapper(u, cible, mult, { perce = 0, ombre = false, sur = false, pv = 0 } = {}) {
     if (!cible || cible.pv <= 0) return 0;
     frappes.add(cible.uid);
-    let n = R.degats * (u.id === 'themis' ? u.pvMax * 0.09 * (1 + 0.08 * cible.c.faute) : u.id === 'roderic' ? defense(u) : pv ? u.pvMax * pv : atk(u)) * mult * multElement(u.element, cible.element) * (100 / (100 + defense(cible) * (1 - perce))) * (0.95 + 0.1 * rng());
+    let n = R.degats * (u.id === 'themis' ? u.pvMax * 0.09 * (1 + 0.12 * cible.c.faute) : u.id === 'roderic' ? defense(u) : pv ? u.pvMax * pv : atk(u)) * mult * multElement(u.element, cible.element) * (100 / (100 + defense(cible) * (1 - perce))) * (0.95 + 0.1 * rng());
     if (u.id === 'fenna' && actif(cible, 'lent')) n *= 1 + p3(u, 0.1, 0.15);
     if (u.id === 'ombrelin' && cible.pv < cible.pvMax / 2) n *= 1 + p3(u, 0.15, 0.22);
     if (u.id === 'vespera' && affaibli(cible)) n *= 1 + p3(u, 0.15, 0.22);
@@ -759,7 +759,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
         log(`🃏 ${nomC(u)}${a ? ` et ${nomC(a)} avancent leur` : ' avance sa'} jauge de tour de 20 %`);
       }
     }
-    if (u.id === 'malrik' && cible) for (let i = 0; i < u.c.ombres && cible.pv > 0 && u.pv > 0; i++) frapper(u, cible, 0.3, { ombre: true });
+    if (u.id === 'malrik' && cible) for (let i = 0; i < u.c.ombres && cible.pv > 0 && u.pv > 0; i++) frapper(u, cible, 0.4, { ombre: true });
     // Serment : l'allié paie en PV, Thémis avance et frappe la même cible (ou une autre, si elle est tombée)
     const themis = u.c.serment && cible && allieVivant(u, 'themis');
     if (themis) {
@@ -1021,8 +1021,8 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
         etourdir(e, a5(u, 0.25, 0.35));
       }
     },
-    solenne: (u) => { for (const e of ennemis(u)) frapper(u, e, a5(u, 1.6, 2.1) * (e.pv > e.pvMax * 0.7 ? 1.5 : 1)); },
-    kaira: (u) => { const c = cibleUnique(u); if (c) frapper(u, c, 2.7, { perce: a5(u, 0.4, 0.6), sur: c.pv > c.pvMax * 0.7 }); },
+    solenne: (u) => { for (const e of ennemis(u)) frapper(u, e, a5(u, 1.6, 2.3) * (e.pv > e.pvMax * 0.7 ? 1.5 : 1)); },
+    kaira: (u) => { const c = cibleUnique(u); if (c) frapper(u, c, a5(u, 2.7, 3), { perce: a5(u, 0.4, 0.6), sur: c.pv > c.pvMax * 0.7 }); },
     morvaine: (u) => {
       const v = a5(u, 0.25, 0.35);
       for (const e of ennemis(u)) ajouterEffet(e, 'atkMoins', 2, v, u);
@@ -1101,7 +1101,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
         if (u.pv <= 0) return;
         const i = evts.length; frapper(u, e, a5(u, 1.5, 2.3));
         if (e.pv <= 0) continue;
-        ajouterEffet(e, 'fragile', 2, 0.2, u);
+        ajouterEffet(e, 'fragile', 2, 0.25, u);
         if (evts.slice(i).some((x) => x.uid === e.uid && x.crit)) { avancer(e, -15); avancer(u, 15); }
       }
     },
@@ -1131,7 +1131,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
       log(`🚩 ${nomC(u)} lance l'Assaut général`);
       for (const a of r()) if (u.pv > 0 && a.pv > 0 && !a.c.fracture && !a.c.gel && ennemis(u).length) attaquer(a);
       if (u.pv <= 0) return; // tombé pendant l'Assaut (dégâts renvoyés) : pas de jauge ni de promotion
-      for (const a of r()) { avancer(a, 15); if (a5(u, false, true)) proteger(a, u.pvMax * 0.15, 2, u); }
+      for (const a of r()) { avancer(a, 10); if (a5(u, false, true)) proteger(a, u.pvMax * 0.15, 2, u); }
       const cap = r().some((a) => a.c.grade === 3), l = r().filter((a) => a.c.grade < (cap ? 2 : 3));
       if (l.length) { const p = l.reduce((a, b) => (b.stats.degats > a.stats.degats ? b : a)); p.c.grade++; if (scene) scene.pour = p.uid; log(`🎖️ ${nomC(p)} est promu ${GRADES[p.c.grade]}`); }
     },

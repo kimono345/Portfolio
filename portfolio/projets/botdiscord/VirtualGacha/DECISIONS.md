@@ -991,3 +991,13 @@ Inspirée de Plume (Etheria). Un premier thème (cire et cierges) a été refus�
 - Proposés mais non retenus : retirer 10 d'énergie aux ennemis touchés (68 et 65 % des duels) ; l'avance de jauge seule (54 et 51 %). Retirer 20 d'énergie montait à 71 % ou plus en fin de jeu : pas proposé.
 - Mesuré : duels 49 → 58 % au début, 47 → 60 % en fin de jeu ; boss en Pandémonium 85 → 88 %. EQUILIBRAGE 52 → 53.
 - Tier list : T2 → T0 en Entraînement, T1 → T0 contre Golgoth et Auréa, T1 contre Nyxara, Thalassa et Sylvaran. Solenne passe T1 en Entraînement, Pyros T1 contre Sylvaran.
+
+## Tier list à cinq rangs, de vrais écarts entre les héros (2026-12-27, EQUILIBRAGE 54)
+- Demande de Killian : des héros méta, des bons et des moyens, pas tout au même niveau, en s'inspirant de la tier list d'Etheria (Prydwen : 11 persos sur 104 en T0, puis jusqu'à T5). Avant, 16 SSR sur 40 étaient T0 en Entraînement.
+- Rangs des SSR : T0, T0.5, T1, T2, T3. Entraînement : dès 57, 53, 48 et 44. Boss : dès 88, 75, 45 et 20. SR en T4 et R en T5, sans mesure. Seuils écrits dans scripts/page.mjs et page/modele.html.
+- Montés, surtout des DPS Lumière et Ombre, car la méta n'avait que des healers, des supports et du contrôle : Thémis (+12 % par Faute au lieu de 8), Séverine (1 Tourment par 3 % de PV perdus au lieu de 4, Fragile à 25 % au lieu de 20), Malrik (ombres à 40 % ATK par attaque au lieu de 30), Kaïra (éveil +4 : 300 % ATK au lieu de 270), Solenne (éveil +4 : 230 % ATK au lieu de 210).
+- Baissés : Isaure (REGLAGE 1.32 → 1.25, soit -5 % de PV et d'ATK, ses 14 % ne changent pas) et Aldric (Assaut général : jauge des alliés +10 % au lieu de 15).
+- Les 33 autres SSR ne sont pas touchés, même les faibles : un T2 ou un T3 n'est pas un défaut à corriger. La plupart ont un boss où ils brillent ; Grondhal n'a aucun bon mode.
+- Inflation mesurée : environ 1 point de victoires en plus contre les boss, combats aussi longs.
+- Arsenal : Séverine et Isaure gardent une salle, donc les salles DPS (0,57 / 1,07 / 1,15 / 1,28 / 1,67) et Healer (0,80 / 1,36 / 1,54 / 1,74 / 2,13) sont réglées de nouveau à la difficulté d'avant. À refaire à chaque changement d'un gardien.
+- Résultat en Entraînement : T0 Isaure, Mirabelle, Thémis, Morvaine, Célestia, Kaïra, Aéline ; T0.5 Séverine, Malrik, Solenne, Aldric.
