@@ -1,5 +1,5 @@
 // Style du jeu, choisi dans le menu : « retro » (pixel art, par défaut) ou « moderne » (moderne.css par-dessus style.css).
-// Les images des héros, des boss, des armes et des modules sont les mêmes dans les deux styles.
+// Les images des boss, des armes et des modules sont les mêmes dans les deux styles. Un héros peut avoir une illustration nette en Moderne (moderne/heros/<id>.webp, voir outils.js).
 const CLE = 'virtualgacha-style', racine = document.documentElement;
 
 /** Vrai si le style Moderne est affiché. Le choix est déjà posé par index.html, avant le premier affichage. */

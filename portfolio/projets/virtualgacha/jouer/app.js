@@ -8,7 +8,7 @@ import { RARETES, ELEMENTS, ROLES, ECO, ORDRE_RARETES, eveil } from './moteur/je
 import { chanceSSR, seuilsSSR, sansSSR } from './moteur/jeu/invocation.js';
 import { daily, jourDe, prochainMinuit, ancienneteJours } from './moteur/jeu/compte.js';
 import { puissance, slotsDe } from './moteur/jeu/equipe.js';
-import { ic, MOI, $, nb, cristaux, or, grande, animee, petite, court, calme, toast, boite, ouvrirBoite, ANNULER } from './outils.js';
+import { ic, MOI, $, nb, cristaux, or, grande, animee, petite, changerImages, court, calme, toast, boite, ouvrirBoite, ANNULER } from './outils.js';
 import { preparer, poussiere, vitrail, cristal, VERRE } from './decor.js';
 import { son, sonActif, reglerSon } from './sons.js';
 import { reveler } from './revelation.js';
@@ -546,7 +546,7 @@ const ACTIONS = {
   entrer() { $('titre').remove(); $('jeu').inert = false; son('entrer'); $('mn').focus({ preventScroll: true }); },
   son() { reglerSon(!sonActif()); montrerSon(); son('SR'); },
   menu() { ouvrirBoite('Menu', MENU, '<button class="bt" data-a="annuler">Fermer</button>'); montrerSon(); montrerStyle(); const c = $('asr'); c.checked = attaquesSSR(); c.onchange = () => reglerAttaquesSSR(c.checked); },
-  style(b) { reglerStyle(b.dataset.n === 'moderne'); montrerStyle(); decorDuParcours(ecran); },
+  style(b) { reglerStyle(b.dataset.n === 'moderne'); changerImages(); montrerStyle(); decorDuParcours(ecran); },
   regles() { ouvrirBoite('Chances et règles', regles(), '<button class="bt" data-a="annuler">Fermer</button>'); },
   ...ACTIONS_EQUIPE, ...ACTIONS_COMPOSER, ...ACTIONS_ARMES, ...ACTIONS_MODULES, ...ACTIONS_ATELIER, ...ACTIONS_ZONE, ...ACTIONS_ARSENAL, ...ACTIONS_CARROUSEL, ...ACTIONS_MISSIONS,
   daily() {

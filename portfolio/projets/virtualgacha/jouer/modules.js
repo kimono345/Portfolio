@@ -9,7 +9,8 @@ import { onglets } from './armes.js';
 import { IMAGES_MODULES } from './moteur/jeu/infos.js';
 import { son } from './sons.js';
 import { COURT, valeur as pourcent, declarer, ouvrirAtelier, vueAtelier, rafraichir } from './atelier.js';
-import { MOI, nb, or, court, toast, boite, ouvrirBoite, ANNULER } from './outils.js';
+import { vitrail } from './decor.js';
+import { MOI, nb, or, petite, court, toast, boite, ouvrirBoite, ANNULER } from './outils.js';
 
 // Dessin de chaque emplacement : I (PV) un cœur-bouclier, II (ATK) une lame, III un prisme, IV un anneau. c : couleur du set.
 const FORMES = [
@@ -148,8 +149,9 @@ export const ACTIONS_MODULES = {
   /** Depuis un module : choisir qui le porte. */
   'mod-donner'(b) {
     const m = db.moduleParId(Number(b.dataset.n));
+    const deja = new Map(db.modules().filter((x) => x.perso && x.place === m.place).map((x) => [x.perso, x]));
     const l = db.persos(MOI).map((r) => ({ r, p: personnage(r.character_id) })).sort((x, y) => scoreModule(m, roleModules(y.p)) - scoreModule(m, roleModules(x.p)) || y.r.level - x.r.level);
-    ouvrirBoite(`${nomModule(m)} : pour qui ?`, `<p class="mut">D’abord ceux à qui ses stats vont le mieux. Il remplace le module ${PLACES[m.place].nom} du héros.</p><ul class="gr">${l.map(({ r, p }) => `<li><button class="k${p.rarete}" data-a="mod-porter" data-n="${m.id}" data-p="${r.id}"${m.perso === r.id ? ' aria-pressed="true"' : ''}><b>${court(p.nom)}</b><span>niv. ${r.level}</span></button></li>`).join('')}</ul>`, `<button class="bt" data-a="mod-voir" data-n="${m.id}">Retour</button>`);
+    ouvrirBoite(`${nomModule(m)} : pour qui ?`, `<p class="mut">D’abord ceux à qui ses stats vont le mieux. Si le héros a déjà un module ${PLACES[m.place].nom}, il est remplacé.</p><ul class="gr">${l.map(({ r, p }) => `<li><button class="k${p.rarete}" data-a="mod-porter" data-n="${m.id}" data-p="${r.id}"${m.perso === r.id ? ' aria-pressed="true"' : ''}>${vitrail(p, `src="${petite(p.id)}"`, { format: 'b' })}<b>${court(p.nom)}</b><span>${ROLES[p.role].nom}</span><span>niv. ${r.level}</span>${deja.has(r.id) ? `<em>${nomModule(deja.get(r.id))} +${deja.get(r.id).niveau}</em>` : ''}</button></li>`).join('')}</ul>`, `<button class="bt" data-a="mod-voir" data-n="${m.id}">Retour</button>`);
   },
   'mod-porter'(b) {
     const m = db.moduleParId(Number(b.dataset.n)), p = personnage(db.persoParId(Number(b.dataset.p)).character_id);

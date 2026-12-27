@@ -1,5 +1,5 @@
 // Tuto des nouveaux joueurs (jeu web) : 9 quêtes, une à la fois, puis un gros cadeau. Les invocations payantes, le Signal du jour,
-// le coffre, les missions et les cadeaux de début s'ouvrent à la fin. Une partie commencée avant le tuto (joueur.libre) garde tout ouvert.
+// le coffre, les missions, les cadeaux de début, le combat auto et la vitesse x5 s'ouvrent à la fin. Une partie commencée avant le tuto (joueur.libre) garde tout ouvert.
 import * as db from './db.js';
 
 const MOI = 'moi';

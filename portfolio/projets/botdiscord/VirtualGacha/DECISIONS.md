@@ -939,3 +939,11 @@ Inspirée de Plume (Etheria). Un premier thème (cire et cierges) a été refus�
 - Faux des Moissons : le bonus part du 2e ennemi touché (le moteur ne connaît pas d'avance le nombre de cibles).
 - Arme visée (jeu web) : une SSR par salle de l'Arsenal, 1 chance sur 2 à chaque SSR gagnée, sinon une des trois autres. Sans elle, une arme précise demanderait deux fois plus de victoires qu'avant. Champ « visees » de la sauvegarde.
 - Combats sans nouvelle arme identiques (1 500 comparés) : EQUILIBRAGE ne change pas. Dessins provisoires dans jouer/armes.js, remplacés dès qu'une image illustrations/armes/<id>.png existe.
+
+## Jeu web : combat auto et vitesse x5 après le tuto (27/12)
+- Demande de Killian. Pendant le tuto, « Auto » et « Passer à la fin » (qui joue aussi le combat tout seul) portent un cadenas et la vitesse s'arrête à x3. Tout s'ouvre avec le cadeau de fin (ouvert() de moteur/tuto.js).
+- Une partie commencée avant le tuto (joueur.libre) garde tout ouvert.
+
+## Jeu web : illustrations nettes du style Moderne (27/12)
+- Les images de héros redessinées sans pixels vont dans `jouer/moderne/heros/<id>.webp`, sans retouche, puis `npm run web`. Elles ne servent qu'au style Moderne : le Rétro garde l'image pixel, et le guide et le bot aussi.
+- À l'invocation, elles remplacent aussi le portrait animé (GIF en pixels). Première image : Maëra.

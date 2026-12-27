@@ -16,6 +16,7 @@ import { poserScene, oterScene } from './scenes.js';
 import { heros, titre, cases, feter } from './victoire.js';
 import { $, nb, cristaux, or, grande, petite, court, toast, calme, ouvrirBoite } from './outils.js';
 import { preparer } from './composer.js';
+import { ouvert as jeuOuvert } from './moteur/tuto.js';
 
 /** Étiquettes des effets : [mot, bonus ou malus]. */
 const EFFETS = {
@@ -138,6 +139,7 @@ export function monterArene(el, apres) {
   p = reprendre();
   if (!p) return false;
   zone = el; maj = apres; auto = false; gain = p.gain ?? null; mode = 'a';
+  if (!jeuOuvert()) vitesse = Math.min(vitesse, 3); // x5, Auto et « Passer à la fin » : après le tuto
   // Combat repris : on repart de l'état actuel, sans remontrer le passé
   vu = p.choix.length ? film().length : 1;
   const depart = film()[0], b = depart.etat.find((u) => u.camp === 'B' && u.def.boss && !u.def.sbire);
@@ -543,7 +545,8 @@ function commandes() {
     f.textContent = m > 1 ? '▲ +25 %' : m < 1 ? '▼ −25 %' : '';
     f.className = `fl${m < 1 ? ' moins' : ''}`;
   }
-  cmd.innerHTML = `${haut}<div class="bts"><button class="bt" data-c="auto">${auto ? 'Reprendre la main' : 'Auto'}</button><button class="bt" data-c="vitesse" aria-label="Vitesse x${vitesse}, changer">Vitesse x${vitesse}</button><button class="bt" data-c="fin">Passer à la fin</button><button class="bt" data-c="abandon">Abandonner</button></div>`;
+  const ferme = jeuOuvert() ? '' : ' aria-disabled="true"', cle2 = ferme && '<span aria-hidden="true"> 🔒</span><span class="vh">, à la fin du tuto</span>';
+  cmd.innerHTML = `${haut}<div class="bts"><button class="bt" data-c="auto"${ferme}>${auto ? 'Reprendre la main' : 'Auto'}${cle2}</button><button class="bt" data-c="vitesse" aria-label="Vitesse x${vitesse}, changer">Vitesse x${vitesse}</button><button class="bt" data-c="fin"${ferme}>Passer à la fin${cle2}</button><button class="bt" data-c="abandon">Abandonner</button></div>`;
   if (garde) (cmd.querySelector(u ? `[data-m="${mode}"]` : `[data-c="${cle}"]`) ?? cmd.querySelector('[data-c=auto]')).focus({ preventScroll: true });
 }
 
@@ -603,9 +606,10 @@ const ACTIONS = {
   effet(b) { detailEffet(b.dataset.u, b.dataset.k); },
   cible(b) { if (attend && faire(`${mode}:${b.dataset.u}`)) boucle(); },
   lancer() { if (attend && faire('c')) boucle(); },
-  auto() { auto = !auto; if (attend) boucle(); else commandes(); },
-  vitesse() { vitesse = { 1: 2, 2: 3, 3: 5 }[vitesse] ?? 1; try { localStorage.setItem(CLE_VITESSE, vitesse); } catch { /* stockage bloqué */ } fx.regler(vitesse); commandes(); },
+  auto() { if (!auto && !jeuOuvert()) return toast('Le combat auto se débloque à la fin du tuto.'); auto = !auto; if (attend) boucle(); else commandes(); },
+  vitesse() { if (vitesse === 3 && !jeuOuvert()) { vitesse = 1; toast('La vitesse x5 se débloque à la fin du tuto.'); } else vitesse = { 1: 2, 2: 3, 3: 5 }[vitesse] ?? 1; try { localStorage.setItem(CLE_VITESSE, vitesse); } catch { /* stockage bloqué */ } fx.regler(vitesse); commandes(); },
   fin() {
+    if (!p.etat.done && !jeuOuvert()) return toast('« Passer à la fin » se débloque à la fin du tuto.');
     jeton++;
     for (;;) {
       if (!p.etat.done && !faire('auto')) return;
