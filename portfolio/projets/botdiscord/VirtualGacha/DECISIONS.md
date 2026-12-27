@@ -1001,3 +1001,9 @@ Inspirée de Plume (Etheria). Un premier thème (cire et cierges) a été refus�
 - Inflation mesurée : environ 1 point de victoires en plus contre les boss, combats aussi longs.
 - Arsenal : Séverine et Isaure gardent une salle, donc les salles DPS (0,57 / 1,07 / 1,15 / 1,28 / 1,67) et Healer (0,80 / 1,36 / 1,54 / 1,74 / 2,13) sont réglées de nouveau à la difficulté d'avant. À refaire à chaque changement d'un gardien.
 - Résultat en Entraînement : T0 Isaure, Mirabelle, Thémis, Morvaine, Célestia, Kaïra, Aéline ; T0.5 Séverine, Malrik, Solenne, Aldric.
+
+## Jeu web : l'Ascension plus chère, selon la rareté (2026-12-27)
+- Demande de Killian : un prix par rareté, et plus cher qu'avant pour tous. Avant, même prix pour R, SR et SSR (5 et 10 bleus, 10 et 20 violets, 5 jaunes).
+- Niveau max 10 → 15, 15 → 20, 20 → 25, 25 → 30, 30 → 35. R : 6 et 12 bleus, 12 et 24 violets, 6 jaunes. SR : 8 et 15 bleus, 15 et 30 violets, 8 jaunes. SSR, le double d'avant : 10 et 20 bleus, 20 et 40 violets, 10 jaunes.
+- Compte neuf simulé (10 parties) : niveau moyen de l'équipe 19 au jour 3 et 22 au jour 5 (22 et 25 avant), 4,3 boss sur 5 battus en Difficile au jour 5 (4,9 avant), personne n'est bloqué au tuto.
+- Les gains d'Éclats ne changent pas, les ascensions déjà faites restent. Prix dans ASCENSION (jouer/moteur/web.js).

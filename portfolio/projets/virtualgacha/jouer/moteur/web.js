@@ -43,8 +43,12 @@ export const ECLATS = {
 };
 /** « 3 Éclats bleus » */
 export const texteEclats = ({ type, n }) => `${n} ${n > 1 ? ECLATS[type].nom : ECLATS[type].un}`;
-/** Prix de chaque ascension : niveau maximum 10 → 15, 15 → 20… jusqu'à 35. */
-export const ASCENSION = [{ bleu: 5 }, { bleu: 10 }, { violet: 10 }, { violet: 20 }, { jaune: 5 }];
+/** Prix de chaque ascension selon la rareté : niveau maximum 10 → 15, 15 → 20… jusqu'à 35. */
+export const ASCENSION = {
+  R: [{ bleu: 6 }, { bleu: 12 }, { violet: 12 }, { violet: 24 }, { jaune: 6 }],
+  SR: [{ bleu: 8 }, { bleu: 15 }, { violet: 15 }, { violet: 30 }, { jaune: 8 }],
+  SSR: [{ bleu: 10 }, { bleu: 20 }, { violet: 20 }, { violet: 40 }, { jaune: 10 }],
+};
 /** Éclats d'une victoire récompensée, par groupe de paliers : [sorte, nombre, chance]. */
 const ECLATS_GROUPE = {
   facile: [['bleu', 1, 0.5]], normal: [['bleu', 1, 1], ['violet', 1, 0.1]], difficile: [['violet', 1, 0.5], ['jaune', 1, 0.02]],
@@ -60,8 +64,9 @@ function gagnerEclats(niveau, rng) {
 }
 /** Prochaine ascension d'un héros : { prix: [{ type, n, avoir, manque }], plafond, suivant, prete }, ou null s'il les a toutes. */
 export function ascension(r) {
-  if (r.ascension >= ASCENSION.length) return null;
-  const j = db.joueur(), plafond = plafondDe(r), prix = Object.entries(ASCENSION[r.ascension]).map(([type, n]) => { const avoir = j[ECLATS[type].champ]; return { type, n, avoir, manque: Math.max(0, n - avoir) }; });
+  const etapes = ASCENSION[personnage(r.character_id).rarete];
+  if (r.ascension >= etapes.length) return null;
+  const j = db.joueur(), plafond = plafondDe(r), prix = Object.entries(etapes[r.ascension]).map(([type, n]) => { const avoir = j[ECLATS[type].champ]; return { type, n, avoir, manque: Math.max(0, n - avoir) }; });
   return { prix, plafond, suivant: plafond + 5, prete: r.level >= plafond && prix.every((x) => !x.manque) };
 }
 /** Fait l'ascension d'un héros arrivé à son niveau maximum. → nouveau niveau maximum, ou null si c'est impossible. */
