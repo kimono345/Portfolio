@@ -606,23 +606,8 @@ export const salleOuverte = (salle, k) => k === 0 || etatSalle(salle, k - 1) > 0
 export const vagueDe = (salle, k, v) => { const { level, stars, mods } = ARSENAL[k]; return SALLES[salle].vagues[v].map((id) => ({ id, level, stars, force: Math.round(SALLES[salle].force[k] * FORCE_VAGUE[v] * 1000) / 1000, ...(mods && { modules: modulesAttendus(mods, roleModules(personnage(id))) }) })); };
 /** Armes qu'une salle peut donner, dans cette rareté. */
 export const armesDe = (salle, rarete) => ARMES.filter((a) => a.rarete === rarete && a.roles.includes(salle));
-/** Part des armes SSR d'une salle qui sont l'arme visée, quand le joueur en a choisi une. */
-export const PART_VISEE = 0.5;
-export const armeVisee = (salle) => db.joueur().visees[salle] ?? null;
-/** Vise une arme SSR de la salle (id null : plus aucune). → true si c'est fait. */
-export function viserArme(salle, id) {
-  return db.transaction(() => {
-    if (!Object.hasOwn(SALLES, salle) || (id !== null && !armesDe(salle, 'SSR').some((a) => a.id === id))) return false;
-    const { [salle]: _, ...visees } = db.joueur().visees;
-    db.majJoueur(MOI, { visees: id ? { ...visees, [salle]: id } : visees });
-    return true;
-  });
-}
-/** Donne une arme de la salle. SSR : 1 chance sur 2 que ce soit l'arme visée, sinon une des autres. */
-function donnerArme(salle, rarete, rng) {
-  const l = armesDe(salle, rarete), visee = rarete === 'SSR' && armeVisee(salle);
-  return recevoirArme(visee ? (rng() < PART_VISEE ? visee : auHasard(l.filter((a) => a.id !== visee), rng).id) : auHasard(l, rng).id);
-}
+/** Donne une arme de la salle, au hasard dans la rareté tirée. */
+const donnerArme = (salle, rarete, rng) => recevoirArme(auHasard(armesDe(salle, rarete), rng).id);
 /** Gain d'une victoire, s'il reste assez d'énergie : Or et une arme du rôle. Consomme COUT_ENERGIE. → { or, arme } ou null. */
 function gainArsenal(salle, k, rng) {
   if (energie().n < COUT_ENERGIE) return null;

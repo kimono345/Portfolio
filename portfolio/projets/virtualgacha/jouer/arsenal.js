@@ -1,6 +1,6 @@
 // Écrans Arsenal : le choix de la salle (une par rôle), puis ses 5 difficultés, sa dernière vague, les armes à gagner et le balayage.
 import * as db from './moteur/db.js';
-import { SALLES, ARSENAL, VAGUES, etatSalle, salleOuverte, vagueDe, chefDe, lieuDe, armesDe, armeVisee, viserArme, balayerSalle, energie, COUT_ENERGIE, nomCombat, combatArsenal, texteAttendus } from './moteur/web.js';
+import { SALLES, ARSENAL, VAGUES, etatSalle, salleOuverte, vagueDe, chefDe, lieuDe, armesDe, balayerSalle, energie, COUT_ENERGIE, nomCombat, combatArsenal, texteAttendus } from './moteur/web.js';
 import { arme } from './moteur/jeu/armes.js';
 import { personnage } from './moteur/jeu/personnages.js';
 import { boss } from './moteur/jeu/boss.js';
@@ -48,9 +48,9 @@ const difficultes = (s, vu) => ARSENAL.map((d, k) => {
 /** La fiche : les règles, les armes, ce que rapporte une victoire et les boutons. */
 function fiche(s, k) {
   const d = ARSENAL[k], e = etatSalle(s, k), ouverte = salleOuverte(s, k), reste = energie().n >= COUT_ENERGIE, enCours = db.partie(), plein = slotsDe(MOI).some(Boolean), garantie = db.PITY_ARSENAL - db.joueur().sans_ssr_arsenal;
-  const { SSR, SR } = d.armes, chances = [['SSR', SSR], ['SR', SR], ['R', 1 - SSR - SR]].filter(([, x]) => x > 0.001).map(([r, x]) => `${Math.round(x * 100)} % ${r}`).join(', '), total = ['SSR', 'SR', 'R'].reduce((t, r) => t + armesDe(s, r).length, 0), visee = armeVisee(s);
+  const { SSR, SR } = d.armes, chances = [['SSR', SSR], ['SR', SR], ['R', 1 - SSR - SR]].filter(([, x]) => x > 0.001).map(([r, x]) => `${Math.round(x * 100)} % ${r}`).join(', '), total = ['SSR', 'SR', 'R'].reduce((t, r) => t + armesDe(s, r).length, 0);
   const gains = ouverte && !reste ? '<p class="mut">Pas assez d’énergie : combat sans Or ni arme.</p>'
-    : `<ul class="zb-r"><li>${ic('or')}<b>${nb(d.or)}</b></li><li class="ars-vi${visee ? ' kSSR' : ''}"><button data-a="ars-armes" data-n="${s}">${visee ? imageArme(visee) : '<span class="ars-plus" aria-hidden="true">+</span>'}<span><small>Arme visée</small><b>${visee ? arme(visee).nom : 'Choisir'}</b></span></button></li><li><button data-a="ars-armes" data-n="${s}" aria-label="Voir les ${total} armes de cette salle"><span class="ars-plus" aria-hidden="true">${total}</span><b>Armes</b><i aria-hidden="true">?</i></button></li></ul>
+    : `<ul class="zb-r"><li>${ic('or')}<b>${nb(d.or)}</b></li><li class="ars-vi"><button data-a="ars-armes" data-n="${s}" aria-label="Voir les ${total} armes de cette salle">${armesDe(s, 'SSR').map((a) => imageArme(a.id)).join('')}<b>${total} armes</b><i aria-hidden="true">?</i></button></li></ul>
 <p class="zb-m">1 arme de ${SALLES[s].nom} à chaque victoire : ${chances}.${SSR ? ` Une SSR est garantie dans ${garantie} victoire${garantie > 1 ? 's' : ''} au plus.` : ' Les armes SSR commencent en Difficile.'}</p>`;
   const boutons = enCours ? `<p>Combat en cours : <b>${nomCombat(enCours.niveau)}</b>. Il reprend là où tu l’as laissé.</p><div class="tp-b"><a class="bt fort" href="#combat">Reprendre</a><button class="bt" data-a="abandonner">Abandonner</button></div>`
     : !ouverte ? `<p class="tp-v">🔒 Gagne cette salle en ${ARSENAL[k - 1].nom} pour ouvrir cette difficulté.</p>`
@@ -72,11 +72,10 @@ export function ecranSalle(s) {
 <div class="zb-i"><img src="${grande(chefDe(s))}" alt="${court(chef(s).nom)}"></div>${fiche(s, k)}</section>`;
 }
 
-/** Armes d'une salle : les SSR se touchent pour choisir l'arme visée. */
+/** Toutes les armes d'une salle, de la plus rare à la moins rare. */
 function armesSalle(s) {
-  const visee = armeVisee(s), eue = (a) => db.armes().find((x) => x.arme === a.id) ?? null;
-  const ssr = armesDe(s, 'SSR').map((a) => `<li>${carteArme(a.id, eue(a), `data-a="ars-viser" data-n="${s}:${a.id}" aria-pressed="${a.id === visee}"`, `<em>${a.id === visee ? 'Arme visée' : 'Viser'}${eue(a) ? '' : ' · pas encore à toi'}</em>`).replace(' non"', '"')}</li>`);
-  ouvrirBoite(`Armes de ${SALLES[s].nom}`, `<p class="mut">Touche une arme SSR pour la viser : chaque SSR gagnée dans cette salle a 1 chance sur 2 d’être celle-là.</p><ul class="arms">${ssr.join('')}${['SR', 'R'].flatMap((r) => armesDe(s, r)).map((a) => `<li>${carteArme(a.id, eue(a), '', '', 'div')}</li>`).join('')}</ul>`, '<button class="bt" data-a="annuler">Fermer</button>');
+  const eue = (a) => db.armes().find((x) => x.arme === a.id) ?? null;
+  ouvrirBoite(`Armes de ${SALLES[s].nom}`, `<ul class="arms">${['SSR', 'SR', 'R'].flatMap((r) => armesDe(s, r)).map((a) => `<li>${carteArme(a.id, eue(a), '', '', 'div')}</li>`).join('')}</ul>`, '<button class="bt" data-a="annuler">Fermer</button>');
 }
 
 export const ACTIONS_ARSENAL = {
@@ -90,13 +89,6 @@ export const ACTIONS_ARSENAL = {
     toast(`Balayage : +${nb(g.or)} Or, ${a.nom} (${a.rarete})${g.arme.nouveau ? ', nouvelle arme' : g.arme.or ? `, éveil max : +${nb(g.arme.or)} Or` : `, éveil +${g.arme.stars - 1}`}.`);
   },
   'ars-armes'(b) { armesSalle(b.dataset.n); },
-  /** Touche une SSR pour la viser, encore une fois pour ne plus la viser. */
-  'ars-viser'(b) {
-    const [s, id] = b.dataset.n.split(':'), haut = document.querySelector('#boite .arms')?.scrollTop ?? 0;
-    if (!viserArme(s, armeVisee(s) === id ? null : id)) return;
-    son('clic'); armesSalle(s);
-    document.querySelector('#boite .arms').scrollTop = haut; document.querySelector(`#boite [data-n="${s}:${id}"]`)?.focus({ preventScroll: true });
-  },
   /** Depuis la préparation, qui montre la première vague : les ennemis de la dernière. */
   'ars-vague'(b) { const { salle, k } = combatArsenal(b.dataset.n); ouvrirBoite('Dernière vague', `${derniereVague(salle, k)}<p class="mut">Garde des PV et de l’énergie pour elle.</p>`, '<button class="bt" data-a="annuler">Fermer</button>'); },
 };

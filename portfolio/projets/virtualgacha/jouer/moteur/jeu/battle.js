@@ -34,7 +34,7 @@ export const REGLES = {
  * Version des valeurs de combat, enregistrée avec chaque combat. À augmenter dès qu'une stat, une capacité ou une règle change :
  * un combat d'une autre version ne peut plus être rejoué à l'identique (voir rejouable).
  */
-export const EQUILIBRAGE = 1000 + 50;
+export const EQUILIBRAGE = 1000 + 51;
 /** Rangs de Style de Dorian, de D (0) à S (4). */
 export const RANGS = 'DCBAS';
 export const REGLES_COMMUNES = { equilibrage: EQUILIBRAGE };
@@ -111,7 +111,7 @@ function creerUnite(entree, camp, pos) {
     mods: { atk: 0, def: 0, vit: 0, crit: 0, critDmg: 0 }, // bonus permanents (passifs)
     effets: [], boucliers: [],
     jauge: 0, vit: s.vit, rang: 0, n: 0, // jauge de tour (0 à 100), VIT du moment, départage, nombre de tours déjà joués
-    c: { valka: 0, survie: true, sylve: false, phenix: true, etourdi: 0, double: false, ombres: 0, grace: 0, dette: 0, dettePayee: -1, melodie: 0, maree: 0, songe: 0, trame: 0, lame: false, venin: 0, nuee: 0, faute: 0, proces: 0, serment: false, appel: 0, givre: 0, gel: false, glace: 0, degel: 0, peau: false, queues: 0, flux: 0, sauvegarde: 0, foyer: false, tourment: 0, faucon: 0, fin: false, carapace: false, brises: 0, vagues: 0, brisees: 0, sceau: null, sceauDeg: 0, sceaux: 0, brulait: false, cendres: 0, riposte: null, pression: 0, fracture: 0, defracture: 0, figee: 0, brisure: null, analyse: 0, posture: 0, voies: 0, harmonie: false, objet: null, disc: null, grade: 0, conc: 0, ripJin: false, livraisons: 0, ameliore: false, dernier: null, disciple: 0, maitre: null, medite: false, style: 0, crocs: 0, criniere: 0, phare: -1, coups: 0, ambre: true, tambour: 0, plastron: 0, fauche: null }, // compteurs des passifs
+    c: { valka: 0, survie: true, sylve: false, phenix: true, etourdi: 0, double: false, ombres: 0, dette: 0, dettePayee: -1, vengeance: false, melodie: 0, maree: 0, songe: 0, trame: 0, lame: false, venin: 0, nuee: 0, faute: 0, proces: 0, serment: false, appel: 0, givre: 0, gel: false, glace: 0, degel: 0, peau: false, queues: 0, flux: 0, sauvegarde: 0, foyer: false, tourment: 0, faucon: 0, fin: false, carapace: false, brises: 0, vagues: 0, brisees: 0, sceau: null, sceauDeg: 0, sceaux: 0, brulait: false, cendres: 0, riposte: null, pression: 0, fracture: 0, defracture: 0, figee: 0, brisure: null, analyse: 0, posture: 0, voies: 0, harmonie: false, objet: null, disc: null, grade: 0, conc: 0, ripJin: false, livraisons: 0, ameliore: false, dernier: null, disciple: 0, maitre: null, medite: false, style: 0, crocs: 0, criniere: 0, phare: -1, coups: 0, ambre: true, tambour: 0, plastron: 0, fauche: null }, // compteurs des passifs
     stats: { degats: 0, soins: 0, ko: 0, recus: 0 },
   };
 }
@@ -512,7 +512,6 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     }
     // Bâton de Saule : régénération sur un allié soigné sous 50 % PV (pas par ses propres régénérations)
     if (src.arme?.id === 'saule' && !vol && quoi !== ' (régénération)' && avant < cible.pvMax * 0.5) petitEffet(cible, 'regen', 2, cible.pvMax * src.arme.v / 100, src);
-    if (src.id === 'isaure') src.c.grace += s * p3(src, 0.1, 0.15); // infligé à la fin de son action (apresAction)
     if (s && quoi) log(`💚 ${nomC(cible)} +${s} PV${quoi}`);
     return s;
   }
@@ -599,14 +598,16 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     return Math.round(n);
   }
 
-  /** Dette de sang (Isaure) : son équipe a perdu l'équivalent de 2 barres de vie. Elle la soigne et rejoue aussitôt, une fois entre deux de ses tours. */
+  /** Dette de sang (Isaure) : son équipe a perdu l'équivalent de 1,5 barre de vie. Elle rend à chacun 10 % de ses PV perdus, rejoue aussitôt et sa prochaine frappe est renforcée, une fois entre deux de ses tours. */
   function payer(u) {
-    if (u.c.dette < 2 || u.c.dettePayee === u.n) return;
-    u.c.dettePayee = u.n; u.c.dette = 0;
-    log(`🩸 Dette de sang : ${nomC(u)} soigne son équipe et rejoue aussitôt`);
+    if (u.c.dette < 1.5 || u.c.dettePayee === u.n) return;
+    u.c.dettePayee = u.n; u.c.dette = 0; u.c.vengeance = true;
+    log(`🩸 Dette de sang : ${nomC(u)} soigne son équipe, rejoue aussitôt et va frapper plus fort`);
     avancer(u, REGLES.jauge);
-    for (const a of allies(u)) soigner(u, a, a.pvMax * p3(u, 0.06, 0.08), ' (Dette de sang)', true);
+    for (const a of allies(u)) soigner(u, a, (a.pvMax - a.pv) * 0.1, ' (Dette de sang)', true);
   }
+  /** Multiplicateur de sa prochaine attaque ou capacité, utilisé une fois. */
+  const venger = (u) => { const m = u.c.vengeance ? p3(u, 2, 2.5) : 1; u.c.vengeance = false; return m; };
 
   /** Vases communicants (Naïa) : une part du coup est répartie entre les autres alliés debout de la cible, sans pouvoir les mettre K.O. Renvoie la part retirée à la cible. */
   function partager(src, cible, n) {
@@ -671,7 +672,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
       log(`🏮 Lanterne des Lucioles : ${nomC(cible)}${a ? ` et ${nomC(a)} avancent` : ' avance'} de ${cible.arme.v} %`);
     }
     if (u.id === 'dragan') soigner(u, u, fait * p3(u, 0.25, 0.35), '', true);
-    const lame = actif(u, 'lame'); // Moisson sacrée (Isaure) : ses alliés se soignent en frappant, et ces soins comptent pour sa Grâce vengeresse
+    const lame = actif(u, 'lame'); // Moisson sacrée (Isaure) : ses alliés se soignent en frappant
     if (lame && u.pv > 0 && fait > 0) soigner(lame.src.camp === u.camp ? lame.src : u, u, fait * lame.valeur, '', true);
     if (cauchemar && u.pv > 0) soigner(u, u, fait * 0.1, ' (Cauchemar)', true);
     if (!ombre) nuee(cible, u, true);
@@ -767,10 +768,6 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
       if (c && !themis.c.fracture) { frapper(themis, c, 5 / 9); accuser(c); }
     }
     if (cible) soinsBase(u);
-    if (u.id === 'isaure' && u.c.grace >= 1) {
-      const en = ennemis(u), n = u.c.grace; u.c.grace = 0;
-      if (en.length) { const c = en.reduce((a, b) => (b.pv < a.pv ? b : a)); log(`✨ Grâce vengeresse : ${nomC(c)} -${Math.round(n)}`); blesser(u, c, n); }
-    }
   }
 
   // ── Contrôle
@@ -889,7 +886,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     sybil: (u, c) => { frapper(u, c, 1.0); u.c.sauvegarde = Math.min(6, u.c.sauvegarde + 1); },
     rielle: (u, c) => { frapper(u, c, 1.0); if (u.pv > 0 && c.pv > 0 && rng() < 0.5) derober(u, c); },
     pyros: (u, c) => { const f = frapper(u, c, p3(u, 1.0, 1.25)); soigner(u, plusBlesse(u), f * p3(u, 0.5, 0.8), ' (Flamme vitale)', true); },
-    isaure: (u, c) => { const f = frapper(u, c, 0.9), al = allies(u); for (const a of al) soigner(u, a, (f * p3(u, 0.4, 0.6)) / al.length, ' (Grâce)', true); for (const a of al) if (a !== u && !nbMalus(a)) avancer(a, 15); },
+    isaure: (u, c) => { const f = frapper(u, c, venger(u)), al = allies(u); for (const a of al) soigner(u, a, (f * p3(u, 0.4, 0.6)) / al.length, ' (Grâce)', true); },
     // Soin de l'allié le plus blessé : PV max du healer, PV max de la cible ou PV manquants de la cible
     ...Object.fromEntries(Object.entries({ varn: (u) => u.pvMax * 0.05, maelis: (u) => u.pvMax * 0.04, sylve: (u, a) => a.pvMax * 0.03, lysa: (u, a) => (a.pvMax - a.pv) * 0.08, aube: (u, a) => (a.pvMax - a.pv) * 0.1 })
       .map(([id, n]) => [id, (u, c) => { frapper(u, c, 1.0); const a = plusBlesse(u); if (a) soigner(u, a, n(u, a), ` (${u.nom})`); }])),
@@ -1050,7 +1047,8 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
       log(`🎩 ${nomC(u)} : +${a5(u, 30, 40)} % de crit et +${n} énergie aux alliés${d ? `, +75 à ${d.nom}` : ''}`);
     },
     isaure: (u) => {
-      for (const e of ennemis(u)) frapper(u, e, a5(u, 0.8, 1.2));
+      const force = a5(u, 0.8, 1.2) * venger(u);
+      for (const e of ennemis(u)) frapper(u, e, force);
       if (u.pv <= 0) return; // tombée sur un renvoi de dégâts
       for (const a of allies(u)) { soigner(u, a, a.pvMax * a5(u, 0.15, 0.25), ' (Moisson sacrée)', true); ajouterEffet(a, 'lame', 2, a5(u, 0.2, 0.3), u); }
     },

@@ -964,3 +964,12 @@ Inspirée de Plume (Etheria). Un premier thème (cire et cierges) a été refus�
 - Mesuré : boss en Pandémonium 71 → 79 %, duels 52 → 60 % au début, 54 → 59 % en fin de jeu. Choisie en sachant qu'elle devient la meilleure healer en duel.
 - La purification de Fiamelia n'a pas été gardée : elle la renforçait surtout en duel. EQUILIBRAGE 49 → 50.
 - Tier list : T0 en Entraînement et contre Golgoth, T1 contre Nyxara, Thalassa et Auréa ; T2 contre Sylvaran, à un point près (41 : il faut dépasser 42 pour monter, marge comprise).
+
+## Isaure : la Dette de sang la fait frapper (27/12)
+- Demande de Killian : retirer Grâce vengeresse, déclencher son passif plus souvent et la rendre un peu plus DPS.
+- Dette de sang : 1,5 barre de vie perdue au lieu de 2 (environ un tiers plus souvent en duel). Chaque allié récupère 10 % de ses PV perdus (au lieu de 6 % de ses PV max), puis elle rejoue aussitôt et sa prochaine attaque ou capacité fait +100 % de dégâts (+150 % à l'éveil +2).
+- Attaque : 100 % ATK au lieu de 90 %. L'élan (jauge des alliés +15 %) est retiré, à sa demande. Soins de l'attaque et Moisson sacrée inchangés.
+- Mesuré : part des dégâts de l'équipe en duel 29 → 33 % au début, 31 → 35 % en fin de jeu ; boss en Pandémonium 79 → 75 % ; duels 60 → 67 % et 59 → 63 %. 15 % des PV perdus (20 % à l'éveil +2) donnait 70 et 67 % en duel, et 110 % ATK montait trop aussi : refusés. Rangs : T1 → T2 contre Auréa, les autres inchangés (Thalassa T1 58,8 → 49,1). EQUILIBRAGE 50 → 51.
+
+## Jeu web : l'arme visée retirée de l'Arsenal (27/12)
+- Demande de Killian. Chaque SSR gagnée est une des 4 de la salle, à parts égales : une arme précise demande environ 80 victoires en Abîme au lieu de 40. Le champ « visees » est effacé des sauvegardes. La fiche montre les 4 SSR de la salle.

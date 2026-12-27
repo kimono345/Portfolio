@@ -31,7 +31,7 @@ const JOUEUR = {
   // Zone Exclusive : étoiles gagnées (« boss:difficulté » → 1 victoire, 2 vite, 4 défi)
   zone: {},
   // Arsenal : « salle:difficulté » → 1 gagné, 3 gagné sans héros K.O., victoires de suite sans arme SSR, et arme SSR visée dans chaque salle (« salle » → arme)
-  arsenal: {}, sans_ssr_arsenal: 0, visees: {},
+  arsenal: {}, sans_ssr_arsenal: 0,
   // Modules : recyclage automatique des nouveaux modules de cette rareté ou en dessous (null : aucun), et victoires de suite sans module SSR
   recyclage: null, sans_module_ssr: 0,
   // Éclats pour l'ascension des héros (voir ASCENSION dans web.js)
@@ -137,7 +137,7 @@ export function verifier(s) {
   j.zone = Object.fromEntries(Object.entries(j.zone).filter(([k, v]) => combatZone(`z:${k}`) && entier(v, 1, 7)));
   j.arsenal = Object.fromEntries(Object.entries(j.arsenal && typeof j.arsenal === 'object' && !Array.isArray(j.arsenal) ? j.arsenal : {}).filter(([k, v]) => combatArsenal(`a:${k}`) && (v === 1 || v === 3)));
   if (!entier(j.sans_ssr_arsenal, 0, PITY_ARSENAL - 1)) j.sans_ssr_arsenal = 0;
-  j.visees = Object.fromEntries(Object.entries(j.visees && typeof j.visees === 'object' && !Array.isArray(j.visees) ? j.visees : {}).filter(([s, a]) => SALLES.includes(s) && typeof a === 'string' && arme(a)?.rarete === 'SSR' && arme(a).roles.includes(s)));
+  delete j.visees; // arme visée de l'Arsenal, retirée du jeu
   if (!entier(j.banniere, 0, 20) || !entier(j.vedette_eue, 0, 1)) return null;
   if (!entier(j.vedette_perdu, 0, 1)) j.vedette_perdu = 0;
   for (const k of ['pity_debutant', 'pity_vedette', 'pity_eclipse']) if (!(Array.isArray(j[k]) && j[k].length === 2 && entier(j[k][0], 0, ECO.pity - 1) && entier(j[k][1], 0, ECO.pitySR - 1))) j[k] = [0, 0];
