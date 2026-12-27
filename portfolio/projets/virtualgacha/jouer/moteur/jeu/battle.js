@@ -34,7 +34,7 @@ export const REGLES = {
  * Version des valeurs de combat, enregistrée avec chaque combat. À augmenter dès qu'une stat, une capacité ou une règle change :
  * un combat d'une autre version ne peut plus être rejoué à l'identique (voir rejouable).
  */
-export const EQUILIBRAGE = 1000 + 48;
+export const EQUILIBRAGE = 1000 + 49;
 /** Rangs de Style de Dorian, de D (0) à S (4). */
 export const RANGS = 'DCBAS';
 export const REGLES_COMMUNES = { equilibrage: EQUILIBRAGE };
@@ -367,7 +367,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
   const nbMalus = (u) => (u.c.venin > 0) + (u.c.faute > 0) + (u.c.givre > 0) + u.effets.filter((e) => MALUS.includes(e.type) && e.fin > u.n).length;
   const purgerUn = (u) => { const i = u.effets.findIndex((e) => MALUS.includes(e.type) && e.fin > u.n); if (i >= 0) u.effets.splice(i, 1); else if (u.c.venin) u.c.venin = 0; else if (u.c.faute) u.c.faute = 0; else viderGlace(u); };
   const purger = (u) => { u.effets = u.effets.filter((e) => !MALUS.includes(e.type)); u.c.etourdi = 0; u.c.venin = 0; u.c.faute = 0; viderGlace(u); };
-  const BONUS = ['atkPlus', 'defPlus', 'critPlus', 'vitPlus', 'regen', 'reduc', 'renvoi', 'braise', 'immortel', 'immunite'];
+  const BONUS = ['atkPlus', 'defPlus', 'critPlus', 'vitPlus', 'regen', 'reduc', 'renvoi', 'braise', 'immortel', 'immunite', 'lame'];
   const bonusDe = (u) => u.effets.filter((e) => BONUS.includes(e.type) && e.fin > u.n);
   /** Retire un bonus au hasard. Vrai s'il y en avait un. */
   const dissiper = (u, signe = '🦂') => { const l = bonusDe(u); if (l.length) { const x = hasard(l); u.effets = u.effets.filter((e) => e !== x); log(`${signe} ${nomC(u)} perd un bonus`); } return l.length > 0; };
@@ -512,7 +512,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     }
     // Bâton de Saule : régénération sur un allié soigné sous 50 % PV (pas par ses propres régénérations)
     if (src.arme?.id === 'saule' && !vol && quoi !== ' (régénération)' && avant < cible.pvMax * 0.5) petitEffet(cible, 'regen', 2, cible.pvMax * src.arme.v / 100, src);
-    if (src.id === 'isaure') src.c.grace += s * p3(src, 0.3, 0.45); // infligé à la fin de son action (apresAction)
+    if (src.id === 'isaure') src.c.grace += s * p3(src, 0.2, 0.3); // infligé à la fin de son action (apresAction)
     if (s && quoi) log(`💚 ${nomC(cible)} +${s} PV${quoi}`);
     return s;
   }
@@ -659,6 +659,8 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
       log(`🏮 Lanterne des Lucioles : ${nomC(cible)}${a ? ` et ${nomC(a)} avancent` : ' avance'} de ${cible.arme.v} %`);
     }
     if (u.id === 'dragan') soigner(u, u, fait * p3(u, 0.25, 0.35), '', true);
+    const lame = actif(u, 'lame'); // Moisson sacrée (Isaure) : ses alliés se soignent en frappant, et ces soins comptent pour sa Grâce vengeresse
+    if (lame && u.pv > 0 && fait > 0) soigner(lame.src.camp === u.camp ? lame.src : u, u, fait * lame.valeur, '', true);
     if (cauchemar && u.pv > 0) soigner(u, u, fait * 0.1, ' (Cauchemar)', true);
     if (!ombre) nuee(cible, u, true);
     if (cible.id === 'skadi' && cible.pv > 0 && !u.c.peau) { u.c.peau = true; givrer(u); } // Peau de glace
@@ -1036,10 +1038,9 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
       log(`🎩 ${nomC(u)} : +${a5(u, 30, 40)} % de crit et +${n} énergie aux alliés${d ? `, +75 à ${d.nom}` : ''}`);
     },
     isaure: (u) => {
-      let total = 0;
-      for (const e of ennemis(u)) total += frapper(u, e, a5(u, 1.2, 1.8));
-      const al = allies(u);
-      for (const a of al) soigner(u, a, (total * a5(u, 0.8, 1.3)) / al.length, ' (Moisson sacrée)', true);
+      for (const e of ennemis(u)) frapper(u, e, a5(u, 0.8, 1.2));
+      if (u.pv <= 0) return; // tombée sur un renvoi de dégâts
+      for (const a of allies(u)) { soigner(u, a, a.pvMax * a5(u, 0.15, 0.25), ' (Moisson sacrée)', true); ajouterEffet(a, 'lame', 2, a5(u, 0.2, 0.3), u); }
     },
     malrik: (u) => {
       invoquer(u);

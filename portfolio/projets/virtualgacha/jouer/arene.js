@@ -20,7 +20,7 @@ import { ouvert as jeuOuvert } from './moteur/tuto.js';
 
 /** Étiquettes des effets : [mot, bonus ou malus]. */
 const EFFETS = {
-  provoc: ['Provoque', 1], reduc: ['Garde', 1], atkPlus: ['ATK +', 1], defPlus: ['DEF +', 1], critPlus: ['Crit +', 1], regen: ['Régén.', 1], renvoi: ['Renvoi', 1], braise: ['Braise', 1], immortel: ['Immortel', 1], immunite: ['Immunité', 1], vitPlus: ['VIT +', 1], camouflage: ['Camouflage', 1],
+  provoc: ['Provoque', 1], reduc: ['Garde', 1], atkPlus: ['ATK +', 1], defPlus: ['DEF +', 1], critPlus: ['Crit +', 1], regen: ['Régén.', 1], renvoi: ['Renvoi', 1], lame: ['Vol de vie', 1], braise: ['Braise', 1], immortel: ['Immortel', 1], immunite: ['Immunité', 1], vitPlus: ['VIT +', 1], camouflage: ['Camouflage', 1],
   brulure: ['Brûlure', 0], atkMoins: ['ATK −', 0], defMoins: ['DEF −', 0], lent: ['VIT −', 0], antisoin: ['Anti-soin', 0], fragile: ['Fragile', 0], cauchemar: ['Cauchemar', 0], silence: ['Silence', 0], noyade: ['Noyade', 0],
 };
 
@@ -66,6 +66,7 @@ const DETAILS = {
   vitPlus: (v) => `Sa VIT augmente de ${pc(v)} : sa jauge de tour se remplit plus vite.`,
   regen: (v) => `Au début de chacun de ses tours, il récupère environ ${nb(Math.round(v))} PV.`,
   renvoi: (v) => `Il renvoie ${pc(v)} des dégâts qu'il subit à celui qui l'a frappé.`,
+  lame: (v) => `Il récupère en PV ${pc(v)} des dégâts qu'il inflige, grâce à Isaure.`,
   braise: () => 'Celui qui le frappe prend une Brûlure pendant 2 tours et sa jauge de tour recule de 10 %.',
   immortel: () => 'Ses PV ne peuvent pas descendre sous 1 (jusqu\'au tour 35).',
   immunite: () => 'Il ne peut recevoir aucun malus.',
@@ -492,6 +493,7 @@ const COURT_CAPACITE = {
   naia: () => 'Égalise les PV de l’équipe, retire les malus. 2 tours : aucun allié ne peut tomber',
   jin: (u) => `Frappe un ennemi en consommant sa Concentration (${u.c.conc} sur 3)`,
   sybil: () => 'Énergie et jauge de tour aux alliés les plus en retard',
+  isaure: () => 'Frappe tous les ennemis, soigne l’équipe. 2 tours : vol de vie pour tous',
   maera: () => 'Retire les bonus d’un ennemi et le Noie, puis frappe tous les ennemis et baisse leur DEF',
   celestia: () => 'Frappe tous les ennemis, recule leur jauge et les met en Silence',
   liora: () => 'Bouclier et ATK + à l’équipe, puis ton allié à la plus grosse ATK joue',

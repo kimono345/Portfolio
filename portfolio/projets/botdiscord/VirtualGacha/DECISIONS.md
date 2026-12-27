@@ -947,3 +947,11 @@ Inspirée de Plume (Etheria). Un premier thème (cire et cierges) a été refus�
 ## Jeu web : illustrations nettes du style Moderne (27/12)
 - Les images de héros redessinées sans pixels vont dans `jouer/moderne/heros/<id>.webp`, sans retouche, puis `npm run web`. Elles ne servent qu'au style Moderne : le Rétro garde l'image pixel, et le guide et le bot aussi.
 - À l'invocation, elles remplacent aussi le portrait animé (GIF en pixels). Première image : Maëra.
+
+## Isaure : la Lame partagée (27/12)
+- Demande de Killian : qu'elle soigne plus, en restant une healer DPS. Avant, elle faisait 30 à 40 % des dégâts de l'équipe mais ses soins, tirés de ses seuls dégâts et partagés en 4, ne valaient presque rien contre un boss seul.
+- Moisson sacrée : 80 % ATK à tous les ennemis, chaque allié récupère 15 % de ses PV max, puis 20 % des dégâts qu'il inflige pendant 2 tours (effet `lame`, un vrai bonus : il peut être retiré ou volé). Éveil +4 : 120 %, 25 % et 30 %.
+- Grâce vengeresse : 20 % des PV rendus au lieu de 30 % (30 % à l'éveil +2 au lieu de 45 %). Les soins de la Lame partagée comptent. Attaque et stats inchangées.
+- Mesuré (équipes de SSR au hasard, combat automatique) : boss en Pandémonium 18 → 71 %, duels 50 → 51 % au début, 55 → 53 % en fin de jeu ; soins contre les boss x3,5.
+- Doubler seulement ses anciens chiffres : 75 % des duels en fin de jeu et 35 % des boss, refusé. EQUILIBRAGE 48 → 49.
+- La tier list des boss bouge pour d'autres héros sans qu'ils changent (vérifié en recalculant avec l'ancienne Isaure : résultat d'avant à l'identique). Orphéa et Aéline, qui soignent aussi, ne compensent plus un healer trop faible : T0 → T1 contre plusieurs boss.
