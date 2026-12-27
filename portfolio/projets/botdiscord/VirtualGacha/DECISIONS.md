@@ -973,3 +973,13 @@ Inspirée de Plume (Etheria). Un premier thème (cire et cierges) a été refus�
 
 ## Jeu web : l'arme visée retirée de l'Arsenal (27/12)
 - Demande de Killian. Chaque SSR gagnée est une des 4 de la salle, à parts égales : une arme précise demande environ 80 victoires en Abîme au lieu de 40. Le champ « visees » est effacé des sauvegardes. La fiche montre les 4 SSR de la salle.
+
+## Isaure : très proche de Fiamelia (27/12)
+- Kit donné par Killian, d'après Fiamelia (Etheria: Restart), dont la capacité dépend de ses propres PV max.
+- Attaque : 100 % ATK, 40 % des dégâts rendus à l'allié le plus blessé (60 % à l'éveil +2), au lieu d'être partagés.
+- Moisson sacrée : inflige 14 % de ses PV max à tous les ennemis (20 % à l'éveil +4), puis soigne chaque allié de 14 % (20 %) de ses PV max à elle. C'est un coup normal : élément, DEF et critiques comptent. Le vol de vie de 2 tours est retiré du jeu, personne d'autre ne l'utilisait.
+- Dette de sang : 10 % des PV perdus rendus (15 % à l'éveil +2) et elle rejoue. Le bonus de +100 % de dégâts est retiré : avec lui, elle gagnait 87 % des duels en début de jeu et 82 % à la fin.
+- Dégâts fixes, sans DEF, comme chez Fiamelia : 98 % des duels gagnés, refusé. Purification et recul de jauge de Fiamelia : 88 à 90 % en fin de jeu avec le bonus de dégâts, non gardés.
+- Mesuré : duels 67 → 78 % au début, 63 → 72 % en fin de jeu ; boss en Pandémonium 75 → 82 % ; part des dégâts de l'équipe en duel 33 → 37 % et 35 → 39 %, contre les boss 20 → 24 %. D'abord 17 % à l'éveil +4 ; monté à 20 % à la demande de Killian, qui voulait la renforcer (fin de jeu seulement). Proposés mais non retenus : jauge des ennemis -10 % (78 % des duels en fin de jeu) et, en plus, purification de l'équipe (83 %). EQUILIBRAGE 51 → 52.
+- Salle Healer de l'Arsenal (jeu web) : Isaure en est la gardienne, la salle était passée de 77 à 47 % de victoires en Normal et de 51 à 72 % en Pandémonium. Forces réglées de nouveau pour retrouver la difficulté validée : 0,78 / 1,32 / 1,49 / 1,69 / 2,06. À revérifier à chaque changement d'un gardien (Séverine, Zahra, Vaelor, Liora, Isaure).
+- Tier list : T0 en Entraînement et contre Golgoth, T1 contre Nyxara, Thalassa et Auréa, T2 contre Sylvaran. Sa note en Entraînement (71) dépasse nettement la 2e, Morvaine (60) : à surveiller. Kaelen passe T0 et Ondine T1 en Entraînement, Pyros et Tilleul T2 contre Nyxara.

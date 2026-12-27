@@ -20,7 +20,7 @@ import { ouvert as jeuOuvert } from './moteur/tuto.js';
 
 /** Étiquettes des effets : [mot, bonus ou malus]. */
 const EFFETS = {
-  provoc: ['Provoque', 1], reduc: ['Garde', 1], atkPlus: ['ATK +', 1], defPlus: ['DEF +', 1], critPlus: ['Crit +', 1], regen: ['Régén.', 1], renvoi: ['Renvoi', 1], lame: ['Vol de vie', 1], braise: ['Braise', 1], immortel: ['Immortel', 1], immunite: ['Immunité', 1], vitPlus: ['VIT +', 1], camouflage: ['Camouflage', 1],
+  provoc: ['Provoque', 1], reduc: ['Garde', 1], atkPlus: ['ATK +', 1], defPlus: ['DEF +', 1], critPlus: ['Crit +', 1], regen: ['Régén.', 1], renvoi: ['Renvoi', 1], braise: ['Braise', 1], immortel: ['Immortel', 1], immunite: ['Immunité', 1], vitPlus: ['VIT +', 1], camouflage: ['Camouflage', 1],
   brulure: ['Brûlure', 0], atkMoins: ['ATK −', 0], defMoins: ['DEF −', 0], lent: ['VIT −', 0], antisoin: ['Anti-soin', 0], fragile: ['Fragile', 0], cauchemar: ['Cauchemar', 0], silence: ['Silence', 0], noyade: ['Noyade', 0],
 };
 
@@ -50,7 +50,6 @@ const COMPTEURS = [
   ['maree', 1, (u) => u.c.maree && `Marée ${u.c.maree}`],
   ['songe', 1, (u) => u.c.songe && `Songe ${u.c.songe}`],
   ['dette', 1, (u) => u.c.dette >= 0.01 && u.pv > 0 && `Dette ${Math.min(100, Math.floor(u.c.dette / 0.015))} %`],
-  ['vengeance', 1, (u) => u.c.vengeance && u.pv > 0 && 'Vengeance'],
   ['serment', 1, (u) => u.c.serment && 'Serment'],
   ['faute', 0, (u) => u.c.faute && `Faute ${u.c.faute}`],
   ['givre', 0, (u) => u.c.givre && (u.c.gel ? 'Gelé' : `Givre ${u.c.givre}`)],
@@ -68,7 +67,6 @@ const DETAILS = {
   vitPlus: (v) => `Sa VIT augmente de ${pc(v)} : sa jauge de tour se remplit plus vite.`,
   regen: (v) => `Au début de chacun de ses tours, il récupère environ ${nb(Math.round(v))} PV.`,
   renvoi: (v) => `Il renvoie ${pc(v)} des dégâts qu'il subit à celui qui l'a frappé.`,
-  lame: (v) => `Il récupère en PV ${pc(v)} des dégâts qu'il inflige, grâce à Isaure.`,
   braise: () => 'Celui qui le frappe prend une Brûlure pendant 2 tours et sa jauge de tour recule de 10 %.',
   immortel: () => 'Ses PV ne peuvent pas descendre sous 1 (jusqu\'au tour 35).',
   immunite: () => 'Il ne peut recevoir aucun malus.',
@@ -103,8 +101,7 @@ const DETAILS = {
   double: () => 'Double de Mirabelle : quand elle attaque, il frappe aussi (80 % de son ATK, 110 % à l\'éveil +2) et gagne de l\'énergie.',
   maree: (n) => `Marée d'Ondine (niveau ${n}) : toute son équipe gagne +${5 * n} % VIT (+5 % par niveau). Elle monte à chacun de ses tours.`,
   songe: (n) => `Songe d'Ysolde : annule ${n > 1 ? `les ${n} prochains malus` : 'le prochain malus'} ou étourdissement reçus (2 au plus).`,
-  dette: () => 'Dette de sang : les PV perdus par toute son équipe la remplissent. À 100 %, Isaure rend à chaque allié 10 % de ses PV perdus, rejoue aussitôt et frappe bien plus fort, une fois entre deux de ses tours.',
-  vengeance: () => 'Dette de sang : sa prochaine attaque ou capacité inflige bien plus de dégâts.',
+  dette: () => 'Dette de sang : les PV perdus par toute son équipe la remplissent. À 100 %, Isaure rend à chaque allié une part de ses PV perdus et rejoue aussitôt, une fois entre deux de ses tours.',
   serment: () => 'Serment à Thémis : quand il attaque, il paie un peu de PV, puis Thémis avance sa jauge et frappe la même cible. S\'il tombe, Thémis lance son Grand Procès gratuitement.',
   faute: (n) => `Fautes (${n}, 8 au plus) : Thémis lui fait +${8 * n} % de dégâts (+8 % par Faute). À 3, ses soins et boucliers reçus sont divisés par 2. À 5, sa jauge de tour ne peut plus avancer par un effet. À 7, il ne peut plus recevoir de bonus. Il en perd une à la fin de chacun de ses tours.`,
   givre: (n, u) => (u.c.gel ? 'Gelé par Skadi : il perd sa prochaine action. La glace retient les dégâts qu\'il reçoit et en rend une partie quand elle fond ou quand Skadi la brise.' : `Givre de Skadi (${n}) : -5 % VIT par Givre, donc -${5 * n} %. Au 3e Givre, il est gelé et perd sa prochaine action.`),
@@ -497,7 +494,7 @@ const COURT_CAPACITE = {
   naia: () => 'Égalise les PV de l’équipe, retire les malus. 2 tours : aucun allié ne peut tomber',
   jin: (u) => `Frappe un ennemi en consommant sa Concentration (${u.c.conc} sur 3)`,
   sybil: () => 'Énergie et jauge de tour aux alliés les plus en retard',
-  isaure: () => 'Frappe tous les ennemis, soigne l’équipe. 2 tours : vol de vie pour tous',
+  isaure: () => 'Frappe tous les ennemis et soigne l’équipe, selon ses PV max',
   maera: () => 'Retire les bonus d’un ennemi et le Noie, puis frappe tous les ennemis et baisse leur DEF',
   celestia: () => 'Frappe tous les ennemis, recule leur jauge et les met en Silence',
   liora: () => 'Bouclier et ATK + à l’équipe, puis ton allié à la plus grosse ATK joue',

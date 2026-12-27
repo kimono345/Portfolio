@@ -593,7 +593,7 @@ export const SALLES = {
   debuffer: { vagues: [['fenna', 'bruyere', 'morgue'], ['kesh', 'vespera', 'sylve'], ['zahra', 'kesh', 'garrak', 'maelis']], force: [0.82, 1.39, 1.73, 1.92, 2.6] },
   controller: { vagues: [['torrek', 'neree', 'lucan'], ['ronce', 'garrak', 'kael'], ['vaelor', 'ronce', 'garrak', 'aurel']], force: [0.79, 1.46, 1.75, 2.06, 3.3] },
   support: { vagues: [['alba', 'lucan', 'cendrine'], ['pyra', 'ignara', 'garrak'], ['liora', 'seraphin', 'ignara', 'maelis']], force: [0.83, 1.44, 1.74, 1.91, 2.82] },
-  healer: { vagues: [['lysa', 'aube', 'nox'], ['sylve', 'maelis', 'kael'], ['isaure', 'aurel', 'garrak', 'maelis']], force: [0.87, 1.48, 1.54, 1.62, 2.04] },
+  healer: { vagues: [['lysa', 'aube', 'nox'], ['sylve', 'maelis', 'kael'], ['isaure', 'aurel', 'garrak', 'maelis']], force: [0.78, 1.32, 1.49, 1.69, 2.06] },
 };
 for (const s of db.SALLES) SALLES[s].nom = ROLES[s].nom;
 /** Les premières vagues ont des héros moins rares : leur force compense. */
