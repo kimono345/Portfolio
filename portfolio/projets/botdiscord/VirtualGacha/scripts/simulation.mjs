@@ -3,7 +3,7 @@ import { Worker, isMainThread, parentPort, workerData } from 'node:worker_thread
 import { cpus } from 'node:os';
 import { createHash } from 'node:crypto';
 import { PERSONNAGES as P } from '../src/jeu/personnages.js';
-import { ARMES } from '../src/jeu/armes.js';
+import { ARMES_ENNEMIS as ARMES } from '../src/jeu/armes.js'; // les armes de la tier list ne changent pas avec les nouvelles
 import { boss } from '../src/jeu/boss.js';
 import { modulesAttendus, roleModules } from '../src/jeu/modules.js';
 import { combat, rngDe, REGLES, REGLES_COMMUNES as RC, REGLES_RAPIDES as RR } from '../src/jeu/battle.js';

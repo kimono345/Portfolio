@@ -6,7 +6,7 @@ import { pourCombat, versMoteur, slotsDe } from './jeu/equipe.js';
 import { jourDe } from './jeu/compte.js';
 import { derouler, combat, choixValide, EQUILIBRAGE, REGLES_RAPIDES } from './jeu/battle.js';
 import { invoquer, payer, tirerRarete, tirerPerso, sansSSR } from './jeu/invocation.js';
-import { ARMES, arme, coutArme, plafondArme, ARME_EVEIL_MAX, DOUBLON_ARME } from './jeu/armes.js';
+import { ARMES, ARMES_ENNEMIS, arme, coutArme, plafondArme, ARME_EVEIL_MAX, DOUBLON_ARME } from './jeu/armes.js';
 import { boss } from './jeu/boss.js';
 import { ameliorer, plafondDe } from './jeu/progression.js';
 import { actualiser, noter } from './missions.js';
@@ -338,7 +338,7 @@ function equipeAdverse({ raretes, level, stars = 1, arme: a = null, force = 1, m
   if (raretes === 'ultime') for (const role of ['controller', 'healer', 'dps', 'support']) choix.push(auHasard(PERSONNAGES.filter((p) => p.rarete === 'SSR' && (p.element === 'lumiere' || p.element === 'ombre') && p.role === role), rng));
   else for (const r of raretes) choix.push(auHasard(PERSONNAGES.filter((p) => p.rarete === r && !choix.includes(p)), rng));
   return choix.sort(parClasse).map((p) => {
-    const l = a ? ARMES.filter((x) => x.rarete === a.rarete && x.roles.includes(p.role)) : [], armes = l.length ? l : ARMES.filter((x) => a && x.rarete === a.rarete);
+    const l = a ? ARMES_ENNEMIS.filter((x) => x.rarete === a.rarete && x.roles.includes(p.role)) : [], armes = l.length ? l : ARMES_ENNEMIS.filter((x) => a && x.rarete === a.rarete);
     return { id: p.id, level, stars, ...(force !== 1 && { force }), ...(mods && { modules: modulesAttendus(mods, roleModules(p)) }), ...(a && armes.length && { arme: { id: auHasard(armes, rng).id, niveau: a.niveau, stars: a.stars } }) };
   });
 }
@@ -606,7 +606,23 @@ export const salleOuverte = (salle, k) => k === 0 || etatSalle(salle, k - 1) > 0
 export const vagueDe = (salle, k, v) => { const { level, stars, mods } = ARSENAL[k]; return SALLES[salle].vagues[v].map((id) => ({ id, level, stars, force: Math.round(SALLES[salle].force[k] * FORCE_VAGUE[v] * 1000) / 1000, ...(mods && { modules: modulesAttendus(mods, roleModules(personnage(id))) }) })); };
 /** Armes qu'une salle peut donner, dans cette rareté. */
 export const armesDe = (salle, rarete) => ARMES.filter((a) => a.rarete === rarete && a.roles.includes(salle));
-const donnerArme = (salle, rarete, rng) => recevoirArme(auHasard(armesDe(salle, rarete), rng).id);
+/** Part des armes SSR d'une salle qui sont l'arme visée, quand le joueur en a choisi une. */
+export const PART_VISEE = 0.5;
+export const armeVisee = (salle) => db.joueur().visees[salle] ?? null;
+/** Vise une arme SSR de la salle (id null : plus aucune). → true si c'est fait. */
+export function viserArme(salle, id) {
+  return db.transaction(() => {
+    if (!Object.hasOwn(SALLES, salle) || (id !== null && !armesDe(salle, 'SSR').some((a) => a.id === id))) return false;
+    const { [salle]: _, ...visees } = db.joueur().visees;
+    db.majJoueur(MOI, { visees: id ? { ...visees, [salle]: id } : visees });
+    return true;
+  });
+}
+/** Donne une arme de la salle. SSR : 1 chance sur 2 que ce soit l'arme visée, sinon une des autres. */
+function donnerArme(salle, rarete, rng) {
+  const l = armesDe(salle, rarete), visee = rarete === 'SSR' && armeVisee(salle);
+  return recevoirArme(visee ? (rng() < PART_VISEE ? visee : auHasard(l.filter((a) => a.id !== visee), rng).id) : auHasard(l, rng).id);
+}
 /** Gain d'une victoire, s'il reste assez d'énergie : Or et une arme du rôle. Consomme COUT_ENERGIE. → { or, arme } ou null. */
 function gainArsenal(salle, k, rng) {
   if (energie().n < COUT_ENERGIE) return null;

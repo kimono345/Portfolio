@@ -931,3 +931,11 @@ Inspirée de Plume (Etheria). Un premier thème (cire et cierges) a été refus�
 - Moteur commun (battle.js, equipe.js) : une unité peut recevoir « reprise » ({ pv, energie }). Le bot ne s'en sert pas et ses combats sont identiques (1 500 combats comparés) : EQUILIBRAGE ne change pas.
 - Nouveau joueur simulé, qui met environ un tiers de son énergie dans l'Arsenal : 16 armes dont 2 SSR au jour 9, équipe niveau 25 au lieu de 30.
 - Écrans (retour de Killian : la première version, avec les 3 vagues affichées, était moche) : le choix de la salle en grandes cartes comme les boss de la Zone (carrousel.js, commun aux deux), puis l'écran d'une salle comme celui d'un boss, avec le SSR qui la garde en grand et une fiche comme à l'Entraînement. On ne montre que la dernière vague. Chaque salle a le décor d'un des 5 boss.
+
+## 24 nouvelles armes (27/12)
+- Demande de Killian : bien plus d'armes, inspirées des Shells d'Etheria, mais seulement des passifs (pas de compétence ni de compteur de tours). On passe de 22 à 46 armes : 4 SSR par rôle. Serpe, Masse cloutée, Clochette et Bâton de pèlerin (R) n'ont que des stats.
+- Les ennemis et la tier list des boss gardent les 22 premières (ARMES_ENNEMIS) : ni la difficulté ni les rangs ne changent. Une nouvelle arme s'ajoute donc toujours après « serpe ».
+- Réglage : même porteur, mêmes combats avec et sans l'arme (niveau 20 et au maximum), comparé aux anciennes armes de la même rareté. Les valeurs ont bougé par rapport à la proposition, surtout la Carapace des Âges (bouclier divisé par deux), la Harpe, la Lanterne, le Phare et le Tambour (renforcés).
+- Faux des Moissons : le bonus part du 2e ennemi touché (le moteur ne connaît pas d'avance le nombre de cibles).
+- Arme visée (jeu web) : une SSR par salle de l'Arsenal, 1 chance sur 2 à chaque SSR gagnée, sinon une des trois autres. Sans elle, une arme précise demanderait deux fois plus de victoires qu'avant. Champ « visees » de la sauvegarde.
+- Combats sans nouvelle arme identiques (1 500 comparés) : EQUILIBRAGE ne change pas. Dessins provisoires dans jouer/armes.js, remplacés dès qu'une image illustrations/armes/<id>.png existe.

@@ -1,7 +1,7 @@
 // Armes : l'écran des armes possédées, la fiche d'une arme et le choix de l'arme d'un personnage.
 import * as db from './moteur/db.js';
 import { NIVEAUX, ARSENAL, choixArme, choisirArme, equiperArme, ameliorerArme } from './moteur/web.js';
-import { ARMES, arme, bonusArme, texteBonus, texteEffet, coutArme, plafondArme, ARME_EVEIL_MAX, DOUBLON_ARME } from './moteur/jeu/armes.js';
+import { ARMES, arme, bonusArme, texteBonus, texteEffet, texteValeur, coutArme, plafondArme, ARME_EVEIL_MAX, DOUBLON_ARME } from './moteur/jeu/armes.js';
 import { personnage, PERSONNAGES } from './moteur/jeu/personnages.js';
 import { ROLES, ORDRE_RARETES, eveil } from './moteur/jeu/regles.js';
 import { puissance } from './moteur/jeu/equipe.js';
@@ -34,6 +34,31 @@ const DESSINS = {
   titan: '<path class="r" d="M20 36 4 20Q2 10 10 6 16 4 20 10 24 4 30 6 38 10 36 20z"/><path class="m" d="M10 12H16V16H10zM18 16H22V28H18zM14 20H26V24H14z"/>',
   faucon: '<path class="m" d="M2 20Q20 4 38 20 20 36 2 20z"/><circle class="r" cx="20" cy="20" r="8"/><circle class="b" cx="20" cy="20" r="3"/><path class="r" d="M32 4 36 2 34 8z"/>',
   couronne: '<path class="m" d="M4 14 12 22 20 8 28 22 36 14 32 32H8z"/><path class="r" d="M8 28H32V34H8z"/><circle class="b" cx="20" cy="22" r="3"/>',
+  // Troisième série : dessins provisoires
+  serpe: '<path class="b" d="M8 26 14 32 9 38 3 32z"/><path class="m" d="M12 28Q34 26 30 8 26 3 18 4 38 -1 38 14 36 34 14 32z"/>',
+  masse: '<path class="b" d="M4 33 21 16 25 20 8 37z"/><path class="m" d="M27 2 30 6 35 5 34 10 38 13 34 16 35 21 30 20 27 24 24 20 19 21 20 16 16 13 20 10 19 5 24 6z"/><circle class="r" cx="27" cy="13" r="5"/>',
+  clochette: '<path class="b" d="M17 2H23V8H17z"/><path class="m" d="M20 7Q31 9 31 22L35 30H5L9 22Q9 9 20 7z"/><path class="r" d="M7 26H33L35 30H5z"/><circle class="b" cx="20" cy="34" r="4"/>',
+  pelerin: '<path class="b" d="M18 8H22V39H18z"/><path class="m" fill-rule="evenodd" d="M20 1A8 8 0 1 0 20 17 8 8 0 1 0 20 1zM20 5A4 4 0 1 1 20 13 4 4 0 1 1 20 5z"/><path class="r" d="M22 20H31V29H22z"/>',
+  sanguine: '<path class="m" d="M36 2 34 14 17 28 12 23z"/><path class="r" d="M36 2 34 14 26 20zM30 25Q35 32 30 36 25 32 30 25z"/><path class="b" d="M8 20 20 32 17 35 12 31 6 37 3 34 9 28 5 23z"/>',
+  faux: '<path class="b" d="M26 4 30 6 14 39 10 37z"/><path class="m" d="M30 6Q14 0 2 16 14 9 27 12z"/><path class="r" d="M27 12Q14 9 2 16 14 12 26 14z"/>',
+  fiole: '<path class="b" d="M15 2H25V7H15z"/><path class="m" d="M17 7H23V15L33 32Q33 38 27 38H13Q7 38 7 32L17 15z"/><path class="r" d="M13 25H27L31 33Q30 36 27 36H13Q10 36 9 33z"/>',
+  griffe: '<path class="m" d="M10 3Q17 16 9 32 5 17 10 3zM20 2Q28 18 18 37 13 18 20 2zM31 3Q38 16 28 32 25 17 31 3z"/><path class="r" d="M4 14H36V19H4z"/>',
+  tambour: '<path class="r" d="M5 12H35V32Q20 40 5 32z"/><path class="m" d="M5 12Q20 4 35 12 20 20 5 12z"/><path class="b" d="M7 18 14 34H10zM20 20 24 36H16zM33 18 30 34H26z"/>',
+  plastron: '<path class="m" d="M7 4H15Q20 10 25 4H33L36 14 31 17V32Q20 40 9 32V17L4 14z"/><path class="r" d="M18 12H22V34H18zM11 18H29V22H11z"/>',
+  pavillon: '<path class="b" d="M6 2H10V38H6z"/><path class="r" d="M10 4H36L31 14 36 24H10z"/><path class="m" d="M17 8H27V15H25V19H19V15H17z"/>',
+  boussole: '<circle class="b" cx="20" cy="21" r="17"/><circle class="m" cx="20" cy="21" r="12"/><path class="r" d="M27 12 23 24 13 30 17 18z"/><path class="m" d="M17 0H23V5H17z"/>',
+  perle: '<path class="r" d="M3 18Q20 -6 37 18L30 22H10z"/><path class="b" d="M3 24H37Q34 38 20 38 6 38 3 24z"/><circle class="m" cx="20" cy="21" r="7"/>',
+  saule: '<path class="b" d="M18 6H22L23 39H17z"/><path class="m" d="M20 3Q34 2 36 20 29 9 21 10zM20 3Q6 2 4 20 11 9 19 10z"/><path class="r" d="M30 14Q37 21 33 30 28 22 30 14zM10 14Q3 21 7 30 12 22 10 14z"/>',
+  crocs: '<path class="m" d="M4 3Q18 6 16 34 5 24 4 3zM36 3Q22 6 24 34 35 24 36 3z"/><path class="r" d="M4 3Q10 5 12 13L5 11zM36 3Q30 5 28 13L35 11z"/><path class="b" d="M12 5H28V9H12z"/>',
+  criniere: '<path class="m" d="M20 1 25 7 33 4 33 12 39 18 34 24 35 32 27 33 20 39 13 33 5 32 6 24 1 18 7 12 7 4 15 7z"/><path class="r" d="M12 13H28V24L20 32 12 24z"/><path class="b" d="M14 17H18V20H14zM22 17H26V20H22zM18 24H22V27H18z"/>',
+  lune: '<path class="m" d="M20 1 25 10V24H15V10z"/><path class="r" d="M6 18Q8 30 20 30 32 30 34 18 38 34 20 35 2 34 6 18z"/><path class="b" d="M17 33H23V40H17z"/>',
+  eventail: '<path class="r" d="M20 36 2 14Q20 -4 38 14z"/><path class="m" d="M20 36 7 9 11 7zM20 36 18 4H22zM20 36 29 7 33 9z"/><circle class="b" cx="20" cy="35" r="4"/>',
+  phare: '<path class="m" d="M14 14H26L30 38H10z"/><path class="r" d="M13 21H27L28 27H12zM13 3H27L29 6H11z"/><path class="b" d="M15 6H25V14H15z"/><path class="m" d="M0 8 13 10 0 13zM40 8 27 10 40 13z"/>',
+  ages: '<path class="b" d="M20 3Q38 6 37 24L31 35H9L3 24Q2 6 20 3z"/><path class="m" d="M20 8 28 13V23L20 28 12 23V13z"/><path class="r" d="M30 14 34 24 30 30 22 30 30 25zM10 14 6 24 10 30 18 30 10 25z"/>',
+  codex: '<path class="r" d="M2 7Q12 3 20 8 28 3 38 7V34Q28 30 20 35 12 30 2 34z"/><path class="m" d="M5 10Q13 7 18 11V31Q12 28 5 30zM35 10Q27 7 22 11V31Q28 28 35 30z"/><path class="b" fill-rule="evenodd" d="M13 15Q18 15 20 19 22 15 27 15 32 20 27 25 22 25 20 21 18 25 13 25 8 20 13 15zM13 18Q11 20 13 22 16 22 17 20 16 18 13 18zM27 18Q24 18 23 20 24 22 27 22 29 20 27 18z"/>',
+  lanterne: '<path class="t" d="M12 9Q20 -4 28 9"/><path class="b" d="M10 8H30V13H10zM9 33H31V38H9z"/><path class="m" d="M11 13H29V33H11z"/><circle class="r" cx="17" cy="20" r="3"/><circle class="r" cx="24" cy="26" r="3"/>',
+  harpe: '<path class="b" d="M5 4H11L14 38H6z"/><path class="m" d="M5 3Q16 1 22 9 28 15 37 9L35 16Q26 21 19 14 13 7 5 9zM35 12 14 38H8L31 13z"/><path class="t" d="M15 10V32M20 15V27M25 17V21"/>',
+  ambre: '<path class="r" d="M20 37 4 20Q1 8 11 5 17 4 20 10 23 4 29 5 39 8 36 20z"/><path class="m" d="M11 9Q17 8 18 15L9 20Q5 13 11 9z"/><path class="b" d="M20 17 24 24 20 31 16 24z"/>',
   abime: '<path class="b" d="M6 6H34V34H6z"/><path class="m" d="M8 20Q20 8 32 20 20 32 8 20z"/><circle class="r" cx="20" cy="20" r="6"/><path class="b" d="M19 15H21V25H19z"/>',
 };
 /** Image d'une arme, avec un cadre de la couleur de sa rareté. */
@@ -72,7 +97,7 @@ document.addEventListener('toggle', (e) => { if (e.target.matches?.('details.man
 export function ecranArmes() {
   const l = db.armes().sort(tri), manque = ARMES.filter((d) => !l.some((a) => a.arme === d.id)).sort((a, b) => ORDRE_RARETES.indexOf(a.rarete) - ORDRE_RARETES.indexOf(b.rarete));
   return `<div class="in">${onglets('armes')}<div class="tit"><div><h2>Armes</h2><p class="mut">${l.length} sur ${ARMES.length}. Tu les gagnes dans l’Arsenal. Une arme que tu as déjà gagne +1 éveil.</p></div><button class="lien" data-a="chances-armes">Chances</button></div>
-${choixArme() ? '<div class="lig"><div><h3>Ton arme du 7e jour t’attend</h3><p>Une arme SSR, au choix parmi les huit.</p></div><button class="bt fort" data-a="choix-arme">Choisir mon arme</button></div>' : ''}
+${choixArme() ? '<div class="lig"><div><h3>Ton arme du 7e jour t’attend</h3><p>Une arme SSR, au choix.</p></div><button class="bt fort" data-a="choix-arme">Choisir mon arme</button></div>' : ''}
 ${l.length ? '' : '<p style="margin:14px 0">Tu n’as pas encore d’arme. L’entraînement Facile t’en donnera une dès ta première victoire.</p><p><a class="bt fort" href="#entrainement">Aller combattre</a></p>'}<ul class="arms">${l.map((a) => { const p = porteur(a); return `<li>${carteArme(a.arme, a, `data-a="voir-arme" data-n="${a.id}"`, p ? `<em><img src="${petite(p.id)}" alt="" width="120" height="120">Portée par ${court(p.nom)}</em>` : '')}</li>`; }).join('')}</ul>${manque.length ? `<details class="manque"${manqueOuvert ? ' open' : ''}><summary>À obtenir <small>${manque.length}</small></summary><ul class="arms">${manque.map((d) => `<li>${carteArme(d.id, null, '', '', 'div')}</li>`).join('')}</ul></details>` : ''}</div>`;
 }
 
@@ -104,7 +129,7 @@ declarer('arme', {
   suite: () => '',
   fiche(a, etat) {
     const d = arme(a.arme);
-    return `<div class="at-h"><span class="mo-img">${imageArme(a.arme)}<span class="mo-niv">Nv ${a.niveau}</span></span><div><span class="mo-l1"><b>${d.nom}</b><span class="mo-rar">${d.rarete}</span></span>${etat}${losanges(a.stars)}<p class="mut">Va bien à : ${d.roles.map((r) => ROLES[r].nom).join(', ')}</p></div></div>${bandes(a.arme, a.niveau)}${d.effet ? `<span class="ar-eff">${effet(a)}.</span>${[3, 5].filter((s) => a.stars < s).slice(0, 1).map((s) => `<p class="mut">À l’éveil +${eveil(s)} : ${d.valeurs[(s - 1) / 2]} % au lieu de ${d.valeurs[a.stars >= 3 ? 1 : 0]} %.</p>`).join('')}` : ''}`;
+    return `<div class="at-h"><span class="mo-img">${imageArme(a.arme)}<span class="mo-niv">Nv ${a.niveau}</span></span><div><span class="mo-l1"><b>${d.nom}</b><span class="mo-rar">${d.rarete}</span></span>${etat}${losanges(a.stars)}<p class="mut">Va bien à : ${d.roles.map((r) => ROLES[r].nom).join(', ')}</p></div></div>${bandes(a.arme, a.niveau)}${d.effet ? `<span class="ar-eff">${effet(a)}.</span>${[3, 5].filter((s) => a.stars < s).slice(0, 1).map((s) => `<p class="mut">À l’éveil +${eveil(s)} : ${texteValeur(a.arme, s)} au lieu de ${texteValeur(a.arme, a.stars)}.</p>`).join('')}` : ''}`;
   },
   rang: (n) => `niv. ${n}`,
   plafond: (a) => plafondArme(a.stars),
@@ -142,7 +167,7 @@ export const ACTIONS_ARMES = {
   },
   'chances-armes'() {
     const j = db.joueur(), reste = db.PITY_ARME - j.sans_arme_ssr, avant = db.PITY_ARSENAL - j.sans_ssr_arsenal, lignes = (l) => l.map(({ nom, armes: c }) => `<tr><td>${nom}<td>${pct(1 - c.SR - c.SSR)}<td>${pct(c.SR)}<td>${pct(c.SSR)}</tr>`).join('');
-    ouvrirBoite('Gagner des armes', `<h3>Arsenal</h3><p>Chaque victoire donne une arme du rôle de la salle. Elle consomme 10 d’énergie.</p><table class="bilan"><tr><th>Difficulté<th>R<th>SR<th>SSR</tr>${lignes(ARSENAL)}</table><p>À partir de Difficile, une arme SSR est garantie au plus tard à la ${db.PITY_ARSENAL}e victoire. ${avant > 1 ? `Au plus ${avant} victoires avant la prochaine.` : 'Elle est garantie à la prochaine.'}</p>
+    ouvrirBoite('Gagner des armes', `<h3>Arsenal</h3><p>Chaque victoire donne une arme du rôle de la salle. Elle consomme 10 d’énergie. Tu peux viser une arme SSR par salle : 1 SSR sur 2 sera celle-là.</p><table class="bilan"><tr><th>Difficulté<th>R<th>SR<th>SSR</tr>${lignes(ARSENAL)}</table><p>À partir de Difficile, une arme SSR est garantie au plus tard à la ${db.PITY_ARSENAL}e victoire. ${avant > 1 ? `Au plus ${avant} victoires avant la prochaine.` : 'Elle est garantie à la prochaine.'}</p>
 <h3>Entraînement</h3><p>Une seule arme par jour et par groupe (Facile, Normal, Difficile, Enfer, Ultime), à la première victoire du jour.</p><table class="bilan"><tr><th>Combat<th>R<th>SR<th>SSR</tr>${lignes(Object.values(NIVEAUX))}</table>
 <ul class="regles"><li>À partir de Difficile, une arme SSR est garantie au plus tard à la ${db.PITY_ARME}e arme de l’entraînement. ${reste > 1 ? `Au plus ${reste} armes avant la prochaine.` : 'Elle est garantie à la prochaine.'}</li><li>Les armes progressent comme les personnages : une arme que tu as déjà gagne +1 éveil, et chaque éveil débloque 5 niveaux. Aux éveils +2 et +4, son effet devient plus fort.</li><li>À l’éveil +5, une arme de plus rapporte de l’Or : ${ORDRE_RARETES.map((r) => `${DOUBLON_ARME[r]} pour une ${r}`).join(', ')}.</li></ul>`, '<button class="bt" data-a="annuler">Fermer</button>');
   },
