@@ -74,7 +74,7 @@ const DETAILS = {
   immunite: () => 'Il ne peut recevoir aucun malus.',
   camouflage: () => 'Les attaques à une seule cible ne peuvent pas le viser, sauf s\'il est le dernier debout.',
   brulure: (v) => `Au début de chacun de ses tours, il perd environ ${nb(Math.round(v))} PV.`,
-  saignement: (v) => `Saignement (Maréon) : au début de chacun de ses tours, il perd environ ${nb(Math.round(v))} PV.`,
+  saignement: (v) => `Saignement (Maréon) : au début de chacun de ses tours, il perd environ ${nb(Math.round(v))} PV par Saignement. Les Saignements s'additionnent, chacun dure 2 tours.`,
   atkMoins: (v) => `Son ATK baisse de ${pc(v)} (au plus -30 % en tout).`,
   defMoins: (v) => `Sa DEF baisse de ${pc(v)} (au plus -50 % en tout).`,
   lent: (v) => `Sa VIT baisse de ${pc(v)} : sa jauge de tour se remplit moins vite.`,
@@ -219,7 +219,7 @@ function peindre(etat, tour, actif = null) {
     const zoneEt = c.parentElement.querySelector('.et'), avant = new Set([...zoneEt.children].map((x) => x.textContent)), mots = [];
     if (!ko) {
       for (const [cle, bien, mot] of COMPTEURS) { const m = mot(u); if (m) mots.push([m, bien, cle]); }
-      for (const e of u.effets) if (EFFETS[e.type] && e.fin > u.n && !mots.some((m) => m[0] === EFFETS[e.type][0])) mots.push([...EFFETS[e.type], e.type]);
+      for (const e of u.effets) if (EFFETS[e.type] && e.fin > u.n && !mots.some((m) => m[2] === e.type || m[0] === EFFETS[e.type][0])) { const n = e.type === 'saignement' ? u.effets.filter((x) => x.type === 'saignement' && x.fin > u.n).length : 1; mots.push([n > 1 ? `${EFFETS[e.type][0]} ×${n}` : EFFETS[e.type][0], EFFETS[e.type][1], e.type]); }
     }
     if (!neuve && !calme.matches) for (const bien of [1, 0]) if (mots.some((m) => m[1] === bien && !avant.has(m[0]) && !/ombre|Marée|Venin|Faute|Givre|Analyse|Stabilisé/.test(m[0]) && !(m[0] === 'Songe 1' && avant.has('Songe 2')))) fx.aura(geo(u.uid), bien);
     zoneEt.innerHTML = mots.map(([m, bien, cle]) => `<button class="${bien ? 'bien' : 'mal'}${avant.has(m) ? '' : ' neuf'}" data-c="effet" data-u="${u.uid}" data-k="${cle}"${cle === 'style' ? ` data-r="${u.c.style}"` : ''} aria-label="${m} : voir le détail">${m}</button>`).join('');

@@ -33,7 +33,7 @@ export const REGLES = {
  * Version des valeurs de combat, enregistrée avec chaque combat. À augmenter dès qu'une stat, une capacité ou une règle change :
  * un combat d'une autre version ne peut plus être rejoué à l'identique (voir rejouable).
  */
-export const EQUILIBRAGE = 56;
+export const EQUILIBRAGE = 58;
 /** Rangs de Style de Dorian, de D (0) à S (4). */
 export const RANGS = 'DCBAS';
 export const REGLES_COMMUNES = { equilibrage: EQUILIBRAGE };
@@ -217,7 +217,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     if (MALUS.includes(type) ? resiste(u) : u.c.faute >= 7 && BONUS.includes(type)) return; // 7 Fautes (Thémis) : plus aucun bonus
     if (BONUS.includes(type) && noye(u)) return;
     if (src?.arme?.id === 'lune' && src.c?.lance && MALUS.includes(type) && rng() < src.arme.v / 100) duree++; // Dague de Lune Noire
-    u.effets = u.effets.filter((e) => !(e.type === type && e.src === src));
+    if (type !== 'saignement') u.effets = u.effets.filter((e) => !(e.type === type && e.src === src)); // les Saignements de Maréon s'additionnent
     u.effets.push({ type, fin: finDe(u, duree), valeur, src });
     if (type !== 'provoc') trame(u, !MALUS.includes(type), src);
     if (MALUS.includes(type)) nuee(u, src);
@@ -350,6 +350,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
   /** Effet d'une attaque de base : ne remplace jamais le même effet, plus fort, posé par la capacité du même personnage. */
   const petitEffet = (u, type, duree, valeur, src) => { if (u.pv > 0 && !u.effets.some((e) => e.type === type && e.src === src && e.fin > u.n && e.valeur > valeur)) ajouterEffet(u, type, duree, valeur, src); };
 
+  const SAIGNEMENT = 0.15; // part de l'ATK de Maréon perdue par tour, pour chaque Saignement
   const MALUS = ['brulure', 'saignement', 'lent', 'atkMoins', 'defMoins', 'antisoin', 'fragile', 'cauchemar', 'silence', 'noyade'];
   const affaibli = (u) => u.c.venin > 0 || u.c.faute > 0 || u.c.givre > 0 || u.effets.some((e) => MALUS.includes(e.type) && e.fin > u.n);
   /** Hestia : l'équipe est immunisée pendant Cercle de feu, sinon chaque malus (ou étourdissement) peut être évité. Ensuite, un Songe d'Ysolde l'annule. */
@@ -835,11 +836,11 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
       styler(u);
     },
     ashkar: (u, c) => { frapper(u, c, 0.8); petitEffet(c, 'brulure', 1, REGLES.brulure * atk(u), u); },
-    // Sabre et pistolet : 80 % ATK au sabre, puis 40 % au pistolet sur la cible mise à prix (sinon sur la même), qui saigne : 20 % ATK par tour, 2 tours (3 à l'éveil +2)
+    // Sabre et pistolet : 80 % ATK au sabre, puis 40 % au pistolet sur la cible mise à prix (sinon sur la même), qui saigne. Chaque Saignement : 15 % ATK par tour, 2 tours (3 à l'éveil +2), et ils s'additionnent
     mareon: (u, c) => {
       frapper(u, c, 0.8); if (u.pv <= 0) return;
       const p = unites.find((x) => x.c.recherche === u.uid && x.pv > 0) ?? c;
-      frapper(u, p, 0.4); if (p?.pv > 0) ajouterEffet(p, 'saignement', p3(u, 2, 3), 0.2 * atk(u), u);
+      frapper(u, p, 0.4); if (p?.pv > 0) ajouterEffet(p, 'saignement', p3(u, 2, 3), SAIGNEMENT * atk(u), u);
     },
     ondine: (u, c) => { frapper(u, c, 0.9); },
     grondhal: (u, c) => { frapper(u, c, 0.75); frapperAutre(u, c, 0.75); },
@@ -1026,17 +1027,17 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
         log(`🔥 ${nomC(u)} ressuscite ${nomC(m)} (${m.pv} PV)`);
       } else { for (const a of allies(u)) soigner(u, a, atk(u) * a5(u, 1.75, 2.4)); log(`🔥 ${nomC(u)} soigne toute l'équipe`); }
     },
-    // Moulinet et coup de grâce : 80 % ATK et -15 % DEF (2 tours) à tous les ennemis, puis le coup de grâce sur la cible mise à prix (sinon l'ennemi qui a le moins de PV) :
-    // 40 % ATK, +40 % par bonus ou malus qu'elle porte (+50 % à l'éveil +4), puis ils sont tous consommés (Venin et Fautes compris, pas le Givre ni l'étourdissement)
+    // Moulinet et coup de grâce : 80 % ATK, -15 % DEF (2 tours) et Saignement de 15 % ATK à tous les ennemis (chaque Saignement s'ajoute aux autres), puis le coup de grâce sur la cible mise à prix (sinon l'ennemi qui a le moins de PV) :
+    // 40 % ATK, +30 % par bonus ou malus qu'elle porte, chaque Saignement compris (+40 % à l'éveil +4), puis ils sont tous consommés (Venin et Fautes compris, pas le Givre ni l'étourdissement)
     mareon: (u) => {
-      for (const e of ennemis(u)) { frapper(u, e, a5(u, 0.8, 1.0)); if (e.pv > 0) ajouterEffet(e, 'defMoins', 2, 0.15, u); }
+      for (const e of ennemis(u)) { frapper(u, e, a5(u, 0.8, 1.0)); if (e.pv > 0) { ajouterEffet(e, 'defMoins', 2, 0.15, u); ajouterEffet(e, 'saignement', p3(u, 2, 3), SAIGNEMENT * atk(u), u); } }
       if (u.pv <= 0) return;
       const l = visibles(ennemis(u)).filter((e) => e.pv > 0);
       const p = unites.find((x) => x.c.recherche === u.uid && x.pv > 0) ?? (l.length ? l.reduce((x, y) => (y.pv < x.pv ? y : x)) : null);
       if (!p) return;
       const effets = p.effets.filter((e) => (BONUS.includes(e.type) || MALUS.includes(e.type)) && e.fin > p.n), n = effets.length + (p.c.venin > 0) + (p.c.faute > 0);
       log(`🏴‍☠️ Coup de grâce : ${n} effet${n > 1 ? 's' : ''} consommé${n > 1 ? 's' : ''} sur ${nomC(p)}`);
-      frapper(u, p, 0.4 + a5(u, 0.4, 0.5) * n);
+      frapper(u, p, 0.4 + a5(u, 0.3, 0.4) * n);
       p.effets = p.effets.filter((e) => !effets.includes(e)); p.c.venin = 0; p.c.faute = 0;
     },
     sylvaris: (u) => { const v = a5(u, 0.2, 0.3); for (const a of allies(u)) { ajouterEffet(a, 'atkPlus', 3, v, u); ajouterEffet(a, 'defPlus', 3, v, u); ajouterEffet(a, 'vitPlus', 3, 0.1, u); } log(`🌿 ${nomC(u)} : +${Math.round(v * 100)} % ATK et DEF, +10 % VIT aux alliés`); },
