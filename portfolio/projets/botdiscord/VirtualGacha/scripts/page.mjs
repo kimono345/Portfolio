@@ -152,6 +152,13 @@ if (aFaire.length) execFileSync('powershell', ['-NoProfile', '-Command', `$Error
 $c=[Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() | Where-Object MimeType -eq 'image/jpeg'; $p=New-Object Drawing.Imaging.EncoderParameters 1; $p.Param[0]=New-Object Drawing.Imaging.EncoderParameter ([Drawing.Imaging.Encoder]::Quality),([long]86)
 foreach($x in ($env:IMAGES | ConvertFrom-Json)){ $i=[Drawing.Image]::FromFile($x[0]); $b=New-Object Drawing.Bitmap 720,720; $g=[Drawing.Graphics]::FromImage($b); $g.InterpolationMode='HighQualityBicubic'; $g.DrawImage($i,0,0,720,720); $b.Save($x[1],$c,$p); $g.Dispose(); $b.Dispose(); $i.Dispose() }`], { env: { ...process.env, IMAGES: JSON.stringify(aFaire) }, stdio: ['ignore', 'ignore', 'inherit'] });
 
+// Héros avec une illustration nette (jouer/moderne/heros/<id>.webp) : le guide et le jeu web la montrent aussi, en grand et en vignette.
+// Le bot garde ses images en pixels (illustrations/ et images/cartes/ ne changent pas). PHP de WAMP, pour lire le WebP.
+const NETTES = path.join(SITE, 'jouer/moderne/heros'), PHP = path.join('C:/wamp64/bin/php', readdirSync('C:/wamp64/bin/php').filter((d) => d.startsWith('php8')).sort().at(-1) ?? '', 'php.exe');
+const nettes = existsSync(NETTES) ? readdirSync(NETTES).filter((f) => f.endsWith('.webp') && ids.includes(path.basename(f, '.webp'))) : [];
+if (nettes.length && !existsSync(PHP)) console.log('⚠️  PHP introuvable : le guide garde les images en pixels de ' + nettes.join(', '));
+else for (const f of nettes) { const id = path.basename(f, '.webp'); execFileSync(PHP, [path.join(import.meta.dirname, 'nette.php'), path.join(NETTES, f), path.join(IMG, `${id}.jpg`), path.join(CARTES, `${id}.png`)], { stdio: 'pipe' }); }
+
 // 6. La page
 const PLUS = { // précisions du moteur (battle.js) absentes des textes du jeu : [capacité, passif]
   pyros: [null, 'Retire aussi ses malus en revenant'],
