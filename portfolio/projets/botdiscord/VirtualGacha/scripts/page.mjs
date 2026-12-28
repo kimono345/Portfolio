@@ -1,6 +1,7 @@
 // Met à jour le site public (tableau, tier list, fiches, équipes) dans projets/virtualgacha/. Ne recalcule que ce qui a changé.
 //   npm run page            nouveaux personnages et personnages modifiés
 //   npm run page tout       tout recalculer
+//   npm run page textes     textes et fiches seulement, sans aucun calcul : la tier list et les équipes restent celles d'avant
 // À écrire à la main pour un nouveau personnage : page/textes.json (« apporte » et « conseil »).
 // page/ : modèle, textes et données. Le site est mis en ligne avec le portfolio (GitHub Pages) au prochain git push.
 import { readFileSync, writeFileSync, existsSync, statSync, mkdirSync, copyFileSync, rmSync, readdirSync } from 'node:fs';
@@ -17,7 +18,7 @@ const { ZONE, DIFFICULTES } = await import('../../../virtualgacha/jouer/moteur/w
 
 const racine = path.join(import.meta.dirname, '..'), PAGE = path.join(racine, 'page'), SITE = path.join(racine, '../../virtualgacha'), IMG = path.join(SITE, 'img'), CARTES = path.join(SITE, 'cartes'), t0 = Date.now();
 const lire = (f) => (existsSync(path.join(PAGE, f)) ? JSON.parse(readFileSync(path.join(PAGE, f), 'utf8')) : {});
-const tout = process.argv.includes('tout'), textes = lire('textes.json'), avant = tout ? {} : lire('donnees.json');
+const tout = process.argv.includes('tout'), seulTextes = process.argv.includes('textes'), textes = lire('textes.json'), avant = tout ? {} : lire('donnees.json');
 
 // 1. Ce qui manque : on le dit avant de lancer les calculs
 const manque = [];
@@ -70,7 +71,8 @@ function noter(duels) {
 }
 
 // 2. Qui a changé ?
-const ids = PERSONNAGES.map((p) => p.id), emp = await simuler(ids.map((id) => ['empreinte', { id }]));
+const ids = PERSONNAGES.map((p) => p.id), emp = seulTextes ? ids.map((id) => avant[id]?.empreinte) : await simuler(ids.map((id) => ['empreinte', { id }]));
+if (seulTextes && ids.some((id) => !avant[id])) throw new Error('Mode textes : un nouveau personnage doit être calculé (npm run page)');
 const D = {}, neufs = [], modifies = [];
 ids.forEach((id, i) => { D[id] = { ...avant[id], empreinte: emp[i] }; if (!avant[id]) neufs.push(id); else if (avant[id].empreinte !== emp[i]) modifies.push(id); });
 const retires = Object.keys(avant).filter((id) => !ids.includes(id));
@@ -85,8 +87,9 @@ if (changes.length || retires.length || SSR.some((p) => PHASES.some(([phase]) =>
   }
 }
 // Tier lists des boss : refaites aussi quand un boss change (réglages, ou résultat de quelques combats témoins)
-const temoins = await simuler(BOSS.map(({ z }) => ['zone', { z, n: 60, graine: 5 }]));
+const temoins = seulTextes ? [] : await simuler(BOSS.map(({ z }) => ['zone', { z, n: 60, graine: 5 }]));
 for (const [i, { id, z }] of BOSS.entries()) {
+  if (seulTextes) break;
   const e = createHash('sha1').update(JSON.stringify([z, temoins[i]])).digest('hex').slice(0, 12);
   if (!changes.length && !retires.length && SSR.every((p) => D[p.id].zone?.[id]?.e === e)) continue;
   const essais = (await simuler(Array.from({ length: ESSAIS / 1000 }, (_, k) => ['zone', { z, n: 1000, graine: 3e6 + k * 1000 }]), avancement(`Tier list (${id})`))).flat();
