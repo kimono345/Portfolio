@@ -1007,3 +1007,12 @@ Inspirée de Plume (Etheria). Un premier thème (cire et cierges) a été refus�
 - Niveau max 10 → 15, 15 → 20, 20 → 25, 25 → 30, 30 → 35. R : 6 et 12 bleus, 12 et 24 violets, 6 jaunes. SR : 8 et 15 bleus, 15 et 30 violets, 8 jaunes. SSR, le double d'avant : 10 et 20 bleus, 20 et 40 violets, 10 jaunes.
 - Compte neuf simulé (10 parties) : niveau moyen de l'équipe 19 au jour 3 et 22 au jour 5 (22 et 25 avant), 4,3 boss sur 5 battus en Difficile au jour 5 (4,9 avant), personne n'est bloqué au tuto.
 - Les gains d'Éclats ne changent pas, les ascensions déjà faites restent. Prix dans ASCENSION (jouer/moteur/web.js).
+
+## Maréon, Corsaire des Abysses (2026-12-28, EQUILIBRAGE 55)
+- Demande de Killian : un gameplay de pirate, avec sa nouvelle image du style Moderne (sabre et pistolet, jouer/moderne/heros/mareon.webp). Rôle DPS + support au lieu de DPS + debuffer.
+- Attaque, Sabre et pistolet : 90 % ATK à un ennemi, puis 40 % au pistolet sur la cible mise à prix (sinon la même cible).
+- Avis de recherche : au début du combat, une Prime sur l'ennemi qui a la plus grosse ATK, une seule par combat (elle ne passe à personne d'autre). L'équipe lui fait +15 % de dégâts (+25 % à l'éveil +2). Quand il tombe, ou qu'un boss passe sous 50 % de ses PV, chaque allié de Maréon a jusqu'à la fin du combat +25 de taux de crit, 25 % de vol de vie et +25 % VIT (c.butin, ne peut pas être retiré).
+- Moulinet et coup de grâce : 80 % ATK à tous les ennemis, puis 150 % au pistolet sur la cible mise à prix (sinon l'ennemi qui a le moins de PV). Éveil +4 : 100 % et 190 %.
+- Écartés : le butin de Doublons gagnés sur les critiques (trop proche de Valka) et une capacité tirée par son navire (Killian la voulait centrée sur lui).
+- Si Maréon est trop fort : baisser d'abord les chiffres du butin (choix de Killian). Réglage et tier list pas encore recalculés : Killian les fait sur son autre PC.
+- L'animation au trident de l'ancienne capacité est retirée : la capacité prend l'animation commune des SSR en attendant une image d'attaque.

@@ -34,7 +34,7 @@ export const REGLES = {
  * Version des valeurs de combat, enregistrée avec chaque combat. À augmenter dès qu'une stat, une capacité ou une règle change :
  * un combat d'une autre version ne peut plus être rejoué à l'identique (voir rejouable).
  */
-export const EQUILIBRAGE = 1000 + 54;
+export const EQUILIBRAGE = 1000 + 55;
 /** Rangs de Style de Dorian, de D (0) à S (4). */
 export const RANGS = 'DCBAS';
 export const REGLES_COMMUNES = { equilibrage: EQUILIBRAGE };
@@ -415,7 +415,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     return u.base.def * Math.max(0, m);
   };
   /** VIT : tous les bonus et malus sont en pourcentage et s'additionnent. maree : +4 % par niveau de la marée d'Ondine, tant qu'elle est debout. */
-  const vit = (u) => u.base.vit * Math.max(0.3, 1 + u.mods.vit + somme(u, 'vitPlus') - somme(u, 'lent') - 0.02 * u.c.venin - 0.05 * u.c.givre + 0.015 * u.c.flux + 0.05 * (u.pv > 0 && allieVivant(u, 'ondine')?.c.maree || 0) + (posture(u, 3) ? 0.15 : 0) + (u.id === 'dorian' ? 0.05 * u.c.style : 0) + objetVal(u, 'jetpack') + discipleVit(u));
+  const vit = (u) => u.base.vit * Math.max(0.3, 1 + u.mods.vit + somme(u, 'vitPlus') - somme(u, 'lent') - 0.02 * u.c.venin - 0.05 * u.c.givre + 0.015 * u.c.flux + 0.05 * (u.pv > 0 && allieVivant(u, 'ondine')?.c.maree || 0) + (posture(u, 3) ? 0.15 : 0) + (u.id === 'dorian' ? 0.05 * u.c.style : 0) + objetVal(u, 'jetpack') + discipleVit(u) + (u.c.butin ? 0.25 : 0));
   const majVit = () => { for (const u of unites) u.vit = vit(u); };
   /** Avance ou recule la jauge de tour. Celui qui joue vient de repartir de 0 : lui seul peut descendre plus bas (prochain tour retardé). */
   const avancer = (u, n) => { if (u.pv > 0 && !(n > 0 && u.c.faute >= 5)) u.jauge = Math.max(u === joueur ? -50 : 0, Math.min(REGLES.jauge, u.jauge + n)); };
@@ -543,6 +543,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     cible.pv -= pris;
     const isaure = allieVivant(cible, 'isaure');
     if (isaure) isaure.c.dette += pris / cible.pvMax;
+    if (cible.c.recherche && (cible.pv <= 0 || (cible.def.boss && cible.pv <= cible.pvMax * 0.5))) reclamer(cible);
     tourmenter(100 * pris / (3 * cible.pvMax));
     src.stats.degats += Math.round(n);
     cible.stats.recus += Math.round(n);
@@ -598,6 +599,22 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     return Math.round(n);
   }
 
+  /** Avis de recherche (Maréon) : au début du combat, une Prime sur l'ennemi qui a la plus grosse ATK, une seule par combat. */
+  function mettrePrime(u) {
+    const l = ennemis(u).filter((e) => !e.c.absent);
+    if (!l.length) return;
+    const c = l.reduce((a, b) => (atk(b) > atk(a) ? b : a));
+    c.c.recherche = u.uid;
+    log(`💰 ${nomC(u)} met une Prime sur ${nomC(c)}`);
+  }
+  /** La Prime est réclamée : tout le reste du combat, chaque allié de Maréon a +25 de taux de crit, 25 % de vol de vie et +25 % VIT. */
+  function reclamer(cible) {
+    const m = unites.find((x) => x.uid === cible.c.recherche);
+    cible.c.recherche = null;
+    if (!m) return;
+    for (const a of unites) if (a.camp === m.camp) a.c.butin = true;
+    log(`💰 Prime réclamée sur ${nomC(cible)} : l'équipage de ${nomC(m)} partage le butin`);
+  }
   /** Dette de sang (Isaure) : son équipe a perdu l'équivalent de 1,5 barre de vie. Elle rend à chacun une part de ses PV perdus et rejoue aussitôt, une fois entre deux de ses tours. */
   function payer(u) {
     if (u.c.dette < 1.5 || u.c.dettePayee === u.n) return;
@@ -632,7 +649,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     if (u.arme?.id === 'arc' && cible.pv > cible.pvMax * 0.7) n *= 1 + u.arme.v / 100;
     if (u.arme?.id === 'criniere') n *= 1 + (u.arme.v * u.c.criniere) / 100;
     if (u.arme?.id === 'faux') { u.c.fauche ??= cible.uid; if (u.c.fauche !== cible.uid) n *= 1 + u.arme.v / 100; } // Faux des Moissons : à partir du 2e ennemi touché
-    if (u.id === 'mareon' && actif(cible, 'defMoins')) n *= 1 + p3(u, 0.2, 0.3);
+    if (cible.c.recherche && u.camp !== cible.camp) { const m = unites.find((x) => x.uid === cible.c.recherche); n *= 1 + (m ? p3(m, 0.15, 0.25) : 0.15); } // Avis de recherche (Maréon)
     if (u.c.flux) n *= 1 + 0.02 * u.c.flux;
     if (u.c.mult) n *= u.c.mult; // Galons d'Aldric : attaque de base réduite
     const varr = allieVivant(u, 'varr');
@@ -649,19 +666,20 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     if (grondhal) n *= 1 - p3(grondhal, 0.08, 0.12);
     if (tour >= REGLES.rampeDebut) n *= 1 + REGLES.rampeParTour * (tour - REGLES.rampeDebut + 1);
     n *= 1 - somme(cible, 'reduc');
-    let tauxCrit = u.base.crit + u.mods.crit + somme(u, 'critPlus') + (u.id === 'jin' ? 10 * u.c.conc : 0) + (u.arme?.id === 'faucon' ? u.arme.v * u.c.faucon : 0);
+    let tauxCrit = u.base.crit + u.mods.crit + somme(u, 'critPlus') + (u.id === 'jin' ? 10 * u.c.conc : 0) + (u.arme?.id === 'faucon' ? u.arme.v * u.c.faucon : 0) + (u.c.butin ? 25 : 0);
     if (u.id === 'cendrine' && actif(cible, 'brulure')) tauxCrit += p3(u, 10, 15);
     const crit = (rng() < tauxCrit / 100 || sur);
     if (crit) { n *= (u.base.critDmg + u.mods.critDmg + (u.id === 'aurel' ? p3(u, 0, 10) : 0) + (u.id === 'kaira' && cible.pv > cible.pvMax * 0.7 ? p3(u, 25, 35) : 0) + (u.arme?.id === 'crocs' ? u.arme.v * u.c.crocs : 0)) / 100; if (u.id === 'valka') u.c.valka = Math.min(p3(u, 5, 8), u.c.valka + 1); if (u.arme?.id === 'faucon' && u.c.faucon < 5) u.c.faucon++; if (u.arme?.id === 'crocs' && u.c.crocs < 8) u.c.crocs++; }
     const partages = partager(u, cible, n); n -= partages;
     const iEvt = evts.length, enForme = cible.pv > cible.pvMax * 0.7, cauchemar = actif(cible, 'cauchemar');
     const fait = blesser(u, cible, n);
+    if (u.c.butin && u.pv > 0 && fait > 0) soigner(u, u, fait * 0.25, '', true); // butin de la Prime : vol de vie
     if (u.id === 'valka' && enForme) ajouterEffet(u, 'critPlus', 2, 15, u);
     if (crit) evts[iEvt].crit = true;
     if (crit && cible.id === 'thalassa' && cible.c.vagues > 0 && cible.pv > 0) { cible.c.vagues--; cible.c.brisees++; log(`🌊 ${nomC(u)} brise une Vague de ${nomC(cible)} (${cible.c.vagues})`); }
     const el = multElement(u.element, cible.element);
     log(`${nomC(u)} → ${nomC(cible)} : -${fait}${crit ? ' 💥' : ''}${el > 1 ? ' ⬆️' : el < 1 ? ' ⬇️' : ''}${ombre ? ' 👤' : ''}${partages ? ` 💧 ${Math.round(partages)} partagés` : ''}`);
-    if (cible.pv > 0 && !ombre) cible.energie = Math.min(REGLES.energieMax, cible.energie + R.energieCoup + (cible.id === 'mareon' ? p3(cible, 5, 8) : 0));
+    if (cible.pv > 0 && !ombre) cible.energie = Math.min(REGLES.energieMax, cible.energie + R.energieCoup);
     if (actif(cible, 'braise') && u.pv > 0) { ajouterEffet(u, 'brulure', 2, REGLES.brulure * atk(cible), cible); avancer(u, -10); }
     if (u.arme?.id === 'sanguine' && u.pv > 0) soigner(u, u, (fait * u.arme.v) / 100, '', true);
     if (cible.arme?.id === 'lanterne' && cible.pv > 0 && !ombre && ++cible.c.coups >= 2) { // Lanterne des Lucioles
@@ -819,7 +837,8 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
       styler(u);
     },
     ashkar: (u, c) => { frapper(u, c, 0.8); petitEffet(c, 'brulure', 1, REGLES.brulure * atk(u), u); },
-    mareon: (u, c) => { frapper(u, c, 1.0); petitEffet(c, 'defMoins', 2, 0.05, u); },
+    // Sabre et pistolet : 90 % ATK au sabre, puis 40 % au pistolet sur la cible mise à prix (sinon sur la même)
+    mareon: (u, c) => { frapper(u, c, 0.9); if (u.pv <= 0) return; const p = unites.find((x) => x.c.recherche === u.uid && x.pv > 0); frapper(u, p ?? c, 0.4); },
     ondine: (u, c) => { frapper(u, c, 0.9); },
     grondhal: (u, c) => { frapper(u, c, 0.75); frapperAutre(u, c, 0.75); },
     vaelor: (u, c) => { frapper(u, c, 0.9); etourdir(c, 0.1); },
@@ -1005,13 +1024,13 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
         log(`🔥 ${nomC(u)} ressuscite ${nomC(m)} (${m.pv} PV)`);
       } else { for (const a of allies(u)) soigner(u, a, atk(u) * a5(u, 1.75, 2.4)); log(`🔥 ${nomC(u)} soigne toute l'équipe`); }
     },
+    // Moulinet et coup de grâce : 80 % ATK à tous les ennemis, puis 150 % au pistolet sur la cible mise à prix (sinon l'ennemi qui a le moins de PV)
     mareon: (u) => {
-      const c = cibleUnique(u);
-      for (let i = 0; i < a5(u, 3, 4) && c?.pv > 0; i++) {
-        frapper(u, c, 0.95);
-        const e = c.effets.find((x) => x.type === 'defMoins' && x.src === u && x.fin > c.n);
-        if (e) { if (!resiste(c)) { e.valeur += 0.1; e.fin = finDe(c, 2); trame(c, false, u); nuee(c, u); } } else ajouterEffet(c, 'defMoins', 2, 0.1, u);
-      }
+      for (const e of ennemis(u)) frapper(u, e, a5(u, 0.8, 1.0));
+      if (u.pv <= 0) return;
+      const l = visibles(ennemis(u)).filter((e) => e.pv > 0);
+      const p = unites.find((x) => x.c.recherche === u.uid && x.pv > 0) ?? (l.length ? l.reduce((x, y) => (y.pv < x.pv ? y : x)) : null);
+      if (p) frapper(u, p, a5(u, 1.5, 1.9));
     },
     sylvaris: (u) => { const v = a5(u, 0.2, 0.3); for (const a of allies(u)) { ajouterEffet(a, 'atkPlus', 3, v, u); ajouterEffet(a, 'defPlus', 3, v, u); ajouterEffet(a, 'vitPlus', 3, 0.1, u); } log(`🌿 ${nomC(u)} : +${Math.round(v * 100)} % ATK et DEF, +10 % VIT aux alliés`); },
     grondhal: (u) => {
@@ -1360,6 +1379,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
   for (const u of unites) {
     if (tombe(u)) continue;
     if (u.id === 'mirabelle') doubleDe(u);
+    if (u.id === 'mareon') mettrePrime(u);
     if (u.id === 'themis') faireJurer(u);
     if (u.id === 'malrik') u.c.ombres = p3(u, 1, 2);
     if (u.id === 'rielle') u.c.queues = p3(u, 2, 3);

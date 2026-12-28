@@ -122,7 +122,6 @@ const SIGNATURES = {
     monte(c.equipe, EAU, 0.7);
     return 0.46;
   },
-  mareon: () => 0.02,
   /** Un chapeau géant distribue ses cartes. */
   mirabelle(c) {
     const n = grand(c.e, 3.4), h = { x: c.e.x, y: c.e.y - n * 0.3, r: c.e.r };
@@ -313,7 +312,6 @@ const SIGNATURES = {
 /** Un dessin par coup, qui touche au bout de 0,17 s. */
 const SALVES = {
   valka(g, k) { chute(im('valka', 'epee'), g, g.r * 3.4, 0.17, { a: k % 2 ? 0.5 : -0.5, reste: 0.34 }); pousse('flamme', g, g.r * 2, 0.17, 0.4); },
-  mareon(g, k) { chute(im('mareon', 'trident'), g, g.r * 3.5, 0.17, { a: [0, 0.55, -0.55][k % 3], reste: 0.4 }); onde(g, EAU[2], 2.4, 0.17); },
   themis(g, k) { colonne(g, LUM.slice(1), 0.17, 0.3, 0.6); chute(im('themis-glaive', 'glaive'), g, g.r * 3, 0.17, { a: [0, 0.3, -0.3][k % 3], reste: 0.32 }); },
   zahra(g, k) { for (let i = 0; i < 4; i++) chute(im('zahra', 'dard'), { ...g, x: g.x + alea(-0.8, 0.8) * g.r, y: g.y + alea(-0.6, 0.6) * g.r }, g.r * 1.45, 0.13, { a: (k % 2 ? -1 : 1) * 0.6, t: i * 0.02, reste: 0.26 }); },
   ysolde(g, k) { geant(im('ysolde', 'papillon'), g.x, g.y, g.r * 1.9, 0.36, 'lumiere', (v) => ({ sx: Math.floor(v * 9) % 2 ? 0.5 : 1, a: (k - 1) * 0.3 }), 0.1); },
