@@ -159,8 +159,19 @@ foreach($x in ($env:IMAGES | ConvertFrom-Json)){ $i=[Drawing.Image]::FromFile($x
 
 // Héros avec une illustration nette (jouer/moderne/heros/<id>.webp) : le guide et le jeu web la montrent aussi, en grand et en vignette.
 // Le bot garde ses images en pixels (illustrations/ et images/cartes/ ne changent pas). PHP de WAMP, pour lire le WebP.
-if (nettes.length && !PHP) console.log(`PHP de WAMP absent : les images du guide de ${nettes.length} héros à illustration nette restent celles déjà en place.`);
-else for (const f of nettes) { const id = path.basename(f, '.webp'); execFileSync(PHP, [path.join(import.meta.dirname, 'nette.php'), path.join(NETTES, f), path.join(IMG, `${id}.jpg`), path.join(CARTES, `${id}.png`)], { stdio: 'pipe' }); }
+// Sans PHP (autre PC) : Windows lit le WebP et ne fait que les héros encore en pixels dans le guide ; les autres gardent leur image déjà en place.
+if (!PHP) {
+  const pixels = nettes.map((f) => path.basename(f, '.webp')).filter((id) => readFileSync(path.join(CARTES, `${id}.png`)).equals(readFileSync(path.join(racine, 'images/cartes', `${id}.png`))));
+  if (pixels.length) {
+    execFileSync('powershell', ['-NoProfile', '-Command', `$ErrorActionPreference='Stop'; Add-Type -AssemblyName PresentationCore,WindowsBase
+function Dessiner($image,$cote,$zone,$sortie,$codeur){ $v=New-Object Windows.Media.DrawingVisual; [Windows.Media.RenderOptions]::SetBitmapScalingMode($v,'HighQuality'); $c=$v.RenderOpen(); $c.DrawImage($image,$zone); $c.Close()
+ $r=New-Object Windows.Media.Imaging.RenderTargetBitmap $cote,$cote,96,96,([Windows.Media.PixelFormats]::Pbgra32); $r.Render($v); $codeur.Frames.Add([Windows.Media.Imaging.BitmapFrame]::Create((New-Object Windows.Media.Imaging.FormatConvertedBitmap $r,([Windows.Media.PixelFormats]::Bgr24),$null,0))); $f=[IO.File]::Create($sortie); $codeur.Save($f); $f.Close() }
+foreach($x in ($env:IMAGES | ConvertFrom-Json)){ $flux=[IO.File]::OpenRead($x[0]); $i=[Windows.Media.Imaging.BitmapDecoder]::Create($flux,'None','OnLoad').Frames[0]; $flux.Close()
+ $jpg=New-Object Windows.Media.Imaging.JpegBitmapEncoder; $jpg.QualityLevel=86; Dessiner $i 720 (New-Object Windows.Rect 0,0,720,720) $x[1] $jpg
+ $t=120/0.78; Dessiner $i 120 (New-Object Windows.Rect (-0.11*$t),(-0.14*$t),$t,$t) $x[2] (New-Object Windows.Media.Imaging.PngBitmapEncoder) }`], { env: { ...process.env, IMAGES: JSON.stringify(pixels.map((id) => [path.join(NETTES, `${id}.webp`), path.join(IMG, `${id}.jpg`), path.join(CARTES, `${id}.png`)])) }, stdio: ['ignore', 'ignore', 'inherit'] });
+    console.log(`Images nettes ajoutées au guide : ${pixels.join(', ')}`);
+  }
+} else for (const f of nettes) { const id = path.basename(f, '.webp'); execFileSync(PHP, [path.join(import.meta.dirname, 'nette.php'), path.join(NETTES, f), path.join(IMG, `${id}.jpg`), path.join(CARTES, `${id}.png`)], { stdio: 'pipe' }); }
 
 // 6. La page
 const PLUS = { // précisions du moteur (battle.js) absentes des textes du jeu : [capacité, passif]
