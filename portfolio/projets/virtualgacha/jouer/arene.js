@@ -21,7 +21,7 @@ import { ouvert as jeuOuvert } from './moteur/tuto.js';
 /** Étiquettes des effets : [mot, bonus ou malus]. */
 const EFFETS = {
   provoc: ['Provoque', 1], reduc: ['Garde', 1], atkPlus: ['ATK +', 1], defPlus: ['DEF +', 1], critPlus: ['Crit +', 1], regen: ['Régén.', 1], renvoi: ['Renvoi', 1], braise: ['Braise', 1], immortel: ['Immortel', 1], immunite: ['Immunité', 1], vitPlus: ['VIT +', 1], camouflage: ['Camouflage', 1],
-  brulure: ['Brûlure', 0], atkMoins: ['ATK −', 0], defMoins: ['DEF −', 0], lent: ['VIT −', 0], antisoin: ['Anti-soin', 0], fragile: ['Fragile', 0], cauchemar: ['Cauchemar', 0], silence: ['Silence', 0], noyade: ['Noyade', 0],
+  brulure: ['Brûlure', 0], saignement: ['Saignement', 0], atkMoins: ['ATK −', 0], defMoins: ['DEF −', 0], lent: ['VIT −', 0], antisoin: ['Anti-soin', 0], fragile: ['Fragile', 0], cauchemar: ['Cauchemar', 0], silence: ['Silence', 0], noyade: ['Noyade', 0],
 };
 
 const POSTURES = [null, 'Offense', 'Défense', 'Soutien'];
@@ -74,6 +74,7 @@ const DETAILS = {
   immunite: () => 'Il ne peut recevoir aucun malus.',
   camouflage: () => 'Les attaques à une seule cible ne peuvent pas le viser, sauf s\'il est le dernier debout.',
   brulure: (v) => `Au début de chacun de ses tours, il perd environ ${nb(Math.round(v))} PV.`,
+  saignement: (v) => `Saignement (Maréon) : au début de chacun de ses tours, il perd environ ${nb(Math.round(v))} PV.`,
   atkMoins: (v) => `Son ATK baisse de ${pc(v)} (au plus -30 % en tout).`,
   defMoins: (v) => `Sa DEF baisse de ${pc(v)} (au plus -50 % en tout).`,
   lent: (v) => `Sa VIT baisse de ${pc(v)} : sa jauge de tour se remplit moins vite.`,
@@ -89,7 +90,7 @@ const DETAILS = {
   style: (n) => `Rang de Style de Dorian : ${'DCBAS'[n]}. +${5 * n} % ATK et +${5 * n} % VIT. Il monte d'un rang après chacune de ses actions et redescend d'un rang à chaque coup direct reçu.${n >= 1 ? ` Son attaque de base avance sa jauge de tour de ${n >= 4 ? 50 : 25} %` : ''}${n >= 2 ? `, frappe un 2e ennemi à ${n >= 4 ? 100 : 50} % ATK` : ''}${n >= 3 ? ` et lui rend ${n >= 4 ? 40 : 20} % des dégâts faits` : ''}${n >= 1 ? '.' : ''}${n >= 4 ? ' Au rang S, tous ces bonus sont doublés.' : ''} Grand Final : ${120 + 40 * n} % ATK.`,
   galon: (n) => `Grade de Sire Bastien, le chevalier d'Aéline : ${GRADES_CHEVALIER[n]}. ${['Il a 55 % des stats d\'Aéline.', 'Il a 75 % des stats d\'Aéline, et il provoque les ennemis à chaque Appel aux armes.', 'Il a 100 % des stats d\'Aéline, il provoque à chaque Appel aux armes et son attaque de base touche 2 ennemis.'][n]} Il prend à la place d'Aéline les coups sur une seule cible qui la visent. S'il tombe, il garde son grade.`,
   lige: (n) => `Serments de Sire Bastien : ${n} sur 3. +${10 * n} % ATK et DEF. Chaque attaque de base lui donne 1 Serment, et il en fait une chaque fois qu'Aéline joue. Il les perd s'il tombe. Seul l'Appel aux armes d'Aéline le fait monter de grade.`,
-  recherche: () => 'Tête mise à prix par Maréon : son équipe lui fait +15 % de dégâts (+25 % à l\'éveil +2). Quand il tombe (un boss : sous 50 % de ses PV), l\'équipe de Maréon partage le butin. Une seule Prime par combat, elle ne passe à personne d\'autre.',
+  recherche: () => 'Tête mise à prix par Maréon : son pistolet le fait saigner. Quand il tombe (un boss : sous 50 % de ses PV), l\'équipe de Maréon partage le butin. Une seule Prime par combat, elle ne passe à personne d\'autre.',
   butin: () => 'Butin de la Prime de Maréon, jusqu\'à la fin du combat : +25 de taux de crit, 25 % de vol de vie et +25 % VIT. Il ne peut pas être retiré.',
   garde: () => 'Sire Bastien protège Aéline : les coups sur une seule cible qui la visent frappent le chevalier à sa place. Les attaques de zone la touchent quand même.',
   conc: (n) => `Concentration de Jin (${n} sur 3) : +${10 * n} de taux de crit. Il en gagne une au début de chacun de ses tours et à chaque attaque de base. Iaï, Lame unique les consomme toutes : +50 % de dégâts par Concentration.${n >= 3 ? ' À 3, il riposte (60 % ATK) au premier ennemi qui le frappe seul, une fois par tour.' : ''}`,
