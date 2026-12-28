@@ -1016,3 +1016,8 @@ Inspirée de Plume (Etheria). Un premier thème (cire et cierges) a été refus�
 - Écartés : le butin de Doublons gagnés sur les critiques (trop proche de Valka) et une capacité tirée par son navire (Killian la voulait centrée sur lui).
 - Si Maréon est trop fort : baisser d'abord les chiffres du butin (choix de Killian). Réglage et tier list pas encore recalculés : Killian les fait sur son autre PC.
 - L'animation au trident de l'ancienne capacité est retirée : la capacité prend l'animation commune des SSR en attendant une image d'attaque.
+
+## Jeu web : le style Rétro retiré (2026-12-28)
+- Demande de Killian : on ne garde que le style Moderne. Le choix « Style du jeu » est retiré du menu, index.html pose toujours data-style="moderne" et charge moderne.css, et moderne() (style.js) renvoie toujours vrai. L'ancien choix gardé dans le navigateur (virtualgacha-style) est effacé.
+- Remplace la règle « tout nouvel écran doit être vérifié dans les deux styles » : un seul style à vérifier.
+- Le code propre au Rétro (cristal en pixels, décors de scenes.js, branches « sinon » de moderne()) est encore là, sans servir. Les images des héros restent les illustrations en pixels tant qu'un héros n'a pas son image nette (moderne/heros/<id>.webp). Le guide et le bot ne changent pas.

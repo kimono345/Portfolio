@@ -1,9 +1,9 @@
-// Style du jeu, choisi dans le menu : « retro » (pixel art, par défaut) ou « moderne » (moderne.css par-dessus style.css).
+// Style du jeu : le Moderne seulement (moderne.css par-dessus style.css). Le style Rétro, en pixel art, a été retiré le 28/12/2026.
 // Les images des boss, des armes et des modules sont les mêmes dans les deux styles. Un héros peut avoir une illustration nette en Moderne (moderne/heros/<id>.webp, voir outils.js).
-const CLE = 'virtualgacha-style', racine = document.documentElement;
+const racine = document.documentElement;
 
-/** Vrai si le style Moderne est affiché. Le choix est déjà posé par index.html, avant le premier affichage. */
-export const moderne = () => racine.dataset.style === 'moderne';
+/** Toujours vrai : il n'y a plus que le style Moderne (index.html le pose avant le premier affichage). */
+export const moderne = () => true;
 
 /** Petits dessins de l'interface en version lisse : [viewBox, contenu]. Les autres symboles servent aux deux styles. */
 const LISSES = {
@@ -28,8 +28,8 @@ function poser(m) {
     s.setAttribute('viewBox', v); s.innerHTML = h;
   }
 }
-export function reglerStyle(m) { poser(m); try { localStorage.setItem(CLE, m ? 'moderne' : 'retro'); } catch { /* stockage bloqué */ } }
-if (moderne()) poser(true);
+poser(true);
+try { localStorage.removeItem('virtualgacha-style'); } catch { /* stockage bloqué */ } // ancien choix Rétro ou Moderne
 
 /** Cristal d'invocation du style Moderne : mêmes classes que le cristal en pixels, pour garder ses animations. allumes : de 0 à 80. */
 export function cristalLisse(allumes) {
