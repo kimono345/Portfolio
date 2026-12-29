@@ -146,32 +146,32 @@ for (const f of readdirSync(path.join(racine, 'icones'))) copyFileSync(path.join
 // Images en trop supprimées, sauf celles des unités invoquées en combat (Sire Bastien, le chevalier d'Aéline), qui ne sont pas dans la collection
 const INVOQUES = ['bastien', 'bastien-ecuyer', 'bastien-paladin'];
 for (const [d, ext] of [[IMG, '.jpg'], [CARTES, '.png']]) for (const f of readdirSync(d)) if (!ids.includes(path.basename(f, ext)) && !INVOQUES.includes(path.basename(f, ext))) rmSync(path.join(d, f));
-// Héros à illustration nette : sans PHP (autre PC), leurs images déjà en place dans le guide sont gardées au lieu de repasser en pixels
+// Héros à illustration nette : page/nettes.json retient l'empreinte de celle déjà reprise dans le guide. Seules les nouvelles et les remplacées sont refaites,
+// quel que soit le PC : PHP et Windows ne donnent pas exactement les mêmes fichiers, tout refaire changerait à chaque fois des images identiques à l'œil.
 const NETTES = path.join(SITE, 'jouer/moderne/heros'), WAMP = 'C:/wamp64/bin/php';
 const PHP = (existsSync(WAMP) ? readdirSync(WAMP) : []).filter((d) => d.startsWith('php8')).sort().map((d) => path.join(WAMP, d, 'php.exe')).filter((f) => existsSync(f)).at(-1);
-const nettes = existsSync(NETTES) ? readdirSync(NETTES).filter((f) => f.endsWith('.webp') && ids.includes(path.basename(f, '.webp'))) : [];
-const garder = (id, f) => !PHP && nettes.includes(`${id}.webp`) && existsSync(f);
+const vues = lire('nettes.json'), nettes = {};
+for (const id of ids) { const f = path.join(NETTES, `${id}.webp`); if (existsSync(f)) nettes[id] = createHash('sha1').update(readFileSync(f)).digest('hex').slice(0, 10); }
+const garder = (id, f) => nettes[id] && existsSync(f), retiree = (id) => vues[id] && !nettes[id]; // retirée : le héros reprend son image en pixels
+const nouvelles = Object.keys(nettes).filter((id) => vues[id] !== nettes[id] || !existsSync(path.join(IMG, `${id}.jpg`)) || !existsSync(path.join(CARTES, `${id}.png`)));
 for (const id of ids) { const v = path.join(CARTES, `${id}.png`); if (!garder(id, v)) copyFileSync(path.join(racine, 'images/cartes', `${id}.png`), v); }
-const aFaire = ids.map((id) => [path.join(racine, 'illustrations', `${id}.png`), path.join(IMG, `${id}.jpg`), id]).filter(([a, b, id]) => !garder(id, b) && (!existsSync(b) || statSync(a).mtimeMs > statSync(b).mtimeMs));
+const aFaire = ids.map((id) => [path.join(racine, 'illustrations', `${id}.png`), path.join(IMG, `${id}.jpg`), id]).filter(([a, b, id]) => !garder(id, b) && (!existsSync(b) || retiree(id) || statSync(a).mtimeMs > statSync(b).mtimeMs));
 if (aFaire.length) execFileSync('powershell', ['-NoProfile', '-Command', `$ErrorActionPreference='Stop'; Add-Type -AssemblyName System.Drawing
 $c=[Drawing.Imaging.ImageCodecInfo]::GetImageEncoders() | Where-Object MimeType -eq 'image/jpeg'; $p=New-Object Drawing.Imaging.EncoderParameters 1; $p.Param[0]=New-Object Drawing.Imaging.EncoderParameter ([Drawing.Imaging.Encoder]::Quality),([long]86)
 foreach($x in ($env:IMAGES | ConvertFrom-Json)){ $i=[Drawing.Image]::FromFile($x[0]); $b=New-Object Drawing.Bitmap 720,720; $g=[Drawing.Graphics]::FromImage($b); $g.InterpolationMode='HighQualityBicubic'; $g.DrawImage($i,0,0,720,720); $b.Save($x[1],$c,$p); $g.Dispose(); $b.Dispose(); $i.Dispose() }`], { env: { ...process.env, IMAGES: JSON.stringify(aFaire) }, stdio: ['ignore', 'ignore', 'inherit'] });
 
 // Héros avec une illustration nette (jouer/moderne/heros/<id>.webp) : le guide et le jeu web la montrent aussi, en grand et en vignette.
-// Le bot garde ses images en pixels (illustrations/ et images/cartes/ ne changent pas). PHP de WAMP, pour lire le WebP.
-// Sans PHP (autre PC) : Windows lit le WebP et ne fait que les héros encore en pixels dans le guide ; les autres gardent leur image déjà en place.
-if (!PHP) {
-  const pixels = nettes.map((f) => path.basename(f, '.webp')).filter((id) => readFileSync(path.join(CARTES, `${id}.png`)).equals(readFileSync(path.join(racine, 'images/cartes', `${id}.png`))));
-  if (pixels.length) {
-    execFileSync('powershell', ['-NoProfile', '-Command', `$ErrorActionPreference='Stop'; Add-Type -AssemblyName PresentationCore,WindowsBase
+// Le bot garde ses images en pixels (illustrations/ et images/cartes/ ne changent pas). Le WebP est lu par le PHP de WAMP, ou par Windows sur un PC sans WAMP.
+const chemins = nouvelles.map((id) => [path.join(NETTES, `${id}.webp`), path.join(IMG, `${id}.jpg`), path.join(CARTES, `${id}.png`)]);
+if (PHP) for (const c of chemins) execFileSync(PHP, [path.join(import.meta.dirname, 'nette.php'), ...c], { stdio: 'pipe' });
+else if (chemins.length) execFileSync('powershell', ['-NoProfile', '-Command', `$ErrorActionPreference='Stop'; Add-Type -AssemblyName PresentationCore,WindowsBase
 function Dessiner($image,$cote,$zone,$sortie,$codeur){ $v=New-Object Windows.Media.DrawingVisual; [Windows.Media.RenderOptions]::SetBitmapScalingMode($v,'HighQuality'); $c=$v.RenderOpen(); $c.DrawImage($image,$zone); $c.Close()
  $r=New-Object Windows.Media.Imaging.RenderTargetBitmap $cote,$cote,96,96,([Windows.Media.PixelFormats]::Pbgra32); $r.Render($v); $codeur.Frames.Add([Windows.Media.Imaging.BitmapFrame]::Create((New-Object Windows.Media.Imaging.FormatConvertedBitmap $r,([Windows.Media.PixelFormats]::Bgr24),$null,0))); $f=[IO.File]::Create($sortie); $codeur.Save($f); $f.Close() }
 foreach($x in ($env:IMAGES | ConvertFrom-Json)){ $flux=[IO.File]::OpenRead($x[0]); $i=[Windows.Media.Imaging.BitmapDecoder]::Create($flux,'None','OnLoad').Frames[0]; $flux.Close()
  $jpg=New-Object Windows.Media.Imaging.JpegBitmapEncoder; $jpg.QualityLevel=86; Dessiner $i 720 (New-Object Windows.Rect 0,0,720,720) $x[1] $jpg
- $t=120/0.78; Dessiner $i 120 (New-Object Windows.Rect (-0.11*$t),(-0.14*$t),$t,$t) $x[2] (New-Object Windows.Media.Imaging.PngBitmapEncoder) }`], { env: { ...process.env, IMAGES: JSON.stringify(pixels.map((id) => [path.join(NETTES, `${id}.webp`), path.join(IMG, `${id}.jpg`), path.join(CARTES, `${id}.png`)])) }, stdio: ['ignore', 'ignore', 'inherit'] });
-    console.log(`Images nettes ajoutées au guide : ${pixels.join(', ')}`);
-  }
-} else for (const f of nettes) { const id = path.basename(f, '.webp'); execFileSync(PHP, [path.join(import.meta.dirname, 'nette.php'), path.join(NETTES, f), path.join(IMG, `${id}.jpg`), path.join(CARTES, `${id}.png`)], { stdio: 'pipe' }); }
+ $t=120/0.78; Dessiner $i 120 (New-Object Windows.Rect (-0.11*$t),(-0.14*$t),$t,$t) $x[2] (New-Object Windows.Media.Imaging.PngBitmapEncoder) }`], { env: { ...process.env, IMAGES: JSON.stringify(chemins) }, stdio: ['ignore', 'ignore', 'inherit'] });
+if (nouvelles.length) console.log(`Images nettes ajoutées au guide : ${nouvelles.join(', ')}`);
+writeFileSync(path.join(PAGE, 'nettes.json'), JSON.stringify(nettes, null, 1) + '\n');
 
 // 6. La page
 const PLUS = { // précisions du moteur (battle.js) absentes des textes du jeu : [capacité, passif]
