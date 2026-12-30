@@ -1046,3 +1046,8 @@ Inspirée de Plume (Etheria). Un premier thème (cire et cierges) a été refus�
   - Retours : 2 par combat, avec 80 % de ses PV max ; chaque retour -25 % VIT de base et +15 % de PV max (+25 % à l'éveil +2, qui remplace le retour à 50 %). « À ta place » est retiré.
   - Mesuré (copie du moteur, sans toucher à ses stats, réglage 0,81) : niveau 10 65 %, éveil +4 niveau 30 50 %. Boss (mêmes équipes, avec elle / avec un autre healer) : Golgoth 78/87, Nyxara 65/81, Thalassa 87/87, Sylvaran 53/73, Aurea 42/65 (avant : 71, 38, 73, 46, 28).
   - Choix de Killian : la garder ainsi, forte en début de jeu et normale en fin de jeu. Pistes écartées : Griffe à 5 % (presque rien), 3 retours (77 %), Pacte à 20 % (perd contre les boss), 1 retour (45 %).
+
+## Ashkar, petit buff (EQUILIBRAGE 61)
+- Demande de Killian (30/12) : la brûlure de son attaque de base dure 2 tours au lieu d'1. La cible brûle encore quand il lance son Souffle (+60 % sur les ennemis qui brûlent), et Cœur de braise lui rend plus d'énergie.
+- Mesuré (copie du moteur, stats inchangées) : niveau 10 50 → 51 %, éveil +4 niveau 30 47 → 48 % (objectif Feu 48,5). Boss (avec lui) : Golgoth 59 → 75 %, Nyxara 55 → 71 %, Thalassa 53 → 56 %, Sylvaran 92 → 99 %, Aurea 43 → 53 %.
+- Écarté pour l'instant : ses propres brûlures qui s'additionnent (comme les Saignements de Maréon) : 53 % en moyenne, un vrai renforcement plutôt qu'un petit buff. Les brûlures de héros différents s'additionnent déjà ; celles d'un même héros se remplacent.

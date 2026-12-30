@@ -318,7 +318,7 @@ const BASIQUES = {
   valka: '2 coups de 55 % ATK',
   solenne: '85 % ATK à un ennemi et 30 % ATK à un autre au hasard',
   kaira: '100 % ATK à un ennemi en ignorant 20 % de sa DEF',
-  ashkar: '80 % ATK à un ennemi + brûlure 1 tour',
+  ashkar: '80 % ATK à un ennemi + brûlure 2 tours',
   mareon: 'Sabre et pistolet : 80 % ATK à un ennemi, puis 40 % ATK au pistolet sur la cible mise à prix, qui reçoit 1 Saignement (15 % ATK par tour, 2 tours ; les Saignements s\'additionnent)',
   ondine: '90 % ATK à un ennemi',
   grondhal: '75 % ATK à un ennemi et à un autre au hasard',

@@ -34,7 +34,7 @@ export const REGLES = {
  * Version des valeurs de combat, enregistrée avec chaque combat. À augmenter dès qu'une stat, une capacité ou une règle change :
  * un combat d'une autre version ne peut plus être rejoué à l'identique (voir rejouable).
  */
-export const EQUILIBRAGE = 1000 + 60;
+export const EQUILIBRAGE = 1000 + 61;
 /** Rangs de Style de Dorian, de D (0) à S (4). */
 export const RANGS = 'DCBAS';
 export const REGLES_COMMUNES = { equilibrage: EQUILIBRAGE };
@@ -847,7 +847,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
       if (s >= 1) avancer(u, 25 * d);
       styler(u);
     },
-    ashkar: (u, c) => { frapper(u, c, 0.8); petitEffet(c, 'brulure', 1, REGLES.brulure * atk(u), u); },
+    ashkar: (u, c) => { frapper(u, c, 0.8); petitEffet(c, 'brulure', 2, REGLES.brulure * atk(u), u); },
     // Sabre et pistolet : 80 % ATK au sabre, puis 40 % au pistolet sur la cible mise à prix (sinon sur la même), qui saigne. Chaque Saignement : 15 % ATK par tour, 2 tours (3 à l'éveil +2), et ils s'additionnent
     mareon: (u, c) => {
       frapper(u, c, 0.8); if (u.pv <= 0) return;
