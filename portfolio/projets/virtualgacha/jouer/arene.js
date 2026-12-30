@@ -37,6 +37,8 @@ const COMPTEURS = [
   ['conc', 1, (u) => u.id === 'jin' && u.pv > 0 && `Concentration ${u.c.conc}`],
   ['style', 1, (u) => u.id === 'dorian' && u.pv > 0 && 'DCBAS'[u.c.style]],
   ['morts', 1, (u) => u.id === 'cendrelune' && u.pv > 0 && u.c.morts > 0 && `Retour ${u.c.morts}/2`],
+  ['ourse', 1, (u) => u.c.ourse > 0 && u.pv > 0 && 'Ourse'],
+  ['rage', 1, (u) => u.c.rage > 0 && u.pv > 0 && `Rage ${u.c.rage}`],
   ['grade', 1, (u) => u.c.grade && GRADES[u.c.grade]],
   ['galon', 1, (u) => u.c.invoque && u.pv > 0 && GRADES_CHEVALIER[u.c.galon]],
   ['lige', 1, (u) => u.c.invoque && u.pv > 0 && u.c.lige > 0 && `Serment ${u.c.lige}`],
@@ -91,6 +93,8 @@ const DETAILS = {
   defracture: () => 'Il sort d\'une Fracture : Varr ne peut pas le Fracturer à nouveau pour le moment.',
   objet: (o) => { const [nom, quoi, v, f] = OBJETS[o.type]; return `${nom} de Bramgar${o.fort ? ' (version améliorée)' : ''}, jusqu'à la fin du combat : +${Math.round((o.fort ? f : v) * 100)} % ${quoi}. Il récupère aussi 5 % de ses PV max au début de chacun de ses tours. Ce n'est pas un bonus : on ne peut ni le voler ni le retirer.`; },
   morts: (n) => `Sans repos : Cendrelune est revenue ${n} fois sur 2. Chaque retour lui coûte 25 % de sa VIT de base et lui donne +15 % de PV max (+25 % à l'éveil +2) : elle est à ${100 - 25 * n} % de sa VIT. À sa prochaine mort, ${n >= 2 ? 'elle restera à terre' : 'elle reviendra si un allié est encore debout'}.`,
+  ourse: (n) => `Orsane est une ourse (encore ${n} tour${n > 1 ? 's' : ''}) : son attaque frappe deux ennemis à 110 % ATK et elle subit 20 % de dégâts en moins.`,
+  rage: (n) => `Rage d'Orsane (${n} sur 5) : +5 % ATK par coup reçu (+8 % à l'éveil +2), jusqu'à la fin du combat.`,
   style: (n) => `Rang de Style de Dorian : ${'DCBAS'[n]}. +${5 * n} % ATK et +${5 * n} % VIT. Il monte d'un rang après chacune de ses actions et redescend d'un rang à chaque coup direct reçu.${n >= 1 ? ` Son attaque de base avance sa jauge de tour de ${n >= 4 ? 50 : 25} %` : ''}${n >= 2 ? `, frappe un 2e ennemi à ${n >= 4 ? 100 : 50} % ATK` : ''}${n >= 3 ? ` et lui rend ${n >= 4 ? 40 : 20} % des dégâts faits` : ''}${n >= 1 ? '.' : ''}${n >= 4 ? ' Au rang S, tous ces bonus sont doublés.' : ''} Grand Final : ${120 + 40 * n} % ATK.`,
   galon: (n) => `Grade de Sire Bastien, le chevalier d'Aéline : ${GRADES_CHEVALIER[n]}. ${['Il a 55 % des stats d\'Aéline.', 'Il a 75 % des stats d\'Aéline, et il provoque les ennemis à chaque Appel aux armes.', 'Il a 100 % des stats d\'Aéline, il provoque à chaque Appel aux armes et son attaque de base touche 2 ennemis.'][n]} Il prend à la place d'Aéline les coups sur une seule cible qui la visent. S'il tombe, il garde son grade.`,
   lige: (n) => `Serments de Sire Bastien : ${n} sur 3. +${10 * n} % ATK et DEF. Chaque attaque de base lui donne 1 Serment, et il en fait une chaque fois qu'Aéline joue. Il les perd s'il tombe. Seul l'Appel aux armes d'Aéline le fait monter de grade.`,
@@ -179,8 +183,8 @@ export function quitterArene() {
 
 /** Grande barre de PV du boss, en haut de l'arène. */
 const barreBoss = (u) => `<div class="bossbar"><div class="bb-t"><img src="../icones/el_${u.element}.png" alt=""><b>${u.nom}</b><small class="bb-n"></small></div><div class="bb-pv" role="meter" aria-label="PV de ${court(u.nom)}" aria-valuemin="0" aria-valuemax="${u.pvMax}"><i class="tr"></i><i class="vi"></i><i class="bo"></i></div></div>`;
-/** Illustration d'une unité : Sire Bastien en a une par grade (Écuyer, Chevalier, Paladin). */
-const imageDe = (u) => (u.c?.invoque ? ['bastien-ecuyer', 'bastien', 'bastien-paladin'][u.c.galon] ?? 'bastien' : u.id);
+/** Illustration d'une unité : Sire Bastien en a une par grade (Écuyer, Chevalier, Paladin), Orsane une autre en ourse. */
+const imageDe = (u) => (u.c?.invoque ? ['bastien-ecuyer', 'bastien', 'bastien-paladin'][u.c.galon] ?? 'bastien' : u.c?.ourse && u.pv > 0 ? 'orsane-ourse' : u.id);
 const carte = (u) => `<li${u.uid === chef ? ' class="chef"' : ''}><button class="u k${u.def.rarete}" data-c="cible" data-u="${u.uid}" disabled><span class="po">${vitrail(u.def, `src="${grande(imageDe(u))}" data-g="${imageDe(u)}"`, { format: 'b' })}<img class="el" src="../icones/el_${u.element}.png" alt="">${u.arme ? imageArme(u.arme.id) : ''}<span class="fis"></span><span class="fl"></span><strong hidden>K.O.</strong></span><b>${court(u.nom)}</b><span class="pv"><i class="tr"></i><i class="vi"></i><i class="bo"></i></span><span class="en"><i></i></span><span class="ju"><i></i></span><small></small></button><span class="et"></span></li>`;
 
 /** Met les cartes dans l'état donné. actif : uid de celui qui joue. */
@@ -196,12 +200,12 @@ function peindre(etat, tour, actif = null) {
     if (u.c.invoque) { // chevalier d'Aéline : sans place tant qu'il n'est pas appelé (ou parti avec elle), la rangée passe à 5 quand il entre
       c.parentElement.classList.toggle('absent', !!u.c.absent);
       c.closest('.rang').classList.toggle('cinq', !u.c.absent);
-      // Nouveau grade : nouvelle illustration, avec un éclat doré
-      const im = c.querySelector('.vit img'), g = imageDe(u);
-      if (im && im.dataset.g !== g) {
-        im.src = grande(g); im.dataset.g = g;
-        if (!u.c.absent && !calme.matches) { c.classList.remove('adoube'); void c.offsetWidth; c.classList.add('adoube'); }
-      }
+    }
+    // Nouveau grade de Bastien, Orsane qui devient ourse ou redevient humaine : nouvelle illustration, avec un éclat doré
+    const im = c.querySelector('.vit img'), g = imageDe(u);
+    if (im && im.dataset.g !== g) {
+      im.src = grande(g); im.dataset.g = g;
+      if (!ko && !u.c.absent && !calme.matches) { c.classList.remove('adoube'); void c.offsetWidth; c.classList.add('adoube'); }
     }
     c.classList.toggle('ko', ko);
     c.classList.toggle('actif', u.uid === actif);
@@ -539,6 +543,7 @@ export const COURT_CAPACITE = {
   dorian: () => 'Gros coup, plus fort selon son rang de Style',
   themis: () => 'Plusieurs coups à tous, 1 Faute par coup',
   cendrelune: () => '12 % de ses PV max, puis soigne l’équipe',
+  orsane: () => '150 % ATK à 2 ennemis, se soigne, devient ourse',
   isaure: () => 'Frappe tous les ennemis et soigne l’équipe',
   mirabelle: () => 'Frappe tous, VIT + à l’équipe, Double chargé',
   elwyn: () => 'Soigne beaucoup l’équipe et retire 1 malus',
@@ -567,6 +572,7 @@ export const COURT_ATTAQUE = {
   kaelen: 'Selon sa posture : frappe, bouclier ou soin',
   dorian: '100 % ATK, puis il monte d’un rang de Style',
   cendrelune: '8 % de ses PV max, puis elle se soigne',
+  orsane: '90 % ATK. En ourse : 110 % ATK à 2 ennemis',
   rielle: '100 % ATK, peut voler un bonus',
   mirabelle: 'Frappe un ennemi, ton Double aussi',
   ysolde: '2 coups : 1 Songe à un allié, peut poser Cauchemar',

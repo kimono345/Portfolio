@@ -235,6 +235,16 @@ const SIGNATURES = {
   /** Huit dagues d'ombre encerclent la cible et la transpercent. */
   malrik(c) { nuit('#0d0524', 0.6, 0.75); const g = c.principale; cerne(im('malrik', 'dague'), g, 8, g.r * 1.5, 0.52); miettes(g, OMB, 26, 0.54); onde(g, OMB[2], 3, 0.52); for (const v of c.cibles) if (v !== g) chute(im('malrik', 'dague'), v, v.r * 1.8, 0.24, { t: 0.3, a: 0.5 }); return 0.54; },
   /** Les chauves-souris arrivent, les crocs se referment. */
+  orsane(c) { // un coup de patte par ennemi touché
+    nuit('#0f2415', 0.5, 0.85);
+    c.cibles.slice(0, 2).forEach((g, j) => {
+      const t = 0.3 + j * 0.14;
+      if (aImage('orsane')) tracer(0.5, (k) => { const s = Math.min(1, k * 2); pose('orsane', g.x - g.r * (1.3 - 1.5 * s), g.y - g.r * (1.3 - 1.5 * s), g.r * 3.4, { al: Math.min(k * 8, (1 - k) * 4) }); }, t - 0.16, true);
+      else for (let i = 0; i < 4; i++) entaille(g.x + g.r * (1.5 - i * 0.55), g.y - g.r * 1.6, g.x + g.r * (0.2 - i * 0.55), g.y + g.r * 1.6, g.r * 0.42, [NAT[1], NAT[2], '#fff'], t + i * 0.02, 0.42);
+      miettes(g, [NAT[1], NAT[2], '#8a5a34'], 18, t);
+    });
+    return 0.3;
+  },
   cendrelune(c) {
     const g = c.z; nuit('#160a1f', 0.55, 0.7);
     if (aImage('cendrelune')) tracer(0.55, (k) => pose('cendrelune', g.x + g.r * (1.6 - 3.2 * Math.min(1, k * 1.8)), g.y - g.r * (1.2 - 2.4 * Math.min(1, k * 1.8)), g.r * 3.4, { a: -0.5, al: Math.min(k * 8, (1 - k) * 4) }), 0.18, true);

@@ -1059,3 +1059,10 @@ Inspirée de Plume (Etheria). Un premier thème (cire et cierges) a été refus�
 - Niveau fort : Alba (ATK ++), Morvaine capacité (ATK −−), Morgue et Zahra (DEF −−), Mirabelle (Crit ++ du Double), Kaelen Voie du Guide en Harmonie (ATK ++), Ysolde à l'éveil +4 (ATK ++).
 - Corrections après mesure : Zahra DEF −− (elle tombait à 41 % en fin de jeu et -23 points contre les boss), Ysolde ATK ++ à l'éveil +4, Orphéa Grand Chœur ATK + (elle montait à 55-56 %), Belladone DEF − (elle montait à 52-53 %).
 - Résultat (début / fin) : Zahra 52 / 49 %, Ysolde 49 / 51 %, Orphéa 44 / 47,5 %, Belladone 48 / 43 %, Varr 50 / 49 %. Les autres SSR bougent de moins de 3 points.
+
+## Orsane, l'Ourse des Bois : nouveau SSR DPS Nature, au tirage de départ (2026-12-30, EQUILIBRAGE 63)
+- Demande de Killian : que les trois DPS de départ soient un Eau, un Feu et un Nature. DEPART_SSR = Ashkar, Jin, Orsane ; Maréon (kit le plus compliqué) reste dans les autres invocations. Rielle, seul autre DPS SSR Nature, était trop forte au début.
+- Kit : attaque 90 % ATK ; Métamorphose = +20 % de ses PV max, 150 % ATK à deux ennemis, puis 3 tours en ourse (attaque 110 % ATK à deux ennemis, -20 % de dégâts reçus). Rage : +5 % ATK par coup reçu, 5 au plus. Éveil +2 : +8 %. Éveil +4 : 220 % ATK et 4 tours.
+- Mesuré avant l'ajout : 46 au début (Jin 43, Ashkar 50, Maréon 50), 45 en fin de jeu. Sans dégâts à la transformation, elle tombait à 12 : c'est pour ça que Métamorphose frappe.
+- Point faible voulu : contre un ennemi seul, le deuxième coup ne sert à rien.
+- Trois images faites avec Gemini : l'humaine et l'ourse sans retouche (jouer/moderne/heros/orsane.webp et orsane-ourse.webp), le coup de griffes détouré (jouer/attaques/orsane.png). L'ourse remplace sa carte seulement en combat, tant que dure la Métamorphose ; elle est aussi en img/orsane-ourse.jpg et cartes/orsane-ourse.png, que `npm run page` ne refait pas.

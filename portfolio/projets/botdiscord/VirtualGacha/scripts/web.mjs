@@ -49,6 +49,8 @@ const infos = Object.fromEntries(PERSONNAGES.map(({ id }) => {
 // Sire Bastien, le chevalier invoqué par Aéline : pas dans la collection, mais il a sa carte en combat (img/bastien.jpg et cartes/bastien.png)
 // Une illustration par grade : Écuyer (bastien-ecuyer), Chevalier (bastien), Paladin (bastien-paladin)
 for (const id of ['bastien', 'bastien-ecuyer', 'bastien-paladin']) infos[id] = { conseil: 'Le chevalier d\'Aéline : il la protège et monte en grade à chaque Appel aux armes.', cac: true, v: hash(readFileSync(path.join(SITE, 'img', `${id}.jpg`)), readFileSync(path.join(SITE, 'cartes', `${id}.png`))).slice(0, 6) };
+// Orsane transformée (Métamorphose) : sa carte change en combat (img/orsane-ourse.jpg et cartes/orsane-ourse.png)
+infos['orsane-ourse'] = { conseil: 'Orsane en ourse : elle frappe deux ennemis et encaisse mieux.', cac: true, v: hash(readFileSync(path.join(SITE, 'img/orsane-ourse.jpg')), readFileSync(path.join(SITE, 'cartes/orsane-ourse.png'))).slice(0, 6) };
 // Illustrations nettes du style Moderne : jouer/moderne/heros/<id>.webp. Absente : l'image pixel sert aux deux styles. Le Rétro garde toujours la sienne.
 const NETTES = path.join(JEU, 'moderne/heros');
 for (const f of existsSync(NETTES) ? readdirSync(NETTES) : []) {

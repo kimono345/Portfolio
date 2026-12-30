@@ -103,6 +103,8 @@ export function carte(buf, u, x, y, { jauge = null, actif = false, degats = 0, s
     if (u.c.fracture) types.unshift([`FRACTURE ${u.c.fracture}`, '#7a2fa8']);
     if (u.c.analyse) types.unshift([`ANALYSE ${u.c.analyse}`, '#5a3ab0']);
     if (u.c.posture) types.unshift([u.c.harmonie ? 'HARMONIE' : ['', 'OFFENSE', 'DEFENSE', 'SOUTIEN'][u.c.posture], u.c.harmonie ? '#b8892a' : ['', '#b03a2a', '#1f6fc0', '#2f8f4a'][u.c.posture]]);
+    if (u.c.rage) types.unshift([`RAGE ${u.c.rage}`, '#a8442a']);
+    if (u.c.ourse) types.unshift(['OURSE', '#6b4a2a']);
     if (u.c.ombres) types.unshift([`OMBRE ${u.c.ombres}`, '#6a3ab0']);
     if (u.c.queues) types.unshift([`QUEUE ${u.c.queues}`, '#3f8f3a']);
     if (u.c.tourment >= 1) types.unshift([`GLAS ${Math.floor(u.c.tourment)}`, '#8a1f2a']);

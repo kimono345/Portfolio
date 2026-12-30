@@ -43,7 +43,7 @@ export const REGLES = {
  * Version des valeurs de combat, enregistrée avec chaque combat. À augmenter dès qu'une stat, une capacité ou une règle change :
  * un combat d'une autre version ne peut plus être rejoué à l'identique (voir rejouable).
  */
-export const EQUILIBRAGE = 1000 + 62;
+export const EQUILIBRAGE = 1000 + 63;
 /** Rangs de Style de Dorian, de D (0) à S (4). */
 export const RANGS = 'DCBAS';
 export const REGLES_COMMUNES = { equilibrage: EQUILIBRAGE };
@@ -120,13 +120,13 @@ function creerUnite(entree, camp, pos) {
     mods: { atk: 0, def: 0, vit: 0, crit: 0, critDmg: 0 }, // bonus permanents (passifs)
     effets: [], boucliers: [],
     jauge: 0, vit: s.vit, rang: 0, n: 0, // jauge de tour (0 à 100), VIT du moment, départage, nombre de tours déjà joués
-    c: { valka: 0, survie: true, sylve: false, phenix: true, etourdi: 0, double: false, ombres: 0, dette: 0, dettePayee: -1, melodie: 0, maree: 0, songe: 0, trame: 0, lame: false, venin: 0, nuee: 0, faute: 0, proces: 0, serment: false, appel: 0, givre: 0, gel: false, glace: 0, degel: 0, peau: false, queues: 0, flux: 0, sauvegarde: 0, foyer: false, tourment: 0, faucon: 0, fin: false, carapace: false, brises: 0, vagues: 0, brisees: 0, sceau: null, sceauDeg: 0, sceaux: 0, brulait: false, cendres: 0, riposte: null, pression: 0, fracture: 0, defracture: 0, figee: 0, brisure: null, analyse: 0, posture: 0, voies: 0, harmonie: false, objet: null, disc: null, grade: 0, conc: 0, ripJin: false, livraisons: 0, ameliore: false, dernier: null, disciple: 0, maitre: null, medite: false, style: 0, crocs: 0, criniere: 0, phare: -1, coups: 0, ambre: true, tambour: 0, plastron: 0, fauche: null }, // compteurs des passifs
+    c: { valka: 0, survie: true, sylve: false, phenix: true, etourdi: 0, double: false, ombres: 0, dette: 0, dettePayee: -1, melodie: 0, maree: 0, songe: 0, trame: 0, lame: false, venin: 0, nuee: 0, faute: 0, proces: 0, serment: false, appel: 0, givre: 0, gel: false, glace: 0, degel: 0, peau: false, queues: 0, flux: 0, sauvegarde: 0, foyer: false, tourment: 0, faucon: 0, fin: false, carapace: false, brises: 0, vagues: 0, brisees: 0, sceau: null, sceauDeg: 0, sceaux: 0, brulait: false, cendres: 0, riposte: null, pression: 0, fracture: 0, defracture: 0, figee: 0, brisure: null, analyse: 0, posture: 0, voies: 0, harmonie: false, objet: null, disc: null, grade: 0, conc: 0, ripJin: false, livraisons: 0, ameliore: false, dernier: null, disciple: 0, maitre: null, medite: false, style: 0, crocs: 0, criniere: 0, phare: -1, coups: 0, ambre: true, ourse: 0, rage: 0, tambour: 0, plastron: 0, fauche: null }, // compteurs des passifs
     stats: { degats: 0, soins: 0, ko: 0, recus: 0 },
   };
 }
 
 /** Capacités qui visent une seule cible (choisie par le joueur en combat manuel) ; les autres agissent seules. */
-const CIBLE_ENNEMI = new Set(['brannoc', 'pique', 'ombrelin', 'aurel', 'bruyere', 'lucan', 'nox', 'garrak', 'kael', 'mareon', 'kaira', 'malrik', 'dragan', 'rielle', 'jin', 'varr', 'dorian', 'bastien', 'cendrelune']);
+const CIBLE_ENNEMI = new Set(['brannoc', 'pique', 'ombrelin', 'aurel', 'bruyere', 'lucan', 'nox', 'garrak', 'kael', 'mareon', 'kaira', 'malrik', 'dragan', 'rielle', 'jin', 'varr', 'dorian', 'bastien', 'cendrelune', 'orsane']);
 const CIBLE_ALLIE = new Set(['aube', 'tilleul']);
 
 // Aéline : Sire Bastien, son chevalier invoqué (5e unité de son camp, uid <camp>4). Ce n'est pas un personnage de la collection :
@@ -412,6 +412,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     let m = 1 + u.mods.atk + somme(u, 'atkPlus') - Math.min(Math.max(REGLES.atkMoinsMax, ...u.effets.map((e) => (e.type === 'atkMoins' && e.fin > u.n ? e.valeur : 0))), somme(u, 'atkMoins'));
     if (u.id === 'brannoc' && u.pv > u.pvMax / 2) m += p3(u, 0.1, 0.15);
     if (u.id === 'valka') m += 0.05 * u.c.valka;
+    if (u.id === 'orsane') m += p3(u, 0.05, 0.08) * u.c.rage; // Rage de l'ourse
     if (u.id === 'rielle') m += 0.05 * u.c.queues;
     if (u.pvMax >= u.pvBase * 1.2 && allieVivant(u, 'evanne')) m += 0.15; // Cœur battant (Évanne)
     if (u.id === 'dragan' && u.pv > u.pvMax * 0.5) m += 0.5;
@@ -677,6 +678,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     const varr = allieVivant(u, 'varr');
     if (varr) n *= 1 + 0.03 * varr.c.analyse;
     if (posture(cible, 2)) n *= 0.75;
+    if (cible.c.ourse) n *= 0.8; // Orsane en ourse
     if (u.c.lance && u.sets4.includes('magma')) n *= 1.2; // set Magma
     if (u.sets4.includes('sentence') && cible.pv < cible.pvMax * 0.4) n *= 1.25; // set Sentence
     if (u.sets4.includes('voile')) n *= 1 + 0.06 * Math.min(4, nbMalus(cible)); // set Voile
@@ -720,6 +722,8 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     if (cible.id === 'roderic' && cible.pv > 0 && !cible.c.riposte && !contre) cible.c.riposte = rng() < Math.min(0.6, 0.35 + Math.floor(defense(cible) / 20) / 100) ? u.uid : 'non';
     // Riposte (Jin) : à 3 Concentration, une fois par tour, contre un coup sur lui seul (vérifié dans ripostes)
     if (cible.id === 'jin' && cible.pv > 0 && cible.c.conc >= 3 && !cible.c.ripJin && !cible.c.riposte && !contre && u.camp !== cible.camp) cible.c.riposte = u.uid;
+    // Rage de l'ourse (Orsane) : chaque coup direct d'un ennemi, 5 au plus
+    if (cible.id === 'orsane' && cible.pv > 0 && cible.c.rage < 5 && u.camp !== cible.camp) { cible.c.rage++; log(`🐻 ${nomC(cible)} enrage (${cible.c.rage}/5)`); }
     // Style (Dorian) : chaque coup direct d'un ennemi lui fait perdre un rang
     if (cible.id === 'dorian' && cible.pv > 0 && cible.c.style > 0 && u.camp !== cible.camp) { cible.c.style--; log(`🎭 ${nomC(cible)} redescend au rang ${RANGS[cible.c.style]}`); }
     const renvoi = actif(cible, 'renvoi');
@@ -870,6 +874,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
       frapper(u, p, 0.4); if (p?.pv > 0) ajouterEffet(p, 'saignement', p3(u, 2, 3), SAIGNEMENT * atk(u), u);
     },
     ondine: (u, c) => { frapper(u, c, 0.9); },
+    orsane: (u, c) => { frapper(u, c, u.c.ourse ? 1.1 : 0.9); if (u.c.ourse) frapperAutre(u, c, 1.1); },
     grondhal: (u, c) => { frapper(u, c, 0.75); frapperAutre(u, c, 0.75); },
     vaelor: (u, c) => { frapper(u, c, 0.9); etourdir(c, 0.1); },
     hestia: (u, c) => { frapper(u, c, 0.8); const a = plusBlesse(u); if (a) { const m = Math.round(a.pvMax * 0.03); proteger(a, m, 2, u); log(`🕯️ ${nomC(a)} : bouclier de ${donne(u, m)}`); } },
@@ -1129,6 +1134,13 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     },
     hestia: (u) => { ajouterEffet(u, 'provoc', 2); for (const a of allies(u)) { if (u.stars >= 5) purger(a); ajouterEffet(a, 'immunite', 2, 0, u); } log(`🕯️ ${nomC(u)} provoque et protège l'équipe des malus`); },
     // Son passif rend déjà une partie des dégâts : le total de la capacité est de 60 %.
+    // Ourse : le tour en cours compte pour 1 (retiré à la fin de son tour)
+    orsane: (u) => {
+      const c = cibleUnique(u), m = a5(u, 1.5, 2.2);
+      u.c.ourse = a5(u, 3, 4) + 1; log(`🐻 ${nomC(u)} devient une ourse pendant ${a5(u, 3, 4)} tours`);
+      soigner(u, u, u.pvMax * 0.2, ' (Métamorphose)');
+      frapper(u, c, m); frapperAutre(u, c, m);
+    },
     dragan: (u) => { const f = frapper(u, cibleUnique(u), a5(u, 2.5, 3.1)); soigner(u, u, f * (0.6 - p3(u, 0.25, 0.35)), ' (Festin de sang)', true); },
     belladone: (u) => { for (const e of ennemis(u)) { frapper(u, e, a5(u, 1.3, 1.8)); if (e.pv > 0) { ajouterEffet(e, 'defMoins', a5(u, 2, 3), NV('defMoins'), u); ajouterEffet(e, 'antisoin', 2, NV('antisoin'), u); } } },
     ysolde: (u) => {
@@ -1538,6 +1550,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
 
     // Fin de son tour : ses effets arrivés au bout disparaissent
     u.n++; joueur = null; figer();
+    if (u.c.ourse) u.c.ourse--;
     if (u.c.venin) u.c.venin--;
     if (u.c.faute) u.c.faute--;
     u.effets = u.effets.filter((e) => e.fin > u.n);
