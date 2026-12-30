@@ -43,7 +43,7 @@ export const REGLES = {
  * Version des valeurs de combat, enregistrée avec chaque combat. À augmenter dès qu'une stat, une capacité ou une règle change :
  * un combat d'une autre version ne peut plus être rejoué à l'identique (voir rejouable).
  */
-export const EQUILIBRAGE = 1000 + 63;
+export const EQUILIBRAGE = 1000 + 64;
 /** Rangs de Style de Dorian, de D (0) à S (4). */
 export const RANGS = 'DCBAS';
 export const REGLES_COMMUNES = { equilibrage: EQUILIBRAGE };
@@ -120,7 +120,7 @@ function creerUnite(entree, camp, pos) {
     mods: { atk: 0, def: 0, vit: 0, crit: 0, critDmg: 0 }, // bonus permanents (passifs)
     effets: [], boucliers: [],
     jauge: 0, vit: s.vit, rang: 0, n: 0, // jauge de tour (0 à 100), VIT du moment, départage, nombre de tours déjà joués
-    c: { valka: 0, survie: true, sylve: false, phenix: true, etourdi: 0, double: false, ombres: 0, dette: 0, dettePayee: -1, melodie: 0, maree: 0, songe: 0, trame: 0, lame: false, venin: 0, nuee: 0, faute: 0, proces: 0, serment: false, appel: 0, givre: 0, gel: false, glace: 0, degel: 0, peau: false, queues: 0, flux: 0, sauvegarde: 0, foyer: false, tourment: 0, faucon: 0, fin: false, carapace: false, brises: 0, vagues: 0, brisees: 0, sceau: null, sceauDeg: 0, sceaux: 0, brulait: false, cendres: 0, riposte: null, pression: 0, fracture: 0, defracture: 0, figee: 0, brisure: null, analyse: 0, posture: 0, voies: 0, harmonie: false, objet: null, disc: null, grade: 0, conc: 0, ripJin: false, livraisons: 0, ameliore: false, dernier: null, disciple: 0, maitre: null, medite: false, style: 0, crocs: 0, criniere: 0, phare: -1, coups: 0, ambre: true, ourse: 0, rage: 0, tambour: 0, plastron: 0, fauche: null }, // compteurs des passifs
+    c: { valka: 0, survie: true, sylve: false, phenix: true, etourdi: 0, double: false, ombres: 0, dette: 0, dettePayee: -1, melodie: 0, maree: 0, songe: 0, trame: 0, lame: false, venin: 0, nuee: 0, faute: 0, proces: 0, serment: false, appel: 0, givre: 0, gel: false, glace: 0, degel: 0, peau: false, queues: 0, flux: 0, sauvegarde: 0, foyer: false, tourment: 0, faucon: 0, fin: false, carapace: false, brises: 0, vagues: 0, brisees: 0, sceau: null, sceauDeg: 0, sceaux: 0, brulait: false, cendres: 0, riposte: null, pression: 0, fracture: 0, defracture: 0, figee: 0, brisure: null, analyse: 0, posture: 0, voies: 0, harmonie: false, objet: null, disc: null, grade: 0, conc: 0, ripJin: false, livraisons: 0, ameliore: false, dernier: null, disciple: 0, maitre: null, medite: false, style: 0, crocs: 0, criniere: 0, phare: -1, coups: 0, ambre: true, ourse: 0, rage: 0, sang: 0, dragon: 0, envol: false, tambour: 0, plastron: 0, fauche: null }, // compteurs des passifs
     stats: { degats: 0, soins: 0, ko: 0, recus: 0 },
   };
 }
@@ -195,6 +195,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
   const evts = []; // dégâts et soins dans l'ordre, pour l'image de l'arène : { uid, n, soin, crit }
   let tour = 0;       // horloge du combat : un personnage de VIT moyenne joue une fois par tour
   let joueur = null;  // celui dont c'est le tour
+  let enAction = false; // vrai dès que le joueur du tour agit (Sang de dragon)
   // Film d'un combat manuel, pour l'animation : une scène par action = { uid, type, nom, evts, tour, etat (après l'action) }.
   // type : debut, tour (brûlures et soins au début du tour d'un personnage), attaque, capacite, etourdi.
   // jauges : { uid: jauge de tour } juste avant la scène.
@@ -508,6 +509,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     const s = cible.pv - avant;
     src.stats.soins += s;
     if (s) evts.push({ uid: cible.uid, n: s, soin: true });
+    sang(cible, s);
     // Passif d'Elwyn : le surplus de soin devient un bouclier (plafonné).
     if (src.id === 'elwyn' && n - s >= 1 && !noye(cible)) {
       const plafond = Math.round(cible.pvMax * p3(src, 0.3, 0.4));
@@ -525,7 +527,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     if (src.arme?.id === 'harpe' && n - s >= 1) {
       const a = blesses(src).find((x) => x !== cible && !x.c.fracture && !actif(x, 'noyade'));
       const p = a && Math.min(a.pvMax - a.pv, Math.round(((n - s) * src.arme.v / 100) * Math.max(0, 1 - somme(a, 'antisoin'))));
-      if (p > 0) { a.pv += p; src.stats.soins += p; evts.push({ uid: a.uid, n: p, soin: true }); log(`🎶 Harpe des Marées : ${nomC(a)} +${p} PV`); }
+      if (p > 0) { a.pv += p; sang(a, p); src.stats.soins += p; evts.push({ uid: a.uid, n: p, soin: true }); log(`🎶 Harpe des Marées : ${nomC(a)} +${p} PV`); }
     }
     // Bâton de Saule : régénération sur un allié soigné sous 50 % PV (pas par ses propres régénérations)
     if (src.arme?.id === 'saule' && !vol && quoi !== ' (régénération)' && avant < cible.pvMax * 0.5) petitEffet(cible, 'regen', 2, cible.pvMax * src.arme.v / 100, src);
@@ -590,7 +592,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     }
     if (tombe.pv <= 0) {
       tourmenter(30);
-      tombe.pv = 0; tombe.jauge = 0; tombe.c.maree = 0; tombe.c.songe = 0; tombe.c.venin = 0; tombe.c.faute = 0; tombe.c.fracture = 0; viderGlace(tombe); ko = tombe === cible; src.stats.ko++; log(`💀 ${nomC(tombe)} est K.O.`);
+      tombe.pv = 0; tombe.jauge = 0; tombe.c.maree = 0; tombe.c.sang = 0; tombe.c.dragon = 0; tombe.c.envol = false; tombe.c.songe = 0; tombe.c.venin = 0; tombe.c.faute = 0; tombe.c.fracture = 0; viderGlace(tombe); ko = tombe === cible; src.stats.ko++; log(`💀 ${nomC(tombe)} est K.O.`);
       if (tombe.c.serment) { tombe.c.serment = false; const t = allieVivant(tombe, 'themis'); if (t && !t.c.appel) t.c.appel = 1; } // Grand Procès gratuit à la fin de l'action
       for (const m of ennemis(tombe)) if (m.id === 'malrik') invoquer(m);
       if (src.id === 'garrak' && src.camp !== tombe.camp && src.pv > 0) { avancer(src, 50); log(`⏩ ${nomC(src)} avance sa jauge de tour de 50 %`); }
@@ -620,7 +622,28 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
       if (sylve) { cible.c.sylve = true; soigner(sylve, cible, cible.pvMax * p3(sylve, 0.25, 0.35), ' (Sève vitale)'); }
     }
     if (isaure?.pv > 0) payer(isaure);
+    sang(cible, pris);
     return Math.round(n);
+  }
+
+  /**
+   * Sang de dragon (Drakaïa) : PV perdus et récupérés. À une barre de vie (70 % à l'éveil +2), elle devient un dragon pendant 3 tours et rejoue aussitôt.
+   * c.sang : de 0 à 1. Pendant sa propre action (enAction), le tour en cours ne compte pas dans les 3, et elle rejoue après lui (c.envol).
+   */
+  function sang(u, n) {
+    if (u.id !== 'drakaia' || u.pv <= 0 || u.c.dragon || n <= 0) return;
+    u.c.sang += n / (u.pvMax * p3(u, 1, 0.7));
+    if (u.c.sang < 1) return;
+    u.c.sang = 0; u.c.dragon = 3 + (u === joueur && enAction ? 1 : 0);
+    log(`🐉 ${nomC(u)} devient un dragon et rejoue aussitôt`);
+    if (u === joueur) u.c.envol = true; else avancer(u, REGLES.jauge);
+    soigner(u, u, u.pvMax * 0.1, ' (Sang de dragon)');
+  }
+  /** Drakaïa paie une part de ses PV actuels, sans pouvoir tomber. Renvoie les PV perdus. */
+  function sacrifier(u, part) {
+    const n = Math.max(0, Math.min(u.pv - 1, Math.round(u.pv * part)));
+    if (n) { u.pv -= n; evts.push({ uid: u.uid, n, partage: true }); sang(u, n); }
+    return n;
   }
 
   /** Avis de recherche (Maréon) : au début du combat, une Prime sur l'ennemi qui a la plus grosse ATK, une seule par combat. */
@@ -657,7 +680,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
       const reste = encaisser(a, chacun);
       a.pv = Math.max(1, a.pv - reste);
       a.stats.recus += chacun; src.stats.degats += chacun;
-      evts.push({ uid: a.uid, n: chacun, partage: true });
+      evts.push({ uid: a.uid, n: chacun, partage: true }); sang(a, reste);
     }
     return part;
   }
@@ -811,7 +834,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     const themis = u.c.serment && cible && allieVivant(u, 'themis');
     if (themis) {
       const prix = Math.min(u.pv - 1, Math.round(u.pv * p3(themis, 0.08, 0.05)));
-      if (prix > 0) { u.pv -= prix; evts.push({ uid: u.uid, n: prix, partage: true }); log(`⚖️ Serment : ${nomC(u)} perd ${prix} PV`); }
+      if (prix > 0) { u.pv -= prix; evts.push({ uid: u.uid, n: prix, partage: true }); sang(u, prix); log(`⚖️ Serment : ${nomC(u)} perd ${prix} PV`); }
       avancer(themis, p3(themis, 15, 20));
       const c = cible.pv > 0 ? cible : cibleUnique(themis);
       if (c && !themis.c.fracture) { frapper(themis, c, 5 / 9); accuser(c); }
@@ -874,6 +897,16 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
       frapper(u, p, 0.4); if (p?.pv > 0) ajouterEffet(p, 'saignement', p3(u, 2, 3), SAIGNEMENT * atk(u), u);
     },
     ondine: (u, c) => { frapper(u, c, 0.9); },
+    // Lance de braise : le sang de Drakaïa soigne l'allié le plus blessé. En dragon : tous les ennemis, sans rien payer
+    drakaia: (u, c) => {
+      if (u.c.dragon) {
+        let f = 0; for (const e of ennemis(u)) { if (u.pv <= 0) break; f += frapper(u, e, 1, { pv: 0.18 }); }
+        if (u.pv > 0) soigner(u, u, f * 0.3, ' (Feu de dragon)', true);
+        return;
+      }
+      frapper(u, c, 1, { pv: 0.08 }); if (u.pv <= 0) return;
+      const a = plusBlesse(u); sacrifier(u, 0.05); if (a) soigner(u, a, u.pvMax * 0.12, ' (Sang offert)');
+    },
     orsane: (u, c) => { frapper(u, c, u.c.ourse ? 1.1 : 0.9); if (u.c.ourse) frapperAutre(u, c, 1.1); },
     grondhal: (u, c) => { frapper(u, c, 0.75); frapperAutre(u, c, 0.75); },
     vaelor: (u, c) => { frapper(u, c, 0.9); etourdir(c, 0.1); },
@@ -1134,6 +1167,11 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     },
     hestia: (u) => { ajouterEffet(u, 'provoc', 2); for (const a of allies(u)) { if (u.stars >= 5) purger(a); ajouterEffet(a, 'immunite', 2, 0, u); } log(`🕯️ ${nomC(u)} provoque et protège l'équipe des malus`); },
     // Son passif rend déjà une partie des dégâts : le total de la capacité est de 60 %.
+    drakaia: (u) => {
+      const n = sacrifier(u, 0.25), m = Math.round(n * a5(u, 1, 1.4));
+      log(`🐲 ${nomC(u)} sacrifie ${n} PV : bouclier de ${donne(u, m)} pour chaque allié`);
+      for (const a of allies(u)) { proteger(a, m, 2, u); ajouterEffet(a, 'regen', 2, u.pvMax * 0.04, u); }
+    },
     // Ourse : le tour en cours compte pour 1 (retiré à la fin de son tour)
     orsane: (u) => {
       const c = cibleUnique(u), m = a5(u, 1.5, 2.2);
@@ -1461,7 +1499,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     temps += dt; tour = Math.max(1, Math.ceil((temps * vitMoyenne) / REGLES.jauge - 1e-9));
     if (tour > REGLES.toursSecurite) { tour = REGLES.toursSecurite; break; }
     for (const x of debout) x.jauge = Math.min(REGLES.jauge, x.jauge + dt * x.vit);
-    u.jauge = REGLES.jauge; joueur = u;
+    u.jauge = REGLES.jauge; joueur = u; enAction = false;
     for (const x of unites) { x.c.trame = 0; x.c.lame = false; x.c.nuee = 0; x.c.peau = false; x.c.foyer = false; x.c.riposte = null; x.c.pression = 0; x.c.fauche = null; }
 
     // Début de son tour : brûlures, régénérations, passif de Lysa
@@ -1517,7 +1555,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
         }
       }
       filmer(capacite ? 'capacite' : 'attaque', u);
-      u.jauge = 0;
+      u.jauge = 0; enAction = true;
       if (u.id === 'ondine' && u.c.maree < p3(u, 5, 7)) { u.c.maree++; log(`🌊 ${nomC(u)} : la marée monte, +${u.c.maree * 5} % VIT aux alliés`); }
       if (capacite) {
         log(`⚡ ${nomC(u)} : ${capaciteDe(u).nom}`);
@@ -1551,6 +1589,8 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     // Fin de son tour : ses effets arrivés au bout disparaissent
     u.n++; joueur = null; figer();
     if (u.c.ourse) u.c.ourse--;
+    if (u.c.dragon) u.c.dragon--;
+    if (u.c.envol) { u.c.envol = false; avancer(u, REGLES.jauge); }
     if (u.c.venin) u.c.venin--;
     if (u.c.faute) u.c.faute--;
     u.effets = u.effets.filter((e) => e.fin > u.n);

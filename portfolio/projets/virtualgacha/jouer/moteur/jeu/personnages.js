@@ -239,6 +239,9 @@ export const PERSONNAGES = [
   P('orsane', 'Orsane, l\'Ourse des Bois', 'SSR', 'nature', 'dps',
     { nom: 'Métamorphose', texte: 'Récupère 20 % de ses PV max et inflige 150 % ATK à deux ennemis. Elle devient une ourse pendant 3 tours : son attaque frappe deux ennemis et elle subit 20 % de dégâts en moins' },
     { nom: 'Rage de l\'ourse', texte: 'Chaque coup reçu lui donne +5 % ATK jusqu\'à la fin du combat (5 fois maximum)' }, { pv: 1150, atk: 100, def: 50 }),
+  P('drakaia', 'Drakaïa, Mère des Dragons', 'SSR', 'feu', 'healer+support',
+    { nom: 'Sacrifice', texte: 'Elle perd 25 % de ses PV. Chaque allié reçoit un bouclier égal aux PV sacrifiés et récupère 4 % des PV max de Drakaïa à chacun de ses tours, pendant 2 tours' },
+    { nom: 'Sang de dragon', texte: 'Quand elle a perdu et récupéré en tout l\'équivalent d\'une barre de vie, elle récupère 10 % de ses PV max, devient un dragon pendant 3 tours et rejoue aussitôt. En dragon, son attaque inflige 18 % de ses PV max à tous les ennemis et lui rend 30 % des dégâts en PV' }, { pv: 1300, atk: 70, def: 55 }),
 ];
 
 // Bonus d'étoiles : à 3★ le passif est renforcé, à 5★ la capacité active (valeurs dans battle.js).
@@ -306,6 +309,7 @@ const ETOILES = {
   kaelen: ['Jauge de tour +30 % au lieu de +20 % à chaque changement de posture', 'Voie du Sabre : 350 % ATK ; Voie du Rempart : bouclier de 16 % ; Voie du Guide : +30 énergie'],
   bramgar: ['Chaque allié qui reçoit un objet gagne 40 énergie au lieu de 15', 'Un 4e objet avant l\'amélioration : le Jetpack (+20 % VIT, +30 % amélioré) à l\'allié le plus lent'],
   aldric: ['Toute son équipe commence Caporal', 'Assaut général donne aussi un bouclier de 15 % de ses PV max à chaque allié'],
+  drakaia: ['Devient un dragon dès 70 % d\'une barre de vie', 'Bouclier de 140 % des PV sacrifiés au lieu de 100 %'],
   orsane: ['+8 % ATK par coup reçu au lieu de 5 %', 'Métamorphose à 220 % ATK au lieu de 150 %, et 4 tours en ourse au lieu de 3'],
   cendrelune: ['+25 % de PV max à chaque retour au lieu de +15 %', 'Festin à 15 % de ses PV max, et soigne 20 % au lieu de 15 %'],
   dorian: ['Commence le combat au rang B', 'Grand Final ignore 30 % de la DEF'],
@@ -336,6 +340,7 @@ const BASIQUES = {
   skadi: '80 % ATK à un ennemi et 1 Givre (-5 % VIT). Au 3e Givre, il est gelé : il perd sa prochaine action, et la glace retient les dégâts qu\'il reçoit. Elle en rend 30 % en fondant à ce tour perdu. Si Skadi l\'attaque avant, elle la brise et en rend 60 %, mais il garde son action. Ensuite, il ne reçoit plus de Givre pendant 2 tours',
   jin: '110 % ATK à un ennemi, +1 Concentration',
   aeline: 'Bénédiction royale : elle n\'attaque pas. L\'allié qui a le moins de PV perd 1 malus, et chaque allié récupère 10 % de ses PV max',
+  drakaia: 'Lance de braise : 8 % de ses PV max à un ennemi. Elle perd 5 % de ses PV, et l\'allié le plus blessé récupère 12 % des PV max de Drakaïa. En dragon : 18 % de ses PV max à tous les ennemis',
   orsane: 'Coup de griffes : 90 % ATK à un ennemi. En ourse : 110 % ATK à deux ennemis',
   cendrelune: 'Griffe putride : 8 % de ses PV max à un ennemi, puis elle se soigne de 10 % de ses PV manquants',
   dorian: 'Estoc : 100 % ATK à un ennemi, puis +1 rang de Style (bonus selon son rang)',
@@ -368,7 +373,7 @@ const BASIQUES = {
  */
 const REGLAGE = {
   // SSR
-  orsane: 1.32, cendrelune: 0.81, aeline: 0.85, dorian: 1.36, aldric: 1.35, bramgar: 1.09, tilleul: 0.91, kaelen: 1.22, varr: 0.86, maera: 1.42, roderic: 0.9, evanne: 1.35, jin: 1.42, severine: 0.99, celestia: 1.0, liora: 0.86, sybil: 1.06, rielle: 0.99, skadi: 0.89, themis: 1.18, zahra: 1.20, ysolde: 0.86, valka: 1.23, ondine: 1.18, vaelor: 1.34, pyros: 1.5, mareon: 1.36, sylvaris: 0.81, grondhal: 1.42, solenne: 1.41, kaira: 1.16, morvaine: 0.88, elwyn: 0.93, ashkar: 1.48, mirabelle: 1.02, isaure: 1.25, malrik: 1.35,
+  drakaia: 1.03, orsane: 1.32, cendrelune: 0.81, aeline: 0.85, dorian: 1.36, aldric: 1.35, bramgar: 1.09, tilleul: 0.91, kaelen: 1.22, varr: 0.86, maera: 1.42, roderic: 0.9, evanne: 1.35, jin: 1.42, severine: 0.99, celestia: 1.0, liora: 0.86, sybil: 1.06, rielle: 0.99, skadi: 0.89, themis: 1.18, zahra: 1.20, ysolde: 0.86, valka: 1.23, ondine: 1.18, vaelor: 1.34, pyros: 1.5, mareon: 1.36, sylvaris: 0.81, grondhal: 1.42, solenne: 1.41, kaira: 1.16, morvaine: 0.88, elwyn: 0.93, ashkar: 1.48, mirabelle: 1.02, isaure: 1.25, malrik: 1.35,
   orphea: 1.09, naia: 0.65, hestia: 1.15, dragan: 1.37, belladone: 1.29,
   // SR
   ignara: 0.99, varn: 0.92, sylve: 0.78, kesh: 0.78, aurel: 0.97, pyra: 0.95, garrak: 1.12, maelis: 0.85, ronce: 0.97, seraphin: 1.35, vespera: 1.03, kael: 0.96,
@@ -380,7 +385,7 @@ const REGLAGE = {
 const VITESSE = {
   // SSR
   valka: 112, ondine: 116, vaelor: 94, pyros: 94, mareon: 98, sylvaris: 104, grondhal: 88, solenne: 90, kaira: 118, morvaine: 124, elwyn: 102, ashkar: 86, mirabelle: 128, isaure: 106, malrik: 104,
-  orphea: 116, naia: 108, hestia: 102, dragan: 100, belladone: 108, ysolde: 114, zahra: 106, themis: 102, skadi: 98, rielle: 122, liora: 108, sybil: 112, severine: 110, celestia: 100, jin: 116, evanne: 104, roderic: 92, maera: 112, varr: 108, kaelen: 106, bramgar: 100, tilleul: 96, aldric: 100, dorian: 112, aeline: 106, cendrelune: 100, orsane: 96,
+  orphea: 116, naia: 108, hestia: 102, dragan: 100, belladone: 108, ysolde: 114, zahra: 106, themis: 102, skadi: 98, rielle: 122, liora: 108, sybil: 112, severine: 110, celestia: 100, jin: 116, evanne: 104, roderic: 92, maera: 112, varr: 108, kaelen: 106, bramgar: 100, tilleul: 96, aldric: 100, dorian: 112, aeline: 106, cendrelune: 100, orsane: 96, drakaia: 100,
   // SR
   ignara: 96, varn: 86, sylve: 104, kesh: 118, aurel: 106, pyra: 120, garrak: 88, maelis: 98, ronce: 80, seraphin: 100, vespera: 112, kael: 130,
   // R

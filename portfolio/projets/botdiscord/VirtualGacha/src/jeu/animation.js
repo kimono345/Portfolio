@@ -61,7 +61,7 @@ export function animationArene({ avant, scenes, fin, vitesse = 1 }) {
   const vignettes = new Map();
   /** Carte d'une unité dans un état donné (gardée : la plupart ne changent pas d'une scène à l'autre). */
   const vignette = (u, actif) => {
-    const cle = JSON.stringify([u.uid, u.pv, u.energie, actif, u.effets.map((e) => [e.type, e.fin > u.n]), u.boucliers.map((b) => [b.montant, b.fin > u.n]), u.c.etourdi, u.c.ombres, u.c.double, u.c.maree, u.c.songe, u.c.venin, u.c.faute, u.c.serment, u.c.givre, u.c.gel, u.c.fracture, u.c.analyse, u.c.posture, u.c.harmonie, !!u.c.ourse, u.c.rage]);
+    const cle = JSON.stringify([u.uid, u.pv, u.energie, actif, u.effets.map((e) => [e.type, e.fin > u.n]), u.boucliers.map((b) => [b.montant, b.fin > u.n]), u.c.etourdi, u.c.ombres, u.c.double, u.c.maree, u.c.songe, u.c.venin, u.c.faute, u.c.serment, u.c.givre, u.c.gel, u.c.fracture, u.c.analyse, u.c.posture, u.c.harmonie, !!u.c.ourse, u.c.rage, !!u.c.dragon, Math.floor(u.c.sang * 100)]);
     if (!vignettes.has(cle)) {
       const [x, y] = place(u);
       vignettes.set(cle, { ...decoupe(x - MARGES.g, y - MARGES.h, CARTE.w + MARGES.g + MARGES.d, CARTE.h + MARGES.h + MARGES.b, (b) => carte(b, u, x, y, { actif })), teintes: new Map() });

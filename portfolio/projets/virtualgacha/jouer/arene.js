@@ -38,6 +38,8 @@ const COMPTEURS = [
   ['style', 1, (u) => u.id === 'dorian' && u.pv > 0 && 'DCBAS'[u.c.style]],
   ['morts', 1, (u) => u.id === 'cendrelune' && u.pv > 0 && u.c.morts > 0 && `Retour ${u.c.morts}/2`],
   ['ourse', 1, (u) => u.c.ourse > 0 && u.pv > 0 && 'Ourse'],
+  ['dragon', 1, (u) => u.c.dragon > 0 && u.pv > 0 && 'Dragon'],
+  ['sang', 1, (u) => u.c.sang >= 0.01 && u.pv > 0 && `Sang ${Math.floor(u.c.sang * 100)} %`],
   ['rage', 1, (u) => u.c.rage > 0 && u.pv > 0 && `Rage ${u.c.rage}`],
   ['grade', 1, (u) => u.c.grade && GRADES[u.c.grade]],
   ['galon', 1, (u) => u.c.invoque && u.pv > 0 && GRADES_CHEVALIER[u.c.galon]],
@@ -94,6 +96,8 @@ const DETAILS = {
   objet: (o) => { const [nom, quoi, v, f] = OBJETS[o.type]; return `${nom} de Bramgar${o.fort ? ' (version améliorée)' : ''}, jusqu'à la fin du combat : +${Math.round((o.fort ? f : v) * 100)} % ${quoi}. Il récupère aussi 5 % de ses PV max au début de chacun de ses tours. Ce n'est pas un bonus : on ne peut ni le voler ni le retirer.`; },
   morts: (n) => `Sans repos : Cendrelune est revenue ${n} fois sur 2. Chaque retour lui coûte 25 % de sa VIT de base et lui donne +15 % de PV max (+25 % à l'éveil +2) : elle est à ${100 - 25 * n} % de sa VIT. À sa prochaine mort, ${n >= 2 ? 'elle restera à terre' : 'elle reviendra si un allié est encore debout'}.`,
   ourse: (n) => `Orsane est une ourse (encore ${n} tour${n > 1 ? 's' : ''}) : son attaque frappe deux ennemis à 110 % ATK et elle subit 20 % de dégâts en moins.`,
+  dragon: (n) => `Drakaïa est un dragon (encore ${n} tour${n > 1 ? 's' : ''}) : son attaque inflige 18 % de ses PV max à tous les ennemis et lui rend 30 % des dégâts en PV.`,
+  sang: (n) => `Sang de dragon : ${Math.floor(n * 100)} %. Il monte avec chaque PV que Drakaïa perd ou récupère. À 100 %, elle devient un dragon pendant 3 tours et rejoue aussitôt.`,
   rage: (n) => `Rage d'Orsane (${n} sur 5) : +5 % ATK par coup reçu (+8 % à l'éveil +2), jusqu'à la fin du combat.`,
   style: (n) => `Rang de Style de Dorian : ${'DCBAS'[n]}. +${5 * n} % ATK et +${5 * n} % VIT. Il monte d'un rang après chacune de ses actions et redescend d'un rang à chaque coup direct reçu.${n >= 1 ? ` Son attaque de base avance sa jauge de tour de ${n >= 4 ? 50 : 25} %` : ''}${n >= 2 ? `, frappe un 2e ennemi à ${n >= 4 ? 100 : 50} % ATK` : ''}${n >= 3 ? ` et lui rend ${n >= 4 ? 40 : 20} % des dégâts faits` : ''}${n >= 1 ? '.' : ''}${n >= 4 ? ' Au rang S, tous ces bonus sont doublés.' : ''} Grand Final : ${120 + 40 * n} % ATK.`,
   galon: (n) => `Grade de Sire Bastien, le chevalier d'Aéline : ${GRADES_CHEVALIER[n]}. ${['Il a 55 % des stats d\'Aéline.', 'Il a 75 % des stats d\'Aéline, et il provoque les ennemis à chaque Appel aux armes.', 'Il a 100 % des stats d\'Aéline, il provoque à chaque Appel aux armes et son attaque de base touche 2 ennemis.'][n]} Il prend à la place d'Aéline les coups sur une seule cible qui la visent. S'il tombe, il garde son grade.`,
@@ -183,8 +187,8 @@ export function quitterArene() {
 
 /** Grande barre de PV du boss, en haut de l'arène. */
 const barreBoss = (u) => `<div class="bossbar"><div class="bb-t"><img src="../icones/el_${u.element}.png" alt=""><b>${u.nom}</b><small class="bb-n"></small></div><div class="bb-pv" role="meter" aria-label="PV de ${court(u.nom)}" aria-valuemin="0" aria-valuemax="${u.pvMax}"><i class="tr"></i><i class="vi"></i><i class="bo"></i></div></div>`;
-/** Illustration d'une unité : Sire Bastien en a une par grade (Écuyer, Chevalier, Paladin), Orsane une autre en ourse. */
-const imageDe = (u) => (u.c?.invoque ? ['bastien-ecuyer', 'bastien', 'bastien-paladin'][u.c.galon] ?? 'bastien' : u.c?.ourse && u.pv > 0 ? 'orsane-ourse' : u.id);
+/** Illustration d'une unité : Sire Bastien en a une par grade (Écuyer, Chevalier, Paladin), Orsane une autre en ourse, Drakaïa en dragon. */
+const imageDe = (u) => (u.c?.invoque ? ['bastien-ecuyer', 'bastien', 'bastien-paladin'][u.c.galon] ?? 'bastien' : u.c?.ourse && u.pv > 0 ? 'orsane-ourse' : u.c?.dragon && u.pv > 0 ? 'drakaia-dragon' : u.id);
 const carte = (u) => `<li${u.uid === chef ? ' class="chef"' : ''}><button class="u k${u.def.rarete}" data-c="cible" data-u="${u.uid}" disabled><span class="po">${vitrail(u.def, `src="${grande(imageDe(u))}" data-g="${imageDe(u)}"`, { format: 'b' })}<img class="el" src="../icones/el_${u.element}.png" alt="">${u.arme ? imageArme(u.arme.id) : ''}<span class="fis"></span><span class="fl"></span><strong hidden>K.O.</strong></span><b>${court(u.nom)}</b><span class="pv"><i class="tr"></i><i class="vi"></i><i class="bo"></i></span><span class="en"><i></i></span><span class="ju"><i></i></span><small></small></button><span class="et"></span></li>`;
 
 /** Met les cartes dans l'état donné. actif : uid de celui qui joue. */
@@ -380,7 +384,8 @@ async function montrerScene(s) {
   const vagues = [], total = new Map(), depart = new Map(pvVus), final = new Map(s.etat.map((x) => [x.uid, x]));
   for (const e of s.evts) { const k = total.get(e.uid) ?? 0; total.set(e.uid, k + 1); (vagues[k] ??= []).push(e); }
   const cibles = u ? [...new Set(s.evts.filter((e) => !e.soin && !e.partage && e.uid[0] !== s.uid[0]).map((e) => e.uid))] : [], terrain = q('.terrain');
-  const sig = cap && anime && attaquesSSR() && u.def.rarete === 'SSR' && aSignature(u.id) ? u.id : null; // attaque propre à ce SSR
+  const souffle = !cap && s.type === 'attaque' && cartes.get(s.uid)?.querySelector('.vit img')?.dataset.g === 'drakaia-dragon'; // l'image affichée : à son dernier tour, l'état d'arrivée est déjà humain
+  const sig = anime && attaquesSSR() && u?.def.rarete === 'SSR' ? (souffle ? 'drakaia-dragon' : cap && aSignature(u.id) ? u.id : null) : null; // attaque propre à ce SSR
   let assaut = null;
   if (cap) {
     terrain.classList.add('drame');
@@ -543,6 +548,7 @@ export const COURT_CAPACITE = {
   dorian: () => 'Gros coup, plus fort selon son rang de Style',
   themis: () => 'Plusieurs coups à tous, 1 Faute par coup',
   cendrelune: () => '12 % de ses PV max, puis soigne l’équipe',
+  drakaia: () => 'Perd 25 % de ses PV : bouclier et soins à l’équipe',
   orsane: () => '150 % ATK à 2 ennemis, se soigne, devient ourse',
   isaure: () => 'Frappe tous les ennemis et soigne l’équipe',
   mirabelle: () => 'Frappe tous, VIT + à l’équipe, Double chargé',
@@ -572,6 +578,7 @@ export const COURT_ATTAQUE = {
   kaelen: 'Selon sa posture : frappe, bouclier ou soin',
   dorian: '100 % ATK, puis il monte d’un rang de Style',
   cendrelune: '8 % de ses PV max, puis elle se soigne',
+  drakaia: 'Frappe, soigne le plus blessé. Dragon : frappe tous',
   orsane: '90 % ATK. En ourse : 110 % ATK à 2 ennemis',
   rielle: '100 % ATK, peut voler un bonus',
   mirabelle: 'Frappe un ennemi, ton Double aussi',

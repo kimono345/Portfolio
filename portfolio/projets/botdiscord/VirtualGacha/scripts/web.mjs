@@ -51,6 +51,8 @@ const infos = Object.fromEntries(PERSONNAGES.map(({ id }) => {
 for (const id of ['bastien', 'bastien-ecuyer', 'bastien-paladin']) infos[id] = { conseil: 'Le chevalier d\'Aéline : il la protège et monte en grade à chaque Appel aux armes.', cac: true, v: hash(readFileSync(path.join(SITE, 'img', `${id}.jpg`)), readFileSync(path.join(SITE, 'cartes', `${id}.png`))).slice(0, 6) };
 // Orsane transformée (Métamorphose) : sa carte change en combat (img/orsane-ourse.jpg et cartes/orsane-ourse.png)
 infos['orsane-ourse'] = { conseil: 'Orsane en ourse : elle frappe deux ennemis et encaisse mieux.', cac: true, v: hash(readFileSync(path.join(SITE, 'img/orsane-ourse.jpg')), readFileSync(path.join(SITE, 'cartes/orsane-ourse.png'))).slice(0, 6) };
+// Drakaïa en dragon (Sang de dragon) : même principe
+infos['drakaia-dragon'] = { conseil: 'Drakaïa en dragon : elle frappe tous les ennemis et se soigne.', cac: false, v: hash(readFileSync(path.join(SITE, 'img/drakaia-dragon.jpg')), readFileSync(path.join(SITE, 'cartes/drakaia-dragon.png'))).slice(0, 6) };
 // Illustrations nettes du style Moderne : jouer/moderne/heros/<id>.webp. Absente : l'image pixel sert aux deux styles. Le Rétro garde toujours la sienne.
 const NETTES = path.join(JEU, 'moderne/heros');
 for (const f of existsSync(NETTES) ? readdirSync(NETTES) : []) {

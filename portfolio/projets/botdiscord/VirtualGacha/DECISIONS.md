@@ -1066,3 +1066,11 @@ Inspirée de Plume (Etheria). Un premier thème (cire et cierges) a été refus�
 - Mesuré avant l'ajout : 46 au début (Jin 43, Ashkar 50, Maréon 50), 45 en fin de jeu. Sans dégâts à la transformation, elle tombait à 12 : c'est pour ça que Métamorphose frappe.
 - Point faible voulu : contre un ennemi seul, le deuxième coup ne sert à rien.
 - Trois images faites avec Gemini : l'humaine et l'ourse sans retouche (jouer/moderne/heros/orsane.webp et orsane-ourse.webp), le coup de griffes détouré (jouer/attaques/orsane.png). L'ourse remplace sa carte seulement en combat, tant que dure la Métamorphose ; elle est aussi en img/orsane-ourse.jpg et cartes/orsane-ourse.png, que `npm run page` ne refait pas.
+
+## Drakaïa, Mère des Dragons : nouveau SSR Feu, healer (2026-12-30, EQUILIBRAGE 64)
+- Demande de Killian : un héros inspiré d'Etheria ou de SWGOH. Elle vient de Tiamat (Etheria). Le Feu n'avait qu'un healer, Pyros, T3 à l'Entraînement.
+- Kit : attaque 8 % de ses PV max, elle perd 5 % de ses PV et l'allié le plus blessé récupère 12 % des PV max de Drakaïa. Sacrifice : -25 % de ses PV, bouclier égal aux PV sacrifiés et régénération de 4 % de ses PV max par tour pour chaque allié, 2 tours. Sang de dragon : une barre de vie perdue et récupérée en tout = dragon pendant 3 tours, +10 % de PV, et elle rejoue aussitôt. En dragon, son attaque inflige 18 % de ses PV max à tous les ennemis et lui rend 30 % des dégâts. Éveil +2 : 70 % d'une barre. Éveil +4 : bouclier de 140 %.
+- Le Sang compte les PV vraiment perdus ou récupérés (pas ce que prend un bouclier). Il ne monte pas en dragon, et repart de 0 si elle tombe. Si elle se transforme pendant sa propre action, cette action ne compte pas dans les 3 tours.
+- Force voulue : bonne partout, méta nulle part. La régénération est le chiffre qui la rend vite trop forte contre les boss.
+- Point faible voulu : elle se met elle-même en danger.
+- Images faites avec Gemini, sans retouche pour les deux portraits (jouer/moderne/heros/drakaia.webp et drakaia-dragon.webp) ; le feu est détouré et son halo rosé réchauffé (jouer/attaques/drakaia.png). Il sert à son attaque en dragon, pas à sa capacité. Le dragon est aussi en img/drakaia-dragon.jpg et cartes/drakaia-dragon.png, que `npm run page` ne refait pas.

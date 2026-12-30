@@ -235,6 +235,20 @@ const SIGNATURES = {
   /** Huit dagues d'ombre encerclent la cible et la transpercent. */
   malrik(c) { nuit('#0d0524', 0.6, 0.75); const g = c.principale; cerne(im('malrik', 'dague'), g, 8, g.r * 1.5, 0.52); miettes(g, OMB, 26, 0.54); onde(g, OMB[2], 3, 0.52); for (const v of c.cibles) if (v !== g) chute(im('malrik', 'dague'), v, v.r * 1.8, 0.24, { t: 0.3, a: 0.5 }); return 0.54; },
   /** Les chauves-souris arrivent, les crocs se referment. */
+  drakaia(c) { // son sang embrase chaque allié
+    const m = c.moi; nuit('#2a0a05', 0.4, 0.95); colonne(m, FEU, 0.05, 0.5, 0.9);
+    for (const g of c.equipe) { if (g.x !== m.x) vol(m, g, ['#ff5a1f', '#ffd76a'], 8, 0.18, 0.4); pousse('flamme', g, g.r * 2.1, 0.5, 0.75); onde(g, FEU[2], 2.2, 0.55, 0.5); }
+    monte(c.equipe, FEU, 0.6);
+    return 0.62;
+  },
+  'drakaia-dragon'(c) { // attaque de base en dragon : une boule de feu qui embrase tous les ennemis (image : tête du feu en bas à droite)
+    const m = c.moi, z = c.z, n = grand(z, 4.4), dir = Math.atan2(z.y - m.y, z.x - m.x);
+    nuit('#2a0a05', 0.45, 0.9);
+    if (aImage('drakaia')) tracer(0.6, (k) => { const q = Math.min(1, k * 1.9) ** 1.4; pose('drakaia', m.x + (z.x - m.x) * q, m.y + (z.y - m.y) * q, n * (0.5 + 0.5 * q), { a: dir - Math.PI / 4, al: Math.min(k * 8, (1 - k) * 3.5) }); }, 0, true);
+    c.cibles.forEach((g, i) => { pousse('flamme', g, g.r * 2.4, 0.34 + i * 0.05, 0.6); miettes(g, FEU, 14, 0.36 + i * 0.05); });
+    flash('#ff9a2e', 0.4, 0.34);
+    return 0.4;
+  },
   orsane(c) { // un coup de patte par ennemi touché
     nuit('#0f2415', 0.5, 0.85);
     c.cibles.slice(0, 2).forEach((g, j) => {
