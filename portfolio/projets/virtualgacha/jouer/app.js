@@ -434,7 +434,7 @@ ${choix('possede', 'Afficher', [['', 'Tous'], ['oui', 'Obtenus'], ['non', 'Manqu
 ${choix('rarete', 'Rareté', [['', 'Rareté'], ...ORDRE_RARETES.map((r) => [r, r])])}
 ${choix('element', 'Élément', [['', 'Élément'], ...noms(ELEMENTS)])}
 ${choix('role', 'Classe', [['', 'Classe'], ...noms(ROLES)])}
-${choix('tri', 'Trier par', [['', 'Tri : rareté'], ['puissance', 'Tri : puissance'], ['niveau', 'Tri : niveau'], ['recent', 'Tri : plus récents'], ['nom', 'Tri : nom']])}
+${choix('tri', 'Trier par', [['', 'Tri : niveau'], ['rarete', 'Tri : rareté'], ['puissance', 'Tri : puissance'], ['recent', 'Tri : plus récents'], ['nom', 'Tri : nom']])}
 </form><ul class="gr" id="gr"></ul><p id="rien" hidden>Aucun personnage ne correspond. Enlève un filtre.</p></div>`;
 }
 
@@ -442,10 +442,10 @@ ${choix('tri', 'Trier par', [['', 'Tri : rareté'], ['puissance', 'Tri : puissan
 function listeCollection(f = filtres) {
   const aMoi = new Map(db.persos(MOI).map((r) => [r.character_id, r]));
   const favoris = new Set(db.joueur().favoris), rang = (p) => ORDRE_RARETES.indexOf(p.rarete), mot = simplifier(f.q.trim());
-  const val = { puissance: (r) => puissance(r), niveau: (r) => r.level, recent: (r) => r.obtained_at * 1000 + r.id }[f.tri];
+  const val = { puissance: (r) => puissance(r), '': (r) => r.level, recent: (r) => r.obtained_at * 1000 + r.id }[f.tri];
   const liste = PERSONNAGES.filter((p) => (!f.possede || aMoi.has(p.id) === (f.possede === 'oui')) && (!f.rarete || p.rarete === f.rarete)
     && (!f.element || p.element === f.element) && (!f.role || p.role === f.role) && simplifier(p.nom).includes(mot));
-  // Les favoris tout en haut, les personnages obtenus, puis le tri choisi, puis la rareté et le nom
+  // Les favoris tout en haut, les personnages obtenus, puis le tri choisi (par défaut le niveau), puis la rareté et le nom
   liste.sort((a, b) => {
     const x = aMoi.get(a.id), y = aMoi.get(b.id), tete = favoris.has(b.id) - favoris.has(a.id);
     if (tete) return tete;
