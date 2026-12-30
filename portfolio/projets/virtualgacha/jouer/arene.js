@@ -464,8 +464,7 @@ async function boucle() {
     if (!faire('ia')) return;
   }
   attend = true;
-  const { prete, vise } = p.etat.value;
-  mode = prete && vise !== 'zone' ? 'c' : 'a'; // une capacité de zone a son propre bouton « Lancer »
+  mode = 'a'; // on choisit d'abord la capacité, puis la cible
   commandes();
 }
 
@@ -535,6 +534,9 @@ const COURT_ATTAQUE = {
   mirabelle: 'Ton Double frappe aussi. Peut avancer ta jauge et celle d’un allié',
 };
 
+/** Capacité de zone : 'B' si elle frappe ou affaiblit les ennemis, 'A' si elle aide l'équipe. */
+const coteZone = (a) => (/ennemi/i.test(a.texte) ? 'B' : 'A');
+
 function commandes() {
   const e = p.etat.value, u = attend ? e.u : null, cmd = q('.cmd');
   const garde = cmd.contains(document.activeElement) || document.activeElement?.closest('.u'), cle = document.activeElement?.dataset?.c;
@@ -542,18 +544,19 @@ function commandes() {
   if (u) {
     peindre(e.unites, e.tour, u.uid);
     const a = capaciteDe(u), provoque = e.unites.some((x) => e.cibles.includes(x.uid) && e.actif(x, 'provoc')) && e.cibles.length < e.unites.filter((x) => x.camp === 'B' && x.pv > 0).length;
-    const zoneC = e.prete && e.vise === 'zone';
-    q('.annonce').textContent = `${court(u.nom)} : ${mode === 'c' && e.vise === 'allie' ? 'touche l’allié à aider' : provoque ? 'un ennemi provoque, tu ne peux viser que lui' : 'touche l’ennemi à viser'}${zoneC ? ', ou lance sa capacité' : ''}`;
+    const zoneC = mode === 'c' && e.vise === 'zone', cote = zoneC && coteZone(a);
+    q('.annonce').textContent = `${court(u.nom)} : ${zoneC ? `touche ${cote === 'A' ? 'un allié' : 'un ennemi'} pour lancer ${a.nom}` : mode === 'c' && e.vise === 'allie' ? 'touche l’allié à aider' : provoque ? 'un ennemi provoque, tu ne peux viser que lui' : mode === 'c' ? 'touche l’ennemi à viser avec sa capacité' : 'touche l’ennemi à viser'}`;
     haut = `<div class="deuxc"><button class="bt" data-c="mode" data-m="a" aria-pressed="${mode === 'a'}" title="${basiqueDe(u)}"><b>Attaquer</b><small>${COURT_ATTAQUE[u.id] ?? basiqueDe(u)}</small></button>
-<button class="bt${zoneC ? ' fort' : ''}" ${zoneC ? 'data-c="lancer"' : `data-c="mode" data-m="c" aria-pressed="${mode === 'c'}"`}${e.prete ? '' : ' disabled'} title="${a.texte}"><b>${zoneC ? 'Lancer ' : ''}${a.nom}</b><small>${e.prete ? COURT_CAPACITE[u.id]?.(u, e.unites) ?? a.texte : `Capacité à ${REGLES.energieMax} d’énergie (${Math.round(u.energie)})`}</small></button></div>`;
+<button class="bt" data-c="mode" data-m="c" aria-pressed="${mode === 'c'}"${e.prete ? '' : ' disabled'} title="${a.texte}"><b>${a.nom}</b><small>${e.prete ? COURT_CAPACITE[u.id]?.(u, e.unites) ?? a.texte : `Capacité à ${REGLES.energieMax} d’énergie (${Math.round(u.energie)})`}</small></button></div>`;
   }
+  const zone2 = !!u && mode === 'c' && e.vise === 'zone' && coteZone(capaciteDe(u));
   for (const [uid, c] of cartes) {
-    const vise = !!u && (mode === 'a' || e.vise === 'ennemi' ? e.cibles.includes(uid) : e.vise === 'allie' && e.allies.includes(uid));
+    const vise = !!u && (zone2 ? uid[0] === zone2 && e.unites.find((x) => x.uid === uid)?.pv > 0 : mode === 'a' || e.vise === 'ennemi' ? e.cibles.includes(uid) : e.vise === 'allie' && e.allies.includes(uid));
     c.disabled = !vise;
     c.classList.toggle('visee', vise);
     // Ennemi debout qu'on ne peut pas viser (à couvert, camouflé, ou un autre provoque) : grisé pendant le choix
     const ennemi = uid[0] === 'B' && e.unites.find((x) => x.uid === uid)?.pv > 0;
-    c.classList.toggle('horsvise', !!u && ennemi && !vise && (mode === 'a' || e.vise === 'ennemi'));
+    c.classList.toggle('horsvise', !!u && ennemi && !vise && !zone2 && (mode === 'a' || e.vise === 'ennemi'));
     const m = vise && uid[0] === 'B' ? multElement(u.element, e.unites.find((x) => x.uid === uid).element) : 1;
     const f = c.querySelector('.fl');
     f.textContent = m > 1 ? '▲ +25 %' : m < 1 ? '▼ −25 %' : '';
@@ -618,7 +621,7 @@ ${boutons}</div></section>`}
 const ACTIONS = {
   mode(b) { if (attend) { mode = b.dataset.m; commandes(); } },
   effet(b) { detailEffet(b.dataset.u, b.dataset.k); },
-  cible(b) { if (attend && faire(`${mode}:${b.dataset.u}`)) boucle(); },
+  cible(b) { if (attend && faire(mode === 'c' && p.etat.value.vise === 'zone' ? 'c' : `${mode}:${b.dataset.u}`)) boucle(); },
   lancer() { if (attend && faire('c')) boucle(); },
   auto() { if (!auto && !jeuOuvert()) return toast('Le combat auto se débloque à la fin du tuto.'); auto = !auto; if (attend) boucle(); else commandes(); },
   vitesse() { if (vitesse === 3 && !jeuOuvert()) { vitesse = 1; toast('La vitesse x5 se débloque à la fin du tuto.'); } else vitesse = { 1: 2, 2: 3, 3: 5 }[vitesse] ?? 1; try { localStorage.setItem(CLE_VITESSE, vitesse); } catch { /* stockage bloqué */ } fx.regler(vitesse); commandes(); },
