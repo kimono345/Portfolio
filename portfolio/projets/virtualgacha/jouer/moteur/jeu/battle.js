@@ -34,7 +34,7 @@ export const REGLES = {
  * Version des valeurs de combat, enregistrée avec chaque combat. À augmenter dès qu'une stat, une capacité ou une règle change :
  * un combat d'une autre version ne peut plus être rejoué à l'identique (voir rejouable).
  */
-export const EQUILIBRAGE = 1000 + 59;
+export const EQUILIBRAGE = 1000 + 60;
 /** Rangs de Style de Dorian, de D (0) à S (4). */
 export const RANGS = 'DCBAS';
 export const REGLES_COMMUNES = { equilibrage: EQUILIBRAGE };
@@ -565,21 +565,12 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
         log(`🍃 ${nomC(t)} se sacrifie pour ${nomC(cible)} (${pv} PV)`);
       }
     }
-    // Sans repos (Cendrelune) : une fois par combat, elle meurt à la place d'un allié qui devait tomber, qui garde 30 % de ses PV max
-    if (tombe === cible && cible.pv <= 0 && !cible.c.fin && cible.id !== 'cendrelune') {
-      const g = allies(cible).find((x) => x.id === 'cendrelune' && !x.c.place);
-      if (g) {
-        g.c.place = true; const pv = Math.round(cible.pvMax * 0.3);
-        cible.pv = pv; g.pv = 0; tombe = g;
-        evts.push({ uid: cible.uid, n: pv, soin: true });
-        log(`🕯️ ${nomC(g)} meurt à la place de ${nomC(cible)} (${pv} PV)`);
-      }
-    }
-    // Sans repos : elle revient (3 fois), si un autre allié est debout ; chaque mort lui coûte 25 % de sa VIT de base
-    if (tombe.pv <= 0 && tombe.id === 'cendrelune' && !tombe.c.fin && (tombe.c.morts ?? 0) < 3 && allies(tombe).length) {
-      tombe.c.morts = (tombe.c.morts ?? 0) + 1;
-      tombe.pv = Math.round(tombe.pvMax * p3(tombe, 0.4, 0.5)); purger(tombe); ajouterEffet(tombe, 'provoc', 1);
-      log(`🕯️ ${nomC(tombe)} se relève (${tombe.pv} PV, VIT -${25 * tombe.c.morts} %)`);
+    // Sans repos (Cendrelune) : elle revient (2 fois) avec 80 % de ses PV max, si un autre allié est debout ; chaque retour lui coûte 25 % de sa VIT de base et lui donne +15 % de PV max (+25 % à l'éveil +2)
+    if (tombe.pv <= 0 && tombe.id === 'cendrelune' && !tombe.c.fin && (tombe.c.morts ?? 0) < 2 && allies(tombe).length) {
+      tombe.c.morts = (tombe.c.morts ?? 0) + 1; tombe.c.pvBase ??= tombe.pvMax;
+      tombe.pvMax = Math.round(tombe.pvMax + tombe.c.pvBase * p3(tombe, 0.15, 0.25));
+      tombe.pv = Math.round(tombe.pvMax * 0.8); purger(tombe); ajouterEffet(tombe, 'provoc', 1);
+      log(`🕯️ ${nomC(tombe)} se relève (${tombe.pv} PV, ${tombe.pvMax} PV max, VIT -${25 * tombe.c.morts} %)`);
     }
     if (tombe.pv <= 0) {
       tourmenter(30);
@@ -687,6 +678,9 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     const crit = (rng() < tauxCrit / 100 || sur);
     if (crit) { n *= (u.base.critDmg + u.mods.critDmg + (u.id === 'aurel' ? p3(u, 0, 10) : 0) + (u.id === 'kaira' && cible.pv > cible.pvMax * 0.7 ? p3(u, 25, 35) : 0) + (u.arme?.id === 'crocs' ? u.arme.v * u.c.crocs : 0)) / 100; if (u.id === 'valka') u.c.valka = Math.min(p3(u, 5, 8), u.c.valka + 1); if (u.arme?.id === 'faucon' && u.c.faucon < 5) u.c.faucon++; if (u.arme?.id === 'crocs' && u.c.crocs < 8) u.c.crocs++; }
     const partages = partager(u, cible, n); n -= partages;
+    // Pacte funèbre : tant qu'elle est debout, Cendrelune prend 30 % des dégâts des coups que reçoivent ses alliés
+    const pacte = cible.id !== 'cendrelune' && !cible.c.fin && allies(cible).find((a) => a.id === 'cendrelune');
+    if (pacte) { const p = n * 0.3; n -= p; blesser(u, pacte, p); }
     const iEvt = evts.length, enForme = cible.pv > cible.pvMax * 0.7, cauchemar = actif(cible, 'cauchemar');
     const fait = blesser(u, cible, n);
     if (u.c.butin && u.pv > 0 && fait > 0) soigner(u, u, fait * 0.25, '', true); // butin de la Prime : vol de vie
@@ -843,7 +837,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
       for (const x of allies(u)) soigner(u, x, x.pvMax * 0.1, ' (Bénédiction royale)');
     },
     // Estoc : C avance sa jauge de 25 %, B frappe un 2e ennemi à 50 % ATK, A vole 20 % des dégâts. Au rang S, tout est doublé
-    cendrelune: (u, c) => { frapper(u, c, 1, { pv: 0.08 }); if (c.pv > 0) ajouterEffet(c, 'atkMoins', 2, 0.15, u); },
+    cendrelune: (u, c) => { frapper(u, c, 1, { pv: 0.08 }); if (u.pv > 0) soigner(u, u, (u.pvMax - u.pv) * 0.1, ' (Griffe putride)'); },
     dorian: (u, c) => {
       const s = u.c.style, d = s >= 4 ? 2 : 1;
       let fait = frapper(u, c, 1.0);

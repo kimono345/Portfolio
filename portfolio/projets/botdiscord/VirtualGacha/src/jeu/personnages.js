@@ -234,7 +234,7 @@ export const PERSONNAGES = [
     { nom: 'Serment', texte: 'L\'allié qui a le plus de PV prête serment. Quand il attaque, il perd 8 % de ses PV actuels, la jauge de tour de Thémis avance de 15 % et elle frappe la même cible (5 % de ses PV max, 1 Faute). S\'il tombe, elle lance Grand Procès gratuitement (une fois par combat) et un autre allié prête serment' }, { pv: 1150, atk: 70 }),
   P('cendrelune', 'Cendrelune, la Goule Sans Repos', 'SSR', 'ombre', 'healer+controller',
     { nom: 'Festin', texte: '12 % de ses PV max à un ennemi, puis chaque allié récupère 15 % des PV max de Cendrelune. Si elle a plus de 50 % de ses PV, elle retire aussi tous ses malus' },
-    { nom: 'Sans repos', texte: 'Ses dégâts dépendent de ses PV max. Elle provoque pendant 1 tour au début du combat et à chaque retour. Quand elle tombe, elle revient aussitôt avec 40 % de ses PV si un autre allié est debout (3 retours par combat). Une fois par combat, quand une attaque devrait tuer un allié, il survit avec 30 % de ses PV et c\'est elle qui meurt à sa place. Chaque mort lui coûte 25 % de sa VIT de base, jusqu\'à la fin du combat' }),
+    { nom: 'Sans repos', texte: 'Ses dégâts dépendent de ses PV max. Pacte funèbre : tant qu\'elle est debout, elle prend 30 % des dégâts des coups que reçoivent ses alliés. Elle provoque pendant 1 tour au début du combat et à chaque retour. Quand elle tombe, elle revient aussitôt avec 80 % de ses PV max si un autre allié est debout (2 retours par combat). Chaque retour lui coûte 25 % de sa VIT de base et lui donne +15 % de PV max, jusqu\'à la fin du combat' }),
 ];
 
 // Bonus d'étoiles : à 3★ le passif est renforcé, à 5★ la capacité active (valeurs dans battle.js).
@@ -302,7 +302,7 @@ const ETOILES = {
   kaelen: ['Jauge de tour +30 % au lieu de +20 % à chaque changement de posture', 'Voie du Sabre : 350 % ATK ; Voie du Rempart : bouclier de 16 % ; Voie du Guide : +30 énergie'],
   bramgar: ['Chaque allié qui reçoit un objet gagne 40 énergie au lieu de 15', 'Un 4e objet avant l\'amélioration : le Jetpack (+20 % VIT, +30 % amélioré) à l\'allié le plus lent'],
   aldric: ['Toute son équipe commence Caporal', 'Assaut général donne aussi un bouclier de 15 % de ses PV max à chaque allié'],
-  cendrelune: ['Revient avec 50 % de ses PV au lieu de 40 %', 'Festin à 15 % de ses PV max, et soigne 20 % au lieu de 15 %'],
+  cendrelune: ['+25 % de PV max à chaque retour au lieu de +15 %', 'Festin à 15 % de ses PV max, et soigne 20 % au lieu de 15 %'],
   dorian: ['Commence le combat au rang B', 'Grand Final ignore 30 % de la DEF'],
   aeline: ['Adoubement : chaque fois que Bastien monte de grade, il gagne un bouclier de 20 % de ses PV max (2 tours)', 'Bastien est là dès le début du combat, Écuyer, avec 70 % de ses PV'],
   tilleul: ['Son attaque de base retire aussi 1 malus à l\'allié soigné, et son Disciple y frappe à 130 % ATK au lieu de 45 %', 'Il peut avoir 2 Disciples à la fois'],
@@ -331,7 +331,7 @@ const BASIQUES = {
   skadi: '80 % ATK à un ennemi et 1 Givre (-5 % VIT). Au 3e Givre, il est gelé : il perd sa prochaine action, et la glace retient les dégâts qu\'il reçoit. Elle en rend 30 % en fondant à ce tour perdu. Si Skadi l\'attaque avant, elle la brise et en rend 60 %, mais il garde son action. Ensuite, il ne reçoit plus de Givre pendant 2 tours',
   jin: '110 % ATK à un ennemi, +1 Concentration',
   aeline: 'Bénédiction royale : elle n\'attaque pas. L\'allié qui a le moins de PV perd 1 malus, et chaque allié récupère 10 % de ses PV max',
-  cendrelune: 'Griffe putride : 8 % de ses PV max à un ennemi, et -15 % ATK (2 tours)',
+  cendrelune: 'Griffe putride : 8 % de ses PV max à un ennemi, puis elle se soigne de 10 % de ses PV manquants',
   dorian: 'Estoc : 100 % ATK à un ennemi, puis +1 rang de Style (bonus selon son rang)',
   evanne: '100 % ATK à un ennemi et vole 6 % de ses PV max, donnés à l\'allié le plus blessé (PV max en plus, déjà remplis)',
   severine: '110 % ATK à un ennemi et +10 Tourment. Si la cible finit sous 20 % de ses PV, elle est exécutée (sa survie, son retour ou son immortalité la sauvent encore, sauf à l\'éveil +2)',

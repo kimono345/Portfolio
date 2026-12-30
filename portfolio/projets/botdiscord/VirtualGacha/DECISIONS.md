@@ -1040,3 +1040,9 @@ Inspirée de Plume (Etheria). Un premier thème (cire et cierges) a été refus�
 - Pas de classe « tank » dans le jeu : healer + controller, comme Gorm pour la provocation.
 - Images directement en style net (demande de Killian) : illustrations/cendrelune.png sert aussi au bot ; attaque détourée avec la nouvelle option `net` de scripts/detourer.php (grille 1/2 au lieu de 1/4).
 - Réglage automatique : 0,81. Victoires 52 % (niveau 10 55 %, éveil +4 niveau 30 44 %).
+- Refonte demandée par Killian (30/12, EQUILIBRAGE 60) : elle était T3 contre les 5 boss, son soin ne suffisait pas.
+  - Griffe putride : 8 % de ses PV max, puis elle se soigne de 10 % de ses PV manquants (plus de -15 % ATK).
+  - Pacte funèbre (dans Sans repos) : tant qu'elle est debout, elle prend 30 % des dégâts des coups que reçoivent ses alliés (frapper, comme le partage de Naïa ; les dégâts sur la durée ne passent pas par elle).
+  - Retours : 2 par combat, avec 80 % de ses PV max ; chaque retour -25 % VIT de base et +15 % de PV max (+25 % à l'éveil +2, qui remplace le retour à 50 %). « À ta place » est retiré.
+  - Mesuré (copie du moteur, sans toucher à ses stats, réglage 0,81) : niveau 10 65 %, éveil +4 niveau 30 50 %. Boss (mêmes équipes, avec elle / avec un autre healer) : Golgoth 78/87, Nyxara 65/81, Thalassa 87/87, Sylvaran 53/73, Aurea 42/65 (avant : 71, 38, 73, 46, 28).
+  - Choix de Killian : la garder ainsi, forte en début de jeu et normale en fin de jeu. Pistes écartées : Griffe à 5 % (presque rien), 3 retours (77 %), Pacte à 20 % (perd contre les boss), 1 retour (45 %).
