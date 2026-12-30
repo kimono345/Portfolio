@@ -1051,3 +1051,11 @@ Inspirée de Plume (Etheria). Un premier thème (cire et cierges) a été refus�
 - Demande de Killian (30/12) : la brûlure de son attaque de base dure 2 tours au lieu d'1. La cible brûle encore quand il lance son Souffle (+60 % sur les ennemis qui brûlent), et Cœur de braise lui rend plus d'énergie.
 - Mesuré (copie du moteur, stats inchangées) : niveau 10 50 → 51 %, éveil +4 niveau 30 47 → 48 % (objectif Feu 48,5). Boss (avec lui) : Golgoth 59 → 75 %, Nyxara 55 → 71 %, Thalassa 53 → 56 %, Sylvaran 92 → 99 %, Aurea 43 → 53 %.
 - Écarté pour l'instant : ses propres brûlures qui s'additionnent (comme les Saignements de Maréon) : 53 % en moyenne, un vrai renforcement plutôt qu'un petit buff. Les brûlures de héros différents s'additionnent déjà ; celles d'un même héros se remplacent.
+
+## Bonus et malus uniformisés (EQUILIBRAGE 62)
+- Demande de Killian : un même effet vaut la même chose pour tous les héros, avec deux niveaux, normal et fort (++). Valeurs dans `NIVEAUX_EFFETS` (battle.js) : ATK + 20 / 40 %, DEF + 25 / 50 %, VIT + 15 / 30 %, Crit + 20 / 40, ATK − 15 / 30 %, DEF − 20 / 40 %, VIT − 15 / 30 %, Anti-soin 50 %, Fragile 25 %. Dans le code : `NV('defMoins')` ou `NV('defMoins', 2)`.
+- Un seul effet de chaque type par héros : un effet fort remplace un normal, un effet de même niveau prolonge la durée, un plus faible ne fait rien. Brûlures et Saignements s'additionnent toujours.
+- Les durées propres à chaque héros ne changent pas (consigne de Killian). Les éveils qui montaient un chiffre ajoutent 1 tour. L'Éventail pose ATK − pendant 2, 3 ou 4 tours selon son niveau.
+- Niveau fort : Alba (ATK ++), Morvaine capacité (ATK −−), Morgue et Zahra (DEF −−), Mirabelle (Crit ++ du Double), Kaelen Voie du Guide en Harmonie (ATK ++), Ysolde à l'éveil +4 (ATK ++).
+- Corrections après mesure : Zahra DEF −− (elle tombait à 41 % en fin de jeu et -23 points contre les boss), Ysolde ATK ++ à l'éveil +4, Orphéa Grand Chœur ATK + (elle montait à 55-56 %), Belladone DEF − (elle montait à 52-53 %).
+- Résultat (début / fin) : Zahra 52 / 49 %, Ysolde 49 / 51 %, Orphéa 44 / 47,5 %, Belladone 48 / 43 %, Varr 50 / 49 %. Les autres SSR bougent de moins de 3 points.

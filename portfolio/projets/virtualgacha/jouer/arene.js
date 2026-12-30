@@ -1,7 +1,7 @@
 // Arène : combat joué à la main ou en automatique. Le moteur du bot calcule tout, ici on ne fait que montrer et choisir.
 // Le moteur rend un « film » : une scène par action, avec les dégâts, les soins et l'état de tout le monde après l'action.
 import { ECLATS, texteEclats, reprendre, jouer, commencerCombat, abandonner, NIVEAUX, PALIERS, palierOuvert, palierGagne, combatZone, combatArsenal, lieuDe, nomCombat, ARSENAL, VAGUES, DIFFICULTES, ZONE, nbEtoiles } from './moteur/web.js';
-import { multElement, mvp, prochains, capaciteDe, basiqueDe, REGLES, OBJETS, GRADES, PUISSANCE_GALON, GRADES_CHEVALIER } from './moteur/jeu/battle.js';
+import { multElement, mvp, prochains, capaciteDe, basiqueDe, REGLES, OBJETS, GRADES, PUISSANCE_GALON, GRADES_CHEVALIER, NIVEAUX_EFFETS } from './moteur/jeu/battle.js';
 import { ROLES } from './moteur/jeu/regles.js';
 import { INFOS } from './moteur/jeu/infos.js';
 import { vitrail, eclater, VERRE } from './decor.js';
@@ -18,6 +18,8 @@ import { $, nb, cristaux, or, grande, petite, court, toast, calme, ouvrirBoite }
 import { preparer } from './composer.js';
 import { ouvert as jeuOuvert } from './moteur/tuto.js';
 
+/** Étiquette d'un effet ; un effet au niveau fort double son signe (ATK ++, DEF −−). */
+const motEffet = (e) => { const m = EFFETS[e.type][0], n = NIVEAUX_EFFETS[e.type]; return n && n[1] > n[0] && e.valeur >= n[1] ? m + m.slice(-1) : m; };
 /** Étiquettes des effets : [mot, bonus ou malus]. */
 const EFFETS = {
   provoc: ['Provoque', 1], reduc: ['Garde', 1], atkPlus: ['ATK +', 1], defPlus: ['DEF +', 1], critPlus: ['Crit +', 1], regen: ['Régén.', 1], renvoi: ['Renvoi', 1], braise: ['Braise', 1], immortel: ['Immortel', 1], immunite: ['Immunité', 1], vitPlus: ['VIT +', 1], camouflage: ['Camouflage', 1],
@@ -76,8 +78,8 @@ const DETAILS = {
   camouflage: () => 'Les attaques à une seule cible ne peuvent pas le viser, sauf s\'il est le dernier debout.',
   brulure: (v) => `Au début de chacun de ses tours, il perd environ ${nb(Math.round(v))} PV.`,
   saignement: (v) => `Saignement (Maréon) : au début de chacun de ses tours, il perd environ ${nb(Math.round(v))} PV par Saignement. Les Saignements s'additionnent, chacun dure 2 tours.`,
-  atkMoins: (v) => `Son ATK baisse de ${pc(v)} (au plus -30 % en tout).`,
-  defMoins: (v) => `Sa DEF baisse de ${pc(v)} (au plus -50 % en tout).`,
+  atkMoins: (v) => `Son ATK baisse de ${pc(v)}. Un seul ATK − à la fois : un effet plus fort remplace le plus faible.`,
+  defMoins: (v) => `Sa DEF baisse de ${pc(v)}. Un seul DEF − à la fois : un effet plus fort remplace le plus faible.`,
   lent: (v) => `Sa VIT baisse de ${pc(v)} : sa jauge de tour se remplit moins vite.`,
   antisoin: (v) => `Les soins qu'il reçoit sont réduits de ${pc(v)}.`,
   fragile: (v) => `Il subit ${pc(v)} de dégâts en plus (au plus +40 % avec ses autres malus).`,
@@ -221,7 +223,7 @@ function peindre(etat, tour, actif = null) {
     const zoneEt = c.parentElement.querySelector('.et'), avant = new Set([...zoneEt.children].map((x) => x.textContent)), mots = [];
     if (!ko) {
       for (const [cle, bien, mot] of COMPTEURS) { const m = mot(u); if (m) mots.push([m, bien, cle]); }
-      for (const e of u.effets) if (EFFETS[e.type] && e.fin > u.n && !mots.some((m) => m[2] === e.type || m[0] === EFFETS[e.type][0])) { const n = e.type === 'saignement' ? u.effets.filter((x) => x.type === 'saignement' && x.fin > u.n).length : 1; mots.push([n > 1 ? `${EFFETS[e.type][0]} ×${n}` : EFFETS[e.type][0], EFFETS[e.type][1], e.type]); }
+      for (const e of u.effets) if (EFFETS[e.type] && e.fin > u.n && !mots.some((m) => m[2] === e.type || m[0] === EFFETS[e.type][0])) { const n = e.type === 'saignement' ? u.effets.filter((x) => x.type === 'saignement' && x.fin > u.n).length : 1; mots.push([n > 1 ? `${EFFETS[e.type][0]} ×${n}` : motEffet(e), EFFETS[e.type][1], e.type]); }
     }
     if (!neuve && !calme.matches) for (const bien of [1, 0]) if (mots.some((m) => m[1] === bien && !avant.has(m[0]) && !/ombre|Marée|Venin|Faute|Givre|Analyse|Stabilisé/.test(m[0]) && !(m[0] === 'Songe 1' && avant.has('Songe 2')))) fx.aura(geo(u.uid), bien);
     zoneEt.innerHTML = mots.map(([m, bien, cle]) => `<button class="${bien ? 'bien' : 'mal'}${avant.has(m) ? '' : ' neuf'}" data-c="effet" data-u="${u.uid}" data-k="${cle}"${cle === 'style' ? ` data-r="${u.c.style}"` : ''} aria-label="${m} : voir le détail">${m}</button>`).join('');
