@@ -1,8 +1,9 @@
 <?php
 // Détoure une image d'attaque faite par Gemini (fond uni magenta ou vert) : fond et liseré retirés, cadre au plus près,
-// grille de 4 px ramenée à 1 px. Lancer : php scripts/detourer.php original.png ../../virtualgacha/jouer/attaques/<nom>.png [fort], puis npm run web.
+// grille de 4 px ramenée à 1 px. Lancer : php scripts/detourer.php original.png ../../virtualgacha/jouer/attaques/<nom>.png [fort] [net], puis npm run web.
+// net : image en style net (pas de pixels) : grille ramenée à 1/2 au lieu de 1/4, pour garder ses détails.
 // PHP de WAMP : /c/wamp64/bin/php/php8.3.14/php (GD requis).
-[$_, $src, $dst] = $argv; $fort = ($argv[3] ?? '') === 'fort'; // fort : retire aussi la lueur teintée par le fond (ex. glaive doré sur magenta)
+[$_, $src, $dst] = $argv; $fort = in_array('fort', $argv, true); $q = in_array('net', $argv, true) ? 2 : 4; // fort : retire aussi la lueur teintée par le fond (ex. glaive doré sur magenta)
 $s = imagecreatefromstring(file_get_contents($src)); $W = imagesx($s); $H = imagesy($s);
 $px = function ($x, $y) use ($s) { $c = imagecolorat($s, $x, $y); return [($c >> 16) & 255, ($c >> 8) & 255, $c & 255]; };
 // Couleur du fond : moyenne des 4 coins
@@ -11,9 +12,9 @@ $vert = $k[1] > $k[0] && $k[1] > $k[2];
 // Teinte du fond : magenta = R et B bien au-dessus de G ; vert = G bien au-dessus de R et B
 $teinte = fn($c) => $vert ? $c[1] - max($c[0], $c[2]) : min($c[0], $c[2]) - $c[1];
 $fond = fn($c) => sqrt(($c[0] - $k[0]) ** 2 + ($c[1] - $k[1]) ** 2 + ($c[2] - $k[2]) ** 2) < 110 || $teinte($c) > ($fort ? 40 : 95);
-// Grille ramenée à 1/4 : la case prend la couleur de son centre
-$G = intdiv($W, 4); $g = []; $a = [];
-for ($y = 0; $y < $G; $y++) for ($x = 0; $x < $G; $x++) { $c = $px($x * 4 + 2, $y * 4 + 2); $g[$y][$x] = $c; $a[$y][$x] = !$fond($c); }
+// Grille ramenée à 1/4 (1/2 en net) : la case prend la couleur de son centre
+$G = intdiv($W, $q); $g = []; $a = [];
+for ($y = 0; $y < $G; $y++) for ($x = 0; $x < $G; $x++) { $c = $px($x * $q + intdiv($q, 2), $y * $q + intdiv($q, 2)); $g[$y][$x] = $c; $a[$y][$x] = !$fond($c); }
 // Liseré : les cases du bord encore teintées par le fond partent (3 passes)
 for ($p = 0; $p < 3; $p++) { $o = $a; for ($y = 0; $y < $G; $y++) for ($x = 0; $x < $G; $x++) if ($a[$y][$x]) {
   $bord = false; foreach ([[1, 0], [-1, 0], [0, 1], [0, -1]] as [$i, $j]) if (!($a[$y + $j][$x + $i] ?? false)) $bord = true;

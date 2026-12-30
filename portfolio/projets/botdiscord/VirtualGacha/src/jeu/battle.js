@@ -33,7 +33,7 @@ export const REGLES = {
  * Version des valeurs de combat, enregistrée avec chaque combat. À augmenter dès qu'une stat, une capacité ou une règle change :
  * un combat d'une autre version ne peut plus être rejoué à l'identique (voir rejouable).
  */
-export const EQUILIBRAGE = 58;
+export const EQUILIBRAGE = 59;
 /** Rangs de Style de Dorian, de D (0) à S (4). */
 export const RANGS = 'DCBAS';
 export const REGLES_COMMUNES = { equilibrage: EQUILIBRAGE };
@@ -116,7 +116,7 @@ function creerUnite(entree, camp, pos) {
 }
 
 /** Capacités qui visent une seule cible (choisie par le joueur en combat manuel) ; les autres agissent seules. */
-const CIBLE_ENNEMI = new Set(['brannoc', 'pique', 'ombrelin', 'aurel', 'bruyere', 'lucan', 'nox', 'garrak', 'kael', 'mareon', 'kaira', 'malrik', 'dragan', 'rielle', 'jin', 'varr', 'dorian', 'bastien']);
+const CIBLE_ENNEMI = new Set(['brannoc', 'pique', 'ombrelin', 'aurel', 'bruyere', 'lucan', 'nox', 'garrak', 'kael', 'mareon', 'kaira', 'malrik', 'dragan', 'rielle', 'jin', 'varr', 'dorian', 'bastien', 'cendrelune']);
 const CIBLE_ALLIE = new Set(['aube', 'tilleul']);
 
 // Aéline : Sire Bastien, son chevalier invoqué (5e unité de son camp, uid <camp>4). Ce n'est pas un personnage de la collection :
@@ -415,7 +415,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     return u.base.def * Math.max(0, m);
   };
   /** VIT : tous les bonus et malus sont en pourcentage et s'additionnent. maree : +4 % par niveau de la marée d'Ondine, tant qu'elle est debout. */
-  const vit = (u) => u.base.vit * Math.max(0.3, 1 + u.mods.vit + somme(u, 'vitPlus') - somme(u, 'lent') - 0.02 * u.c.venin - 0.05 * u.c.givre + 0.015 * u.c.flux + 0.05 * (u.pv > 0 && allieVivant(u, 'ondine')?.c.maree || 0) + (posture(u, 3) ? 0.15 : 0) + (u.id === 'dorian' ? 0.05 * u.c.style : 0) + objetVal(u, 'jetpack') + discipleVit(u) + (u.c.butin ? 0.25 : 0));
+  const vit = (u) => u.base.vit * (u.c.morts ? 1 - 0.25 * u.c.morts : 1) * Math.max(0.3, 1 + u.mods.vit + somme(u, 'vitPlus') - somme(u, 'lent') - 0.02 * u.c.venin - 0.05 * u.c.givre + 0.015 * u.c.flux + 0.05 * (u.pv > 0 && allieVivant(u, 'ondine')?.c.maree || 0) + (posture(u, 3) ? 0.15 : 0) + (u.id === 'dorian' ? 0.05 * u.c.style : 0) + objetVal(u, 'jetpack') + discipleVit(u) + (u.c.butin ? 0.25 : 0));
   const majVit = () => { for (const u of unites) u.vit = vit(u); };
   /** Avance ou recule la jauge de tour. Celui qui joue vient de repartir de 0 : lui seul peut descendre plus bas (prochain tour retardé). */
   const avancer = (u, n) => { if (u.pv > 0 && !(n > 0 && u.c.faute >= 5)) u.jauge = Math.max(u === joueur ? -50 : 0, Math.min(REGLES.jauge, u.jauge + n)); };
@@ -563,6 +563,22 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
         evts.push({ uid: cible.uid, n: pv, soin: true }, { uid: t.uid, n: pv, partage: true });
         log(`🍃 ${nomC(t)} se sacrifie pour ${nomC(cible)} (${pv} PV)`);
       }
+    }
+    // Sans repos (Cendrelune) : une fois par combat, elle meurt à la place d'un allié qui devait tomber, qui garde 30 % de ses PV max
+    if (tombe === cible && cible.pv <= 0 && !cible.c.fin && cible.id !== 'cendrelune') {
+      const g = allies(cible).find((x) => x.id === 'cendrelune' && !x.c.place);
+      if (g) {
+        g.c.place = true; const pv = Math.round(cible.pvMax * 0.3);
+        cible.pv = pv; g.pv = 0; tombe = g;
+        evts.push({ uid: cible.uid, n: pv, soin: true });
+        log(`🕯️ ${nomC(g)} meurt à la place de ${nomC(cible)} (${pv} PV)`);
+      }
+    }
+    // Sans repos : elle revient (3 fois), si un autre allié est debout ; chaque mort lui coûte 25 % de sa VIT de base
+    if (tombe.pv <= 0 && tombe.id === 'cendrelune' && !tombe.c.fin && (tombe.c.morts ?? 0) < 3 && allies(tombe).length) {
+      tombe.c.morts = (tombe.c.morts ?? 0) + 1;
+      tombe.pv = Math.round(tombe.pvMax * p3(tombe, 0.4, 0.5)); purger(tombe); ajouterEffet(tombe, 'provoc', 1);
+      log(`🕯️ ${nomC(tombe)} se relève (${tombe.pv} PV, VIT -${25 * tombe.c.morts} %)`);
     }
     if (tombe.pv <= 0) {
       tourmenter(30);
@@ -826,6 +842,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
       for (const x of allies(u)) soigner(u, x, x.pvMax * 0.1, ' (Bénédiction royale)');
     },
     // Estoc : C avance sa jauge de 25 %, B frappe un 2e ennemi à 50 % ATK, A vole 20 % des dégâts. Au rang S, tout est doublé
+    cendrelune: (u, c) => { frapper(u, c, 1, { pv: 0.08 }); if (c.pv > 0) ajouterEffet(c, 'atkMoins', 2, 0.15, u); },
     dorian: (u, c) => {
       const s = u.c.style, d = s >= 4 ? 2 : 1;
       let fait = frapper(u, c, 1.0);
@@ -1171,6 +1188,13 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
       frapper(u, c, (1.6 + 0.5 * k) * (c.pv < c.pvMax * 0.3 ? 1.4 : 1), { perce: a5(u, 0, 0.25) });
       if (c.pv <= 0 && u.pv > 0) u.c.conc = 1;
     },
+    cendrelune: (u) => {
+      const c = cibleUnique(u);
+      if (c) frapper(u, c, 1, { pv: a5(u, 0.12, 0.15) });
+      if (u.pv <= 0) return;
+      for (const a of allies(u)) soigner(u, a, u.pvMax * a5(u, 0.15, 0.2), ' (Festin)');
+      if (u.pv > u.pvMax * 0.5) purger(u);
+    },
     dorian: (u) => {
       const c = cibleUnique(u);
       if (!c) return;
@@ -1397,6 +1421,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     if (u.id === 'bramgar') { ACTIVES.bramgar(u); for (const a of allies(u)) if (a.c.objet?.src === u.uid) avancer(a, 20); } // Ouverture de boutique : l'Arme est livrée dès le début, et son porteur avance
     if (u.id === 'jin') { ajouterEffet(u, 'camouflage', 1, 0, u); u.c.conc = p3(u, 1, 2); }
     if (u.id === 'dorian') u.c.style = p3(u, 1, 2);
+    if (u.id === 'cendrelune') { u.c.morts = 0; ajouterEffet(u, 'provoc', 1); }
     if (u.arme?.id === 'couronne') for (const a of allies(u)) avancer(a, u.arme.v);
     if (u.sets4.includes('basalte')) u.boucliers.push({ montant: Math.round(u.pvMax * 0.15), fin: REGLES.toursSecurite * 9 }); // set Basalte
     if (u.arme?.id === 'egide') u.boucliers.push({ montant: Math.round(((u.pvMax * u.arme.v) / 100) * (u.sets4.includes('abysses') ? 1.2 : 1)), fin: REGLES.toursSecurite * 9 });

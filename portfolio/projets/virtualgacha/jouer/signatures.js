@@ -235,6 +235,12 @@ const SIGNATURES = {
   /** Huit dagues d'ombre encerclent la cible et la transpercent. */
   malrik(c) { nuit('#0d0524', 0.6, 0.75); const g = c.principale; cerne(im('malrik', 'dague'), g, 8, g.r * 1.5, 0.52); miettes(g, OMB, 26, 0.54); onde(g, OMB[2], 3, 0.52); for (const v of c.cibles) if (v !== g) chute(im('malrik', 'dague'), v, v.r * 1.8, 0.24, { t: 0.3, a: 0.5 }); return 0.54; },
   /** Les chauves-souris arrivent, les crocs se referment. */
+  cendrelune(c) {
+    const g = c.z; nuit('#160a1f', 0.55, 0.7);
+    if (aImage('cendrelune')) tracer(0.55, (k) => pose('cendrelune', g.x + g.r * (1.6 - 3.2 * Math.min(1, k * 1.8)), g.y - g.r * (1.2 - 2.4 * Math.min(1, k * 1.8)), g.r * 3.4, { a: -0.5, al: Math.min(k * 8, (1 - k) * 4) }), 0.18, true);
+    miettes(g, ['#b48cff', '#7a5c9e', '#cfc8d6'], 26, 0.5);
+    return 0.55;
+  },
   dragan(c) {
     const g = c.z; nuit('#2a0412', 0.55, 0.9);
     for (let i = 0; i < 14; i++) { const a = alea(0, TAU); vole('chauve', { x: g.x + Math.cos(a) * g.r * 6, y: g.y + Math.sin(a) * g.r * 6 }, g, g.r * alea(0.7, 1.2), alea(0.3, 0.42), i * 0.014, 0.3); }
