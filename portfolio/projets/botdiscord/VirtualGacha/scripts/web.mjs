@@ -100,4 +100,20 @@ for (const [motif, par] of [
   html = html.replace(motif, par);
 }
 writeFileSync(path.join(JEU, 'index.html'), html);
+
+// Boutons de combat : l'attaque et la capacité de chaque héros tiennent en 55 caractères (jouer/arene.js, COURT_ATTAQUE et COURT_CAPACITE).
+{
+  const arene = readFileSync(path.join(JEU, 'arene.js'), 'utf8').replace(/\r/g, '');
+  const bloc = (n) => { const i = arene.indexOf('export const ' + n); return arene.slice(i, arene.indexOf('\n};', i)); };
+  const courts = (b) => Object.fromEntries([...b.matchAll(/^  ([a-z]+): (?:\([^)]*\) => )?(.*),$/gm)].map((m) => [m[1], m[2]]));
+  const A = courts(bloc('COURT_ATTAQUE')), C = courts(bloc('COURT_CAPACITE')), MAX = 55;
+  const longueur = (t) => (/^'(.*)'$/.test(t) ? t.slice(1, -1).replace(/\\'/g, "'").length : 0); // texte calculé en combat : vérifié à la main
+  const trop = [];
+  for (const p of PERSONNAGES) {
+    const a = A[p.id] ? longueur(A[p.id]) : p.basique.length, c = C[p.id] ? longueur(C[p.id]) : p.active.texte.length;
+    if (a > MAX) trop.push(`${p.id} (attaque, ${a})`);
+    if (c > MAX) trop.push(`${p.id} (capacité, ${c})`);
+  }
+  if (trop.length) throw new Error(`Texte de bouton trop long en combat (plus de ${MAX} caractères) : ${trop.join(', ')}. Ajoute un résumé dans COURT_ATTAQUE ou COURT_CAPACITE (jouer/arene.js).`);
+}
 console.log(`Jeu web à jour : ${PERSONNAGES.length} personnages, ${ARMES.length} armes (${Object.keys(imagesArmes).length} images).\nPour le voir : http://localhost/portfolio_espace/portfolio/projets/virtualgacha/jouer/`);

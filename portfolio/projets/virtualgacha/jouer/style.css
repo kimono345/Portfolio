@@ -775,3 +775,8 @@ ul.gains{list-style:none;margin:0;padding:0;display:grid;gap:7px}.gains li{displ
 /* Écran d'une salle : comme celui d'un boss, avec la dernière vague dans la fiche */
 .ars .zb-r .ar-i{width:36px;height:36px}.ars-vi{grid-column:span 3}.zb-r .ars-vi button{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 9px}.zb-r .ars-vi b{flex:1 0 100%}.ars .zb-r .ar-i :is(img,svg){width:100%;height:100%}.zc-n em+span:not(.etz){font:400 24px/1 var(--px)}#boite .tp-e{margin:14px 0}
 /* Combat : boutons fermés pendant le tuto */.cmd .bt[aria-disabled=true]{opacity:.55}
+/* Boutons de combat : « ? » pour le texte complet de l'attaque ou de la capacité */
+.deuxc .bt-c{position:relative;display:flex;min-width:0}.deuxc .bt-c>.bt{flex:1;min-width:0}
+.deuxc .aide{position:absolute;top:5px;right:6px;width:26px;height:26px;border-radius:50%;border:1px solid #ffffff59;background:#0b1430cc;color:#e8f2ff;font:700 15px/1 system-ui,sans-serif;cursor:pointer;display:grid;place-items:center;padding:0;z-index:2}
+.deuxc .aide:hover,.deuxc .aide:focus-visible{background:#30539c;outline:2px solid var(--neon,#7fd6ff)}
+@media(max-width:700px){.deuxc .aide{width:22px;height:22px;font-size:13px;top:3px;right:3px}}
