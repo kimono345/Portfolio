@@ -2,7 +2,7 @@
 import { attaquesSSR, reglerAttaquesSSR } from './signatures.js';
 import { moderne } from './style.js';
 import * as db from './moteur/db.js';
-import { ascender, lieuDe, demarrer, acheter, tirerDepart, garderDepart, departEnCours, BANNIERE, VEDETTES, DEPART_SSR, banniereReste, choisirVedette, acheterBanniere, acheterEclipse, ECLIPSE, rotation, acheterVedette, PITIES, attenteCoffre, ouvrirCoffre, COFFRE, NIVEAUX, groupesPrets, CALENDRIER, parcours, casePrete, aPrendre, debutsFinis, choixArme, energie, prendreObjectif, prendreCase, nomCombat, ameliorerHeros } from './moteur/web.js';
+import { ascender, lieuDe, decorDe, demarrer, acheter, tirerDepart, garderDepart, departEnCours, BANNIERE, VEDETTES, DEPART_SSR, banniereReste, choisirVedette, acheterBanniere, acheterEclipse, ECLIPSE, rotation, acheterVedette, PITIES, attenteCoffre, ouvrirCoffre, COFFRE, NIVEAUX, groupesPrets, CALENDRIER, parcours, casePrete, aPrendre, debutsFinis, choixArme, energie, prendreObjectif, prendreCase, nomCombat, ameliorerHeros } from './moteur/web.js';
 import { PERSONNAGES, personnage } from './moteur/jeu/personnages.js';
 import { RARETES, ELEMENTS, ROLES, ECO, ORDRE_RARETES, eveil } from './moteur/jeu/regles.js';
 import { chanceSSR, seuilsSSR, sansSSR } from './moteur/jeu/invocation.js';
@@ -483,7 +483,7 @@ function signalerQuete(ou) {
 /** Derrière les parcours : l'arène pour l'entraînement, le lieu du boss choisi pour la Zone. */
 function decorDuParcours(e) {
   if (!['entrainement', 'boss', 'salle'].includes(e) || !db.persos(MOI).length) return;
-  const id = e === 'boss' ? bossDe(location.hash.slice(1)) : e === 'salle' ? lieuDe(`a:${salleDe(location.hash.slice(1))}:0`) : undefined;
+  const id = e === 'boss' ? bossDe(location.hash.slice(1)) : e === 'salle' ? 'arsenal' : undefined;
   if (!sceneAJour(id)) poserScene(id);
 }
 
@@ -509,7 +509,7 @@ function afficher() {
   document.body.dataset.ecran = p ? 'fiche' : nouveau;
   if (change && ecran === 'combat') quitterArene();
   if (change && ['preparation', 'entrainement', 'boss', 'salle'].includes(ecran)) oterScene();
-  if (vise && (change || h !== preparation)) poserScene(lieuDe(vise));
+  if (vise && (change || h !== preparation)) poserScene(decorDe(vise));
   decorDuParcours(nouveau);
   if (nouveau === 'combat') {
     // L'arène se met à jour toute seule ensuite

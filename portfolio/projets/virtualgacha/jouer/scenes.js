@@ -204,7 +204,7 @@ export function dessinerScene(id, rapport, toile = document.createElement('canva
 
 /** Décor peint du style Moderne. LUMIERES : couleur des poussières et des reflets de chaque lieu. */
 const peint = (id) => `decors/${id}.webp?v=1`;
-const LUMIERES = { arene: '#9fb6d6', golgoth: '#ff9a55', thalassa: '#8fd3de', sylvaran: '#b9d8b0', aurea: '#f2c987', nyxara: '#b9a6dc' };
+const LUMIERES = { arene: '#9fb6d6', arsenal: '#e0c79c', golgoth: '#ff9a55', thalassa: '#8fd3de', sylvaran: '#b9d8b0', aurea: '#f2c987', nyxara: '#b9a6dc' };
 
 const images = new Map();
 /** La même scène en image, pour les bannières de la Zone Exclusive. large : grand écran. */
@@ -220,12 +220,12 @@ const refaire = () => { if (toile?.getContext) dessinerScene(lieu, innerWidth / 
 /** Montre le décor d'un combat derrière l'arène. id : celui du boss, ou rien pour l'arène du Nexus. */
 export function poserScene(id) {
   oterScene();
-  lieu = SCENES[id] ? id : 'arene';
+  lieu = SCENES[id] || LUMIERES[id] ? id : 'arene';
   const m = moderne();
   toile = document.createElement(m ? 'img' : 'canvas'); toile.className = 'lieu';
   if (m) { toile.alt = ''; toile.src = peint(lieu); } else refaire();
   document.getElementById('fond').append(toile);
-  document.body.style.setProperty('--lum', m ? LUMIERES[lieu] : SCENES[lieu].lum);
+  document.body.style.setProperty('--lum', m ? LUMIERES[lieu] : (SCENES[lieu] ?? SCENES.arene).lum);
 }
 /** Faux si aucun décor n'est posé, si c'est un autre lieu, ou s'il date de l'autre style. */
 export const sceneAJour = (id = 'arene') => !!toile && lieu === id && (toile.tagName === 'IMG') === moderne();

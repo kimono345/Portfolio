@@ -32,7 +32,7 @@ const sansHeros = () => `<div class="in">${RETOUR}<h2>Arsenal</h2><p class="mut"
 export function ecranArsenal() {
   if (!db.persos(MOI).length) return sansHeros();
   const enCours = db.partie();
-  const cartes = db.SALLES.map((s) => ({ id: s, nom: `la salle ${SALLES[s].nom}`, couleurs: couleurs(s), html: `<a href="#arsenal:${s}"><img class="zc-d" src="${imageScene(lieuDe(`a:${s}:0`), true)}" alt=""><i aria-hidden="true"></i><img class="zc-b" src="${grande(chefDe(s))}" alt="">
+  const cartes = db.SALLES.map((s) => ({ id: s, nom: `la salle ${SALLES[s].nom}`, couleurs: couleurs(s), html: `<a href="#arsenal:${s}"><img class="zc-d" src="${imageScene('arsenal', true)}" alt=""><i aria-hidden="true"></i><img class="zc-b" src="${grande(chefDe(s))}" alt="">
 <span class="zc-t"><b>${SALLES[s].nom}</b><span>Gardée par ${court(chef(s).nom)}</span><span class="zc-e"><img class="ic" src="../icones/ro_${s}.png" alt="">Armes de ${SALLES[s].nom}</span></span>
 <span class="zc-n"><em>${ARSENAL[plusHaute(s)].nom}</em><span>${gagnees(s)} sur ${ARSENAL.length}</span><span class="vh"> difficultés gagnées</span></span></a>` }));
   return carrousel({ genre: 'arsenal', titre: 'Arsenal', cartes, texte: enCours ? `Combat en cours : ${nomCombat(enCours.niveau)}. <a href="#combat">Reprendre</a>` : 'Choisis le rôle à équiper. Chaque salle donne ses armes.' });

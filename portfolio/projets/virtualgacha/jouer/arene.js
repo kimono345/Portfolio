@@ -1,6 +1,6 @@
 // Arène : combat joué à la main ou en automatique. Le moteur du bot calcule tout, ici on ne fait que montrer et choisir.
 // Le moteur rend un « film » : une scène par action, avec les dégâts, les soins et l'état de tout le monde après l'action.
-import { ECLATS, texteEclats, reprendre, jouer, commencerCombat, abandonner, NIVEAUX, PALIERS, palierOuvert, palierGagne, combatZone, combatArsenal, lieuDe, nomCombat, ARSENAL, VAGUES, DIFFICULTES, ZONE, nbEtoiles } from './moteur/web.js';
+import { ECLATS, texteEclats, reprendre, jouer, commencerCombat, abandonner, NIVEAUX, PALIERS, palierOuvert, palierGagne, combatZone, combatArsenal, lieuDe, decorDe, nomCombat, ARSENAL, VAGUES, DIFFICULTES, ZONE, nbEtoiles } from './moteur/web.js';
 import { multElement, mvp, prochains, capaciteDe, basiqueDe, REGLES, OBJETS, GRADES, PUISSANCE_GALON, GRADES_CHEVALIER, NIVEAUX_EFFETS } from './moteur/jeu/battle.js';
 import { ROLES } from './moteur/jeu/regles.js';
 import { INFOS } from './moteur/jeu/infos.js';
@@ -159,7 +159,7 @@ export function monterArene(el, apres) {
 ${b ? barreBoss(b) : ''}<div class="terrain"><ul class="rang fond${depart.etat.filter((u) => u.camp === 'B').length > 4 ? ' cinq' : ''}">${depart.etat.filter((u) => u.camp === 'B').map(carte).join('')}</ul><p class="annonce" aria-live="polite"></p><ul class="rang${depart.etat.filter((u) => u.camp === 'A').length > 4 ? ' cinq' : ''}">${depart.etat.filter((u) => u.camp === 'A').map(carte).join('')}</ul></div>
 <div class="cmd"></div><div class="nombres" aria-hidden="true"></div></section>`;
   document.body.classList.add('combat');
-  poserScene(lieuDe(p.niveau));
+  poserScene(decorDe(p.niveau));
   cartes = new Map([...zone.querySelectorAll('.u')].map((c) => [c.dataset.u, c]));
   pvVus = new Map(); ordre = '';
   fx.ouvrir(q('.arene')); fx.regler(vitesse); charger(depart.etat.map((u) => u.id));
