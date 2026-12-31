@@ -1090,3 +1090,11 @@ Inspirée de Plume (Etheria). Un premier thème (cire et cierges) a été refus�
 - Zahra garde la salle Debuffer de l'Arsenal, devenue plus dure (53 % au lieu de 67 % en Cauchemar). Forces 1.73, 1.92, 2.6 → 1.63, 1.82, 2.4 : même difficulté qu'avant.
 - Messages de combat corrigés : ceux de Zahra et de Roderic affichaient les pourcentages d'avant l'uniformisation des malus.
 - Pas touchés : Évanne (dans 13 des 15 meilleures équipes d'Abîme mesurées, à surveiller) et Skadi (T1 à l'Entraînement). EQUILIBRAGE 64 → 65.
+
+## Lorelei, Cantatrice des Abysses : nouveau SSR Eau, debuffer (2026-12-31, EQUILIBRAGE 66)
+- Demande de Killian : un nouveau SSR. Elle vient de Sharon (Etheria). L'Eau n'avait que 7 SSR et un seul debuffer, Maëra ; aucun SSR n'était construit autour des Saignements et des Brûlures.
+- Kit : attaque 90 % ATK et 1 Saignement (15 % ATK par tour, 3 tours), puis les Saignements et Brûlures de la cible agissent tout de suite. Aria écarlate : 80 % ATK à tous, change tous les bonus en Saignements et en ajoute 1 à chacun, puis tous leurs Saignements et Brûlures agissent. Refrain : +50 % de dégâts pour les Saignements et Brûlures de son équipe. Éveil +2 : +75 %. Éveil +4 : Aria à 100 % ATK.
+- Faire agir un effet ne raccourcit pas sa durée (reveiller, ronger dans battle.js). Une Brûlure réveillée donne aussi son énergie à Ashkar.
+- Force voulue : bonne presque partout, méta nulle part. T0.5 contre Golgoth, T1 à l'Entraînement et contre Nyxara, Sylvaran et Auréa, T2 contre Thalassa.
+- Point faible voulu : elle ne protège personne et n'affaiblit pas les ennemis.
+- Images faites avec Gemini : portrait sans retouche (jouer/moderne/heros/lorelei.webp), vague détourée de son fond magenta (jouer/attaques/lorelei.png).

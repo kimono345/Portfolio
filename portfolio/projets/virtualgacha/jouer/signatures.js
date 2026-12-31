@@ -235,6 +235,16 @@ const SIGNATURES = {
   /** Huit dagues d'ombre encerclent la cible et la transpercent. */
   malrik(c) { nuit('#0d0524', 0.6, 0.75); const g = c.principale; cerne(im('malrik', 'dague'), g, 8, g.r * 1.5, 0.52); miettes(g, OMB, 26, 0.54); onde(g, OMB[2], 3, 0.52); for (const v of c.cibles) if (v !== g) chute(im('malrik', 'dague'), v, v.r * 1.8, 0.24, { t: 0.3, a: 0.5 }); return 0.54; },
   /** Les chauves-souris arrivent, les crocs se referment. */
+  lorelei(c) { // son chant part en vague rouge et traverse tous les ennemis (image : le front de la vague est en bas à gauche)
+    const m = c.moi, z = c.z, n = grand(z, 4.6), dir = Math.atan2(z.y - m.y, z.x - m.x), R = ['#8f1f2a', '#d8323f', '#ff8a7a', '#ffe0d8'];
+    nuit('#06141f', 0.5, 1.05);
+    for (let i = 0; i < 3; i++) onde(m, i % 2 ? EAU[2] : R[1], 3 + i, i * 0.1, 0.55);
+    if (aImage('lorelei')) tracer(0.7, (k) => { const q = Math.min(1, k * 1.7) ** 1.3; pose('lorelei', m.x + (z.x - m.x) * q, m.y + (z.y - m.y) * q, n * (0.5 + 0.5 * q), { a: dir - (Math.PI * 3) / 4, al: Math.min(k * 8, (1 - k) * 3.5) }); }, 0.12, true);
+    else for (let i = 0; i < 4; i++) tracer(0.6, (k) => { x.globalAlpha = Math.min(k * 6, (1 - k) * 2); x.strokeStyle = R[i]; x.lineWidth = 7 - i; x.lineCap = 'round'; const L = Math.hypot(z.x - m.x, z.y - m.y) * sortie(k) + i * 12; x.beginPath(); x.arc(m.x, m.y, L, dir - 0.55, dir + 0.55); x.stroke(); }, 0.12 + i * 0.05, true);
+    c.cibles.forEach((g, i) => { onde(g, R[1], 2.4, 0.5 + i * 0.04); miettes(g, R, 14, 0.5 + i * 0.04); });
+    flash('#d8323f', 0.35, 0.5);
+    return 0.54;
+  },
   drakaia(c) { // son sang embrase chaque allié
     const m = c.moi; nuit('#2a0a05', 0.4, 0.95); colonne(m, FEU, 0.05, 0.5, 0.9);
     for (const g of c.equipe) { if (g.x !== m.x) vol(m, g, ['#ff5a1f', '#ffd76a'], 8, 0.18, 0.4); pousse('flamme', g, g.r * 2.1, 0.5, 0.75); onde(g, FEU[2], 2.2, 0.55, 0.5); }

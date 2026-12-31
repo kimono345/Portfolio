@@ -43,7 +43,7 @@ export const REGLES = {
  * Version des valeurs de combat, enregistrée avec chaque combat. À augmenter dès qu'une stat, une capacité ou une règle change :
  * un combat d'une autre version ne peut plus être rejoué à l'identique (voir rejouable).
  */
-export const EQUILIBRAGE = 1000 + 65;
+export const EQUILIBRAGE = 1000 + 66;
 /** Rangs de Style de Dorian, de D (0) à S (4). */
 export const RANGS = 'DCBAS';
 export const REGLES_COMMUNES = { equilibrage: EQUILIBRAGE };
@@ -367,8 +367,18 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
   /** Effet d'une attaque de base : ne remplace jamais le même effet, plus fort, posé par la capacité du même personnage. */
   const petitEffet = (u, type, duree, valeur, src) => { if (u.pv > 0 && !u.effets.some((e) => e.type === type && e.src === src && e.fin > u.n && e.valeur > valeur)) ajouterEffet(u, type, duree, valeur, src); };
 
-  const SAIGNEMENT = 0.15; // part de l'ATK de Maréon perdue par tour, pour chaque Saignement
+  const SAIGNEMENT = 0.15; // part de l'ATK de Maréon ou de Lorelei perdue par tour, pour chaque Saignement
   const MALUS = ['brulure', 'saignement', 'lent', 'atkMoins', 'defMoins', 'antisoin', 'fragile', 'cauchemar', 'silence', 'noyade'];
+  /** Dégâts d'une Brûlure ou d'un Saignement : au début du tour de celui qui le porte, ou tout de suite avec Lorelei. Refrain (Lorelei) : plus forts pour toute son équipe. */
+  const ronger = (u, e) => {
+    if (!e.src || u.pv <= 0) return;
+    const lorelei = unites.find((x) => x.id === 'lorelei' && x.pv > 0 && x.camp !== u.camp), n = blesser(e.src, u, e.valeur * (lorelei ? p3(lorelei, 1.5, 1.75) : 1));
+    if (e.type === 'saignement') { log(`🩸 ${nomC(u)} saigne : -${n}`); return; }
+    log(`🔥 ${nomC(u)} brûle : -${n}`);
+    for (const a of unites) if (a.id === 'ashkar' && a.pv > 0 && a.camp !== u.camp) a.energie = Math.min(REGLES.energieMax, a.energie + p3(a, 5, 8));
+  };
+  /** Lorelei : tous les Saignements et toutes les Brûlures de la cible agissent tout de suite, sans raccourcir leur durée. */
+  const reveiller = (u) => { for (const e of [...u.effets]) if ((e.type === 'brulure' || e.type === 'saignement') && e.fin > u.n) ronger(u, e); };
   const affaibli = (u) => u.c.venin > 0 || u.c.faute > 0 || u.c.givre > 0 || u.effets.some((e) => MALUS.includes(e.type) && e.fin > u.n);
   /** Hestia : l'équipe est immunisée pendant Cercle de feu, sinon chaque malus (ou étourdissement) peut être évité. Ensuite, un Songe d'Ysolde l'annule. */
   const resiste = (u) => {
@@ -889,6 +899,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
       if (s >= 1) avancer(u, 25 * d);
       styler(u);
     },
+    lorelei: (u, c) => { frapper(u, c, 0.9); if (u.pv <= 0 || !(c?.pv > 0)) return; ajouterEffet(c, 'saignement', 3, SAIGNEMENT * atk(u), u); reveiller(c); },
     ashkar: (u, c) => { frapper(u, c, 0.8); petitEffet(c, 'brulure', 2, REGLES.brulure * atk(u), u); },
     // Sabre et pistolet : 80 % ATK au sabre, puis 40 % au pistolet sur la cible mise à prix (sinon sur la même), qui saigne. Chaque Saignement : 15 % ATK par tour, 2 tours (3 à l'éveil +2), et ils s'additionnent
     mareon: (u, c) => {
@@ -1307,6 +1318,17 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
       if (u.pv > 0) { ajouterEffet(u, 'provoc', a5(u, 1, 2)); log(`🔥 ${nomC(u)} : -15 % ATK aux ennemis, il les provoque`); }
     },
     // Verdict des profondeurs : d'abord les bonus (l'immunité aussi), puis Noyade, puis les coups
+    // Aria écarlate : les bonus des ennemis deviennent des Saignements, 1 de plus à chacun, puis tous leurs Saignements et Brûlures agissent
+    lorelei: (u) => {
+      for (const e of ennemis(u)) {
+        if (u.pv <= 0) return;
+        const l = bonusDe(e), n = l.length;
+        if (n) { e.effets = e.effets.filter((x) => !l.includes(x)); log(`🎶 ${nomC(e)} : ${n} bonus changé${n > 1 ? 's' : ''} en Saignement${n > 1 ? 's' : ''}`); }
+        frapper(u, e, a5(u, 0.8, 1));
+        for (let i = 0; i <= n && e.pv > 0; i++) ajouterEffet(e, 'saignement', 3, SAIGNEMENT * atk(u), u);
+        reveiller(e);
+      }
+    },
     maera: (u) => {
       const l = [...ennemis(u)].sort((a, b) => bonusDe(b).length - bonusDe(a).length || atk(b) - atk(a)).slice(0, a5(u, 1, 2));
       for (const e of l) {
@@ -1505,11 +1527,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     // Début de son tour : brûlures, régénérations, passif de Lysa
     filmer('tour');
     for (const e of u.effets.filter((x) => x.fin > u.n)) {
-      if (e.type === 'brulure' && e.src && u.pv > 0) {
-        const n = blesser(e.src, u, e.valeur); log(`🔥 ${nomC(u)} brûle : -${n}`);
-        for (const a of unites) if (a.id === 'ashkar' && a.pv > 0 && a.camp !== u.camp) a.energie = Math.min(REGLES.energieMax, a.energie + p3(a, 5, 8));
-      }
-      if (e.type === 'saignement' && e.src && u.pv > 0) { const n = blesser(e.src, u, e.valeur); log(`🩸 ${nomC(u)} saigne : -${n}`); } // Maréon
+      if (e.type === 'brulure' || e.type === 'saignement') ronger(u, e);
       if (e.type === 'regen' && e.src) soigner(e.src, u, e.valeur, ' (régénération)');
     }
     if (u.sets4.includes('seve') && u.pv > 0 && u.pv < u.pvMax) soigner(u, u, u.pvMax * 0.05, ' (Sève)'); // set Sève
