@@ -42,7 +42,7 @@ export const REGLES = {
  * Version des valeurs de combat, enregistrée avec chaque combat. À augmenter dès qu'une stat, une capacité ou une règle change :
  * un combat d'une autre version ne peut plus être rejoué à l'identique (voir rejouable).
  */
-export const EQUILIBRAGE = 64;
+export const EQUILIBRAGE = 65;
 /** Rangs de Style de Dorian, de D (0) à S (4). */
 export const RANGS = 'DCBAS';
 export const REGLES_COMMUNES = { equilibrage: EQUILIBRAGE };
@@ -1107,12 +1107,12 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     sylvaris: (u) => { const d = a5(u, 3, 4); for (const a of allies(u)) { ajouterEffet(a, 'atkPlus', d, NV('atkPlus'), u); ajouterEffet(a, 'defPlus', d, NV('defPlus'), u); ajouterEffet(a, 'vitPlus', d, NV('vitPlus'), u); } log(`🌿 ${nomC(u)} : ATK +, DEF + et VIT + aux alliés`); },
     grondhal: (u) => {
       for (const e of ennemis(u)) {
-        frapper(u, e, a5(u, 1.2, 1.7));
+        frapper(u, e, a5(u, 1.4, 2));
         avancer(e, -p3(u, 20, 30));
         etourdir(e, a5(u, 0.25, 0.35));
       }
     },
-    solenne: (u) => { for (const e of ennemis(u)) frapper(u, e, a5(u, 1.6, 2.3) * (e.pv > e.pvMax * 0.7 ? 1.5 : 1)); },
+    solenne: (u) => { for (const e of ennemis(u)) frapper(u, e, a5(u, 1.6, 2.3) * (e.pv > e.pvMax * 0.7 ? 1.6 : 1)); },
     kaira: (u) => { const c = cibleUnique(u); if (c) frapper(u, c, a5(u, 2.7, 3), { perce: a5(u, 0.4, 0.6), sur: c.pv > c.pvMax * 0.7 }); },
     morvaine: (u) => {
       for (const e of ennemis(u)) ajouterEffet(e, 'atkMoins', a5(u, 2, 3), NV('atkMoins', 2), u);
@@ -1186,10 +1186,10 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
       for (let i = 0; i < 3 && u.pv > 0; i++) for (const e of ennemis(u)) { frapper(u, e, 0.4); if (u.pv > 0 && e.pv > 0 && rng() < a5(u, 0.4, 0.5)) ajouterEffet(e, 'cauchemar', 2, 0.15, u); }
     },
     zahra: (u) => {
-      for (let i = 0; i < 3 && u.pv > 0; i++) for (const e of ennemis(u)) { if (u.pv <= 0) break; frapper(u, e, 0.4); if (e.pv > 0 && rng() < 0.5) dissiper(e); }
+      for (let i = 0; i < 3 && u.pv > 0; i++) for (const e of ennemis(u)) { if (u.pv <= 0) break; frapper(u, e, a5(u, 0.4, 0.6)); if (e.pv > 0 && rng() < 0.5) dissiper(e); }
       if (u.pv <= 0) return;
-      for (const e of ennemis(u)) { ajouterEffet(e, 'defMoins', a5(u, 2, 3), NV('defMoins', 2), u); ajouterEffet(e, 'atkMoins', a5(u, 2, 3), NV('atkMoins'), u); }
-      log(`🦂 ${nomC(u)} : -${a5(u, 20, 35)} % DEF et -${a5(u, 15, 25)} % ATK aux ennemis`);
+      for (const e of ennemis(u)) { ajouterEffet(e, 'defMoins', 2, NV('defMoins', 2), u); ajouterEffet(e, 'atkMoins', 2, NV('atkMoins'), u); }
+      log(`🦂 ${nomC(u)} : -40 % DEF et -15 % ATK aux ennemis`);
     },
     themis: (u) => {
       const n = Math.min(5, a5(u, 3, 4) + u.c.proces); u.c.proces++;
@@ -1303,7 +1303,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     // Sentence ardente : sur sa DEF
     roderic: (u) => {
       for (const e of ennemis(u)) { if (u.pv <= 0) return; dissiper(e, '🔥'); frapper(u, e, a5(u, 1.3, 1.7)); if (e.pv > 0) ajouterEffet(e, 'atkMoins', 2, NV('atkMoins'), u); }
-      if (u.pv > 0) { ajouterEffet(u, 'provoc', a5(u, 1, 2)); log(`🔥 ${nomC(u)} : -20 % ATK aux ennemis, il les provoque`); }
+      if (u.pv > 0) { ajouterEffet(u, 'provoc', a5(u, 1, 2)); log(`🔥 ${nomC(u)} : -15 % ATK aux ennemis, il les provoque`); }
     },
     // Verdict des profondeurs : d'abord les bonus (l'immunité aussi), puis Noyade, puis les coups
     maera: (u) => {

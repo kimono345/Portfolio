@@ -465,11 +465,11 @@ const SANS_KO = { defi: 'Aucun héros K.O.', reussi: sansKO };
  * 4 SSR au hasard gagnent environ 2 fois sur 3 en Difficile, 1 fois sur 2 en Cauchemar et en Pandémonium, presque jamais en Abîme, où 4 SSR bien choisis gagnent 2 fois sur 3), tours pour la 2e étoile, et défi de la 3e étoile (res : résultat du combat).
  */
 export const ZONE = {
-  golgoth: { equipe: ['golgoth'], force: [0.52, 1.27, 1.71, 1.86, 2.66], tours: [12, 20, 26, 28, 31], ...SANS_KO },
-  nyxara: { equipe: ['familier', 'nyxara', 'familier'], force: [1.5, 1.82, 2.35, 2.68, 3.57], tours: [19, 23, 27, 30, 31], ...SANS_KO },
-  thalassa: { equipe: ['thalassa'], force: [1.08, 1.29, 1.66, 2, 2.71], tours: [18, 22, 27, 28, 31], ...SANS_KO },
-  sylvaran: { equipe: ['sylvaran'], force: [1.15, 1.33, 1.79, 1.79, 2.47], tours: [20, 25, 29, 30, 34], ...SANS_KO },
-  aurea: { equipe: ['aurea'], force: [1.1, 1.17, 1.53, 1.76, 2.24], tours: [10, 13, 19, 21, 25], ...SANS_KO },
+  golgoth: { equipe: ['golgoth'], force: [0.52, 1.27, 1.71, 1.86, 2.35], tours: [12, 20, 26, 28, 31], ...SANS_KO },
+  nyxara: { equipe: ['familier', 'nyxara', 'familier'], force: [1.5, 1.82, 2.35, 2.68, 3.25], tours: [19, 23, 27, 30, 31], ...SANS_KO },
+  thalassa: { equipe: ['thalassa'], force: [1.08, 1.29, 1.66, 2, 2.66], tours: [18, 22, 27, 28, 31], ...SANS_KO },
+  sylvaran: { equipe: ['sylvaran'], force: [1.15, 1.33, 1.79, 1.79, 2.72], tours: [20, 25, 29, 30, 34], ...SANS_KO },
+  aurea: { equipe: ['aurea'], force: [1.1, 1.17, 1.53, 1.76, 2.26], tours: [10, 13, 19, 21, 25], ...SANS_KO },
 };
 export const combatZone = db.combatZone;
 export const cleZone = (id, k) => `${id}:${k}`;
@@ -599,7 +599,7 @@ export const ARSENAL = [
  */
 export const SALLES = {
   dps: { vagues: [['pique', 'cendrine', 'lucan'], ['garrak', 'aurel', 'maelis'], ['severine', 'kael', 'seraphin', 'sylve']], force: [0.57, 1.07, 1.15, 1.28, 1.67] },
-  debuffer: { vagues: [['fenna', 'bruyere', 'morgue'], ['kesh', 'vespera', 'sylve'], ['zahra', 'kesh', 'garrak', 'maelis']], force: [0.82, 1.39, 1.73, 1.92, 2.6] },
+  debuffer: { vagues: [['fenna', 'bruyere', 'morgue'], ['kesh', 'vespera', 'sylve'], ['zahra', 'kesh', 'garrak', 'maelis']], force: [0.82, 1.39, 1.63, 1.82, 2.4] },
   controller: { vagues: [['torrek', 'neree', 'lucan'], ['ronce', 'garrak', 'kael'], ['vaelor', 'ronce', 'garrak', 'aurel']], force: [0.79, 1.46, 1.75, 2.06, 3.3] },
   support: { vagues: [['alba', 'lucan', 'cendrine'], ['pyra', 'ignara', 'garrak'], ['liora', 'seraphin', 'ignara', 'maelis']], force: [0.83, 1.44, 1.74, 1.91, 2.82] },
   healer: { vagues: [['lysa', 'aube', 'nox'], ['sylve', 'maelis', 'kael'], ['isaure', 'aurel', 'garrak', 'maelis']], force: [0.80, 1.36, 1.54, 1.74, 2.13] },

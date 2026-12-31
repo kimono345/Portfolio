@@ -1080,3 +1080,13 @@ Inspirée de Plume (Etheria). Un premier thème (cire et cierges) a été refus�
 - Le défi de Nyxara, « Aucun héros K.O. », sert maintenant pour tous : 100 % de réussite en Normal pour une équipe au maximum, environ 50 à 95 % des victoires pour une équipe du niveau du boss. Sire Bastien ne compte pas, comme dans l'Arsenal.
 - Écarté après mesure : « ne subir aucune Éruption, aucune Sentence ». Bon pour les équipes fortes, mais presque impossible en Cauchemar et au-dessus (0 % contre Auréa en Abîme).
 - Les étoiles déjà gagnées restent. Règle pour la suite : un objectif doit devenir plus facile quand l'équipe est plus forte.
+
+## Point équilibrage : Abîme égalisé, Zahra, Grondhal, Solenne (2026-12-31)
+- Demande de Killian : un point complet sur l'équilibrage. Nouveaux joueurs, éléments et progression sont bons et n'ont pas changé. Pour les héros, écarts gardés entre méta, bons et moyens.
+- Abîme : la part de victoires d'équipes au maximum avec des héros bien choisis allait de 7 % (Golgoth) à 44 % (Sylvaran). Forces : Golgoth 2.66 → 2.35, Nyxara 3.57 → 3.25, Thalassa 2.71 → 2.66, Sylvaran 2.47 → 2.72, Auréa 2.24 → 2.26. Résultat : 24 à 31 % pour les cinq.
+- Zahra était l'héroïne qui aidait le plus contre les boss. Éveil +4 : malus de 2 tours (3 avant), mais vagues à 60 % ATK (40 avant). T1 contre Thalassa (T0 avant) et contre Auréa (T0.5 avant), encore T0 contre Golgoth ; T1 à l'Entraînement, comme avant.
+- Grondhal n'avait aucun bon mode : Séisme 140 % (120), 200 % à l'éveil +4 (170). T1 à l'Entraînement ; il reste faible contre les boss, comme tous les controllers.
+- Solenne : Jugement +60 % (50) sur les ennemis au-dessus de 70 % PV. T0.5 à l'Entraînement, toujours faible contre un ennemi seul : c'est une héroïne de zone.
+- Zahra garde la salle Debuffer de l'Arsenal, devenue plus dure (53 % au lieu de 67 % en Cauchemar). Forces 1.73, 1.92, 2.6 → 1.63, 1.82, 2.4 : même difficulté qu'avant.
+- Messages de combat corrigés : ceux de Zahra et de Roderic affichaient les pourcentages d'avant l'uniformisation des malus.
+- Pas touchés : Évanne (dans 13 des 15 meilleures équipes d'Abîme mesurées, à surveiller) et Skadi (T1 à l'Entraînement). EQUILIBRAGE 64 → 65.
