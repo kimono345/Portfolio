@@ -1074,3 +1074,9 @@ Inspirée de Plume (Etheria). Un premier thème (cire et cierges) a été refus�
 - Force voulue : bonne partout, méta nulle part. La régénération est le chiffre qui la rend vite trop forte contre les boss.
 - Point faible voulu : elle se met elle-même en danger.
 - Images faites avec Gemini, sans retouche pour les deux portraits (jouer/moderne/heros/drakaia.webp et drakaia-dragon.webp) ; le feu est détouré et son halo rosé réchauffé (jouer/attaques/drakaia.png). Il sert à son attaque en dragon, pas à sa capacité. Le dragon est aussi en img/drakaia-dragon.jpg et cartes/drakaia-dragon.png, que `npm run page` ne refait pas.
+
+## Zone Exclusive : 3e étoile « Aucun héros K.O. » pour les 5 boss (2026-12-31)
+- Demande de Killian : une équipe trop forte ne pouvait pas avoir les 3 étoiles. Briser 2 carapaces, 6 Vagues ou 2 Sceaux et brûler Sylvaran 2 fois demandaient que le combat dure : en Normal, une équipe au maximum réussissait 0 fois sur 100.
+- Le défi de Nyxara, « Aucun héros K.O. », sert maintenant pour tous : 100 % de réussite en Normal pour une équipe au maximum, environ 50 à 95 % des victoires pour une équipe du niveau du boss. Sire Bastien ne compte pas, comme dans l'Arsenal.
+- Écarté après mesure : « ne subir aucune Éruption, aucune Sentence ». Bon pour les équipes fortes, mais presque impossible en Cauchemar et au-dessus (0 % contre Auréa en Abîme).
+- Les étoiles déjà gagnées restent. Règle pour la suite : un objectif doit devenir plus facile quand l'équipe est plus forte.

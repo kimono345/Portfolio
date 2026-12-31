@@ -456,16 +456,20 @@ export const DIFFICULTES = [
   { nom: 'Pandémonium', level: 35, stars: 6, mods: { rarete: 'SSR', niveau: 15 }, premiere: 800, etoile: 200, or: 5000, modules: { SSR: 0.35, SR: 0.65 } },
   { nom: 'Abîme', level: 35, stars: 6, mods: { rarete: 'SSR', niveau: 15 }, premiere: 1200, garanti: 'SSR', etoile: 300, or: 7000, modules: { SSR: 0.5, SR: 0.5 } },
 ];
+/** Aucun héros tombé à la fin du combat. Sire Bastien, l'invoqué d'Aéline, ne compte pas. */
+const sansKO = (res) => res.unites.every((u) => u.camp !== 'A' || u.c.invoque || u.pv > 0);
+/** Défi de la 3e étoile, le même pour les 5 boss : une équipe plus forte doit toujours y arriver plus facilement (pas de « briser N fois », impossible si le boss tombe trop vite). */
+const SANS_KO = { defi: 'Aucun héros K.O.', reussi: sansKO };
 /**
  * Boss : équipe ennemie, force par difficulté (réglée par simulation, en automatique, au niveau du boss :
  * 4 SSR au hasard gagnent environ 2 fois sur 3 en Difficile, 1 fois sur 2 en Cauchemar et en Pandémonium, presque jamais en Abîme, où 4 SSR bien choisis gagnent 2 fois sur 3), tours pour la 2e étoile, et défi de la 3e étoile (res : résultat du combat).
  */
 export const ZONE = {
-  golgoth: { equipe: ['golgoth'], force: [0.52, 1.27, 1.71, 1.86, 2.66], tours: [12, 20, 26, 28, 31], defi: 'Briser 2 carapaces', reussi: (res) => res.unites.find((u) => u.id === 'golgoth').c.brises >= 2 },
-  nyxara: { equipe: ['familier', 'nyxara', 'familier'], force: [1.5, 1.82, 2.35, 2.68, 3.57], tours: [19, 23, 27, 30, 31], defi: 'Aucun héros K.O.', reussi: (res) => res.unites.every((u) => u.camp !== 'A' || u.pv > 0) },
-  thalassa: { equipe: ['thalassa'], force: [1.08, 1.29, 1.66, 2, 2.71], tours: [18, 22, 27, 28, 31], defi: 'Briser 6 Vagues', reussi: (res) => res.unites.find((u) => u.id === 'thalassa').c.brisees >= 6 },
-  sylvaran: { equipe: ['sylvaran'], force: [1.15, 1.33, 1.79, 1.79, 2.47], tours: [20, 25, 29, 30, 34], defi: 'Le faire brûler 2 fois', reussi: (res) => res.unites.find((u) => u.id === 'sylvaran').c.cendres >= 2 },
-  aurea: { equipe: ['aurea'], force: [1.1, 1.17, 1.53, 1.76, 2.24], tours: [10, 13, 19, 21, 25], defi: 'Briser 2 Sceaux', reussi: (res) => res.unites.find((u) => u.id === 'aurea').c.sceaux >= 2 },
+  golgoth: { equipe: ['golgoth'], force: [0.52, 1.27, 1.71, 1.86, 2.66], tours: [12, 20, 26, 28, 31], ...SANS_KO },
+  nyxara: { equipe: ['familier', 'nyxara', 'familier'], force: [1.5, 1.82, 2.35, 2.68, 3.57], tours: [19, 23, 27, 30, 31], ...SANS_KO },
+  thalassa: { equipe: ['thalassa'], force: [1.08, 1.29, 1.66, 2, 2.71], tours: [18, 22, 27, 28, 31], ...SANS_KO },
+  sylvaran: { equipe: ['sylvaran'], force: [1.15, 1.33, 1.79, 1.79, 2.47], tours: [20, 25, 29, 30, 34], ...SANS_KO },
+  aurea: { equipe: ['aurea'], force: [1.1, 1.17, 1.53, 1.76, 2.24], tours: [10, 13, 19, 21, 25], ...SANS_KO },
 };
 export const combatZone = db.combatZone;
 export const cleZone = (id, k) => `${id}:${k}`;
@@ -623,10 +627,10 @@ function gainArsenal(salle, k, rng) {
 }
 /** Récompense d'une victoire. → { premiere, cristaux, garanti (arme offerte, ou null), sansKO, or, arme, vide } (vide : pas assez d'énergie). */
 function recompenserArsenal({ salle, k }, res, rng) {
-  const avant = etatSalle(salle, k), sansKO = res.unites.every((u) => u.camp !== 'A' || u.c.invoque || u.pv > 0), premiere = avant ? 0 : ARSENAL[k].premiere, j = db.joueur();
-  db.majJoueur(MOI, { arsenal: { ...j.arsenal, [`${salle}:${k}`]: sansKO ? 3 : avant || 1 }, crystals: j.crystals + premiere });
+  const avant = etatSalle(salle, k), intact = sansKO(res), premiere = avant ? 0 : ARSENAL[k].premiere, j = db.joueur();
+  db.majJoueur(MOI, { arsenal: { ...j.arsenal, [`${salle}:${k}`]: intact ? 3 : avant || 1 }, crystals: j.crystals + premiere });
   const garanti = premiere && ARSENAL[k].garanti ? donnerArme(salle, ARSENAL[k].garanti, rng) : null, g = gainArsenal(salle, k, rng);
-  return { premiere, cristaux: premiere, garanti, sansKO, balayage: sansKO && avant !== 3, or: g?.or ?? 0, arme: g?.arme ?? null, vide: !g };
+  return { premiere, cristaux: premiere, garanti, sansKO: intact, balayage: intact && avant !== 3, or: g?.or ?? 0, arme: g?.arme ?? null, vide: !g };
 }
 /** Nouveau combat dans une salle. Renvoie false si c'est impossible (équipe vide, difficulté fermée, combat déjà en cours). */
 export function commencerArsenal(salle, k, rng = Math.random) {
