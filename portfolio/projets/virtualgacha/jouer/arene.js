@@ -1,7 +1,7 @@
 // Arène : combat joué à la main ou en automatique. Le moteur du bot calcule tout, ici on ne fait que montrer et choisir.
 // Le moteur rend un « film » : une scène par action, avec les dégâts, les soins et l'état de tout le monde après l'action.
 import { ECLATS, texteEclats, reprendre, jouer, commencerCombat, abandonner, NIVEAUX, PALIERS, palierOuvert, palierGagne, combatZone, combatArsenal, lieuDe, decorDe, nomCombat, ARSENAL, VAGUES, DIFFICULTES, ZONE, nbEtoiles } from './moteur/web.js';
-import { multElement, mvp, prochains, capaciteDe, basiqueDe, REGLES, OBJETS, GRADES, PUISSANCE_GALON, GRADES_CHEVALIER, NIVEAUX_EFFETS } from './moteur/jeu/battle.js';
+import { multElement, mvp, prochains, capaciteDe, basiqueDe, REGLES, OBJETS, texteObjet, GRADES, PUISSANCE_GALON, GRADES_CHEVALIER, NIVEAUX_EFFETS } from './moteur/jeu/battle.js';
 import { ROLES } from './moteur/jeu/regles.js';
 import { INFOS } from './moteur/jeu/infos.js';
 import { vitrail, eclater, VERRE } from './decor.js';
@@ -22,7 +22,7 @@ import { ouvert as jeuOuvert } from './moteur/tuto.js';
 const motEffet = (e) => { const m = EFFETS[e.type][0], n = NIVEAUX_EFFETS[e.type]; return n && n[1] > n[0] && e.valeur >= n[1] ? m + m.slice(-1) : m; };
 /** Étiquettes des effets : [mot, bonus ou malus]. */
 const EFFETS = {
-  provoc: ['Provoque', 1], reduc: ['Garde', 1], atkPlus: ['ATK +', 1], defPlus: ['DEF +', 1], critPlus: ['Crit +', 1], regen: ['Régén.', 1], renvoi: ['Renvoi', 1], braise: ['Braise', 1], immortel: ['Immortel', 1], immunite: ['Immunité', 1], vitPlus: ['VIT +', 1], camouflage: ['Camouflage', 1],
+  provoc: ['Provoque', 1], reduc: ['Garde', 1], atkPlus: ['ATK +', 1], defPlus: ['DEF +', 1], critPlus: ['Crit +', 1], regen: ['Régén.', 1], pvPlus: ['PV max +', 1], renvoi: ['Renvoi', 1], braise: ['Braise', 1], immortel: ['Immortel', 1], immunite: ['Immunité', 1], vitPlus: ['VIT +', 1], camouflage: ['Camouflage', 1],
   brulure: ['Brûlure', 0], saignement: ['Saignement', 0], atkMoins: ['ATK −', 0], defMoins: ['DEF −', 0], lent: ['VIT −', 0], antisoin: ['Anti-soin', 0], fragile: ['Fragile', 0], cauchemar: ['Cauchemar', 0], silence: ['Silence', 0], noyade: ['Noyade', 0],
 };
 
@@ -33,8 +33,8 @@ const COMPTEURS = [
   ['fracture', 0, (u) => u.c.fracture > 0 && `Fracture ${u.c.fracture}`],
   ['defracture', 1, (u) => !u.c.fracture && u.c.defracture > u.n && 'Stabilisé'],
   ['analyse', 1, (u) => u.c.analyse && `Analyse ${u.c.analyse}`],
-  ['objet', 1, (u) => u.c.objet && `${OBJETS[u.c.objet.type][0].split(' ')[0]}${u.c.objet.fort ? ' +' : ''}`],
-  ['conc', 1, (u) => u.id === 'jin' && u.pv > 0 && `Concentration ${u.c.conc}`],
+  ['objet', 1, (u) => u.c.objet && OBJETS[u.c.objet][0].split(' ')[0]],
+  ['conc', 1, (u) => u.id === 'jin' && u.pv > 0 && `${u.c.conc >= 2 ? 'En garde' : 'Concentration'} ${u.c.conc}`],
   ['style', 1, (u) => u.id === 'dorian' && u.pv > 0 && 'DCBAS'[u.c.style]],
   ['morts', 1, (u) => u.id === 'cendrelune' && u.pv > 0 && u.c.morts > 0 && `Retour ${u.c.morts}/2`],
   ['ourse', 1, (u) => u.c.ourse > 0 && u.pv > 0 && 'Ourse'],
@@ -48,6 +48,7 @@ const COMPTEURS = [
   ['abri', 1, (u) => u.id === 'aldric' && u.pv > 0 && [...noms.values()].every((x) => x.camp !== u.camp || x.pv > 0 || x.c.invoque) && 'À couvert'],
   ['disciple', 1, (u) => u.c.disciple && `Disciple ${u.c.disciple}`],
   ['posture', 1, (u) => u.c.posture && (u.c.harmonie ? 'Harmonie' : POSTURES[u.c.posture])],
+  ['cartes', 1, (u) => u.c.cartes > 0 && u.pv > 0 && `${u.c.cartes} carte${u.c.cartes > 1 ? 's' : ''}`],
   ['ombres', 1, (u) => u.c.ombres && `${u.c.ombres} ombre${u.c.ombres > 1 ? 's' : ''}`],
   ['queues', 1, (u) => u.c.queues && `${u.c.queues} queue${u.c.queues > 1 ? 's' : ''}`],
   ['tourment', 1, (u) => u.c.tourment >= 1 && `Tourment ${Math.floor(u.c.tourment)}`],
@@ -75,6 +76,7 @@ const DETAILS = {
   critPlus: (v) => `Son taux critique augmente de ${Math.round(v)} points.`,
   vitPlus: (v) => `Sa VIT augmente de ${pc(v)} : sa jauge de tour se remplit plus vite.`,
   regen: (v) => `Au début de chacun de ses tours, il récupère environ ${nb(Math.round(v))} PV.`,
+  pvPlus: (v) => `Ses PV max augmentent de ${pc(v)}. Il garde son pourcentage de PV quand le bonus arrive et quand il finit.`,
   renvoi: (v) => `Il renvoie ${pc(v)} des dégâts qu'il subit à celui qui l'a frappé.`,
   braise: () => 'Celui qui le frappe prend une Brûlure pendant 2 tours et sa jauge de tour recule de 10 %.',
   immortel: () => 'Ses PV ne peuvent pas descendre sous 1 (jusqu\'au tour 35).',
@@ -93,7 +95,7 @@ const DETAILS = {
   etourdi: () => 'Il passe sa prochaine action.',
   fracture: (n) => `Fracturé par Varr : il passe ${n > 1 ? `ses ${n} prochains tours` : 'son prochain tour'}. Il ne reçoit ni soin, ni bonus, ni bouclier, ni énergie, mais on peut le frapper.`,
   defracture: () => 'Il sort d\'une Fracture : Varr ne peut pas le Fracturer à nouveau pour le moment.',
-  objet: (o) => { const [nom, quoi, v, f] = OBJETS[o.type]; return `${nom} de Bramgar${o.fort ? ' (version améliorée)' : ''}, jusqu'à la fin du combat : +${Math.round((o.fort ? f : v) * 100)} % ${quoi}. Il récupère aussi 5 % de ses PV max au début de chacun de ses tours. Ce n'est pas un bonus : on ne peut ni le voler ni le retirer.`; },
+  objet: (t) => `${OBJETS[t][0]} de Bramgar, jusqu'à la fin du combat : ${texteObjet(t)}. Récupère aussi 5 % de ses PV max au début de chacun de ses tours. Ce n'est pas un bonus : on ne peut ni le voler ni le retirer.`,
   morts: (n) => `Sans repos : Cendrelune est revenue ${n} fois sur 2. Chaque retour lui coûte 25 % de sa VIT de base et lui donne +15 % de PV max (+25 % à l'éveil +2) : elle est à ${100 - 25 * n} % de sa VIT. À sa prochaine mort, ${n >= 2 ? 'elle restera à terre' : 'elle reviendra si un allié est encore debout'}.`,
   ourse: (n) => `Orsane est une ourse (encore ${n} tour${n > 1 ? 's' : ''}) : son attaque frappe deux ennemis à 110 % ATK et elle subit 20 % de dégâts en moins.`,
   dragon: (n) => `Drakaïa est un dragon (encore ${n} tour${n > 1 ? 's' : ''}) : son attaque inflige 18 % de ses PV max à tous les ennemis et lui rend 30 % des dégâts en PV.`,
@@ -105,11 +107,12 @@ const DETAILS = {
   recherche: () => 'Tête mise à prix par Maréon : son pistolet le fait saigner. Quand il tombe (un boss : sous 50 % de ses PV), l\'équipe de Maréon partage le butin. Une seule Prime par combat, elle ne passe à personne d\'autre.',
   butin: () => 'Butin de la Prime de Maréon, jusqu\'à la fin du combat : +25 de taux de crit, 25 % de vol de vie et +25 % VIT. Il ne peut pas être retiré.',
   garde: () => 'Sire Bastien protège Aéline : les coups sur une seule cible qui la visent frappent le chevalier à sa place. Les attaques de zone la touchent quand même.',
-  conc: (n) => `Concentration de Jin (${n} sur 3) : +${10 * n} de taux de crit. Il en gagne une au début de chacun de ses tours et à chaque attaque de base. Iaï, Lame unique les consomme toutes : +50 % de dégâts par Concentration.${n >= 3 ? ' À 3, il riposte (60 % ATK) au premier ennemi qui le frappe seul, une fois par tour.' : ''}`,
+  conc: (n, u) => `Concentration de Jin (${n} sur 3) : +${10 * n} de taux de crit. Il en gagne une au début de chacun de ses tours et à chaque attaque de base. Iaï, Lame unique les consomme toutes : +50 % de dégâts par Concentration.${n >= 2 ? ` Il est en garde : une fois par tour, il tranche l'ennemi qui le frappe ou qui frappe un allié (${u?.stars >= 5 ? 120 : 60} % ATK), sans rien dépenser.` : ' À 2, il se met en garde.'}`,
   grade: (n) => `${GRADES[n]} d'Aldric, jusqu'à la fin du combat. À chaque attaque de base d'Aldric, il joue aussitôt la sienne, à ${PUISSANCE_GALON[n] * 100} % de puissance, dégâts et soins compris.${n === 3 ? '' : ' Chaque Assaut général fait monter en galon l\'allié qui a fait le plus de dégâts.'}`,
   disciple: (n) => `Disciple de Tilleul (niveau ${n} sur 3), jusqu'à la fin du combat : +${10 + 15 * n} % ATK, +${10 + 5 * n} % VIT et 6 % de ses PV max récupérés au début de chacun de ses tours. Ce n'est pas un bonus : on ne peut ni le voler ni le retirer.`,
   analyse: (n) => `Analyses de Varr (${n} sur 5) : toute son équipe inflige +${3 * n} % de dégâts (+3 % par Analyse). Il en gagne une à chaque attaque et à chaque capacité ennemie. À 5, sa prochaine Fracture les consomme et recule la jauge de tour des autres ennemis de 20 %.`,
   posture: (n, u) => (u.c.harmonie ? 'Harmonie de Kaelen : il a les bonus des trois postures (+40 % ATK, -25 % de dégâts reçus des coups, +15 % VIT) et sa prochaine capacité est 80 % plus forte.' : ['', 'Posture Offense de Kaelen : +40 % ATK. Prochaine capacité : Voie du Rempart, il passera en Défense.', 'Posture Défense de Kaelen : il subit 25 % de dégâts en moins des coups. Prochaine capacité : Voie du Guide, il passera en Soutien.', 'Posture Soutien de Kaelen : +15 % VIT, et ses attaques soignent l\'allié le plus blessé. Prochaine capacité : Voie du Sabre, il passera en Offense.'][n]),
+  cartes: (n) => `Cartes de Kobalt (${n} sur 4) : chacune est une barre de vie complète. ${n > 1 ? 'Quand sa barre se vide, il perd une carte et repart avec tous ses PV, sans malus.' : 'C\'est la dernière : si sa barre se vide, il tombe.'} Il frappe une fois par carte.`,
   ombres: (n) => `Ombres de Malrik (${n}, 4 au plus) : à chaque attaque, chaque ombre frappe aussi la cible (40 % ATK). Sa capacité les fait toutes frapper plus fort.`,
   queues: (n) => `Queues de Rielle (${n}, 9 au plus) : +5 % ATK par queue, donc +${5 * n} %. Sa capacité frappe aussi 10 % plus fort par queue. Elle en gagne une à chaque vol.`,
   tourment: (n) => `Tourment de Séverine (${Math.floor(n)} sur 100) : il monte quand quelqu'un perd des PV (+1 par 3 % de PV max), à chaque K.O. (+30) et à chacune de ses attaques (+10). À 100, elle lance sa capacité gratuitement.`,
@@ -139,6 +142,7 @@ let zone = null, maj = () => {};  // élément de la page, et mise à jour de la
 let p = null;       // combat en cours
 let vu = 0;         // scènes déjà montrées
 let mode = 'a';     // attaquer (a) ou capacité (c)
+let colis = null;   // Bramgar : allié choisi, il reste à choisir l'objet
 const CLE_VITESSE = 'virtualgacha-vitesse';
 let vitesse = 1; // x1, x2, x3 ou x5, gardée d'un combat à l'autre
 try { vitesse = [1, 2, 3, 5].find((v) => String(v) === localStorage.getItem(CLE_VITESSE)) ?? 1; } catch { /* stockage bloqué */ }
@@ -157,7 +161,7 @@ export function monterArene(el, apres) {
   quitterArene();
   p = reprendre();
   if (!p) return false;
-  zone = el; maj = apres; auto = false; gain = p.gain ?? null; mode = 'a';
+  zone = el; maj = apres; auto = false; gain = p.gain ?? null; mode = 'a'; colis = null;
   if (!jeuOuvert()) vitesse = Math.min(vitesse, 3); // x5, Auto et « Passer à la fin » : après le tuto
   // Combat repris : on repart de l'état actuel, sans remontrer le passé
   vu = p.choix.length ? film().length : 1;
@@ -187,8 +191,10 @@ export function quitterArene() {
 
 /** Grande barre de PV du boss, en haut de l'arène. */
 const barreBoss = (u) => `<div class="bossbar"><div class="bb-t"><img src="../icones/el_${u.element}.png" alt=""><b>${u.nom}</b><small class="bb-n"></small></div><div class="bb-pv" role="meter" aria-label="PV de ${court(u.nom)}" aria-valuemin="0" aria-valuemax="${u.pvMax}"><i class="tr"></i><i class="vi"></i><i class="bo"></i></div></div>`;
-/** Illustration d'une unité : Sire Bastien en a une par grade (Écuyer, Chevalier, Paladin), Orsane une autre en ourse, Drakaïa en dragon. */
-const imageDe = (u) => (u.c?.invoque ? ['bastien-ecuyer', 'bastien', 'bastien-paladin'][u.c.galon] ?? 'bastien' : u.c?.ourse && u.pv > 0 ? 'orsane-ourse' : u.c?.dragon && u.pv > 0 ? 'drakaia-dragon' : u.id);
+/** Illustration d'une unité : Sire Bastien en a une par grade (Écuyer, Chevalier, Paladin), Orsane une autre en ourse, Drakaïa en dragon, Kaelen une par posture (en Harmonie, K.O. ou si elle manque : la sienne). */
+const FORMES_KAELEN = ['', 'kaelen-offense', 'kaelen-defense', 'kaelen-soutien'];
+const formeKaelen = (u) => { const f = u.pv > 0 && !u.c?.harmonie && FORMES_KAELEN[u.c?.posture]; return f && INFOS[f] ? f : 'kaelen'; };
+const imageDe = (u) => (u.c?.invoque ? ['bastien-ecuyer', 'bastien', 'bastien-paladin'][u.c.galon] ?? 'bastien' : u.c?.ourse && u.pv > 0 ? 'orsane-ourse' : u.c?.dragon && u.pv > 0 ? 'drakaia-dragon' : u.id === 'kaelen' ? formeKaelen(u) : u.id === 'jin' && u.pv > 0 && u.c?.conc >= 2 && INFOS['jin-garde'] ? 'jin-garde' : u.id);
 const carte = (u) => `<li${u.uid === chef ? ' class="chef"' : ''}><button class="u k${u.def.rarete}" data-c="cible" data-u="${u.uid}" disabled><span class="po">${vitrail(u.def, `src="${grande(imageDe(u))}" data-g="${imageDe(u)}"`, { format: 'b' })}<img class="el" src="../icones/el_${u.element}.png" alt="">${u.arme ? imageArme(u.arme.id) : ''}<span class="fis"></span><span class="fl"></span><strong hidden>K.O.</strong></span><b>${court(u.nom)}</b><span class="pv"><i class="tr"></i><i class="vi"></i><i class="bo"></i></span><span class="en"><i></i></span><span class="ju"><i></i></span><small></small></button><span class="et"></span></li>`;
 
 /** Met les cartes dans l'état donné. actif : uid de celui qui joue. */
@@ -205,7 +211,7 @@ function peindre(etat, tour, actif = null) {
       c.parentElement.classList.toggle('absent', !!u.c.absent);
       c.closest('.rang').classList.toggle('cinq', !u.c.absent);
     }
-    // Nouveau grade de Bastien, Orsane qui devient ourse ou redevient humaine : nouvelle illustration, avec un éclat doré
+    // Nouveau grade de Bastien, Orsane qui devient ourse ou redevient humaine, posture de Kaelen : nouvelle illustration, avec un éclat doré
     const im = c.querySelector('.vit img'), g = imageDe(u);
     if (im && im.dataset.g !== g) {
       im.src = grande(g); im.dataset.g = g;
@@ -379,7 +385,7 @@ async function montrerScene(s) {
   if (moi !== jeton) return;
   if (u) file([s.uid, ...prochains([...noms.values()].map((x) => (x.uid === s.uid ? { ...x, jauge: 0 } : { ...x, jauge: s.jauges[x.uid] })), 5)]);
   if (u) for (const [uid, c] of cartes) c.classList.toggle('actif', uid === s.uid);
-  annonce.textContent = u ? (s.type === 'etourdi' ? `${court(u.nom)} est ${s.gele === 'fracture' ? 'Fracturé' : s.gele ? 'gelé' : 'étourdi'} et passe son tour` : cap ? `${court(u.nom)} : ${s.nom}` : s.nom ? `${court(u.nom)} contre-attaque` : `${court(u.nom)} attaque${s.suite ? ` avec ${new Intl.ListFormat('fr').format(s.suite.map((x) => court(noms.get(x.uid).nom)))}` : ''}`) : 'Brûlures et soins de début de tour';
+  annonce.textContent = u ? (s.type === 'etourdi' ? `${court(u.nom)} est ${s.gele === 'fracture' ? 'Fracturé' : s.gele ? 'gelé' : 'étourdi'} et passe son tour` : cap ? `${court(u.nom)} : ${s.nom}` : s.nom === 'Garde' ? `${court(u.nom)} : Garde` : s.nom ? `${court(u.nom)} contre-attaque` : `${court(u.nom)} attaque${s.suite ? ` avec ${new Intl.ListFormat('fr').format(s.suite.map((x) => court(noms.get(x.uid).nom)))}` : ''}`) : 'Brûlures et soins de début de tour';
   // Les coups sur une même carte tombent l'un après l'autre : une vague par coup
   const vagues = [], total = new Map(), depart = new Map(pvVus), final = new Map(s.etat.map((x) => [x.uid, x]));
   for (const e of s.evts) { const k = total.get(e.uid) ?? 0; total.set(e.uid, k + 1); (vagues[k] ??= []).push(e); }
@@ -473,7 +479,7 @@ async function boucle() {
     if (!faire('ia')) return;
   }
   attend = true;
-  mode = 'a'; // on choisit d'abord la capacité, puis la cible
+  mode = 'a'; colis = null; // on choisit d'abord la capacité, puis la cible
   commandes();
 }
 
@@ -504,7 +510,7 @@ function faire(choix) {
  */
 export const COURT_CAPACITE = {
   aeline: (u, l) => { const b = l.find((x) => x.c.invoque && x.camp === u.camp); return `${!b || b.c.absent || b.pv <= 0 ? `${b?.c.venu ? 'Rappelle' : 'Appelle'} Bastien` : b.c.galon < 2 ? 'Bastien monte de grade' : 'Bastien se soigne'}, puis Régén. et DEF + à l’équipe`; },
-  bramgar: (u) => ({ 'Livraison : énergie': 'Donne de l’énergie aux autres alliés', Amélioration: 'Améliore tous les objets livrés' })[capaciteDe(u).nom] ?? 'Donne un objet à un allié pour tout le combat',
+  bramgar: (u) => (u.c.livre ? capaciteDe(u).texte : 'Donne l’objet de ton choix à un allié'),
   jin: (u) => `Consomme sa Concentration (${u.c.conc} sur 3) : gros coup`,
   gorm: () => 'Provoque 2 tours, encaisse moins, vole de l’énergie',
   fenna: () => '80 % à tous les ennemis, DEF − et VIT −',
@@ -548,6 +554,8 @@ export const COURT_CAPACITE = {
   dorian: () => 'Gros coup, plus fort selon son rang de Style',
   themis: () => 'Plusieurs coups à tous, 1 Faute par coup',
   cendrelune: () => '12 % de ses PV max, puis soigne l’équipe',
+  nerissa: (u) => `Équipe : DEF + et +${u.stars >= 5 ? 30 : 20} % PV max, et provoque`,
+  kobalt: (u) => (u.c.cartes <= 2 ? 'Repioche 1 carte, puis attaque' : `${(u.stars >= 5 ? 60 : 40) * u.c.cartes} % ATK à tous les ennemis`),
   lorelei: () => 'Frappe tous, change leurs bonus en Saignements',
   drakaia: () => 'Perd 25 % de ses PV : bouclier et soins à l’équipe',
   orsane: () => '150 % ATK à 2 ennemis, se soigne, devient ourse',
@@ -579,6 +587,8 @@ export const COURT_ATTAQUE = {
   kaelen: 'Selon sa posture : frappe, bouclier ou soin',
   dorian: '100 % ATK, puis il monte d’un rang de Style',
   cendrelune: '8 % de ses PV max, puis elle se soigne',
+  nerissa: '90 % ATK, VIT −, peut étourdir',
+  kobalt: '50 % ATK par carte qu’il lui reste',
   lorelei: 'Frappe, 1 Saignement, puis tous agissent',
   drakaia: 'Frappe, soigne le plus blessé. Dragon : frappe tous',
   orsane: '90 % ATK. En ourse : 110 % ATK à 2 ennemis',
@@ -605,6 +615,15 @@ export const COURT_ATTAQUE = {
 /** Capacité de zone : 'B' si elle frappe ou affaiblit les ennemis, 'A' si elle aide l'équipe. */
 const coteZone = (a) => (/ennemi/i.test(a.texte) ? 'B' : 'A');
 
+/** Bramgar : les objets à donner à l'allié choisi. */
+function choixObjet(e) {
+  const boss = e.unites.some((x) => x.camp === 'B' && x.def.boss && x.pv > 0);
+  return `<div class="deuxc objets">${e.objets.map((t) => {
+    const quoi = { arme: '+25 taux et dégâts crit.', trousse: '10 % PV par tour', jetpack: boss ? '+30 % de jauge par tour du boss' : '+10 % de jauge par tour ennemi' }[t];
+    return `<button class="bt" data-c="objet" data-o="${t}" title="${texteObjet(t)}"><img src="./attaques/bramgar-${t}.png" alt="" width="40" height="40"><b>${OBJETS[t][0].split(' ')[0]}</b><small>${quoi}</small></button>`;
+  }).join('')}<button class="bt retour" data-c="mode" data-m="c">Retour</button></div>`;
+}
+
 function commandes() {
   const e = p.etat.value, u = attend ? e.u : null, cmd = q('.cmd');
   const garde = cmd.contains(document.activeElement) || document.activeElement?.closest('.u'), cle = document.activeElement?.dataset?.c;
@@ -613,15 +632,17 @@ function commandes() {
     peindre(e.unites, e.tour, u.uid);
     const a = capaciteDe(u), provoque = e.unites.some((x) => e.cibles.includes(x.uid) && e.actif(x, 'provoc')) && e.cibles.length < e.unites.filter((x) => x.camp === 'B' && x.pv > 0).length;
     const zoneC = mode === 'c' && e.vise === 'zone', cote = zoneC && coteZone(a);
-    q('.annonce').textContent = `${court(u.nom)} : ${zoneC ? `touche ${cote === 'A' ? 'un allié' : 'un ennemi'} pour lancer ${a.nom}` : mode === 'c' && e.vise === 'allie' ? 'touche l’allié à aider' : provoque ? 'un ennemi provoque, tu ne peux viser que lui' : mode === 'c' ? 'touche l’ennemi à viser avec sa capacité' : 'touche l’ennemi à viser'}`;
+    q('.annonce').textContent = `${court(u.nom)} : ${zoneC ? `touche ${cote === 'A' ? 'un allié' : 'un ennemi'} pour lancer ${a.nom}` : colis ? `quel objet pour ${court(e.unites.find((x) => x.uid === colis).nom)} ?` : mode === 'c' && e.objets ? 'touche l’allié à équiper' : mode === 'c' && e.vise === 'allie' ? 'touche l’allié à aider' : provoque ? 'un ennemi provoque, tu ne peux viser que lui' : mode === 'c' ? 'touche l’ennemi à viser avec sa capacité' : 'touche l’ennemi à viser'}`;
     haut = `<div class="deuxc"><div class="bt-c"><button class="bt" data-c="mode" data-m="a" aria-pressed="${mode === 'a'}" title="${basiqueDe(u)}"><b>Attaquer</b><small>${COURT_ATTAQUE[u.id] ?? basiqueDe(u)}</small></button><button class="aide" data-c="aide" data-t="a" aria-label="Attaque de ${court(u.nom)} : texte complet">?</button></div>
 <div class="bt-c"><button class="bt" data-c="mode" data-m="c" aria-pressed="${mode === 'c'}"${e.prete ? '' : ' disabled'} title="${a.texte}"><b>${a.nom}</b><small>${e.prete ? COURT_CAPACITE[u.id]?.(u, e.unites) ?? a.texte : `Capacité à ${REGLES.energieMax} d’énergie (${Math.round(u.energie)})`}</small></button><button class="aide" data-c="aide" data-t="c" aria-label="${a.nom} : texte complet">?</button></div></div>`;
   }
+  if (u && colis) haut = choixObjet(e);
   const zone2 = !!u && mode === 'c' && e.vise === 'zone' && coteZone(capaciteDe(u));
   for (const [uid, c] of cartes) {
     const vise = !!u && (zone2 ? uid[0] === zone2 && e.unites.find((x) => x.uid === uid)?.pv > 0 : mode === 'a' || e.vise === 'ennemi' ? e.cibles.includes(uid) : e.vise === 'allie' && e.allies.includes(uid));
     c.disabled = !vise;
     c.classList.toggle('visee', vise);
+    c.classList.toggle('colis', !!u && uid === colis);
     // Ennemi debout qu'on ne peut pas viser (à couvert, camouflé, ou un autre provoque) : grisé pendant le choix
     const ennemi = uid[0] === 'B' && e.unites.find((x) => x.uid === uid)?.pv > 0;
     c.classList.toggle('horsvise', !!u && ennemi && !vise && !zone2 && (mode === 'a' || e.vise === 'ennemi'));
@@ -632,7 +653,7 @@ function commandes() {
   }
   const ferme = jeuOuvert() ? '' : ' aria-disabled="true"', cle2 = ferme && '<span aria-hidden="true"> 🔒</span><span class="vh">, à la fin du tuto</span>';
   cmd.innerHTML = `${haut}<div class="bts"><button class="bt" data-c="auto"${ferme}>${auto ? 'Reprendre la main' : 'Auto'}${cle2}</button><button class="bt" data-c="vitesse" aria-label="Vitesse x${vitesse}, changer">Vitesse x${vitesse}</button><button class="bt" data-c="fin"${ferme}>Passer à la fin${cle2}</button><button class="bt" data-c="abandon">Abandonner</button></div>`;
-  if (garde) (cmd.querySelector(u ? `[data-m="${mode}"]` : `[data-c="${cle}"]`) ?? cmd.querySelector('[data-c=auto]')).focus({ preventScroll: true });
+  if (garde) (cmd.querySelector(u ? colis ? '[data-c=objet]' : `[data-m="${mode}"]` : `[data-c="${cle}"]`) ?? cmd.querySelector('[data-c=auto]')).focus({ preventScroll: true });
 }
 
 function tableau(res, camp, titre) {
@@ -687,10 +708,14 @@ ${boutons}</div></section>`}
 }
 
 const ACTIONS = {
-  mode(b) { if (attend) { mode = b.dataset.m; commandes(); } },
+  mode(b) { if (attend) { mode = b.dataset.m; colis = null; commandes(); } },
+  objet(b) { if (attend && colis && faire(`c:${colis}:${b.dataset.o}`)) boucle(); },
   effet(b) { detailEffet(b.dataset.u, b.dataset.k); },
   aide(b) { const u = p?.etat.value?.u; if (!u) return; const a = capaciteDe(u); ouvrirBoite(b.dataset.t === 'a' ? `Attaquer · ${court(u.nom)}` : `${a.nom} · ${court(u.nom)}`, `<p>${b.dataset.t === 'a' ? basiqueDe(u) : a.texte}</p>`, '<button class="bt" data-a="annuler">Fermer</button>'); },
-  cible(b) { if (attend && faire(mode === 'c' && p.etat.value.vise === 'zone' ? 'c' : `${mode}:${b.dataset.u}`)) boucle(); },
+  cible(b) {
+    if (attend && mode === 'c' && p.etat.value.objets) { colis = b.dataset.u; return commandes(); }
+    if (attend && faire(mode === 'c' && p.etat.value.vise === 'zone' ? 'c' : `${mode}:${b.dataset.u}`)) boucle();
+  },
   lancer() { if (attend && faire('c')) boucle(); },
   auto() { if (!auto && !jeuOuvert()) return toast('Le combat auto se débloque à la fin du tuto.'); auto = !auto; if (attend) boucle(); else commandes(); },
   vitesse() { if (vitesse === 3 && !jeuOuvert()) { vitesse = 1; toast('La vitesse x5 se débloque à la fin du tuto.'); } else vitesse = { 1: 2, 2: 3, 3: 5 }[vitesse] ?? 1; try { localStorage.setItem(CLE_VITESSE, vitesse); } catch { /* stockage bloqué */ } fx.regler(vitesse); commandes(); },

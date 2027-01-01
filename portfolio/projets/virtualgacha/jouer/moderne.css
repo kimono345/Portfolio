@@ -212,3 +212,11 @@ progress{height:4px;border:0;outline:0;background:#ffffff24}progress::-webkit-pr
 .zb-i img{border:0;outline:0}.zb-i img:not(.sb){width:min(108%,74vh);margin:0 -4%;mask:linear-gradient(90deg,transparent,#000 22% 78%,transparent),linear-gradient(transparent,#000 18% 84%,transparent);mask-composite:intersect}.zb-i .sb{mask:radial-gradient(closest-side,#000 68%,transparent)}@media(max-width:759px){.zb-i img:not(.sb){width:auto;height:116%;margin:0}}.zb-c button,.zb-r li{background:#ffffff0d;border-radius:3px}.zb-c button{border:0;box-shadow:var(--trait)}.zb-c button:hover{background:#ffffff1c}.zb-r li{border-bottom-width:3px}.zb .tp-p[aria-pressed=true] .etz{color:#b9bec5}.zb .tp-p[aria-pressed=true] .etz.on{color:#b98000}
 /* Arsenal */.co-a .co-b .ar-i{border:0;box-shadow:none;background:none}.co-a .co-b .ar-i img{box-shadow:none}.zc-n em+span:not(.etz){font-weight:700}
 /* Illustrations nettes : pas de rendu en pixels */img[src*="moderne/heros/"]{image-rendering:auto!important}
+
+/* Bramgar : l'objet à donner, une fois l'allié choisi */
+.deuxc.objets{grid-template-columns:repeat(3,1fr) auto}
+.deuxc.objets img{width:40px;height:40px;object-fit:contain}
+.deuxc.objets .bt{padding:6px 10px;min-width:0}
+.deuxc.objets .retour{min-height:0}
+.u.colis .vit{animation:none;outline:3px solid #fff;outline-offset:2px}
+@media(max-width:700px){.deuxc.objets{grid-template-columns:repeat(3,1fr)}.deuxc.objets img{width:32px;height:32px}.deuxc.objets .bt{padding:5px 4px}.deuxc.objets .retour{grid-column:1/-1;min-height:38px}}

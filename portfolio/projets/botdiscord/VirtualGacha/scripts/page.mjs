@@ -143,8 +143,8 @@ writeFileSync(path.join(PAGE, 'donnees.json'), '{\n' + ids.map((id) => `${JSON.s
 const ICONES = path.join(SITE, 'icones'); // éléments et rôles
 for (const d of [IMG, CARTES, ICONES]) mkdirSync(d, { recursive: true });
 for (const f of readdirSync(path.join(racine, 'icones'))) copyFileSync(path.join(racine, 'icones', f), path.join(ICONES, f));
-// Images en trop supprimées, sauf celles des unités invoquées en combat (Sire Bastien, le chevalier d'Aéline) ou transformées (Orsane en ourse, Drakaïa en dragon), qui ne sont pas dans la collection
-const INVOQUES = ['bastien', 'bastien-ecuyer', 'bastien-paladin', 'orsane-ourse', 'drakaia-dragon'];
+// Images en trop supprimées, sauf celles des unités invoquées en combat (Sire Bastien, le chevalier d'Aéline) ou transformées (Orsane en ourse, Drakaïa en dragon, postures de Kaelen, Jin en garde), qui ne sont pas dans la collection
+const INVOQUES = ['bastien', 'bastien-ecuyer', 'bastien-paladin', 'orsane-ourse', 'drakaia-dragon', 'kaelen-offense', 'kaelen-defense', 'kaelen-soutien', 'jin-garde'];
 for (const [d, ext] of [[IMG, '.jpg'], [CARTES, '.png']]) for (const f of readdirSync(d)) if (!ids.includes(path.basename(f, ext)) && !INVOQUES.includes(path.basename(f, ext))) rmSync(path.join(d, f));
 // Héros à illustration nette : page/nettes.json retient l'empreinte de celle déjà reprise dans le guide. Seules les nouvelles et les remplacées sont refaites,
 // quel que soit le PC : PHP et Windows ne donnent pas exactement les mêmes fichiers, tout refaire changerait à chaque fois des images identiques à l'œil.

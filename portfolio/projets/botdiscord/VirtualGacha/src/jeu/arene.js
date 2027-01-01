@@ -15,7 +15,7 @@ const COL = {
 // Étiquettes d'état : type d'effet → [texte, couleur]
 const ETATS = {
   provoc: ['PROV', '#d8902a'], brulure: ['FEU', '#e2571e'], atkMoins: ['ATK-', '#b03040'], defMoins: ['DEF-', '#b03040'], lent: ['VIT-', '#b03040'], vitPlus: ['VIT+', '#2f8f4a'],
-  antisoin: ['SOIN-', '#8a2f8a'], atkPlus: ['ATK+', '#2f8f4a'], defPlus: ['DEF+', '#2f8f4a'], critPlus: ['CRIT+', '#2f8f4a'], regen: ['REGEN', '#2f8f4a'],
+  antisoin: ['SOIN-', '#8a2f8a'], atkPlus: ['ATK+', '#2f8f4a'], defPlus: ['DEF+', '#2f8f4a'], critPlus: ['CRIT+', '#2f8f4a'], regen: ['REGEN', '#2f8f4a'], pvPlus: ['PV+', '#2f8f4a'],
   fragile: ['FRAGILE', '#b03040'], reduc: ['GARDE', '#3a6ab0'], renvoi: ['RENVOI', '#6a4ac0'], braise: ['BRAISE', '#e2571e'],
   immortel: ['IMMORTEL', '#c8901c'], immunite: ['IMMUNE', '#2f8f4a'], cauchemar: ['CAUCHEMAR', '#6a2a8a'], silence: ['SILENCE', '#8a6a10'], noyade: ['NOYADE', '#0f5a7a'], camouflage: ['BRUME', '#3a7ab0'],
 };
@@ -107,6 +107,7 @@ export function carte(buf, u, x, y, { jauge = null, actif = false, degats = 0, s
     if (u.c.ourse) types.unshift(['OURSE', '#6b4a2a']);
     if (u.c.sang >= 0.01) types.unshift([`SANG ${Math.floor(u.c.sang * 100)}`, '#8f1f2a']);
     if (u.c.dragon) types.unshift(['DRAGON', '#c0392b']);
+    if (u.c.cartes && u.pv > 0) types.unshift([`CARTE ${u.c.cartes}`, '#1f4fb0']);
     if (u.c.ombres) types.unshift([`OMBRE ${u.c.ombres}`, '#6a3ab0']);
     if (u.c.queues) types.unshift([`QUEUE ${u.c.queues}`, '#3f8f3a']);
     if (u.c.tourment >= 1) types.unshift([`GLAS ${Math.floor(u.c.tourment)}`, '#8a1f2a']);

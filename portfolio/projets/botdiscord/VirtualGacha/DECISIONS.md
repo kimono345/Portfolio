@@ -1098,3 +1098,42 @@ Inspirée de Plume (Etheria). Un premier thème (cire et cierges) a été refus�
 - Force voulue : bonne presque partout, méta nulle part. T0.5 contre Golgoth, T1 à l'Entraînement et contre Nyxara, Sylvaran et Auréa, T2 contre Thalassa.
 - Point faible voulu : elle ne protège personne et n'affaiblit pas les ennemis.
 - Images faites avec Gemini : portrait sans retouche (jouer/moderne/heros/lorelei.webp), vague détourée de son fond magenta (jouer/attaques/lorelei.png).
+
+## Kobalt, l'As des Ombres : nouveau SSR Ombre, DPS (2027-01-01, EQUILIBRAGE 67)
+- Demande de Killian : un héros inspiré du Dark Trooper (SWGOH) pour le gameplay seulement. Pas de robot : un homme stylé, de l'Ombre. C'est un joueur de cartes dont chaque carte est une vie.
+- Kit : 4 cartes (c.cartes), chacune est une barre de vie complète. Quand une barre se vide, il perd une carte et repart avec tous ses PV, sans malus ; le surplus du coup est perdu. Attaque : 1 coup de 50 % ATK par carte. Quinte fatale : 40 % ATK par carte à tous les ennemis ; à 1 ou 2 cartes, il en repioche une, puis attaque. Éveil +2 : +50 % de jauge de tour par carte perdue. Éveil +4 : 60 % ATK par carte.
+- Les ennemis automatiques comptent toutes ses cartes pour choisir la cible qui a le moins de PV, sinon ils le viseraient toujours. Une carte ne compte que pour un quart de sa vie dans la Dette d'Isaure et le Tourment de Séverine. L'exécution de Séverine ne prend que la carte en jeu.
+- Ressuscité, il n'a plus qu'une carte. Dans l'Arsenal, il garde ses cartes d'une vague à l'autre (reprise.cartes).
+- Force voulue : T0.5 à l'Entraînement, T1 contre Nyxara et Auréa, T2 contre Golgoth et Sylvaran, T3 contre Thalassa.
+- Point faible voulu : chaque carte perdue l'affaiblit, et un soin ne remplit que la carte en jeu.
+
+## Kaelen : une image par posture en combat, jeu web (2027-01-01)
+- Demande de Killian : comprendre d'un coup d'œil dans quelle forme il est. Offense rouge (kaelen-offense), Défense bleue (kaelen-defense), Soutien verte (kaelen-soutien), comme les halos déjà affichés autour de sa carte.
+- En Harmonie, sur sa fiche et dans la collection, il garde son image habituelle, qui montre les trois orbes. Une posture sans image garde aussi celle-là.
+- Aucun changement de règles ni d'équilibrage. Le bot Discord garde une seule image et son étiquette de posture.
+
+## Jin : la Garde (2027-01-01, EQUILIBRAGE 68)
+- Il était T0 contre Golgoth mais T3 à l'Entraînement (36,8) : il tue un ennemi, puis repart de zéro, et sa riposte ne sortait qu'une fois par combat environ.
+- Choix de Killian parmi trois refontes testées (la Garde, la Lame qui enchaîne, les Entailles) : à 2 Concentrations ou plus, Jin est en garde. Une fois par tour, il tranche l'ennemi qui le frappe ou qui frappe un allié, zones comprises, à 60 % ATK, sans rien dépenser. Remplace la riposte à 3 Concentrations.
+- Éveil +2 inchangé (2 Concentrations au départ), il commence donc en garde. Éveil +4 : coups de garde à 120 % ATK, à la place du -25 % de DEF de Lame unique.
+- Reste un DPS d'une seule cible. Point faible voulu : juste après Lame unique, il n'est plus en garde.
+- Il sort au tirage de départ : il doit rester raisonnable en début de jeu. Réglage 1.42 inchangé.
+- Résultat : T2 à l'Entraînement (45,1), T0 contre Golgoth, 47 en début de jeu. Killian garde 120 % à l'éveil +4 : 160 % l'aurait mis T1 (52,6 en mesure rapide).
+- Jeu web : en garde, sa carte prend l'image jin-garde (sabre au fourreau, la nuit) ; elle redevient l'image habituelle après Lame unique ou s'il est K.O. Le badge dit « En garde » et l'annonce « Jin : Garde ».
+
+## Nérissa, Garde du Trône Englouti (SSR Eau, support) (2027-01-01, EQUILIBRAGE 69)
+- Gameplay inspiré du Garde royal de SWGOH à partir de deux captures de Killian ; personnage et dessin originaux.
+- Passif Défenseuse acharnée : +5 % des PV max de chaque allié au départ ; après chaque action où un autre allié a pris des dégâts, 2 % des PV max à toute l'équipe (3 % à l'éveil +2 ; le 6 % d'origine était trop fort, il se déclenche 14 à 17 fois par combat) ; provoque 1 tour quand un autre allié passe sous 50 % de ses PV.
+- Capacité : DEF + et +20 % de PV max 2 tours (30 % à l'éveil +4), provoque 1 tour. Killian a fait retirer la Riposte et la régénération de la première version, puis le bouclier de 5 %.
+- PV max + (effet pvPlus, nouveau bonus, peut être volé ou dissipé) : les PV gardent leur proportion à l'arrivée et à la fin. En ajoutant 20 % de vrais PV à chaque lancement, elle montait à 72 à l'Entraînement.
+- Attaque : 90 % ATK, VIT -, 25 % de chances d'étourdir au-dessus de 50 % de ses PV.
+
+## Bramgar : objet au choix (2027-01-01, EQUILIBRAGE 70)
+- Demandé par l'utilisateur : Livraison fait choisir l'allié, puis l'objet. Avant, l'ordre (Arme, Trousse, Bouclier, Jetpack) et l'allié étaient automatiques.
+- Effets donnés par l'utilisateur : Arme +25 de taux de crit et +25 % de dégâts critiques ; Trousse de soin 10 % des PV max au début de chaque tour du porteur ; Jetpack +10 % de jauge à chaque tour d'un ennemi, +30 % si c'est un boss. Bouclier retiré.
+- Un seul objet par allié, à la demande de l'utilisateur. Quand tous les alliés en ont un, la capacité devient « Livraison express » : +20 % de jauge de tour à toute l'équipe, sans rien d'autre. Un allié Fracturé ne compte pas.
+- Éveil +4 : le Jetpack étant devenu un objet normal, la Livraison express passe à 30 %.
+- Moteur : choix manuel « c:uid:objet », `possibles.objets` non nul pour Bramgar seulement. En automatique, le moteur prend l'objet le plus utile sur le moment.
+- Discord : même choix en deux étapes dans /entrainement (`choisirColis`, gardé en mémoire seulement).
+- Jeu web : la sauvegarde vérifie chaque choix (`partie.choix` dans `jouer/moteur/db.js`). Tout nouveau type de choix doit y être ajouté, sinon l'action suivante fait perdre le combat.
+- Mesuré : Entraînement, Golgoth, Nyxara et Thalassa T1, Sylvaran T0, Auréa T2. Difficulté des modes : 2 points d'écart au plus.

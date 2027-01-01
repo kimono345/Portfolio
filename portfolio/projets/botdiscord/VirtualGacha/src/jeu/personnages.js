@@ -198,7 +198,7 @@ export const PERSONNAGES = [
     { nom: 'Grains de sable', texte: 'Quand un ennemi en Silence aurait dû lancer sa capacité, il attaque à la place et Célestia gagne 15 énergie' }),
   P('jin', 'Jin, Rōnin des Brumes', 'SSR', 'eau', 'dps',
     { nom: 'Iaï, Lame unique', texte: 'Dégaine et consomme toute sa Concentration : 160 % ATK sur un ennemi, +50 % par Concentration (310 % à 3). +40 % de dégâts si la cible a moins de 30 % de ses PV. S\'il la met K.O., il garde 1 Concentration' },
-    { nom: 'Lame au fourreau', texte: 'Gagne 1 Concentration au début de chacun de ses tours et à chaque attaque de base (3 au plus) ; +10 de taux de crit par Concentration. Commence avec 1 Concentration, caché dans la brume pendant 1 tour (Camouflage : les coups sur une seule cible ne peuvent pas le viser). Riposte : à 3 Concentration, s\'il est frappé seul par un ennemi, il contre-attaque à 60 % ATK (une fois par tour)' }),
+    { nom: 'Lame au fourreau', texte: 'Gagne 1 Concentration au début de chacun de ses tours et à chaque attaque de base (3 au plus) ; +10 de taux de crit par Concentration. Commence avec 1 Concentration, caché dans la brume pendant 1 tour (Camouflage : les coups sur une seule cible ne peuvent pas le viser). À 2 Concentrations ou plus, il est en garde : quand un ennemi frappe Jin ou un allié, il le tranche à 60 % ATK, sans rien dépenser (une fois par tour)' }),
   P('evanne', 'Évanne, Cœur d\'Obsidienne', 'SSR', 'ombre', 'healer',
     { nom: 'Pacte d\'obsidienne', texte: 'Vole 8 % des PV max de chaque ennemi et les partage entre les alliés (PV max en plus, déjà remplis), puis soigne chaque allié de 12 % de ses PV max' },
     { nom: 'Cœur battant', texte: 'Vitalité : un allié peut gagner jusqu\'à +40 % de ses PV max de départ, un ennemi en perdre jusqu\'à 30 % (ce vol ne se retire pas). Un allié qui a au moins +20 % de PV max gagne +15 % ATK' }),
@@ -215,8 +215,8 @@ export const PERSONNAGES = [
     { nom: 'Les Trois Voies', texte: 'Il entre dans la posture suivante, puis lance sa Voie. Offense, Voie du Sabre : 280 % ATK à un ennemi en ignorant 25 % de sa DEF. Défense, Voie du Rempart : provoque pendant 1 tour, bouclier de 12 % de ses PV max à l\'équipe (2 tours). Soutien, Voie du Guide : ATK + (+20 %, ATK ++ en Harmonie) à l\'équipe pendant 2 tours et +20 énergie aux autres alliés' },
     { nom: 'Harmonie', texte: 'Commence en Soutien. Offense : +40 % ATK. Défense : -25 % de dégâts reçus des coups. Soutien : +15 % VIT. Chaque changement de posture avance sa jauge de tour de 20 %. Après les trois Voies, il entre en Harmonie : il a les trois bonus à la fois, et sa prochaine capacité est 80 % plus forte' }, { pv: 1050, atk: 105, def: 45 }),
   P('bramgar', 'Bramgar, le Fournisseur', 'SSR', 'feu', 'support+healer',
-    { nom: 'Livraison', texte: 'Donne l\'objet suivant pour tout le combat, à un allié qui n\'en a pas encore, avec 15 énergie. 1 : Arme (+25 % ATK) à l\'allié qui a le plus d\'ATK. 2 : Trousse de soin à l\'allié le plus blessé (soin de 25 % de ses PV max, puis +25 % de soins reçus). 3 : Bouclier (+30 % DEF) à l\'allié qui a le moins de PV max. Ensuite, il améliore tous ses objets (+35 % ATK, +35 % de soins reçus, +45 % DEF), une fois, puis donne +25 énergie aux autres alliés. Les objets ne sont pas des bonus : on ne peut ni les voler ni les retirer' },
-    { nom: 'Service après-vente', texte: 'Ouvre boutique dès le début du combat : l\'Arme est déjà livrée, et la jauge de tour de son porteur avance de 20 %. Chaque allié qui porte un de ses objets récupère 5 % de ses PV max au début de son tour' }),
+    { nom: 'Livraison', texte: 'Choisis un allié sans objet, puis l\'objet à lui donner pour tout le combat, avec 15 énergie. Arme : +25 de taux de crit et +25 % de dégâts critiques. Trousse de soin : récupère 10 % de ses PV max au début de chacun de ses tours. Jetpack : +10 % de jauge de tour à chaque tour d\'un ennemi, +30 % si c\'est un boss. Un seul objet par allié, impossible à voler ou à retirer. Quand tous en ont un : +20 % de jauge de tour à toute l\'équipe' },
+    { nom: 'Service après-vente', texte: 'Au début du combat, il donne une Arme à l\'allié qui a le plus d\'ATK et avance sa jauge de tour de 20 %. Chaque allié qui porte un de ses objets récupère 5 % de ses PV max au début de son tour' }),
   P('tilleul', 'Tilleul, le Vieux Sage', 'SSR', 'nature', 'healer+support',
     { nom: 'Enseignement', texte: 'Un allié devient son Disciple jusqu\'à la fin du combat : +25 % ATK, +15 % VIT et 6 % de ses PV max récupérés au début de son tour. Relancée sur le même Disciple, elle le fait progresser (3 niveaux : jusqu\'à +55 % ATK et +25 % VIT, puis sa jauge de tour avance de 30 %). Ce n\'est pas un bonus : on ne peut ni le voler ni le retirer' },
     { nom: 'Dernière leçon', texte: 'Si son Disciple devait tomber K.O., Tilleul se sacrifie à sa place : il tombe, et son Disciple survit avec 30 % de ses PV max. Quand Tilleul tombe, ses Disciples passent au niveau 3 (et récupèrent 25 % de leurs PV max s\'il ne vient pas de les sauver). Il n\'attaque jamais, sauf s\'il reste seul (bâton, 80 % ATK)' }),
@@ -241,6 +241,12 @@ export const PERSONNAGES = [
   P('lorelei', 'Lorelei, Cantatrice des Abysses', 'SSR', 'eau', 'debuffer+dps',
     { nom: 'Aria écarlate', texte: '80 % ATK à tous les ennemis, change tous leurs bonus en Saignements et en ajoute 1 à chacun (15 % ATK par tour, 3 tours). Puis tous leurs Saignements et Brûlures agissent tout de suite' },
     { nom: 'Refrain', texte: 'Les Saignements et les Brûlures de toute son équipe font +50 % de dégâts' }),
+  P('nerissa', 'Nérissa, Garde du Trône Englouti', 'SSR', 'eau', 'support+controller',
+    { nom: 'Serment du Trône', texte: 'Pendant 2 tours, toute l\'équipe gagne DEF + (+25 %) et +20 % de PV max. Chacun garde son pourcentage de PV quand le bonus arrive et quand il finit. Nérissa provoque pendant 1 tour' },
+    { nom: 'Défenseuse acharnée', texte: 'Commence le combat avec 5 % des PV max de chaque allié en plus. Après chaque action où un autre allié a pris des dégâts, toute l\'équipe récupère 2 % de ses PV max. Quand un autre allié passe sous 50 % de ses PV, elle provoque pendant 1 tour' }),
+  P('kobalt', 'Kobalt, l\'As des Ombres', 'SSR', 'ombre', 'dps',
+    { nom: 'Quinte fatale', texte: '40 % ATK par carte à tous les ennemis. À 1 ou 2 cartes, il en repioche une, puis attaque' },
+    { nom: 'Quatre cartes', texte: 'Il a 4 cartes, et chacune est une barre de vie complète. Quand une barre se vide, il perd une carte et repart avec tous ses PV, sans malus. Le surplus de dégâts du coup est perdu' }, { pv: 600 }),
   P('drakaia', 'Drakaïa, Mère des Dragons', 'SSR', 'feu', 'healer+support',
     { nom: 'Sacrifice', texte: 'Elle perd 25 % de ses PV. Chaque allié reçoit un bouclier égal aux PV sacrifiés et récupère 4 % des PV max de Drakaïa à chacun de ses tours, pendant 2 tours' },
     { nom: 'Sang de dragon', texte: 'Quand elle a perdu et récupéré en tout l\'équivalent d\'une barre de vie, elle récupère 10 % de ses PV max, devient un dragon pendant 3 tours et rejoue aussitôt. En dragon, son attaque inflige 18 % de ses PV max à tous les ennemis et lui rend 30 % des dégâts en PV' }, { pv: 1300, atk: 70, def: 55 }),
@@ -297,7 +303,7 @@ const ETOILES = {
   ysolde: ['6 % au lieu de 4 % (12 % pour ses propres effets)', 'ATK ++ (+40 %) au lieu de ATK +, 50 % de chances de Cauchemar par coup au lieu de 40 %'],
   zahra: ['Jauge des alliés +5 % au lieu de +3 %', '60 % ATK par vague au lieu de 40 %'],
   evanne: ['Un allié peut gagner jusqu\'à +50 % de PV max au lieu de +40 %', 'Vole 12 % des PV max au lieu de 8 %, soigne de 18 % au lieu de 12 %'],
-  jin: ['Commence le combat avec 2 Concentration au lieu de 1', 'Lame unique ignore 25 % de la DEF'],
+  jin: ['Commence avec 2 Concentrations au lieu de 1 : il est tout de suite en garde', 'Coups de garde : 120 % ATK au lieu de 60 %'],
   severine: ['L\'exécution est définitive : la survie de Vaëlor, le retour de Pyros, l\'immortalité de Naïa et les résurrections ne marchent plus', '230 % ATK au lieu de 150 %'],
   celestia: ['Recule la jauge de tour de 30 % au lieu de 20 %', 'Silence pendant 2 tours au lieu de 1'],
   liora: ['Bouclier de la capacité : 20 % de ses PV max au lieu de 15 %', 'Braises protectrices : +15 % de dégâts au lieu de +10 %'],
@@ -309,9 +315,11 @@ const ETOILES = {
   skadi: ['La glace brisée par Skadi rend 80 % des dégâts retenus au lieu de 60 %', 'Provoque pendant 2 tours au lieu de 1, bouclier de 15 % de ses PV max au lieu de 10 %'],
   varr: ['Commence le combat avec 2 Analyses', 'À la fin de sa Fracture, l\'ennemi a aussi DEF − (-20 %) pendant 2 tours'],
   kaelen: ['Jauge de tour +30 % au lieu de +20 % à chaque changement de posture', 'Voie du Sabre : 350 % ATK ; Voie du Rempart : bouclier de 16 % ; Voie du Guide : +30 énergie'],
-  bramgar: ['Chaque allié qui reçoit un objet gagne 40 énergie au lieu de 15', 'Un 4e objet avant l\'amélioration : le Jetpack (+20 % VIT, +30 % amélioré) à l\'allié le plus lent'],
+  bramgar: ['Chaque allié qui reçoit un objet gagne 40 énergie au lieu de 15', 'Quand tous les alliés ont un objet, sa capacité donne 30 % de jauge de tour au lieu de 20 %'],
   aldric: ['Toute son équipe commence Caporal', 'Assaut général donne aussi un bouclier de 15 % de ses PV max à chaque allié'],
   lorelei: ['+75 % de dégâts au lieu de +50 %', '100 % ATK au lieu de 80 %'],
+  nerissa: ['Défenseuse acharnée : 3 % des PV max au lieu de 2 %', '+30 % de PV max au lieu de +20 %'],
+  kobalt: ['Quand il perd une carte, sa jauge de tour avance de 50 %', '60 % ATK par carte au lieu de 40 %'],
   drakaia: ['Devient un dragon dès 70 % d\'une barre de vie', 'Bouclier de 140 % des PV sacrifiés au lieu de 100 %'],
   orsane: ['+8 % ATK par coup reçu au lieu de 5 %', 'Métamorphose à 220 % ATK au lieu de 150 %, et 4 tours en ourse au lieu de 3'],
   cendrelune: ['+25 % de PV max à chaque retour au lieu de +15 %', 'Festin à 15 % de ses PV max, et soigne 20 % au lieu de 15 %'],
@@ -344,6 +352,8 @@ const BASIQUES = {
   jin: '110 % ATK à un ennemi, +1 Concentration',
   aeline: 'Bénédiction royale : elle n\'attaque pas. L\'allié qui a le moins de PV perd 1 malus, et chaque allié récupère 10 % de ses PV max',
   lorelei: 'Harpe de corail : 90 % ATK à un ennemi et 1 Saignement (15 % ATK par tour, 3 tours ; les Saignements s\'additionnent). Puis tous ses Saignements et Brûlures agissent tout de suite',
+  nerissa: '90 % ATK à un ennemi et VIT - (-15 %) pendant 2 tours. Si elle a plus de 50 % de ses PV, 25 % de chances de l\'étourdir',
+  kobalt: 'Lancer de cartes : 1 coup de 50 % ATK à un ennemi par carte qu\'il lui reste. S\'il tombe, les cartes suivantes partent sur un autre ennemi',
   drakaia: 'Lance de braise : 8 % de ses PV max à un ennemi. Elle perd 5 % de ses PV, et l\'allié le plus blessé récupère 12 % des PV max de Drakaïa. En dragon : 18 % de ses PV max à tous les ennemis',
   orsane: 'Coup de griffes : 90 % ATK à un ennemi. En ourse : 110 % ATK à deux ennemis',
   cendrelune: 'Griffe putride : 8 % de ses PV max à un ennemi, puis elle se soigne de 10 % de ses PV manquants',
@@ -377,7 +387,7 @@ const BASIQUES = {
  */
 const REGLAGE = {
   // SSR
-  lorelei: 1.15, drakaia: 1.03, orsane: 1.32, cendrelune: 0.81, aeline: 0.85, dorian: 1.36, aldric: 1.35, bramgar: 1.09, tilleul: 0.91, kaelen: 1.22, varr: 0.86, maera: 1.42, roderic: 0.9, evanne: 1.35, jin: 1.42, severine: 0.99, celestia: 1.0, liora: 0.86, sybil: 1.06, rielle: 0.99, skadi: 0.89, themis: 1.18, zahra: 1.20, ysolde: 0.86, valka: 1.23, ondine: 1.18, vaelor: 1.34, pyros: 1.5, mareon: 1.36, sylvaris: 0.81, grondhal: 1.42, solenne: 1.41, kaira: 1.16, morvaine: 0.88, elwyn: 0.93, ashkar: 1.48, mirabelle: 1.02, isaure: 1.25, malrik: 1.35,
+  nerissa: 1.0, kobalt: 1.18, lorelei: 1.15, drakaia: 1.03, orsane: 1.32, cendrelune: 0.81, aeline: 0.85, dorian: 1.36, aldric: 1.35, bramgar: 1.09, tilleul: 0.91, kaelen: 1.22, varr: 0.86, maera: 1.42, roderic: 0.9, evanne: 1.35, jin: 1.42, severine: 0.99, celestia: 1.0, liora: 0.86, sybil: 1.06, rielle: 0.99, skadi: 0.89, themis: 1.18, zahra: 1.20, ysolde: 0.86, valka: 1.23, ondine: 1.18, vaelor: 1.34, pyros: 1.5, mareon: 1.36, sylvaris: 0.81, grondhal: 1.42, solenne: 1.41, kaira: 1.16, morvaine: 0.88, elwyn: 0.93, ashkar: 1.48, mirabelle: 1.02, isaure: 1.25, malrik: 1.35,
   orphea: 1.09, naia: 0.65, hestia: 1.15, dragan: 1.37, belladone: 1.29,
   // SR
   ignara: 0.99, varn: 0.92, sylve: 0.78, kesh: 0.78, aurel: 0.97, pyra: 0.95, garrak: 1.12, maelis: 0.85, ronce: 0.97, seraphin: 1.35, vespera: 1.03, kael: 0.96,
@@ -389,7 +399,7 @@ const REGLAGE = {
 const VITESSE = {
   // SSR
   valka: 112, ondine: 116, vaelor: 94, pyros: 94, mareon: 98, sylvaris: 104, grondhal: 88, solenne: 90, kaira: 118, morvaine: 124, elwyn: 102, ashkar: 86, mirabelle: 128, isaure: 106, malrik: 104,
-  orphea: 116, naia: 108, hestia: 102, dragan: 100, belladone: 108, ysolde: 114, zahra: 106, themis: 102, skadi: 98, rielle: 122, liora: 108, sybil: 112, severine: 110, celestia: 100, jin: 116, evanne: 104, roderic: 92, maera: 112, varr: 108, kaelen: 106, bramgar: 100, tilleul: 96, aldric: 100, dorian: 112, aeline: 106, cendrelune: 100, orsane: 96, drakaia: 100, lorelei: 110,
+  orphea: 116, naia: 108, hestia: 102, dragan: 100, belladone: 108, ysolde: 114, zahra: 106, themis: 102, skadi: 98, rielle: 122, liora: 108, sybil: 112, severine: 110, celestia: 100, jin: 116, evanne: 104, roderic: 92, maera: 112, varr: 108, kaelen: 106, bramgar: 100, tilleul: 96, aldric: 100, dorian: 112, aeline: 106, cendrelune: 100, orsane: 96, drakaia: 100, lorelei: 110, kobalt: 105, nerissa: 100,
   // SR
   ignara: 96, varn: 86, sylve: 104, kesh: 118, aurel: 106, pyra: 120, garrak: 88, maelis: 98, ronce: 80, seraphin: 100, vespera: 112, kael: 130,
   // R

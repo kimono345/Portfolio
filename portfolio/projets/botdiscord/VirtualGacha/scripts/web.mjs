@@ -53,6 +53,11 @@ for (const id of ['bastien', 'bastien-ecuyer', 'bastien-paladin']) infos[id] = {
 infos['orsane-ourse'] = { conseil: 'Orsane en ourse : elle frappe deux ennemis et encaisse mieux.', cac: true, v: hash(readFileSync(path.join(SITE, 'img/orsane-ourse.jpg')), readFileSync(path.join(SITE, 'cartes/orsane-ourse.png'))).slice(0, 6) };
 // Drakaïa en dragon (Sang de dragon) : même principe
 infos['drakaia-dragon'] = { conseil: 'Drakaïa en dragon : elle frappe tous les ennemis et se soigne.', cac: false, v: hash(readFileSync(path.join(SITE, 'img/drakaia-dragon.jpg')), readFileSync(path.join(SITE, 'cartes/drakaia-dragon.png'))).slice(0, 6) };
+// Kaelen : une carte par posture (sans image : il garde la sienne). En Harmonie, il garde toujours la sienne, avec ses trois orbes. Jin : une carte quand il est en garde
+for (const id of ['kaelen-offense', 'kaelen-defense', 'kaelen-soutien', 'jin-garde']) {
+  const images = [path.join(SITE, 'img', `${id}.jpg`), path.join(SITE, 'cartes', `${id}.png`)];
+  if (images.every((f) => existsSync(f))) infos[id] = { conseil: id === 'jin-garde' ? 'Jin en garde : il tranche l\'ennemi qui frappe son équipe.' : 'Kaelen change d\'image avec sa posture.', cac: true, v: hash(...images.map((f) => readFileSync(f))).slice(0, 6) };
+}
 // Illustrations nettes du style Moderne : jouer/moderne/heros/<id>.webp. Absente : l'image pixel sert aux deux styles. Le Rétro garde toujours la sienne.
 const NETTES = path.join(JEU, 'moderne/heros');
 for (const f of existsSync(NETTES) ? readdirSync(NETTES) : []) {

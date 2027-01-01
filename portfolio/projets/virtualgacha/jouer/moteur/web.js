@@ -645,7 +645,7 @@ export function commencerArsenal(salle, k, rng = Math.random) {
 function vagueSuivante(p, rng) {
   const a = combatArsenal(p.niveau), res = p.etat.value;
   if (!a || res.gagnant !== 'A' || p.vague >= VAGUES - 1) return false;
-  const moi = p.equipes[0].map((x, i) => { const u = res.unites.find((y) => y.uid === `A${i}`), t = x.reprise; return { ...x, reprise: { pv: u.pv > 0 ? Math.min(1, u.pv / u.pvMax) : 0, energie: u.pv > 0 ? Math.min(100, Math.max(0, Math.round(u.energie))) : 0, ...Object.fromEntries(['degats', 'soins', 'recus'].map((k) => [k, Math.round(u.stats[k] ?? 0) + (t?.[k] ?? 0)])) } }; });
+  const moi = p.equipes[0].map((x, i) => { const u = res.unites.find((y) => y.uid === `A${i}`), t = x.reprise; return { ...x, reprise: { pv: u.pv > 0 ? Math.min(1, u.pv / u.pvMax) : 0, energie: u.pv > 0 ? Math.min(100, Math.max(0, Math.round(u.energie))) : 0, ...(u.c.cartes > 0 && { cartes: u.c.cartes }), ...Object.fromEntries(['degats', 'soins', 'recus'].map((k) => [k, Math.round(u.stats[k] ?? 0) + (t?.[k] ?? 0)])) } }; });
   db.majPartie(MOI, { equipes: [moi, vagueDe(a.salle, a.k, p.vague + 1)], seed: Math.floor(rng() * 2 ** 31), niveau: p.niveau, equilibrage: EQUILIBRAGE, choix: [], vague: p.vague + 1, tours: p.tours + res.tours });
   return true;
 }

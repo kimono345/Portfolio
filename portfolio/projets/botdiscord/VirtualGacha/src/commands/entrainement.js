@@ -5,7 +5,7 @@ import { suivre, degatsDe } from '../jeu/quetes.js';
 import { PERSONNAGES } from '../jeu/personnages.js';
 import { parClasse } from '../jeu/regles.js';
 import { pourCombat, puissance } from '../jeu/equipe.js';
-import { nouvellePartie, partieDe, finirPartie, jouer, resultat, repere, repereCombat, arene, ecranPartie, ecranAuto, avancerAuto, changerVitesse, preparerAuto, adopter, toutVu } from '../jeu/partie.js';
+import { nouvellePartie, partieDe, finirPartie, jouer, choisirColis, resultat, repere, repereCombat, arene, ecranPartie, ecranAuto, avancerAuto, changerVitesse, preparerAuto, adopter, toutVu } from '../jeu/partie.js';
 import { resume } from '../jeu/rapport.js';
 import { bouton as btn, info, sub, carte, rangee, nb, COULEURS } from '../jeu/ui.js';
 
@@ -157,6 +157,7 @@ export async function bouton(interaction, [action, proprio, ...args]) {
     finirPartie(proprio);
     return interaction.update(carte(COULEURS.neutre, [`### 🏳️ ${titreDe(NIVEAUX[niveau])} abandonné`, sub('Aucune récompense en jeu, rien n\'est perdu.'), rangee(rejouer(proprio, niveau))]));
   }
+  if (action === 'jouer' && choisirColis(p, args.slice(1).join(':'))) return interaction.update(ecranPartie(p, { commande: 'entrainement', titre: titreDe(NIVEAUX[p.infos.niveau]), fixe: true }).message);
   if (action !== 'jouer' || !jouer(p, args.slice(1).join(':'))) return interaction.reply(info('Cette action n\'est pas possible.'));
   if (resultat(p)) return derouler(interaction, p, { auto: false });
   return suite(interaction, p, (m) => interaction.update(m));

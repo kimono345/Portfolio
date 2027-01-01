@@ -3,7 +3,7 @@
 // elle est rejouée jusqu'au dernier choix (le moteur est déterministe).
 import { AttachmentBuilder, ButtonStyle, MediaGalleryBuilder, MediaGalleryItemBuilder } from 'discord.js';
 import * as db from '../db.js';
-import { derouler, choixValide, multElement, prochains, capaciteDe, basiqueDe, rejouable, REGLES, REGLES_RAPIDES } from './battle.js';
+import { OBJETS, texteObjet, derouler, choixValide, multElement, prochains, capaciteDe, basiqueDe, rejouable, REGLES, REGLES_RAPIDES } from './battle.js';
 import { versMoteur } from './equipe.js';
 import { imageArene } from './arene.js';
 import { animationArene } from './animation.js';
@@ -57,9 +57,18 @@ export function finirPartie(userId) { parties.delete(userId); db.supprimerPartie
 export function jouer(p, choix) {
   if (p.etat.done || !choixValide(p.etat.value, choix)) return false;
   noterVu(p);
+  p.colis = null;
   p.etat = p.jeu.next(choix);
   p.choix.push(choix);
   if (!p.etat.done) enregistrer(p);
+  return true;
+}
+
+/** Bramgar : le joueur vient de choisir l'allié, il lui reste à choisir l'objet (« c: » : revenir au choix de l'allié). Renvoie false si le choix ne correspond pas. */
+export function choisirColis(p, choix) {
+  const e = p.etat.value, [action, uid, objet] = choix.split(':');
+  if (p.etat.done || !e.objets || !e.prete || action !== 'c' || objet || (uid && !e.allies.includes(uid))) return false;
+  p.colis = uid || null;
   return true;
 }
 
@@ -176,7 +185,9 @@ export function ecranPartie(p, { commande, titre, message = null, fixe = false }
   const viser = (action, style) => rangee(ennemis.map((x) => bouton(id(`${action}:${x.uid}`),
     `${court(x)}${x.pv > 0 ? fleche(x) : ''}`.slice(0, 80), style, null, !e.cibles.includes(x.uid))));
   const soigner = (action, style) => rangee(allies.map((x) => bouton(id(`${action}:${x.uid}`),
-    x.pv > 0 ? `${court(x)} ${Math.round((x.pv / x.pvMax) * 100)} %` : court(x), style, null, x.pv <= 0)));
+    x.pv > 0 ? `${court(x)} ${Math.round((x.pv / x.pvMax) * 100)} %` : court(x), style, null, !e.allies.includes(x.uid))));
+
+  const objets = () => rangee([...e.objets.map((t) => bouton(id(`c:${p.colis}:${t}`), OBJETS[t][0], ButtonStyle.Primary, { arme: '⚔️', trousse: '🩹', jetpack: '🚀' }[t])), bouton(id('c:'), 'Changer d\'allié', ButtonStyle.Secondary, '↩️')]);
 
   const journal = e.journal.slice(p.vuJournal).map((l) => l.t);
   const recit = journal.length > LIGNES ? [`*… ${journal.length - LIGNES} actions avant*`, ...journal.slice(-LIGNES)] : journal;
@@ -194,12 +205,14 @@ export function ecranPartie(p, { commande, titre, message = null, fixe = false }
     `**À toi : ${pastille} ${u.nom}** · ❤️ ${nb(u.pv)}/${nb(u.pvMax)} · ⚡ ${Math.round(u.energie)}/${REGLES.energieMax}`,
     sub(`⏳ Ensuite : ${prochains(e.unites, 6).slice(1).map((uid) => e.unites.find((x) => x.uid === uid)).map((x) => `${x.camp === 'A' ? '🔵' : '🔴'} ${court(x)}`).join(' · ')}`),
     provoque ? sub('Un ennemi provoque : tu ne peux viser que lui.') : null,
+    p.colis ? `🧰 **Quel objet pour ${court(allies.find((x) => x.uid === p.colis))} ?**\n${e.objets.map((t) => `**${OBJETS[t][0]}** : ${texteObjet(t)}`).join('\n')}` : null,
     SEP,
     `⚔️ **Attaquer** : ${basiqueDe(u)}`,
     viser('a', ButtonStyle.Danger),
     `⚡ **${actif.nom}** : ${actif.texte}`,
     !e.prete ? sub(`Prête à ${REGLES.energieMax} d'énergie`)
       : e.vise === 'ennemi' ? viser('c', ButtonStyle.Primary)
+        : p.colis ? objets()
         : e.vise === 'allie' ? soigner('c', ButtonStyle.Primary)
           : rangee(bouton(id('c'), `Lancer ${actif.nom}`.slice(0, 80), ButtonStyle.Primary, '⚡')),
     SEP,

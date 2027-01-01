@@ -234,7 +234,28 @@ const SIGNATURES = {
   morvaine(c) { const z = c.z; for (let i = 0; i < 26; i++) { const y = z.y + alea(-1.7, 1.7) * z.r, n = z.r * alea(0.8, 1.5), a = alea(20, 60); tracer(alea(0.6, 0.85), (k) => (aImage('morvaine') ? pose('morvaine', -n + (innerWidth + n * 2) * k, y + Math.sin(k * 5 + i) * a, n * 1.25, { sy: Math.floor(k * 14 + i) % 2 ? 0.75 : 1 }) : pose(Math.floor(k * 14 + i) % 2 ? 'corbeau' : 'corbeau2', -n + (innerWidth + n * 2) * k, y + Math.sin(k * 5 + i) * a, n)), i * 0.022, true); } for (const g of c.ennemis) vol(g, un(c.equipe), [OMB[1], OMB[2]], 4, 0.55); return 0.62; },
   /** Huit dagues d'ombre encerclent la cible et la transpercent. */
   malrik(c) { nuit('#0d0524', 0.6, 0.75); const g = c.principale; cerne(im('malrik', 'dague'), g, 8, g.r * 1.5, 0.52); miettes(g, OMB, 26, 0.54); onde(g, OMB[2], 3, 0.52); for (const v of c.cibles) if (v !== g) chute(im('malrik', 'dague'), v, v.r * 1.8, 0.24, { t: 0.3, a: 0.5 }); return 0.54; },
-  /** Les chauves-souris arrivent, les crocs se referment. */
+  nerissa(c) { // le grand bouclier d'eau s'ouvre devant l'équipe, puis chacun reçoit le sien
+    const e = c.e;
+    onde(c.moi, EAU[2], 4, 0, 0.5);
+    geant(im('nerissa', 'ecu'), e.x, e.y, grand(e, 4.4), 0.8, 'eau', (k) => ({ sx: 1 + 0.04 * Math.sin(k * 18), sy: 1 + 0.04 * Math.sin(k * 18) }));
+    c.equipe.forEach((g, i) => { geant(im('nerissa', 'ecu'), g.x, g.y, g.r * 2.3, 0.7, 'eau', undefined, 0.55 + i * 0.05); onde(g, EAU[2], 2, 0.6 + i * 0.05); });
+    monte(c.equipe, EAU, 0.6);
+    return 0.62;
+  },
+  kobalt(c) { // sa main de cartes part en éventail et coupe tous les ennemis ; à 1 ou 2 cartes, il en repioche une
+    const m = c.moi, z = c.z, n = grand(z, 4), dir = Math.atan2(z.y - m.y, z.x - m.x), B = ['#0b1230', '#1f4fb0', '#4f9bff', '#dcebff'];
+    nuit('#050816', 0.55, 1);
+    onde(m, B[2], 3, 0, 0.5); onde(m, B[1], 4.2, 0.08, 0.55);
+    if (aImage('kobalt')) tracer(0.62, (k) => { const q = Math.min(1, k * 1.8) ** 1.4; pose('kobalt', m.x + (z.x - m.x) * q, m.y + (z.y - m.y) * q, n * (0.5 + 0.5 * q), { a: dir + Math.PI / 2, al: Math.min(k * 8, (1 - k) * 3.5) }); }, 0.12, true);
+    else c.cibles.forEach((g, i) => tracer(0.42, (k) => { // sans image : une carte par ennemi
+      const q = k ** 1.4, l = g.r * 0.5; x.save(); x.globalAlpha = Math.min(k * 8, (1 - k) * 5); x.translate(m.x + (g.x - m.x) * q, m.y + (g.y - m.y) * q); x.rotate(k * 9 + i);
+      x.fillStyle = B[0]; x.strokeStyle = B[2]; x.lineWidth = 3; x.beginPath(); x.roundRect(-l / 2, -l * 0.7, l, l * 1.4, l * 0.12); x.fill(); x.stroke();
+      x.fillStyle = B[3]; x.beginPath(); x.moveTo(0, -l * 0.3); x.lineTo(l * 0.2, 0); x.lineTo(0, l * 0.3); x.lineTo(-l * 0.2, 0); x.fill(); x.restore();
+    }, 0.14 + i * 0.04, true));
+    c.cibles.forEach((g, i) => { onde(g, B[2], 2.2, 0.5 + i * 0.04); miettes(g, B.slice(1), 14, 0.5 + i * 0.04); });
+    flash('#4f9bff', 0.35, 0.5);
+    return 0.54;
+  },
   lorelei(c) { // son chant part en vague rouge et traverse tous les ennemis (image : le front de la vague est en bas à gauche)
     const m = c.moi, z = c.z, n = grand(z, 4.6), dir = Math.atan2(z.y - m.y, z.x - m.x), R = ['#8f1f2a', '#d8323f', '#ff8a7a', '#ffe0d8'];
     nuit('#06141f', 0.5, 1.05);
@@ -275,6 +296,7 @@ const SIGNATURES = {
     miettes(g, ['#b48cff', '#7a5c9e', '#cfc8d6'], 26, 0.5);
     return 0.55;
   },
+  /** Les chauves-souris arrivent, les crocs se referment. */
   dragan(c) {
     const g = c.z; nuit('#2a0412', 0.55, 0.9);
     for (let i = 0; i < 14; i++) { const a = alea(0, TAU); vole('chauve', { x: g.x + Math.cos(a) * g.r * 6, y: g.y + Math.sin(a) * g.r * 6 }, g, g.r * alea(0.7, 1.2), alea(0.3, 0.42), i * 0.014, 0.3); }
@@ -284,9 +306,9 @@ const SIGNATURES = {
     return 0.58;
   },
   zahra: () => 0.02,
-  /** L'objet sort de la caisse, vole jusqu'à l'allié et s'y pose. Ensuite : l'atelier améliore tout, puis l'énergie part vers l'équipe. */
+  /** L'objet sort de la caisse, vole jusqu'à l'allié et s'y pose. */
   bramgar(c) {
-    const m = c.moi, p = c.pour ?? m, t = { 'Livraison : Arme': ['bramgar-arme', 'marteau'], 'Livraison : Trousse de soin': ['bramgar-trousse', 'coeur'], 'Livraison : Bouclier': ['bramgar-bouclier', 'rempart'], 'Livraison : Jetpack': ['bramgar-jetpack', 'flamme'] }[c.nom];
+    const m = c.moi, p = c.pour ?? m, t = { 'Livraison : Arme': ['bramgar-arme', 'marteau'], 'Livraison : Trousse de soin': ['bramgar-trousse', 'coeur'], 'Livraison : Jetpack': ['bramgar-jetpack', 'flamme'] }[c.nom];
     if (t) {
       const n = im(...t), haut = { x: m.x, y: m.y - m.r * 1.1 };
       geant(n, haut.x, haut.y, m.r * 2, 0.32, 'feu', (k) => ({ y: -k * m.r * 0.5 }));
@@ -295,7 +317,6 @@ const SIGNATURES = {
       onde(p, FEU[2], 2.2, 0.66); miettes(p, ['#ffd76a', '#c08a3a', '#ffffff'], 16, 0.68); monte([p], FEU, 0.7);
       return 0.68;
     }
-    if (c.nom === 'Amélioration') { for (const g of c.equipe) { onde(g, '#ffd76a', 1.9, 0.18); miettes(g, ['#ffd76a', '#c08a3a', '#ffffff'], 10, 0.2); } flash('#ffd76a', 0.45, 0.18); return 0.3; }
     for (const g of c.equipe) if (g.x !== m.x) vol(m, g, FEU, 6, 0.1, 0.4);
     monte(c.equipe, FEU, 0.4); return 0.5;
   },
@@ -356,7 +377,7 @@ const SALVES = {
   zahra(g, k) { for (let i = 0; i < 4; i++) chute(im('zahra', 'dard'), { ...g, x: g.x + alea(-0.8, 0.8) * g.r, y: g.y + alea(-0.6, 0.6) * g.r }, g.r * 1.45, 0.13, { a: (k % 2 ? -1 : 1) * 0.6, t: i * 0.02, reste: 0.26 }); },
   ysolde(g, k) { geant(im('ysolde', 'papillon'), g.x, g.y, g.r * 1.9, 0.36, 'lumiere', (v) => ({ sx: Math.floor(v * 9) % 2 ? 0.5 : 1, a: (k - 1) * 0.3 }), 0.1); },
 };
-const SONS = { severine: 'glas', varr: 'bris', kaelen: 'lame', grondhal: 'pierre', roderic: 'pierre', maera: 'pierre', jin: 'tranche', kaira: 'tranche', rielle: 'tranche', isaure: 'lame', celestia: 'charge', orphea: 'charge', themis: 'charge' };
+const SONS = { severine: 'glas', varr: 'bris', kaelen: 'lame', grondhal: 'pierre', roderic: 'pierre', maera: 'pierre', jin: 'tranche', kaira: 'tranche', rielle: 'tranche', kobalt: 'tranche', isaure: 'lame', celestia: 'charge', orphea: 'charge', themis: 'charge' };
 
 /** Choc en gros pixels sur une carte : étoile, anneau et éclats. Plus grand sur un critique. */
 export function choc(g, el, crit) {
