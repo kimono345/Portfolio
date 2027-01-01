@@ -242,6 +242,15 @@ const SIGNATURES = {
     monte(c.equipe, EAU, 0.6);
     return 0.62;
   },
+  ombo(c) { // un grand coup de hache dorée balaie toute la rangée, des feuilles de laurier volent
+    const z = c.z, n = grand(z, 4.4), l = z.d - z.g + z.r * 2, O = ['#1f8a4c', '#ffcf4d', '#fff6d0'];
+    onde(c.moi, O[1], 3, 0, 0.5);
+    if (aImage('ombo')) tracer(0.6, (k) => { const v = sortie(borne((k - 0.1) / 0.55)); pose('ombo', z.g - z.r + l * v, z.y, n, { a: -0.5 + v, al: Math.min(k * 9, (1 - k) * 3.5) }); }, 0.16, true);
+    fauche(z, O, 0.34, 0.5);
+    c.cibles.forEach((g, i) => { onde(g, O[1], 2.1, 0.46 + i * 0.05); miettes(g, O, 14, 0.46 + i * 0.05); });
+    flash(O[1], 0.4, 0.48);
+    return 0.5;
+  },
   kobalt(c) { // sa main de cartes part en éventail et coupe tous les ennemis ; à 1 ou 2 cartes, il en repioche une
     const m = c.moi, z = c.z, n = grand(z, 4), dir = Math.atan2(z.y - m.y, z.x - m.x), B = ['#0b1230', '#1f4fb0', '#4f9bff', '#dcebff'];
     nuit('#050816', 0.55, 1);
@@ -377,7 +386,7 @@ const SALVES = {
   zahra(g, k) { for (let i = 0; i < 4; i++) chute(im('zahra', 'dard'), { ...g, x: g.x + alea(-0.8, 0.8) * g.r, y: g.y + alea(-0.6, 0.6) * g.r }, g.r * 1.45, 0.13, { a: (k % 2 ? -1 : 1) * 0.6, t: i * 0.02, reste: 0.26 }); },
   ysolde(g, k) { geant(im('ysolde', 'papillon'), g.x, g.y, g.r * 1.9, 0.36, 'lumiere', (v) => ({ sx: Math.floor(v * 9) % 2 ? 0.5 : 1, a: (k - 1) * 0.3 }), 0.1); },
 };
-const SONS = { severine: 'glas', varr: 'bris', kaelen: 'lame', grondhal: 'pierre', roderic: 'pierre', maera: 'pierre', jin: 'tranche', kaira: 'tranche', rielle: 'tranche', kobalt: 'tranche', isaure: 'lame', celestia: 'charge', orphea: 'charge', themis: 'charge' };
+const SONS = { severine: 'glas', varr: 'bris', kaelen: 'lame', grondhal: 'pierre', roderic: 'pierre', maera: 'pierre', jin: 'tranche', kaira: 'tranche', rielle: 'tranche', kobalt: 'tranche', ombo: 'tranche', isaure: 'lame', celestia: 'charge', orphea: 'charge', themis: 'charge' };
 
 /** Choc en gros pixels sur une carte : étoile, anneau et éclats. Plus grand sur un critique. */
 export function choc(g, el, crit) {

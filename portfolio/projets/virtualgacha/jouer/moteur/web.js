@@ -1,7 +1,7 @@
 // Règles propres au jeu web : départ (sans Cristaux, voir tuto.js), x10 offerte, coffre, achat d'une invocation et entraînement. Le reste vient du bot (dossier jeu/).
 import * as db from './db.js';
 import { ECO, RARETES, ROLES, parClasse } from './jeu/regles.js';
-import { PERSONNAGES, personnage } from './jeu/personnages.js';
+import { PERSONNAGES, SOLITAIRES, personnage } from './jeu/personnages.js';
 import { pourCombat, versMoteur, slotsDe } from './jeu/equipe.js';
 import { jourDe } from './jeu/compte.js';
 import { derouler, combat, choixValide, EQUILIBRAGE, REGLES_RAPIDES } from './jeu/battle.js';
@@ -341,7 +341,7 @@ const auHasard = (l, rng) => l[Math.floor(rng() * l.length)];
 function equipeAdverse({ raretes, level, stars = 1, arme: a = null, force = 1, mods = null }, rng) {
   const choix = [];
   if (raretes === 'ultime') for (const role of ['controller', 'healer', 'dps', 'support']) choix.push(auHasard(PERSONNAGES.filter((p) => p.rarete === 'SSR' && (p.element === 'lumiere' || p.element === 'ombre') && p.role === role), rng));
-  else for (const r of raretes) choix.push(auHasard(PERSONNAGES.filter((p) => p.rarete === r && !choix.includes(p)), rng));
+  else for (const r of raretes) choix.push(auHasard(PERSONNAGES.filter((p) => p.rarete === r && !choix.includes(p) && !SOLITAIRES.has(p.id)), rng));
   return choix.sort(parClasse).map((p) => {
     const l = a ? ARMES_ENNEMIS.filter((x) => x.rarete === a.rarete && x.roles.includes(p.role)) : [], armes = l.length ? l : ARMES_ENNEMIS.filter((x) => a && x.rarete === a.rarete);
     return { id: p.id, level, stars, ...(force !== 1 && { force }), ...(mods && { modules: modulesAttendus(mods, roleModules(p)) }), ...(a && armes.length && { arme: { id: auHasard(armes, rng).id, niveau: a.niveau, stars: a.stars } }) };

@@ -2,7 +2,7 @@
 // Toucher un héros du terrain montre tout ce qui l'améliore : niveau, arme, modules.
 import * as db from './moteur/db.js';
 import { COUT_ENERGIE, VAGUES, combatZone, combatArsenal, vagueDe, combatOuvert, adversaires, commencerCombat, ameliorerHeros, energie, nomCombat } from './moteur/web.js';
-import { personnage } from './moteur/jeu/personnages.js';
+import { personnage, SOLITAIRES } from './moteur/jeu/personnages.js';
 import { boss } from './moteur/jeu/boss.js';
 import { multElement, REGLES } from './moteur/jeu/battle.js';
 import { ROLES, ELEMENTS, eveil } from './moteur/jeu/regles.js';
@@ -111,7 +111,8 @@ export function ecranPreparation(niveau) {
     const p = personnage(r.character_id), i = eq.findIndex((x) => x?.id === r.id), e = eveil(r.stars);
     return `<li><button class="pr-c k${p.rarete}" data-a="pr-heros" data-n="${r.id}" aria-pressed="${i >= 0}"><img src="${grande(p.id)}" alt="" loading="lazy"><span class="pr-i">${el(p.element)}${role(p.role)}</span>${fleche(avantage(p.element, tous))}${i >= 0 ? `<img class="pr-ep" src="${imageEpees()}" alt="Dans l’équipe">` : ''}<span class="pr-n">${e ? `<small>éveil +${e}</small>` : ''}<b>${court(p.nom)}</b><strong><span class="vh">niveau </span>${r.level}</strong></span></button></li>`;
   }).join('') || '<li class="rien">Aucun héros. Enlève un filtre.</li>';
-  const r = ouvert && eq[place], consigne = ouvert ? (r ? `Touche un héros pour remplacer ${court(personnage(r.character_id).nom)}` : 'Touche un héros pour le mettre à cette place') : pleins.length < 4 ? 'Touche tes héros pour les envoyer au combat' : manque(pleins) || 'Touche un héros du terrain pour l’améliorer ou le remplacer';
+  const seul = pleins.find((x) => SOLITAIRES.has(x.character_id)), solo = seul && `${court(personnage(seul.character_id).nom)} ${pleins.length > 1 ? 'doit partir seul : retire les autres' : 'est prêt : il se bat seul'}`;
+  const r = ouvert && eq[place], consigne = ouvert ? (r ? `Touche un héros pour remplacer ${court(personnage(r.character_id).nom)}` : 'Touche un héros pour le mettre à cette place') : solo ? solo : pleins.length < 4 ? 'Touche tes héros pour les envoyer au combat' : manque(pleins) || 'Touche un héros du terrain pour l’améliorer ou le remplacer';
   const filtre = filtres.element || filtres.role;
   return `<section class="pr${z ? ' combat-boss' : ''}${r ? ' ouvert' : ''}"><header class="pr-t"><a class="bt" href="#${a ? `arsenal:${a.salle}` : z ? `zone:${z.id}` : 'entrainement'}">Retour</a><div><h2>${nomCombat(niveau)}</h2><p>${a ? `Vague 1 sur ${VAGUES}. Tes PV et ton énergie restent d’une vague à l’autre.` : z ? boss(z.id).conseil : `Ta puissance <b>${nb(pleins.reduce((a, x) => a + puissance(x), 0))}</b> contre <b>${nb(Math.round(force))}</b>`}</p></div>${z ? `<button class="bt" data-a="zone-info" data-n="${z.id}">Mécanique du boss</button>` : a ? `<button class="bt" data-a="ars-vague" data-n="${niveau}">Voir la dernière vague</button>` : ''}</header>
 <div class="pr-ch">${AFFINITES}<ul class="pr-e" aria-label="Ennemis">${ennemis.map(({ x, p }) => `<li${p.boss && !p.sbire ? ' class="chef"' : ''}><div class="u k${p.rarete}">${unite(p, `niv. ${x.level}`)}</div></li>`).join('')}</ul><ul class="pr-a" aria-label="Ton équipe">${allies}</ul>

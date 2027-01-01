@@ -248,6 +248,9 @@ export const PERSONNAGES = [
   P('kobalt', 'Kobalt, l\'As des Ombres', 'SSR', 'ombre', 'dps',
     { nom: 'Quinte fatale', texte: '40 % ATK par carte à tous les ennemis. À 1 ou 2 cartes, il en repioche une, puis attaque' },
     { nom: 'Quatre cartes', texte: 'Il a 4 cartes, et chacune est une barre de vie complète. Quand une barre se vide, il perd une carte et repart avec tous ses PV, sans malus. Le surplus de dégâts du coup est perdu' }, { pv: 600 }),
+  P('ombo', 'Ombo, Prince de l\'Arène', 'SSR', 'nature', 'dps',
+    { nom: 'Le grand final', texte: 'Retire un bonus à tous les ennemis et leur inflige 130 % ATK. S\'il en met un K.O., il récupère 20 % de ses PV max et rejoue. S\'il a commencé seul : ATK ++ pendant 1 tour, avant de frapper' },
+    { nom: 'Seul contre tous', texte: 'S\'il commence le combat seul : +250 % PV max, +50 % ATK et DEF, +25 % VIT et 25 % de vol de vie. Il contre-attaque toujours avec son attaque de base, une fois entre deux de ses tours' }, { pv: 1100 }),
   P('drakaia', 'Drakaïa, Mère des Dragons', 'SSR', 'feu', 'healer+support',
     { nom: 'Sacrifice', texte: 'Elle perd 25 % de ses PV. Chaque allié reçoit un bouclier égal aux PV sacrifiés et récupère 4 % des PV max de Drakaïa à chacun de ses tours, pendant 2 tours' },
     { nom: 'Sang de dragon', texte: 'Quand elle a perdu et récupéré en tout l\'équivalent d\'une barre de vie, elle récupère 10 % de ses PV max, devient un dragon pendant 3 tours et rejoue aussitôt. En dragon, son attaque inflige 18 % de ses PV max à tous les ennemis et lui rend 30 % des dégâts en PV' }, { pv: 1300, atk: 70, def: 55 }),
@@ -320,6 +323,7 @@ const ETOILES = {
   aldric: ['Toute son équipe commence Caporal', 'Assaut général donne aussi un bouclier de 15 % de ses PV max à chaque allié'],
   lorelei: ['+75 % de dégâts au lieu de +50 %', '100 % ATK au lieu de 80 %'],
   nerissa: ['Défenseuse acharnée : 3 % des PV max au lieu de 2 %', '+30 % de PV max au lieu de +20 %'],
+  ombo: ['S\'il commence seul : +100 % ATK au lieu de +50 %', '160 % ATK au lieu de 130 %'],
   kobalt: ['Quand il perd une carte, sa jauge de tour avance de 50 %', '60 % ATK par carte au lieu de 40 %'],
   drakaia: ['Devient un dragon dès 70 % d\'une barre de vie', 'Bouclier de 140 % des PV sacrifiés au lieu de 100 %'],
   orsane: ['+8 % ATK par coup reçu au lieu de 5 %', 'Métamorphose à 220 % ATK au lieu de 150 %, et 4 tours en ourse au lieu de 3'],
@@ -354,6 +358,7 @@ const BASIQUES = {
   aeline: 'Bénédiction royale : elle n\'attaque pas. L\'allié qui a le moins de PV perd 1 malus, et chaque allié récupère 10 % de ses PV max',
   lorelei: 'Harpe de corail : 90 % ATK à un ennemi et 1 Saignement (15 % ATK par tour, 3 tours ; les Saignements s\'additionnent). Puis tous ses Saignements et Brûlures agissent tout de suite',
   nerissa: '90 % ATK à un ennemi et VIT - (-15 %) pendant 2 tours. Si elle a plus de 50 % de ses PV, 25 % de chances de l\'étourdir',
+  ombo: '150 % ATK à un ennemi. S\'il a commencé seul : +5 VIT (50 au maximum) et récupère 5 % de ses PV max',
   kobalt: 'Lancer de cartes : 1 coup de 50 % ATK à un ennemi par carte qu\'il lui reste. S\'il tombe, les cartes suivantes partent sur un autre ennemi',
   drakaia: 'Lance de braise : 8 % de ses PV max à un ennemi. Elle perd 5 % de ses PV, et l\'allié le plus blessé récupère 12 % des PV max de Drakaïa. En dragon : 18 % de ses PV max à tous les ennemis',
   orsane: 'Coup de griffes : 90 % ATK à un ennemi. En ourse : 110 % ATK à deux ennemis',
@@ -388,7 +393,7 @@ const BASIQUES = {
  */
 const REGLAGE = {
   // SSR
-  nerissa: 1.0, kobalt: 1.18, lorelei: 1.15, drakaia: 1.03, orsane: 1.32, cendrelune: 0.81, aeline: 0.85, dorian: 1.36, aldric: 1.35, bramgar: 1.09, tilleul: 0.91, kaelen: 1.22, varr: 0.86, maera: 1.42, roderic: 0.9, evanne: 1.35, jin: 1.42, severine: 0.99, celestia: 1.0, liora: 0.86, sybil: 1.06, rielle: 0.99, skadi: 0.89, themis: 1.18, zahra: 1.20, ysolde: 0.86, valka: 1.23, ondine: 1.18, vaelor: 1.34, pyros: 1.5, mareon: 1.36, sylvaris: 0.81, grondhal: 1.42, solenne: 1.41, kaira: 1.16, morvaine: 0.88, elwyn: 0.93, ashkar: 1.48, mirabelle: 1.02, isaure: 1.25, malrik: 1.35,
+  ombo: 0.68, nerissa: 1.0, kobalt: 1.18, lorelei: 1.15, drakaia: 1.03, orsane: 1.32, cendrelune: 0.81, aeline: 0.85, dorian: 1.36, aldric: 1.35, bramgar: 1.09, tilleul: 0.91, kaelen: 1.22, varr: 0.86, maera: 1.42, roderic: 0.9, evanne: 1.35, jin: 1.42, severine: 0.99, celestia: 1.0, liora: 0.86, sybil: 1.06, rielle: 0.99, skadi: 0.89, themis: 1.18, zahra: 1.20, ysolde: 0.86, valka: 1.23, ondine: 1.18, vaelor: 1.34, pyros: 1.5, mareon: 1.36, sylvaris: 0.81, grondhal: 1.42, solenne: 1.41, kaira: 1.16, morvaine: 0.88, elwyn: 0.93, ashkar: 1.48, mirabelle: 1.02, isaure: 1.25, malrik: 1.35,
   orphea: 1.09, naia: 0.65, hestia: 1.15, dragan: 1.37, belladone: 1.29,
   // SR
   ignara: 0.99, varn: 0.92, sylve: 0.78, kesh: 0.78, aurel: 0.97, pyra: 0.95, garrak: 1.12, maelis: 0.85, ronce: 0.97, seraphin: 1.35, vespera: 1.03, kael: 0.96,
@@ -400,7 +405,7 @@ const REGLAGE = {
 const VITESSE = {
   // SSR
   valka: 112, ondine: 116, vaelor: 94, pyros: 94, mareon: 98, sylvaris: 104, grondhal: 88, solenne: 90, kaira: 118, morvaine: 124, elwyn: 102, ashkar: 86, mirabelle: 128, isaure: 106, malrik: 104,
-  orphea: 116, naia: 108, hestia: 102, dragan: 100, belladone: 108, ysolde: 114, zahra: 106, themis: 102, skadi: 98, rielle: 122, liora: 108, sybil: 112, severine: 110, celestia: 100, jin: 116, evanne: 104, roderic: 92, maera: 112, varr: 108, kaelen: 106, bramgar: 100, tilleul: 96, aldric: 100, dorian: 112, aeline: 106, cendrelune: 100, orsane: 96, drakaia: 100, lorelei: 110, kobalt: 105, nerissa: 100,
+  orphea: 116, naia: 108, hestia: 102, dragan: 100, belladone: 108, ysolde: 114, zahra: 106, themis: 102, skadi: 98, rielle: 122, liora: 108, sybil: 112, severine: 110, celestia: 100, jin: 116, evanne: 104, roderic: 92, maera: 112, varr: 108, kaelen: 106, bramgar: 100, tilleul: 96, aldric: 100, dorian: 112, aeline: 106, cendrelune: 100, orsane: 96, drakaia: 100, lorelei: 110, kobalt: 105, nerissa: 100, ombo: 98,
   // SR
   ignara: 96, varn: 86, sylve: 104, kesh: 118, aurel: 106, pyra: 120, garrak: 88, maelis: 98, ronce: 80, seraphin: 100, vespera: 112, kael: 130,
   // R
@@ -415,5 +420,8 @@ for (const p of PERSONNAGES) {
   // La rareté multiplie PV, ATK et DEF ; la VIT (VITESSE) et le crit restent propres au personnage.
   p.stats = { pv: Math.round(b.pv * m * k), atk: Math.round(b.atk * m * k), def: Math.round(b.def * m), vit: VITESSE[p.id], crit: b.crit, critDmg: b.critDmg };
 }
+
+/** Héros faits pour être envoyés seuls au combat : jamais dans une équipe formée au hasard ou automatiquement, et notés seuls dans la tier list. */
+export const SOLITAIRES = new Set(['ombo']);
 
 export const personnage = (id) => PERSONNAGES.find((p) => p.id === id);

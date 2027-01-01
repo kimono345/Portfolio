@@ -11,7 +11,7 @@ const NOIR = hex('#0b0714'), BLANC = hex('#ffffff');
 const COULEUR = { degats: '#ff6a5c', crit: '#ffd84a', soin: '#7df08a', bonus: '#ffd84a', malus: '#b06cff', feu: '#ff8a2a', etourdi: '#ffe27a' };
 const FIXES = [NOIR, BLANC, ...JAUGE.pleine.map(hex), ...Object.values(COULEUR).map(hex), ...Object.values(EL).flatMap((e) => [hex(e.aura), hex(e.clair)])];
 /** Corps à corps : la carte s'élance ; les autres lancent un projectile. */
-const CAC = new Set(['nerissa', 'brannoc', 'bramgar', 'aldric', 'dorian', 'cendrelune', 'orsane', 'bastien', 'pique', 'gorm', 'torrek', 'bruyere', 'lucan', 'nox', 'varn', 'aurel', 'garrak', 'ronce', 'kael', 'valka', 'vaelor', 'mareon', 'grondhal', 'kaira', 'isaure', 'malrik', 'hestia', 'dragan', 'rielle', 'severine', 'jin', 'roderic', 'kaelen']);
+const CAC = new Set(['ombo', 'nerissa', 'brannoc', 'bramgar', 'aldric', 'dorian', 'cendrelune', 'orsane', 'bastien', 'pique', 'gorm', 'torrek', 'bruyere', 'lucan', 'nox', 'varn', 'aurel', 'garrak', 'ronce', 'kael', 'valka', 'vaelor', 'mareon', 'grondhal', 'kaira', 'isaure', 'malrik', 'hestia', 'dragan', 'rielle', 'severine', 'jin', 'roderic', 'kaelen']);
 const enTexte = (t) => t.replace(/œ/g, 'oe').replace(/’/g, '\'').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9 '+!.%-]/g, '');
 
 // Gros plans des SSR pour leur ultime (images/plans/<id>.png, 210 × 150 cases agrandies ×3 ; npm run illustrations).
@@ -61,7 +61,7 @@ export function animationArene({ avant, scenes, fin, vitesse = 1 }) {
   const vignettes = new Map();
   /** Carte d'une unité dans un état donné (gardée : la plupart ne changent pas d'une scène à l'autre). */
   const vignette = (u, actif) => {
-    const cle = JSON.stringify([u.uid, u.pv, u.energie, actif, u.effets.map((e) => [e.type, e.fin > u.n]), u.boucliers.map((b) => [b.montant, b.fin > u.n]), u.c.etourdi, u.c.ombres, u.c.cartes, u.c.double, u.c.maree, u.c.songe, u.c.venin, u.c.faute, u.c.serment, u.c.givre, u.c.gel, u.c.fracture, u.c.analyse, u.c.posture, u.c.harmonie, !!u.c.ourse, u.c.rage, !!u.c.dragon, Math.floor(u.c.sang * 100)]);
+    const cle = JSON.stringify([u.uid, u.pv, u.energie, actif, u.effets.map((e) => [e.type, e.fin > u.n]), u.boucliers.map((b) => [b.montant, b.fin > u.n]), u.c.etourdi, u.c.ombres, u.c.cartes, u.c.elan, u.c.double, u.c.maree, u.c.songe, u.c.venin, u.c.faute, u.c.serment, u.c.givre, u.c.gel, u.c.fracture, u.c.analyse, u.c.posture, u.c.harmonie, !!u.c.ourse, u.c.rage, !!u.c.dragon, Math.floor(u.c.sang * 100)]);
     if (!vignettes.has(cle)) {
       const [x, y] = place(u);
       vignettes.set(cle, { ...decoupe(x - MARGES.g, y - MARGES.h, CARTE.w + MARGES.g + MARGES.d, CARTE.h + MARGES.h + MARGES.b, (b) => carte(b, u, x, y, { actif })), teintes: new Map() });

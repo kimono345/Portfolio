@@ -1,7 +1,7 @@
 // Copie de src/jeu/equipe.js du bot, faite par « npm run web » : ne pas modifier ici.
 // Équipes : composition, placement, équipe automatique et préparation pour le moteur de combat.
 import * as db from '../db.js';
-import { personnage } from './personnages.js';
+import { personnage, SOLITAIRES } from './personnages.js';
 import { boss } from './boss.js';
 import { statsDe } from './battle.js';
 import { parClasse } from './regles.js';
@@ -21,7 +21,8 @@ const BONUS = 0.08;
 
 /** Meilleure équipe possible : la puissance d'abord, avec un bonus pour chaque place de l'équipe type qui est remplie. */
 export function equipeAuto(userId) {
-  const tries = db.persos(userId).map((r) => ({ r, role: personnage(r.character_id)?.role, n: puissance(r) })).filter((x) => x.role).sort((a, b) => b.n - a.n);
+  const lignes = db.persos(userId), equipiers = lignes.filter((r) => !SOLITAIRES.has(r.character_id)); // un héros solitaire n'y va que s'il n'y a personne d'autre
+  const tries = (equipiers.length ? equipiers : lignes).map((r) => ({ r, role: personnage(r.character_id)?.role, n: puissance(r) })).filter((x) => x.role).sort((a, b) => b.n - a.n);
   // Candidats : les 8 plus puissants, et les 2 meilleurs de chaque place.
   const pool = [...new Set([...tries.slice(0, 8), ...TYPE.flatMap((roles) => tries.filter((x) => roles.includes(x.role)).slice(0, 2))])];
   const taille = Math.min(4, pool.length);

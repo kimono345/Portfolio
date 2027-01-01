@@ -107,6 +107,7 @@ export function carte(buf, u, x, y, { jauge = null, actif = false, degats = 0, s
     if (u.c.ourse) types.unshift(['OURSE', '#6b4a2a']);
     if (u.c.sang >= 0.01) types.unshift([`SANG ${Math.floor(u.c.sang * 100)}`, '#8f1f2a']);
     if (u.c.dragon) types.unshift(['DRAGON', '#c0392b']);
+    if (u.c.elan && u.pv > 0) types.unshift([`VIT+${u.c.elan}`, '#2f8f4a']);
     if (u.c.cartes && u.pv > 0) types.unshift([`CARTE ${u.c.cartes}`, '#1f4fb0']);
     if (u.c.ombres) types.unshift([`OMBRE ${u.c.ombres}`, '#6a3ab0']);
     if (u.c.queues) types.unshift([`QUEUE ${u.c.queues}`, '#3f8f3a']);

@@ -1,7 +1,7 @@
 // Tour : étages fixes (équipe ennemie tirée à partir du numéro d'étage), récompenses, victoires du jour.
 import * as db from '../db.js';
 import { rngDe } from './battle.js';
-import { PERSONNAGES } from './personnages.js';
+import { PERSONNAGES, SOLITAIRES } from './personnages.js';
 import { ECO, niveauMax, parClasse } from './regles.js';
 import { jourDe } from './compte.js';
 
@@ -31,7 +31,7 @@ export function equipeEtage(f) {
   if (estBoss(f) && !raretes.includes('SSR')) raretes[0] = 'SSR';
   const pris = new Set();
   const choix = raretes.map((r) => {
-    const pool = PERSONNAGES.filter((p) => p.rarete === r && !pris.has(p.id));
+    const pool = PERSONNAGES.filter((p) => p.rarete === r && !pris.has(p.id) && !SOLITAIRES.has(p.id));
     const p = pool[Math.floor(rng() * pool.length)];
     pris.add(p.id);
     return p;

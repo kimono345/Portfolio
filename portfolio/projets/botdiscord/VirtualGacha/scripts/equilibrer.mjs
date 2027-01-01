@@ -5,7 +5,7 @@
 // Le bot ne prend la nouvelle valeur qu'après un redémarrage.
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
-import { PERSONNAGES } from '../src/jeu/personnages.js';
+import { PERSONNAGES, SOLITAIRES } from '../src/jeu/personnages.js';
 import { combat, REGLES_COMMUNES } from '../src/jeu/battle.js';
 import { simuler } from './simulation.mjs';
 
@@ -37,7 +37,7 @@ for (const x of L) {
 // Contrôle : un combat doit se rejouer à l'identique, finir, et garder des valeurs normales.
 let ko = 0; const N = 400;
 for (const { p } of L) for (let i = 0; i < N; i++) {
-  const autres = PERSONNAGES.filter((q) => q !== p), eq = (n) => Array.from({ length: n }, (_, j) => autres[(i * 7 + j * 11 + n * 5) % autres.length]), m = (t) => t.map((def) => ({ def, level: 10 + (i % 3) * 10, stars: 1 + i % 5 }));
+  const autres = PERSONNAGES.filter((q) => q !== p && !SOLITAIRES.has(q.id)), eq = (n) => Array.from({ length: n }, (_, j) => autres[(i * 7 + j * 11 + n * 5) % autres.length]), m = (t) => t.map((def) => ({ def, level: 10 + (i % 3) * 10, stars: 1 + i % 5 }));
   const a = m([p, ...eq(3)]), b = m(eq(4)), x = combat(a, b, i, null, REGLES_COMMUNES), y = combat(a, b, i, null, REGLES_COMMUNES);
   if (!x.gagnant || JSON.stringify(x.journal) !== JSON.stringify(y.journal) || x.unites.some((u) => !Number.isFinite(u.pv) || u.pv < 0 || !(u.energie >= 0 && u.energie <= 100))) ko++;
 }

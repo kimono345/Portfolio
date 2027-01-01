@@ -76,7 +76,7 @@ function ecran(userId, nom, choisie = 0) {
     detail(rows[choisie]),
     rangee(PLACES.map((x, i) => btn(`equipe:place:${userId}:${i}`, x, i === choisie ? ButtonStyle.Success : ButtonStyle.Secondary))),
     menu(choisie),
-    rangee(btn(`equipe:auto:${userId}`, 'Équipe automatique', ButtonStyle.Primary, '✨')),
+    rangee(btn(`equipe:auto:${userId}`, 'Équipe automatique', ButtonStyle.Primary, '✨'), ...(rows[choisie] && rows.filter(Boolean).length > 1 ? [btn(`equipe:vider:${userId}:${choisie}`, 'Vider la place', ButtonStyle.Secondary)] : [])),
   ], { fichiers: [image?.fichier] });
 }
 
@@ -90,6 +90,7 @@ export async function execute(interaction) {
 export async function bouton(interaction, [action, proprio, slot]) {
   if (interaction.user.id !== proprio) return interaction.reply(info('Ce n\'est pas ton équipe : lance `/equipe`.'));
   if (action === 'auto') db.majEquipe(proprio, equipeAuto(proprio));
+  if (action === 'vider' && PLACES[slot]) { const slots = slotsDe(proprio); if (slots.filter(Boolean).length > 1) db.majEquipe(proprio, slots.map((x, i) => (i === Number(slot) ? null : x))); } // un héros peut partir seul (Ombo)
   if (action === 'slot') {
     const r = db.persoParId(Number(interaction.values[0]));
     if (!r || r.user_id !== proprio) return interaction.reply(info('Ce personnage n\'est pas à toi.'));

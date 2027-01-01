@@ -2,7 +2,7 @@
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { cpus } from 'node:os';
 import { createHash } from 'node:crypto';
-import { PERSONNAGES as P } from '../src/jeu/personnages.js';
+import { PERSONNAGES as TOUS, SOLITAIRES } from '../src/jeu/personnages.js';
 import { ARMES_ENNEMIS as ARMES } from '../src/jeu/armes.js'; // les armes de la tier list ne changent pas avec les nouvelles
 import { boss } from '../src/jeu/boss.js';
 import { modulesAttendus, roleModules } from '../src/jeu/modules.js';
@@ -11,7 +11,8 @@ import { combat, rngDe, REGLES, REGLES_COMMUNES as RC, REGLES_RAPIDES as RR } fr
 const TYPE = [['dps'], ['debuffer'], ['controller', 'support'], ['healer']]; // équipe type
 const ORDRE = ['dps', 'debuffer', 'controller', 'support', 'healer'];
 const CAS = [[10, 1, RC], [10, 1, RR], [30, 5, RC], [30, 5, RR]];            // [niveau, étoiles, règles]
-const perso = (id) => P.find((p) => p.id === id);
+const P = TOUS.filter((p) => !SOLITAIRES.has(p.id)); // jamais dans une équipe tirée au hasard ; ils ont leurs propres mesures (seul, seulZone)
+const perso = (id) => TOUS.find((p) => p.id === id);
 const place = (p) => TYPE.findIndex((c) => c.includes(p.role));
 const monter = (t, level, stars) => t.map((def) => ({ def, level, stars }));
 /** Vrai si a bat b ; inverse : a joue du côté B, pour qu'aucun côté ne soit avantagé. */
@@ -58,10 +59,25 @@ const TACHES = {
     REGLES.parNiveau = bot;
     return l;
   },
+  /** Héros solitaire : n combats seul contre des équipes type de SSR, comme dans duels. → nombre de victoires. */
+  seul({ id, lv, st, n, graine }) {
+    const SSR = P.filter((p) => p.rarete === 'SSR'), { pick } = tirage(graine), x = [perso(id)]; let w = 0;
+    for (let i = 0; i < n; i++) if (bat(monter(x, lv, st), monter(TYPE.map((c) => pick(SSR.filter((p) => c.includes(p.role)))), lv, st), graine + i, i % 2 ? RR : RC, (i >> 1) % 2)) w++;
+    return w;
+  },
+  /** Héros solitaire : n combats seul contre un boss, avec une arme SSR et les modules attendus, comme dans zone. → nombre de victoires. */
+  seulZone({ id, z, n, graine }) {
+    const { pick } = tirage(graine), def = perso(id), armes = ARMES.filter((a) => a.rarete === 'SSR' && a.roles.includes(def.role)), modules = modulesAttendus(z.mods, roleModules(def));
+    const ennemis = z.equipe.map((x) => ({ def: boss(x), level: z.level, stars: z.stars, force: z.force, modules: modulesAttendus(z.mods, 'boss') })), bot = REGLES.parNiveau; let w = 0;
+    REGLES.parNiveau = REGLES.parNiveauWeb;
+    for (let i = 0; i < n; i++) if (combat([{ def, level: z.level, stars: z.stars, arme: { id: pick(armes).id, niveau: 30, stars: 1 }, modules }], ennemis, graine + i, null, RR).gagnant === 'A') w++;
+    REGLES.parNiveau = bot;
+    return w;
+  },
   /** Comportement en combat : change dès que ses stats, sa capacité ou son passif changent (pas ses textes). Testé avec des alliés R, puis SSR : Aldric ne les aide pas pareil. */
   empreinte({ id }) {
     const fixe = (l) => l.map((i) => (i === id ? 'lucan' : i)).map(perso), h = createHash('sha1');
-    for (let i = 0; i < 20; i++) { const [lv, st, R] = CAS[i % 4], c = combat(monter([perso(id), ...fixe(i < 12 ? ['brannoc', 'alba', 'lysa'] : ['ashkar', 'morvaine', 'elwyn'])], lv, st), monter(fixe(['pique', 'gorm', 'fenna', 'aube']), lv + 15, st), i, null, R);
+    for (let i = 0; i < 20; i++) { const [lv, st, R] = CAS[i % 4], c = combat(monter([perso(id), ...fixe(SOLITAIRES.has(id) ? [] : i < 12 ? ['brannoc', 'alba', 'lysa'] : ['ashkar', 'morvaine', 'elwyn'])], lv, st), monter(fixe(['pique', 'gorm', 'fenna', 'aube']), lv + 15, st), i, null, R);
       h.update(JSON.stringify([c.gagnant, c.tours, c.unites.map((u) => [u.pv, u.energie])])); }
     return h.digest('hex').slice(0, 12);
   },

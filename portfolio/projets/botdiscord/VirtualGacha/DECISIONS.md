@@ -1137,3 +1137,13 @@ Inspirée de Plume (Etheria). Un premier thème (cire et cierges) a été refus�
 - Discord : même choix en deux étapes dans /entrainement (`choisirColis`, gardé en mémoire seulement).
 - Jeu web : la sauvegarde vérifie chaque choix (`partie.choix` dans `jouer/moteur/db.js`). Tout nouveau type de choix doit y être ajouté, sinon l'action suivante fait perdre le combat.
 - Mesuré : Entraînement, Golgoth, Nyxara et Thalassa T1, Sylvaran T0, Auréa T2. Difficulté des modes : 2 points d'écart au plus.
+
+## Ombo, Prince de l'Arène : le héros qui se joue seul (2027-01-01, EQUILIBRAGE 71)
+- SSR DPS Nature. Kit donné par l'utilisateur, inspiré du gameplay de Rotta (SWGOH) : tout son passif ne marche que s'il commence le combat seul. Le visuel (prince gladiateur) n'en reprend rien.
+- Passif, seul : +250 % PV max, +50 % ATK (+100 % à l'éveil +2), +50 % DEF, +25 % VIT, 25 % de vol de vie, contre-attaque. Les héros tombés à une vague précédente de l'Arsenal comptent comme envoyés ; les unités invoquées ne comptent pas.
+- Réglé par rapport à la demande : tel quel, il gagnait 100 % de ses combats contre 4 SSR. La contre-attaque est donc limitée à une fois entre deux de ses tours (toujours à 100 %), l'ATK passe de +250 à +50 % et le vol de vie de 50 à 25 %. Le reste est celui demandé.
+- Attaque : 150 % ATK ; seul, +5 VIT (en points, 50 au maximum) et 5 % de ses PV max. Capacité : ATK ++ avant le coup (seul), retire 1 bonus et 130 % ATK à tous (160 % à l'éveil +4), et sur un K.O. +20 % PV max et il rejoue.
+- Moteur : `mods.contre` (0 à 1) est une stat cachée de contre-attaque, réutilisable pour un autre héros. Sans elle, aucun tirage de plus : les combats des autres héros n'ont pas changé.
+- `SOLITAIRES` (personnages.js) : jamais dans une équipe automatique (sauf si on n'a que lui), ni chez les ennemis tirés au hasard, ni dans les équipes simulées de la tier list.
+- Tier list : noté seul, sur son % de victoires contre des équipes type de 4 SSR, et contre chaque boss. Même échelle que les autres. Sa fiche dit « À jouer seul » et montre ce résultat à la place des meilleures équipes.
+- Discord : /equipe ne permettait pas de vider une place, donc pas d'envoyer un héros seul. Bouton « Vider la place » ajouté (la dernière place remplie ne se vide pas).

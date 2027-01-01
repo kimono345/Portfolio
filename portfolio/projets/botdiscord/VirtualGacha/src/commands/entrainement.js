@@ -2,7 +2,7 @@ import { SlashCommandBuilder, ButtonStyle } from 'discord.js';
 import { randomInt } from 'node:crypto';
 import * as db from '../db.js';
 import { suivre, degatsDe } from '../jeu/quetes.js';
-import { PERSONNAGES } from '../jeu/personnages.js';
+import { PERSONNAGES, SOLITAIRES } from '../jeu/personnages.js';
 import { parClasse } from '../jeu/regles.js';
 import { pourCombat, puissance } from '../jeu/equipe.js';
 import { nouvellePartie, partieDe, finirPartie, jouer, choisirColis, resultat, repere, repereCombat, arene, ecranPartie, ecranAuto, avancerAuto, changerVitesse, preparerAuto, adopter, toutVu } from '../jeu/partie.js';
@@ -27,7 +27,7 @@ export const data = new SlashCommandBuilder()
 /** Équipe adverse de la difficulté : raretés et niveau fixes, personnages au hasard. */
 function equipeAdverse({ raretes, level }) {
   const choix = [];
-  for (const r of raretes) { const pool = PERSONNAGES.filter((p) => p.rarete === r && !choix.includes(p)); choix.push(pool[randomInt(pool.length)]); }
+  for (const r of raretes) { const pool = PERSONNAGES.filter((p) => p.rarete === r && !choix.includes(p) && !SOLITAIRES.has(p.id)); choix.push(pool[randomInt(pool.length)]); }
   choix.sort(parClasse);
   return choix.map((p) => ({ id: p.id, level, stars: 1 }));
 }

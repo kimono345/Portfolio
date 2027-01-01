@@ -42,7 +42,7 @@ export const REGLES = {
  * Version des valeurs de combat, enregistrée avec chaque combat. À augmenter dès qu'une stat, une capacité ou une règle change :
  * un combat d'une autre version ne peut plus être rejoué à l'identique (voir rejouable).
  */
-export const EQUILIBRAGE = 70;
+export const EQUILIBRAGE = 71;
 /** Rangs de Style de Dorian, de D (0) à S (4). */
 export const RANGS = 'DCBAS';
 export const REGLES_COMMUNES = { equilibrage: EQUILIBRAGE };
@@ -116,10 +116,10 @@ function creerUnite(entree, camp, pos) {
     element: entree.def.element, role: entree.def.role, stars: entree.stars ?? 1, level: entree.level ?? 1,
     arme: entree.arme ? { ...entree.arme, v: valeurArme(entree.arme) } : null, base: s, // v : valeur de l'effet de l'arme
     reprise: entree.reprise ?? null, pvMax: s.pv, pv: entree.reprise?.pv === 0 ? 0 : s.pv, energie: 0, sets4: s.sets4 ?? [], // sets de modules portés à 4 pièces
-    mods: { atk: 0, def: 0, vit: 0, crit: 0, critDmg: 0 }, // bonus permanents (passifs)
+    mods: { atk: 0, def: 0, vit: 0, crit: 0, critDmg: 0, contre: 0 }, // bonus permanents (passifs) ; contre : chances (0 à 1) de contre-attaquer, une fois entre deux de ses tours (stat cachée)
     effets: [], boucliers: [],
     jauge: 0, vit: s.vit, rang: 0, n: 0, // jauge de tour (0 à 100), VIT du moment, départage, nombre de tours déjà joués
-    c: { valka: 0, survie: true, sylve: false, phenix: true, pvPlus: 0, touche: false, cartes: entree.def.id === 'kobalt' ? entree.reprise?.cartes ?? CARTES : 0, etourdi: 0, double: false, ombres: 0, dette: 0, dettePayee: -1, melodie: 0, maree: 0, songe: 0, trame: 0, lame: false, venin: 0, nuee: 0, faute: 0, proces: 0, serment: false, appel: 0, givre: 0, gel: false, glace: 0, degel: 0, peau: false, queues: 0, flux: 0, sauvegarde: 0, foyer: false, tourment: 0, faucon: 0, fin: false, carapace: false, brises: 0, vagues: 0, brisees: 0, sceau: null, sceauDeg: 0, sceaux: 0, brulait: false, cendres: 0, riposte: null, pression: 0, fracture: 0, defracture: 0, figee: 0, brisure: null, analyse: 0, posture: 0, voies: 0, harmonie: false, objet: null, objetSrc: null, livre: false, disc: null, grade: 0, conc: 0, ripJin: false, disciple: 0, maitre: null, medite: false, style: 0, crocs: 0, criniere: 0, phare: -1, coups: 0, ambre: true, ourse: 0, rage: 0, sang: 0, dragon: 0, envol: false, tambour: 0, plastron: 0, fauche: null }, // compteurs des passifs
+    c: { solo: false, elan: 0, aContre: false, valka: 0, survie: true, sylve: false, phenix: true, pvPlus: 0, touche: false, cartes: entree.def.id === 'kobalt' ? entree.reprise?.cartes ?? CARTES : 0, etourdi: 0, double: false, ombres: 0, dette: 0, dettePayee: -1, melodie: 0, maree: 0, songe: 0, trame: 0, lame: false, venin: 0, nuee: 0, faute: 0, proces: 0, serment: false, appel: 0, givre: 0, gel: false, glace: 0, degel: 0, peau: false, queues: 0, flux: 0, sauvegarde: 0, foyer: false, tourment: 0, faucon: 0, fin: false, carapace: false, brises: 0, vagues: 0, brisees: 0, sceau: null, sceauDeg: 0, sceaux: 0, brulait: false, cendres: 0, riposte: null, pression: 0, fracture: 0, defracture: 0, figee: 0, brisure: null, analyse: 0, posture: 0, voies: 0, harmonie: false, objet: null, objetSrc: null, livre: false, disc: null, grade: 0, conc: 0, ripJin: false, disciple: 0, maitre: null, medite: false, style: 0, crocs: 0, criniere: 0, phare: -1, coups: 0, ambre: true, ourse: 0, rage: 0, sang: 0, dragon: 0, envol: false, tambour: 0, plastron: 0, fauche: null }, // compteurs des passifs
     stats: { degats: 0, soins: 0, ko: 0, recus: 0 },
   };
 }
@@ -461,7 +461,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     return u.base.def * Math.max(0, m);
   };
   /** VIT : tous les bonus et malus sont en pourcentage et s'additionnent. maree : +4 % par niveau de la marée d'Ondine, tant qu'elle est debout. */
-  const vit = (u) => u.base.vit * (u.c.morts ? 1 - 0.25 * u.c.morts : 1) * Math.max(0.3, 1 + u.mods.vit + somme(u, 'vitPlus') - somme(u, 'lent') - 0.02 * u.c.venin - 0.05 * u.c.givre + 0.015 * u.c.flux + 0.05 * (u.pv > 0 && allieVivant(u, 'ondine')?.c.maree || 0) + (posture(u, 3) ? 0.15 : 0) + (u.id === 'dorian' ? 0.05 * u.c.style : 0) + discipleVit(u) + (u.c.butin ? 0.25 : 0));
+  const vit = (u) => u.base.vit * (u.c.morts ? 1 - 0.25 * u.c.morts : 1) * Math.max(0.3, 1 + u.mods.vit + somme(u, 'vitPlus') - somme(u, 'lent') - 0.02 * u.c.venin - 0.05 * u.c.givre + 0.015 * u.c.flux + 0.05 * (u.pv > 0 && allieVivant(u, 'ondine')?.c.maree || 0) + (posture(u, 3) ? 0.15 : 0) + (u.id === 'dorian' ? 0.05 * u.c.style : 0) + discipleVit(u) + (u.c.butin ? 0.25 : 0)) + u.c.elan; // elan (Ombo) : points de VIT
   const majVit = () => { for (const u of unites) u.vit = vit(u); };
   /** Avance ou recule la jauge de tour. Celui qui joue vient de repartir de 0 : lui seul peut descendre plus bas (prochain tour retardé). */
   const avancer = (u, n) => { if (u.pv > 0 && !(n > 0 && u.c.faute >= 5)) u.jauge = Math.max(u === joueur ? -50 : 0, Math.min(REGLES.jauge, u.jauge + n)); };
@@ -785,6 +785,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
       const a = blesses(cible).find((x) => x !== cible); if (a) avancer(a, cible.arme.v);
       log(`🏮 Lanterne des Lucioles : ${nomC(cible)}${a ? ` et ${nomC(a)} avancent` : ' avance'} de ${cible.arme.v} %`);
     }
+    if (u.c.solo && u.pv > 0) soigner(u, u, fait * 0.25, '', true); // Seul contre tous (Ombo) : vol de vie
     if (u.id === 'dragan') soigner(u, u, fait * p3(u, 0.25, 0.35), '', true);
     if (cauchemar && u.pv > 0) soigner(u, u, fait * 0.1, ' (Cauchemar)', true);
     if (!ombre) nuee(cible, u, true);
@@ -793,6 +794,8 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     if (cible.id === 'roderic' && cible.pv > 0 && !cible.c.riposte && !contre) cible.c.riposte = rng() < Math.min(0.6, 0.35 + Math.floor(defense(cible) / 20) / 100) ? u.uid : 'non';
     // Garde (Jin) : à 2 Concentrations ou plus, une fois par tour, il tranche l'ennemi qui le frappe ou qui frappe un allié, zones comprises (joué dans ripostes)
     if (!contre && !ombre && u.camp !== cible.camp) { const j = allieVivant(cible, 'jin'); if (j && j.c.conc >= GARDE && !j.c.ripJin && !j.c.riposte) j.c.riposte = u.uid; }
+    // Contre-attaque (mods.contre) : jouée dans ripostes, une fois entre deux de ses tours
+    if (cible.mods.contre && cible.pv > 0 && !contre && !ombre && u.camp !== cible.camp && !cible.c.aContre && !cible.c.riposte && rng() < cible.mods.contre) cible.c.riposte = u.uid;
     // Rage de l'ourse (Orsane) : chaque coup direct d'un ennemi, 5 au plus
     if (cible.id === 'orsane' && cible.pv > 0 && cible.c.rage < 5 && u.camp !== cible.camp) { cible.c.rage++; log(`🐻 ${nomC(cible)} enrage (${cible.c.rage}/5)`); }
     // Style (Dorian) : chaque coup direct d'un ennemi lui fait perdre un rang
@@ -804,11 +807,11 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     return fait;
   }
 
-  /** Contre-attaques des Caporaux d'Aldric (60 % ATK, une fois par tour), de Jin et de Roderic : après l'action de l'ennemi qui l'a frappé, avec son attaque de base (pas s'il est étourdi ou gelé). */
+  /** Contre-attaques des Caporaux d'Aldric (60 % ATK, une fois par tour), de Jin, de Roderic et de ceux qui ont mods.contre : après l'action de l'ennemi qui l'a frappé, avec son attaque de base (pas s'il est étourdi ou gelé). */
   let contre = false;
   function ripostes() {
     for (const r of unites) {
-      if ((r.id !== 'roderic' && r.id !== 'jin') || !r.c.riposte) continue;
+      if ((r.id !== 'roderic' && r.id !== 'jin' && !r.mods.contre) || !r.c.riposte) continue;
       const c = unites.find((x) => x.uid === r.c.riposte); r.c.riposte = null;
       if (!c || c.pv <= 0 || r.pv <= 0 || r.c.etourdi || r.c.gel || r.c.fracture) continue;
       if (r.id === 'jin') {
@@ -819,7 +822,9 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
       }
       filmer('attaque', r); if (scene) scene.nom = 'Contre-attaque';
       log(`⚔️ ${nomC(r)} contre-attaque`);
-      contre = true; BASIQUES.roderic(r, c, p3(r, false, true)); contre = false;
+      contre = true;
+      if (r.id === 'roderic') BASIQUES.roderic(r, c, p3(r, false, true)); else { r.c.aContre = true; (BASIQUES[r.id] ?? ((x, y) => frapper(x, y, 1.0)))(r, c); }
+      contre = false;
     }
   }
 
@@ -954,6 +959,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
       const a = plusBlesse(u); sacrifier(u, 0.05); if (a) soigner(u, a, u.pvMax * 0.12, ' (Sang offert)');
     },
     kobalt: (u, c) => jeter(u, c),
+    ombo: (u, c) => { frapper(u, c, 1.5); if (u.c.solo && u.pv > 0) { u.c.elan = Math.min(50, u.c.elan + 5); soigner(u, u, u.pvMax * 0.05, ' (Ovation)'); } },
     orsane: (u, c) => { frapper(u, c, u.c.ourse ? 1.1 : 0.9); if (u.c.ourse) frapperAutre(u, c, 1.1); },
     grondhal: (u, c) => { frapper(u, c, 0.75); frapperAutre(u, c, 0.75); },
     vaelor: (u, c) => { frapper(u, c, 0.9); etourdir(c, 0.1); },
@@ -1245,6 +1251,12 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
       const m = a5(u, 0.4, 0.6) * u.c.cartes;
       for (const e of ennemis(u)) { if (u.pv <= 0) return; frapper(u, e, m); }
     },
+    ombo: (u) => {
+      if (u.c.solo) ajouterEffet(u, 'atkPlus', 1, NV('atkPlus', 2), u);
+      const l = ennemis(u);
+      for (const e of l) { if (u.pv <= 0) return; if (e.pv > 0) { dissiper(e, '🏟️'); frapper(u, e, a5(u, 1.3, 1.6)); } }
+      if (u.pv > 0 && l.some((e) => e.pv <= 0)) { soigner(u, u, u.pvMax * 0.2, ' (Grand final)'); avancer(u, REGLES.jauge); log(`🏟️ ${nomC(u)} salue la foule et rejoue aussitôt`); }
+    },
     orsane: (u) => {
       const c = cibleUnique(u), m = a5(u, 1.5, 2.2);
       u.c.ourse = a5(u, 3, 4) + 1; log(`🐻 ${nomC(u)} devient une ourse pendant ${a5(u, 3, 4)} tours`);
@@ -1534,11 +1546,19 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     if (u.id === 'aldric') for (const a of allies(u)) if (a !== u && !a.c.invoque) { const k = discipline(u, a, 'atk'), d = discipline(u, a, 'def'), v = a.def.rarete === 'SSR' ? 0 : 0.1; a.mods.atk += k; a.mods.def += d; a.mods.vit += v; a.c.grade = p3(u, 0, 1); a.c.disc = { k, d, vit: v, pv: 0 }; }
   }
   for (const u of unites) u.energie = Math.min(REGLES.energieMax, u.energie);
-  // Bonus de PV max (après les autres passifs) : Torrek pour lui, Sylvaris pour l'équipe.
+  // Seul contre tous (Ombo) : envoyé seul au combat (héros tombés à une vague précédente compris). Ses PV max en plus arrivent juste après
+  for (const u of unites) {
+    if (u.id !== 'ombo' || tombe(u) || unites.filter((x) => x.camp === u.camp && !x.c.invoque).length > 1) continue;
+    u.c.solo = true; u.mods.atk += p3(u, 0.5, 1); u.mods.def += 0.5; u.mods.vit += 0.25; u.mods.contre = 1;
+    log(`🏟️ ${nomC(u)} est seul contre tous`);
+  }
+
+  // Bonus de PV max (après les autres passifs) : Torrek et Ombo pour eux, Sylvaris pour l'équipe.
   for (const u of unites) {
     if (tombe(u)) continue;
     let m = 1;
     if (u.id === 'torrek') m += p3(u, 0.1, 0.15);
+    if (u.c.solo) m += 2.5;
     const sylvaris = allies(u).find((x) => x.id === 'sylvaris');
     if (sylvaris) m += p3(sylvaris, 0.12, 0.18);
     const aldric = allies(u).find((x) => x.id === 'aldric');
@@ -1603,6 +1623,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
       if (u.c.objet === 'trousse') soigner(b, u, u.pvMax * objetVal(u, 'trousse') / 100, ' (Trousse de soin)');
     }
     if (u.pv > 0 && u.c.disciple) soigner(unites.find((x) => x.uid === u.c.maitre), u, u.pvMax * 0.06, ' (Enseignement)');
+    u.c.aContre = false;
     if (u.id === 'jin' && u.pv > 0) { u.c.conc = Math.min(3, u.c.conc + 1); u.c.ripJin = false; } // Lame au fourreau
     if (u.id === 'lysa' && u.pv > 0) { const c = plusBlesse(u); if (c.pv < c.pvMax) soigner(u, c, (c.pvMax - c.pv) * p3(u, 0.15, 0.22), ' (Rosée)'); }
 

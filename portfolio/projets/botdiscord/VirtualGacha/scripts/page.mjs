@@ -8,7 +8,7 @@ import { readFileSync, writeFileSync, existsSync, statSync, mkdirSync, copyFileS
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
-import { PERSONNAGES } from '../src/jeu/personnages.js';
+import { PERSONNAGES, SOLITAIRES } from '../src/jeu/personnages.js';
 import { boss } from '../src/jeu/boss.js';
 import { simuler, avancement } from './simulation.mjs';
 
@@ -30,7 +30,7 @@ if (manque.length) { console.log('Il manque :\n- ' + manque.join('\n- ')); proce
 
 // Tier list des SSR : deux phases, chacune notée sur DUELS combats entre équipes type tirées au hasard.
 //   [nom, niveau, éveil (stars), graine]
-const PHASES = [['debut', 10, 1, 1e6], ['fin', 30, 5, 9e6]], DUELS = 60000, SSR = PERSONNAGES.filter((p) => p.rarete === 'SSR');
+const PHASES = [['debut', 10, 1, 1e6], ['fin', 30, 5, 9e6]], DUELS = 60000, TOUS_SSR = PERSONNAGES.filter((p) => p.rarete === 'SSR'), SSR = TOUS_SSR.filter((p) => !SOLITAIRES.has(p.id)); // SSR : ceux qui se jouent en équipe (même liste que dans simulation.mjs)
 /**
  * Une tier list par boss de la Zone Exclusive : équipes type de SSR en Pandémonium, avec armes SSR et modules attendus.
  * Le boss est renforcé (x DURCI) pour qu'une équipe moyenne gagne environ une fois sur deux : sinon presque tout le monde gagne, et rien ne départage les héros.
@@ -75,9 +75,25 @@ const ids = PERSONNAGES.map((p) => p.id), emp = seulTextes ? ids.map((id) => ava
 if (seulTextes && ids.some((id) => !avant[id])) throw new Error('Mode textes : un nouveau personnage doit être calculé (npm run page)');
 const D = {}, neufs = [], modifies = [];
 ids.forEach((id, i) => { D[id] = { ...avant[id], empreinte: emp[i] }; if (!avant[id]) neufs.push(id); else if (avant[id].empreinte !== emp[i]) modifies.push(id); });
+// Héros solitaires (Ombo) : aucune équipe tirée au hasard ne les contient, donc ils ne changent la note de personne. Leur note à eux est leur % de victoires, envoyés seuls :
+// même échelle que les autres, dont la note est le % de victoires d'une équipe moyenne où ils prennent une place.
+const seuls = [...neufs, ...modifies].filter((id) => SOLITAIRES.has(id));
+for (const l of [neufs, modifies]) for (const id of seuls) if (l.includes(id)) l.splice(l.indexOf(id), 1);
 const retires = Object.keys(avant).filter((id) => !ids.includes(id));
+if (seuls.length) console.log(`Héros solitaires à noter : ${seuls.join(', ')}`);
 const changes = [...neufs, ...modifies], nom = (l) => (l.length > 8 ? `${l.length} personnages` : l.join(', '));
 console.log(changes.length + retires.length ? [neufs.length && `Nouveaux : ${nom(neufs)}`, modifies.length && `Modifiés : ${nom(modifies)}`, retires.length && `Retirés : ${nom(retires)}`].filter(Boolean).join('\n') : 'Aucun changement en combat : pas de calcul à refaire.');
+
+const pourcent = async (nom, args, total) => +(100 * (await simuler(Array.from({ length: total / 1000 }, (_, i) => [nom, { ...args, n: 1000, graine: args.graine + i * 1000 }]))).reduce((a, b) => a + b, 0) / total).toFixed(1);
+if (!seulTextes) for (const id of SOLITAIRES) {
+  const zone = D[id].zone ?? {};
+  if (seuls.includes(id)) for (const [phase, lv, st, graine] of PHASES) D[id][phase] = { w: await pourcent('seul', { id, lv, st, graine }, 20000), t: D[id][phase]?.t };
+  for (const { id: b, z } of BOSS) {
+    const e = createHash('sha1').update(JSON.stringify([z, D[id].empreinte])).digest('hex').slice(0, 12);
+    if (zone[b]?.e !== e) zone[b] = { w: await pourcent('seulZone', { id, z, graine: 3e6 }, 10000), t: zone[b]?.t, e };
+  }
+  Object.assign(D[id], { zone, ssr: [], sans: [] });
+}
 
 // 3. Tier list des SSR, début et fin de jeu : tout est recalculé à chaque changement, car les équipes adverses ont changé
 if (changes.length || retires.length || SSR.some((p) => PHASES.some(([phase]) => !D[p.id][phase]))) {
@@ -98,7 +114,7 @@ for (const [i, { id, z }] of BOSS.entries()) {
 if (changes.length || retires.length) {
   // 4. Équipes : recherche complète si lui ou un de ses coéquipiers a changé, sinon seulement les équipes avec un nouveau
   const taches = [], ou = [];
-  for (const id of ids) for (const sans of [false, true]) {
+  for (const id of ids) if (!SOLITAIRES.has(id)) for (const sans of [false, true]) {
     const cle = sans ? 'sans' : 'ssr', vieux = D[id][cle], groupe = changes.filter((c) => (PERSONNAGES.find((p) => p.id === c).rarete === 'SSR') === !sans);
     const complet = changes.includes(id) || !vieux || vieux.some((e) => e.t.some((q) => q !== id && (modifies.includes(q) || retires.includes(q))));
     if (!complet && !groupe.length) continue;
@@ -109,7 +125,7 @@ if (changes.length || retires.length) {
   const balayages = {};
   for (const sans of [false, true]) {
     if (!taches.some(([, a]) => a.sans === sans && !a.avant)) continue;
-    const groupe = PERSONNAGES.filter((p) => (p.rarete === 'SSR') === !sans), E = [];
+    const groupe = PERSONNAGES.filter((p) => (p.rarete === 'SSR') === !sans && !SOLITAIRES.has(p.id)), E = [];
     for (let i = 0; i < groupe.length; i++) for (let j = i + 1; j < groupe.length; j++) for (let k = j + 1; k < groupe.length; k++) for (let l = k + 1; l < groupe.length; l++) {
       const t = [groupe[i], groupe[j], groupe[k], groupe[l]]; if (t.some((p) => p.role === 'dps')) E.push(t.map((p) => p.id)); }
     const paquets = []; for (let i = 0; i < E.length; i += 1500) paquets.push(['balayage', { equipes: E.slice(i, i + 1500), sans, g: 1e5, n: 6 }]);
@@ -132,7 +148,7 @@ if (changes.length || retires.length) {
 // Marge : un personnage ne change de rang que s'il passe la limite d'au moins MARGE point (la note est mesurée à ±1 point près).
 // Boss : seuils larges, car un bon ou un mauvais héros y change beaucoup plus le résultat.
 const SEUILS = { debut: [58, 53, 47, 42], fin: [57, 53, 48, 44], zone: [88, 75, 45, 20] }, MARGE = { debut: 1, fin: 0.5, zone: 2 };
-for (const p of SSR) for (const [phase, d] of [...PHASES.map(([x]) => [x, D[p.id][x]]), ...BOSS.map(({ id }) => ['zone', D[p.id].zone[id]])]) {
+for (const p of TOUS_SSR) for (const [phase, d] of [...PHASES.map(([x]) => [x, D[p.id][x]]), ...BOSS.map(({ id }) => ['zone', D[p.id].zone[id]])]) {
   const rg = (m) => { const i = SEUILS[phase].findIndex((x) => d.w >= x + m); return i === -1 ? SEUILS[phase].length : i; };
   d.t = d.t === undefined ? rg(0) : Math.min(Math.max(d.t, rg(-MARGE[phase])), rg(MARGE[phase]));
 }
@@ -180,8 +196,8 @@ const PLUS = { // précisions du moteur (battle.js) absentes des textes du jeu :
 };
 // m : tier lists des SSR par mode (f : Entraînement, mesuré en fin de jeu, puis un boss par nom ; la note de début reste dans donnees.json, pour l'équilibrage), { w : note, t : rang } (voir noter et modele.html)
 const court = ({ w, t }) => ({ w, t });
-const L = PERSONNAGES.map((p) => ({ g: textes[p.id].apporte, ...(p.rarete === 'SSR' && { m: { f: court(D[p.id].fin), ...Object.fromEntries(BOSS.map(({ id }) => [id, court(D[p.id].zone[id])])) } }), j: textes[p.id].conseil, q: [...D[p.id].ssr].sort((a, b) => b.w - a.w).concat(D[p.id].sans).map((e) => [e.t, Math.round(e.w)]), id: p.id, n: p.nom, r: p.rarete, e: p.element, o: p.role, k: p.touches, s: p.stats, b: p.basique, a: [p.active.nom, p.active.texte, PLUS[p.id]?.[0], p.active.texte5], p: [p.passive.nom, p.passive.texte, PLUS[p.id]?.[1], p.passive.texte3] }));
-for (const d of L) if (!d.a[3] || !d.p[3] || (d.r === 'SSR' && !Object.values(d.m).every((x) => Number.isFinite(x?.w) && Number.isInteger(x?.t))) || d.q.length !== 3) throw new Error(`Données incomplètes : ${d.id}`);
+const L = PERSONNAGES.map((p) => ({ g: textes[p.id].apporte, ...(p.rarete === 'SSR' && { m: { f: court(D[p.id].fin), ...Object.fromEntries(BOSS.map(({ id }) => [id, court(D[p.id].zone[id])])) } }), j: textes[p.id].conseil, q: SOLITAIRES.has(p.id) ? [[[p.id], Math.round(D[p.id].fin.w)]] : [...D[p.id].ssr].sort((a, b) => b.w - a.w).concat(D[p.id].sans).map((e) => [e.t, Math.round(e.w)]), id: p.id, n: p.nom, r: p.rarete, e: p.element, o: p.role, k: p.touches, s: p.stats, b: p.basique, a: [p.active.nom, p.active.texte, PLUS[p.id]?.[0], p.active.texte5], p: [p.passive.nom, p.passive.texte, PLUS[p.id]?.[1], p.passive.texte3] }));
+for (const d of L) if (!d.a[3] || !d.p[3] || (d.r === 'SSR' && !Object.values(d.m).every((x) => Number.isFinite(x?.w) && Number.isInteger(x?.t))) || d.q.length !== (SOLITAIRES.has(d.id) ? 1 : 3)) throw new Error(`Données incomplètes : ${d.id}`);
 // Numéro de version des images : une image modifiée n'est pas reprise du cache du navigateur
 for (const d of L) d.v = createHash('sha1').update(readFileSync(path.join(CARTES, `${d.id}.png`))).update(readFileSync(path.join(IMG, `${d.id}.jpg`))).digest('hex').slice(0, 6);
 const n = (r) => L.filter((d) => d.r === r).length;
