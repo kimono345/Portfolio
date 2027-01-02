@@ -1147,3 +1147,13 @@ Inspirée de Plume (Etheria). Un premier thème (cire et cierges) a été refus�
 - `SOLITAIRES` (personnages.js) : jamais dans une équipe automatique (sauf si on n'a que lui), ni chez les ennemis tirés au hasard, ni dans les équipes simulées de la tier list.
 - Tier list : noté seul, sur son % de victoires contre des équipes type de 4 SSR, et contre chaque boss. Même échelle que les autres. Sa fiche dit « À jouer seul » et montre ce résultat à la place des meilleures équipes.
 - Discord : /equipe ne permettait pas de vider une place, donc pas d'envoyer un héros seul. Bouton « Vider la place » ajouté (la dernière place remplie ne se vide pas).
+
+## Bramgar : il joue en premier et prête main-forte (2027-01-02, EQUILIBRAGE 72)
+- Demandé par Killian : 100 % de jauge de tour au départ et première action forcément une Livraison, l'allié choisi avance de 20 %, attaque de base à chaque action d'un allié équipé, attaque à deux effets inspirée de Wat (SWGOH).
+- Attaque à son tour : retire tous les malus d'un allié au choix (étourdissement compris) et Régénération à l'équipe (4 % des PV max, 2 tours), sans dégâts. Hors de son tour : 2 Brûlures de 15 % ATK (2 tours) et -15 % de jauge.
+- Retirés : l'Arme offerte au début et les 5 % de PV par tour des porteurs, remplacés par la Régénération. Les objets et les éveils ne changent pas.
+- Limites, sans elles il était T0 dans les 6 modes : 2 Brûlures au plus par ennemi, -5 % de jauge contre un boss, REGLAGE 1.09 → 0.95.
+- L'aide part après l'action de l'allié pendant son propre tour seulement : ni contre-attaque, ni attaque avec Aldric. Pas d'aide s'il est étourdi, gelé ou Fracturé.
+- Moteur : son attaque vise un allié (`possibles.attaqueAllie`, `cibles` = alliés) ; `possibles.force` : seule la capacité est possible. `scene.renfort` : aide montrée par le jeu web à la fin de l'action.
+- Arsenal : les objets ne passent pas d'une vague à l'autre, mais il recommence chaque vague en premier avec une Livraison prête.
+- Mesuré : Entraînement T0.5 (54,8), Golgoth, Nyxara et Auréa T1, Thalassa T0.5, Sylvaran T0. Difficulté des modes : 1,7 point d'écart au plus.

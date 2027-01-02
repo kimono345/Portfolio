@@ -184,14 +184,14 @@ export function ecranPartie(p, { commande, titre, message = null, fixe = false }
   const fleche = (x) => { const m = multElement(u.element, x.element); return m > 1 ? ' ⬆️' : m < 1 ? ' ⬇️' : ''; };
   const viser = (action, style) => rangee(ennemis.map((x) => bouton(id(`${action}:${x.uid}`),
     `${court(x)}${x.pv > 0 ? fleche(x) : ''}`.slice(0, 80), style, null, !e.cibles.includes(x.uid))));
-  const soigner = (action, style) => rangee(allies.map((x) => bouton(id(`${action}:${x.uid}`),
-    x.pv > 0 ? `${court(x)} ${Math.round((x.pv / x.pvMax) * 100)} %` : court(x), style, null, !e.allies.includes(x.uid))));
+  const soigner = (action, style, l = e.allies) => rangee(allies.map((x) => bouton(id(`${action}:${x.uid}`),
+    x.pv > 0 ? `${court(x)} ${Math.round((x.pv / x.pvMax) * 100)} %` : court(x), style, null, !l.includes(x.uid))));
 
   const objets = () => rangee([...e.objets.map((t) => bouton(id(`c:${p.colis}:${t}`), OBJETS[t][0], ButtonStyle.Primary, { arme: '⚔️', trousse: '🩹', jetpack: '🚀' }[t])), bouton(id('c:'), 'Changer d\'allié', ButtonStyle.Secondary, '↩️')]);
 
   const journal = e.journal.slice(p.vuJournal).map((l) => l.t);
   const recit = journal.length > LIGNES ? [`*… ${journal.length - LIGNES} actions avant*`, ...journal.slice(-LIGNES)] : journal;
-  const provoque = e.cibles.length < ennemis.filter((x) => x.pv > 0).length && e.unites.some((x) => e.cibles.includes(x.uid) && e.actif(x, 'provoc'));
+  const provoque = !e.attaqueAllie && e.cibles.length < ennemis.filter((x) => x.pv > 0).length && e.unites.some((x) => e.cibles.includes(x.uid) && e.actif(x, 'provoc'));
   const pastille = `${ELEMENTS[u.element].emoji}${ROLES[u.role].emoji}`;
   const actif = capaciteDe(u);
 
@@ -208,7 +208,7 @@ export function ecranPartie(p, { commande, titre, message = null, fixe = false }
     p.colis ? `🧰 **Quel objet pour ${court(allies.find((x) => x.uid === p.colis))} ?**\n${e.objets.map((t) => `**${OBJETS[t][0]}** : ${texteObjet(t)}`).join('\n')}` : null,
     SEP,
     `⚔️ **Attaquer** : ${basiqueDe(u)}`,
-    viser('a', ButtonStyle.Danger),
+    e.force ? sub(`Bramgar commence par ${actif.nom}`) : e.attaqueAllie ? soigner('a', ButtonStyle.Success, e.cibles) : viser('a', ButtonStyle.Danger),
     `⚡ **${actif.nom}** : ${actif.texte}`,
     !e.prete ? sub(`Prête à ${REGLES.energieMax} d'énergie`)
       : e.vise === 'ennemi' ? viser('c', ButtonStyle.Primary)

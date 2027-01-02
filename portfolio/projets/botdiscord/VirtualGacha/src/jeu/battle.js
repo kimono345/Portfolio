@@ -42,7 +42,7 @@ export const REGLES = {
  * Version des valeurs de combat, enregistrée avec chaque combat. À augmenter dès qu'une stat, une capacité ou une règle change :
  * un combat d'une autre version ne peut plus être rejoué à l'identique (voir rejouable).
  */
-export const EQUILIBRAGE = 71;
+export const EQUILIBRAGE = 72;
 /** Rangs de Style de Dorian, de D (0) à S (4). */
 export const RANGS = 'DCBAS';
 export const REGLES_COMMUNES = { equilibrage: EQUILIBRAGE };
@@ -512,12 +512,15 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     const en = visibles(ennemis(u)), provoc = provocateurs(u, en);
     const visables = provoc.length ? provoc : en;
     const aServir = u.id === 'bramgar' && !u.c.livre; // il reste un allié sans objet
+    const prete = u.energie >= REGLES.energieMax && !actif(u, 'silence'), force = aServir && prete && !u.n; // Bramgar commence par une Livraison
     return {
       u, tour, unites, journal, evts, film,
-      cibles: visables.map((e) => e.uid),
+      cibles: (force ? [] : u.id === 'bramgar' ? allies(u) : visables).map((e) => e.uid),
+      attaqueAllie: u.id === 'bramgar', // son attaque de base vise un allié
+      force, // seule sa capacité est possible
       allies: (aServir ? sansObjet(u) : allies(u)).map((a) => a.uid),
       objets: aServir ? Object.keys(OBJETS) : null, // après l'allié, il faut choisir l'objet : « c:uid:objet »
-      prete: u.energie >= REGLES.energieMax && !actif(u, 'silence'),
+      prete,
       vise: CIBLE_ENNEMI.has(u.id) || (u.id === 'kaelen' && voieSuivante(u) === 1) ? 'ennemi' : CIBLE_ALLIE.has(u.id) && !u.c.livre ? 'allie' : 'zone',
       actif: (x, type) => x.effets.some((e) => e.type === type && e.fin > x.n),
     };
@@ -999,7 +1002,22 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     roderic: (u, c, sur = false) => { for (let i = 0; i < 2 && u.pv > 0 && c.pv > 0; i++) { frapper(u, c, 0.6); if (c.pv > 0 && u.pv > 0 && (sur ? !i : rng() < 0.3)) petitEffet(c, 'defMoins', 2, NV('defMoins'), u); } },
     maera: (u, c) => { if (p3(u, false, true) && dissiper(c, '🌊')) presser(c); frapper(u, c, 1.0); if (u.pv > 0 && c.pv > 0 && rng() < 0.4) petitEffet(c, 'defMoins', 2, NV('defMoins'), u); },
     varr: (u, c) => { frapper(u, c, 0.95); c.energie = Math.max(0, c.energie - 10); if (u.pv > 0) u.c.analyse = Math.min(5, u.c.analyse + 1); },
-    bramgar: (u, c) => { frapper(u, c, 0.85); petitEffet(c, 'brulure', 1, REGLES.brulure * atk(u), u); },
+    // À son tour, il soutient : un allié perd tous ses malus, l'équipe se régénère. Hors de son tour (main-forte, galon d'Aldric…), il enflamme la cible et recule sa jauge de tour.
+    bramgar: (u, c) => {
+      if (u === joueur) {
+        u.c.medite = true;
+        const poids = (x) => nbMalus(x) + (x.c.etourdi ? 2 : 0), a = (u.choix && allies(u).find((x) => x.uid === u.choix)) || allies(u).reduce((x, y) => (poids(y) > poids(x) ? y : x));
+        if (poids(a)) { purger(a); log(`🧰 ${nomC(a)} perd ses malus`); }
+        for (const x of allies(u)) ajouterEffet(x, 'regen', 2, x.pvMax * 0.04, u);
+        return;
+      }
+      if (!resiste(c)) { // 2 Brûlures au plus par ennemi : les nouvelles remplacent les siennes
+        c.effets = c.effets.filter((e) => !(e.type === 'brulure' && e.src === u));
+        for (let i = 0; i < 2; i++) c.effets.push({ type: 'brulure', fin: finDe(c, 2), valeur: 0.15 * atk(u), src: u });
+        trame(c, false, u); nuee(c, u);
+      }
+      avancer(c, c.def.boss ? -5 : -15);
+    },
     // Démonstration : Tilleul ne frappe jamais (sauf seul, bâton à 80 % ATK). Son Disciple frappe la cible à 45 % de son ATK, et Tilleul le soigne.
     // Sans Disciple en état de frapper : Méditation, soin de l'allié le plus blessé.
     tilleul: (u, c) => {
@@ -1443,9 +1461,9 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
               : v / 100 * (nb + (boss ? 2 : 0)) * 0.8 * role;
         };
         let mieux = -Infinity;
-        for (const x of l) for (const type of Object.keys(OBJETS)) { const v = utile(x, type); if (v > mieux) { mieux = v; a = x; t = type; } }
+        for (const x of l) for (const type of Object.keys(OBJETS)) { const v = utile(x, type) - (x === u ? 1 : 0); if (v > mieux) { mieux = v; a = x; t = type; } }
       }
-      livrer(u, a, t);
+      livrer(u, a, t); avancer(a, 20);
     },
     // Enseignement : un allié devient Disciple (ou monte d'un niveau, 3 au plus)
     tilleul: (u) => {
@@ -1582,7 +1600,6 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
     if (u.id === 'sybil') u.c.sauvegarde = p3(u, 0, 2);
     if (u.id === 'varr') u.c.analyse = p3(u, 0, 2);
     if (u.id === 'kaelen') u.c.posture = 3;
-    if (u.id === 'bramgar') { const a = allies(u).reduce((x, y) => (atk(y) > atk(x) ? y : x)); livrer(u, a, 'arme'); avancer(a, 20); } // Ouverture de boutique : l'Arme est livrée dès le début, et son porteur avance
     if (u.id === 'jin') { ajouterEffet(u, 'camouflage', 1, 0, u); u.c.conc = p3(u, 1, 2); }
     if (u.id === 'dorian') u.c.style = p3(u, 1, 2);
     if (u.id === 'nerissa') { const k = Math.round(allies(u).filter((a) => a !== u && !a.c.invoque).reduce((s, a) => s + a.pvBase, 0) * 0.05); u.pvMax += k; u.pv += k; } // Défenseuse acharnée
@@ -1594,6 +1611,7 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
 
   for (const u of unites) if (u.reprise?.pv) u.pv = Math.max(1, Math.round(u.pvMax * u.reprise.pv));
   for (const u of unites) u.rang = rng();
+  for (const u of unites) if (u.id === 'bramgar' && u.pv > 0) { u.jauge = REGLES.jauge; u.energie = REGLES.energieMax; } // Service après-vente : il joue en premier, avec sa Livraison prête
   const vitMoyenne = unites.reduce((s, u) => s + u.base.vit, 0) / unites.length;
   majVit();
   filmer('debut');
@@ -1616,12 +1634,8 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
       if (e.type === 'regen' && e.src) soigner(e.src, u, e.valeur, ' (régénération)');
     }
     if (u.sets4.includes('seve') && u.pv > 0 && u.pv < u.pvMax) soigner(u, u, u.pvMax * 0.05, ' (Sève)'); // set Sève
-    // Service après-vente (Bramgar) et Enseignement (Tilleul) : 5 % des PV max par tour
-    if (u.pv > 0 && u.c.objet) {
-      const b = unites.find((x) => x.uid === u.c.objetSrc);
-      soigner(b, u, u.pvMax * 0.05, ' (Service après-vente)');
-      if (u.c.objet === 'trousse') soigner(b, u, u.pvMax * objetVal(u, 'trousse') / 100, ' (Trousse de soin)');
-    }
+    // Trousse de soin (Bramgar) et Enseignement (Tilleul)
+    if (u.pv > 0 && u.c.objet === 'trousse') soigner(unites.find((x) => x.uid === u.c.objetSrc), u, u.pvMax * objetVal(u, 'trousse') / 100, ' (Trousse de soin)');
     if (u.pv > 0 && u.c.disciple) soigner(unites.find((x) => x.uid === u.c.maitre), u, u.pvMax * 0.06, ' (Enseignement)');
     u.c.aContre = false;
     if (u.id === 'jin' && u.pv > 0) { u.c.conc = Math.min(3, u.c.conc + 1); u.c.ripJin = false; } // Lame au fourreau
@@ -1664,19 +1678,26 @@ export function* derouler(equipeA, equipeB, seed, manuel = false, regles = null)
         }
       }
       filmer(capacite ? 'capacite' : 'attaque', u);
-      u.jauge = 0; enAction = true;
+      u.jauge = 0; enAction = true; let visee = null;
       if (u.id === 'ondine' && u.c.maree < p3(u, 5, 7)) { u.c.maree++; log(`🌊 ${nomC(u)} : la marée monte, +${u.c.maree * 5} % VIT aux alliés`); }
       if (capacite) {
         log(`⚡ ${nomC(u)} : ${capaciteDe(u).nom}`);
-        u.energie = 0;
+        u.energie = 0; visee = u.choix && ennemis(u).find((x) => x.uid === u.choix);
         lancer(u); apresAction(u, null, true); armeCapacite(u); setCapacite(u);
         const neree = u.element === 'eau' && u.pv > 0 && allieVivant(u, 'neree'); // Ressac
         if (neree) { charger(u, p3(neree, 15, 22)); log(`💧 Ressac de ${nomC(neree)} : +${p3(neree, 15, 22)} énergie pour ${nomC(u)}`); }
         for (const v of ennemis(u)) if (v.id === 'varr') v.c.analyse = Math.min(5, v.c.analyse + 1); // Étude de l'adversaire
       } else {
-        const cible = attaquer(u);
+        const cible = visee = attaquer(u);
         u.energie = Math.min(REGLES.energieMax, u.energie + R.energieAction);
         apresAction(u, cible);
+      }
+      // Service après-vente (Bramgar) : un autre allié qui porte un objet vient de jouer, il enflamme la même cible (ou une autre, si elle est tombée)
+      if (u.c.objet && u.pv > 0) for (const b of allies(u)) if (b.id === 'bramgar' && b !== u && !b.c.etourdi && !b.c.gel && !b.c.fracture) {
+        const c = visee?.pv > 0 ? visee : cibleUnique(b);
+        if (!c) continue;
+        log(`🧰 ${nomC(b)} prête main-forte et enflamme ${nomC(c)}`); BASIQUES.bramgar(b, c);
+        if (scene) (scene.renfort ??= []).push({ uid: b.uid, cible: c.uid }); // le jeu web le montre à la fin de l'action
       }
       u.choix = null; u.livre = null; u.capacite = false;
       const zahra = u.c.venin && ennemis(u).find((x) => x.id === 'zahra');

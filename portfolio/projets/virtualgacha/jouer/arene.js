@@ -97,7 +97,7 @@ const DETAILS = {
   etourdi: () => 'Il passe sa prochaine action.',
   fracture: (n) => `Fracturé par Varr : il passe ${n > 1 ? `ses ${n} prochains tours` : 'son prochain tour'}. Il ne reçoit ni soin, ni bonus, ni bouclier, ni énergie, mais on peut le frapper.`,
   defracture: () => 'Il sort d\'une Fracture : Varr ne peut pas le Fracturer à nouveau pour le moment.',
-  objet: (t) => `${OBJETS[t][0]} de Bramgar, jusqu'à la fin du combat : ${texteObjet(t)}. Récupère aussi 5 % de ses PV max au début de chacun de ses tours. Ce n'est pas un bonus : on ne peut ni le voler ni le retirer.`,
+  objet: (t) => `${OBJETS[t][0]} de Bramgar, jusqu'à la fin du combat : ${texteObjet(t)}. Quand il joue, Bramgar enflamme sa cible. Ce n'est pas un bonus : on ne peut ni le voler ni le retirer.`,
   morts: (n) => `Sans repos : Cendrelune est revenue ${n} fois sur 2. Chaque retour lui coûte 25 % de sa VIT de base et lui donne +15 % de PV max (+25 % à l'éveil +2) : elle est à ${100 - 25 * n} % de sa VIT. À sa prochaine mort, ${n >= 2 ? 'elle restera à terre' : 'elle reviendra si un allié est encore debout'}.`,
   ourse: (n) => `Orsane est une ourse (encore ${n} tour${n > 1 ? 's' : ''}) : son attaque frappe deux ennemis à 110 % ATK et elle subit 20 % de dégâts en moins.`,
   dragon: (n) => `Drakaïa est un dragon (encore ${n} tour${n > 1 ? 's' : ''}) : son attaque inflige 18 % de ses PV max à tous les ennemis et lui rend 30 % des dégâts en PV.`,
@@ -389,7 +389,7 @@ async function montrerScene(s) {
   if (moi !== jeton) return;
   if (u) file([s.uid, ...prochains([...noms.values()].map((x) => (x.uid === s.uid ? { ...x, jauge: 0 } : { ...x, jauge: s.jauges[x.uid] })), 5)]);
   if (u) for (const [uid, c] of cartes) c.classList.toggle('actif', uid === s.uid);
-  annonce.textContent = u ? (s.type === 'etourdi' ? `${court(u.nom)} est ${s.gele === 'fracture' ? 'Fracturé' : s.gele ? 'gelé' : 'étourdi'} et passe son tour` : cap ? `${court(u.nom)} : ${s.nom}` : s.nom === 'Garde' ? `${court(u.nom)} : Garde` : s.nom ? `${court(u.nom)} contre-attaque` : `${court(u.nom)} attaque${s.suite ? ` avec ${new Intl.ListFormat('fr').format(s.suite.map((x) => court(noms.get(x.uid).nom)))}` : ''}`) : 'Brûlures et soins de début de tour';
+  annonce.textContent = u ? (s.type === 'etourdi' ? `${court(u.nom)} est ${s.gele === 'fracture' ? 'Fracturé' : s.gele ? 'gelé' : 'étourdi'} et passe son tour` : cap ? `${court(u.nom)} : ${s.nom}` : s.nom === 'Garde' ? `${court(u.nom)} : Garde` : s.nom ? `${court(u.nom)} contre-attaque` : u.id === 'bramgar' ? `${court(u.nom)} soutient l’équipe` : `${court(u.nom)} attaque${s.suite ? ` avec ${new Intl.ListFormat('fr').format(s.suite.map((x) => court(noms.get(x.uid).nom)))}` : ''}`) : 'Brûlures et soins de début de tour';
   // Les coups sur une même carte tombent l'un après l'autre : une vague par coup
   const vagues = [], total = new Map(), depart = new Map(pvVus), final = new Map(s.etat.map((x) => [x.uid, x]));
   for (const e of s.evts) { const k = total.get(e.uid) ?? 0; total.set(e.uid, k + 1); (vagues[k] ??= []).push(e); }
@@ -456,6 +456,15 @@ async function montrerScene(s) {
     if (k < vagues.length - 1) await pause(anime ? (cap ? 140 : 190) : 150);
     if (moi !== jeton) return;
   }
+  // Service après-vente : Bramgar enflamme la cible de celui qui vient de jouer
+  for (const { uid, cible } of s.renfort ?? []) {
+    if (!cartes.has(uid) || !cartes.has(cible)) continue;
+    annonce.textContent = `${court(noms.get(uid).nom)} prête main-forte`;
+    if (!anime) { await pause(150); if (moi !== jeton) return; continue; }
+    fx.onde(geo(uid), 'feu'); fx.projectile(geo(uid), geo(cible), 'feu', 0.26); son('feu');
+    await pause(260); if (moi !== jeton) return;
+    fx.impact(geo(cible), 'feu', 0.7); await pause(90); if (moi !== jeton) return;
+  }
   await pause(anime ? 110 : 0);
   if (moi !== jeton) return;
   peindre(s.etat, s.tour, s.uid);
@@ -483,7 +492,7 @@ async function boucle() {
     if (!faire('ia')) return;
   }
   attend = true;
-  mode = 'a'; colis = null; // on choisit d'abord la capacité, puis la cible
+  mode = p.etat.value.force ? 'c' : 'a'; colis = null; // on choisit d'abord la capacité, puis la cible
   commandes();
 }
 
@@ -616,6 +625,7 @@ export const COURT_ATTAQUE = {
   sybil: '100 % ATK, +1 Sauvegarde',
   jin: '110 % ATK, +1 Concentration',
   solenne: '85 % ATK à un ennemi, 30 % à un autre',
+  bramgar: 'Retire les malus d’un allié et régénère l’équipe',
 };
 
 /** Capacité de zone : 'B' si elle frappe ou affaiblit les ennemis, 'A' si elle aide l'équipe. */
@@ -636,10 +646,10 @@ function commandes() {
   let haut = auto ? '' : '<div class="deuxc"></div>'; // place gardée : les boutons du bas ne bougent pas
   if (u) {
     peindre(e.unites, e.tour, u.uid);
-    const a = capaciteDe(u), provoque = e.unites.some((x) => e.cibles.includes(x.uid) && e.actif(x, 'provoc')) && e.cibles.length < e.unites.filter((x) => x.camp === 'B' && x.pv > 0).length;
+    const a = capaciteDe(u), provoque = !e.attaqueAllie && e.unites.some((x) => e.cibles.includes(x.uid) && e.actif(x, 'provoc')) && e.cibles.length < e.unites.filter((x) => x.camp === 'B' && x.pv > 0).length;
     const zoneC = mode === 'c' && e.vise === 'zone', cote = zoneC && coteZone(a);
-    q('.annonce').textContent = `${court(u.nom)} : ${zoneC ? `touche ${cote === 'A' ? 'un allié' : 'un ennemi'} pour lancer ${a.nom}` : colis ? `quel objet pour ${court(e.unites.find((x) => x.uid === colis).nom)} ?` : mode === 'c' && e.objets ? 'touche l’allié à équiper' : mode === 'c' && e.vise === 'allie' ? 'touche l’allié à aider' : provoque ? 'un ennemi provoque, tu ne peux viser que lui' : mode === 'c' ? 'touche l’ennemi à viser avec sa capacité' : 'touche l’ennemi à viser'}`;
-    haut = `<div class="deuxc"><div class="bt-c"><button class="bt" data-c="mode" data-m="a" aria-pressed="${mode === 'a'}" title="${basiqueDe(u)}"><b>Attaquer</b><small>${COURT_ATTAQUE[u.id] ?? basiqueDe(u)}</small></button><button class="aide" data-c="aide" data-t="a" aria-label="Attaque de ${court(u.nom)} : texte complet">?</button></div>
+    q('.annonce').textContent = `${court(u.nom)} : ${zoneC ? `touche ${cote === 'A' ? 'un allié' : 'un ennemi'} pour lancer ${a.nom}` : colis ? `quel objet pour ${court(e.unites.find((x) => x.uid === colis).nom)} ?` : mode === 'c' && e.objets ? 'touche l’allié à équiper' : mode === 'c' && e.vise === 'allie' ? 'touche l’allié à aider' : mode === 'a' && e.attaqueAllie ? 'touche l’allié à libérer de ses malus' : provoque ? 'un ennemi provoque, tu ne peux viser que lui' : mode === 'c' ? 'touche l’ennemi à viser avec sa capacité' : 'touche l’ennemi à viser'}`;
+    haut = `<div class="deuxc"><div class="bt-c"><button class="bt" data-c="mode" data-m="a" aria-pressed="${mode === 'a'}"${e.force ? ' disabled' : ''} title="${basiqueDe(u)}"><b>${e.attaqueAllie ? 'Soutenir' : 'Attaquer'}</b><small>${e.force ? `Il commence par ${a.nom}` : COURT_ATTAQUE[u.id] ?? basiqueDe(u)}</small></button><button class="aide" data-c="aide" data-t="a" aria-label="Attaque de ${court(u.nom)} : texte complet">?</button></div>
 <div class="bt-c"><button class="bt" data-c="mode" data-m="c" aria-pressed="${mode === 'c'}"${e.prete ? '' : ' disabled'} title="${a.texte}"><b>${a.nom}</b><small>${e.prete ? COURT_CAPACITE[u.id]?.(u, e.unites) ?? a.texte : `Capacité à ${REGLES.energieMax} d’énergie (${Math.round(u.energie)})`}</small></button><button class="aide" data-c="aide" data-t="c" aria-label="${a.nom} : texte complet">?</button></div></div>`;
   }
   if (u && colis) haut = choixObjet(e);
@@ -651,7 +661,7 @@ function commandes() {
     c.classList.toggle('colis', !!u && uid === colis);
     // Ennemi debout qu'on ne peut pas viser (à couvert, camouflé, ou un autre provoque) : grisé pendant le choix
     const ennemi = uid[0] === 'B' && e.unites.find((x) => x.uid === uid)?.pv > 0;
-    c.classList.toggle('horsvise', !!u && ennemi && !vise && !zone2 && (mode === 'a' || e.vise === 'ennemi'));
+    c.classList.toggle('horsvise', !!u && ennemi && !vise && !zone2 && (mode === 'a' && !e.attaqueAllie || e.vise === 'ennemi'));
     const m = vise && uid[0] === 'B' ? multElement(u.element, e.unites.find((x) => x.uid === uid).element) : 1;
     const f = c.querySelector('.fl');
     f.textContent = m > 1 ? '▲ +25 %' : m < 1 ? '▼ −25 %' : '';
